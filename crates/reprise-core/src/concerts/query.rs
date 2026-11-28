@@ -312,3 +312,7 @@ pub fn known_countries(db: &crate::db::Db) -> rusqlite::Result<Vec<String>> {
     // them: an unusable value in one cached event must not empty the filter.
     Ok(rows.filter_map(Result::ok).collect())
 }
+
+#[cfg(test)]
+#[path = "query_tests.rs"]
+mod tests;

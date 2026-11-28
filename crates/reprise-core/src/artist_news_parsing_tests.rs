@@ -399,3 +399,40 @@ fn nr_24_released_singles_become_catalog_rows() {
         ]
     );
 }
+
+/// Pinned for #1385: MusicBrainz dates are `YYYY`, `YYYY-MM` or `YYYY-MM-DD`;
+/// a missing month or day reads as the first, and anything else is unknown.
+#[test]
+fn pinned_1385_partial_dates_fill_a_missing_month_and_day_with_the_first() {
+    for (text, expected) in [
+        ("2026", Some("2026-01-01")),
+        ("2026-07", Some("2026-07-01")),
+        ("2026-07-04", Some("2026-07-04")),
+        ("2026-12-31", Some("2026-12-31")),
+        ("2024-02-29", Some("2024-02-29")),
+        ("1999", Some("1999-01-01")),
+        ("0001-01-01", Some("0001-01-01")),
+        ("2025-02-29", None),
+        ("2026-02-30", None),
+        ("2026-13", None),
+        ("2026-00", None),
+        ("2026-07-00", None),
+        ("2026-07-32", None),
+        ("2026-7-4", None),
+        ("2026-07-4", None),
+        ("2026-7", None),
+        ("2026/07/04", None),
+        ("20260704", None),
+        ("26", None),
+        ("abcd", None),
+        ("", None),
+        (" 2026", None),
+        ("2026-07-04T", None),
+    ] {
+        assert_eq!(
+            crate::artist_news_parsing::parse_partial_date(text).map(|date| date.to_string()),
+            expected.map(str::to_owned),
+            "{text:?}"
+        );
+    }
+}

@@ -578,3 +578,7 @@ mod reconcile_tests;
 #[cfg(test)]
 #[path = "provider_fallback_tests.rs"]
 mod provider_fallback_tests;
+
+#[cfg(test)]
+#[path = "date_key_tests.rs"]
+mod date_key_tests;

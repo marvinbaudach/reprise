@@ -1,7 +1,7 @@
 use crate::format::DatePattern;
-use chrono::{NaiveDate, TimeZone, Utc};
+use chrono::{FixedOffset, LocalResult, NaiveDate, NaiveDateTime, Offset, TimeZone, Utc};
 
-use super::{week_start, Granularity, StatsPeriod};
+use super::{local_parts, week_start, Granularity, StatsPeriod};
 
 const NOW_2026_07_19: i64 = 1_784_424_000;
 
@@ -243,4 +243,288 @@ fn timestamp(year: i32, month: u32, day: u32, hour: u32, minute: u32) -> i64 {
         .single()
         .unwrap()
         .timestamp()
+}
+
+// --- Pinned for #1385: local time across daylight-saving transitions ---
+//
+// `chrono-tz` is not a dependency, so these zones are test-only tables of
+// (first UTC second, offset east of UTC in seconds). The functions under test
+// are generic over `TimeZone`, which is the seam the jiff migration replaces.
+
+/// Europe/Berlin around the three years the tests use: spring forward on
+/// 2025-03-30, 2026-03-29 and 2027-03-28, fall back on 2025-10-26,
+/// 2026-10-25 and 2027-10-31, each at 01:00 UTC.
+const BERLIN: TableZone = TableZone(&[
+    (i64::MIN, 3_600),
+    (1_743_296_400, 7_200),
+    (1_761_440_400, 3_600),
+    (1_774_746_000, 7_200),
+    (1_792_890_000, 3_600),
+    (1_806_195_600, 7_200),
+    (1_824_944_400, 3_600),
+]);
+
+/// A zone whose clocks skip the whole first hour of 2026-11-01 (local
+/// midnight does not exist that day), like Sao Paulo did before 2019.
+const MIDNIGHT_GAP: TableZone = TableZone(&[(i64::MIN, -10_800), (1_793_502_000, -7_200)]);
+
+#[derive(Clone, Copy, Debug)]
+struct TableZone(&'static [(i64, i32)]);
+
+#[derive(Clone, Copy, Debug)]
+struct TableOffset {
+    seconds: i32,
+    table: &'static [(i64, i32)],
+}
+
+impl Offset for TableOffset {
+    fn fix(&self) -> FixedOffset {
+        FixedOffset::east_opt(self.seconds).unwrap()
+    }
+}
+
+impl TableZone {
+    fn offset_at(&self, unix: i64) -> i32 {
+        self.0
+            .iter()
+            .rev()
+            .find(|(start, _)| *start <= unix)
+            .map_or(self.0[0].1, |(_, seconds)| *seconds)
+    }
+
+    fn offset(&self, seconds: i32) -> TableOffset {
+        TableOffset {
+            seconds,
+            table: self.0,
+        }
+    }
+}
+
+impl TimeZone for TableZone {
+    type Offset = TableOffset;
+
+    fn from_offset(offset: &TableOffset) -> Self {
+        Self(offset.table)
+    }
+
+    fn offset_from_local_date(&self, local: &NaiveDate) -> LocalResult<TableOffset> {
+        self.offset_from_local_datetime(&local.and_hms_opt(0, 0, 0).unwrap())
+    }
+
+    fn offset_from_local_datetime(&self, local: &NaiveDateTime) -> LocalResult<TableOffset> {
+        let as_utc = local.and_utc().timestamp();
+        let mut valid = Vec::new();
+        for (_, seconds) in self.0 {
+            if !valid.contains(seconds) && self.offset_at(as_utc - i64::from(*seconds)) == *seconds
+            {
+                valid.push(*seconds);
+            }
+        }
+        // The earlier instant is the one with the larger offset.
+        valid.sort_by(|left, right| right.cmp(left));
+        match valid.as_slice() {
+            [] => LocalResult::None,
+            [only] => LocalResult::Single(self.offset(*only)),
+            [first, second, ..] => {
+                LocalResult::Ambiguous(self.offset(*first), self.offset(*second))
+            }
+        }
+    }
+
+    fn offset_from_utc_date(&self, utc: &NaiveDate) -> TableOffset {
+        self.offset_from_utc_datetime(&utc.and_hms_opt(0, 0, 0).unwrap())
+    }
+
+    fn offset_from_utc_datetime(&self, utc: &NaiveDateTime) -> TableOffset {
+        self.offset(self.offset_at(utc.and_utc().timestamp()))
+    }
+}
+
+fn week_of<Tz: TimeZone>(tz: &Tz, unix: i64) -> Option<String> {
+    week_start(tz, unix).map(|date| date.to_string())
+}
+
+fn parts_of(tz: &TableZone, unix: i64) -> Option<(String, u32)> {
+    local_parts(tz, unix).map(|(date, hour)| (date.to_string(), hour))
+}
+
+/// Pinned for #1385: the local calendar day and hour a stored second falls on
+/// either side of the spring-forward gap (Berlin, 2026-03-29, 02:00 to 03:00
+/// does not exist).
+#[test]
+fn pinned_1385_local_parts_jump_over_the_spring_forward_gap() {
+    assert_eq!(
+        parts_of(&BERLIN, 1_774_745_999),
+        Some(("2026-03-29".into(), 1))
+    );
+    assert_eq!(
+        parts_of(&BERLIN, 1_774_746_000),
+        Some(("2026-03-29".into(), 3))
+    );
+}
+
+/// Pinned for #1385: both passes through the repeated fall-back hour (Berlin,
+/// 2026-10-25, 02:00 to 03:00 happens twice) read as the same wall hour.
+#[test]
+fn pinned_1385_local_parts_repeat_the_fall_back_hour() {
+    assert_eq!(
+        parts_of(&BERLIN, 1_792_888_200),
+        Some(("2026-10-25".into(), 2))
+    );
+    assert_eq!(
+        parts_of(&BERLIN, 1_792_891_800),
+        Some(("2026-10-25".into(), 2))
+    );
+}
+
+/// Pinned for #1385: the Monday that starts the local week, around the
+/// spring-forward Sunday, differs from the UTC one for the first local hours
+/// of Monday.
+#[test]
+fn pinned_1385_week_start_follows_local_days_across_spring_forward() {
+    // 2026-03-29 00:30 CET, a Sunday.
+    assert_eq!(
+        week_of(&BERLIN, 1_774_740_600).as_deref(),
+        Some("2026-03-23")
+    );
+    // 2026-03-29 23:30 CEST, still Sunday.
+    assert_eq!(
+        week_of(&BERLIN, 1_774_819_800).as_deref(),
+        Some("2026-03-23")
+    );
+    // 2026-03-30 00:30 CEST, Monday locally but still Sunday 22:30 in UTC.
+    assert_eq!(
+        week_of(&BERLIN, 1_774_823_400).as_deref(),
+        Some("2026-03-30")
+    );
+    assert_eq!(week_of(&Utc, 1_774_823_400).as_deref(), Some("2026-03-23"));
+}
+
+/// Pinned for #1385: the same across the fall-back Sunday.
+#[test]
+fn pinned_1385_week_start_follows_local_days_across_fall_back() {
+    // 2026-10-25 00:30 CEST and 23:30 CET, both Sunday.
+    assert_eq!(
+        week_of(&BERLIN, 1_792_881_000).as_deref(),
+        Some("2026-10-19")
+    );
+    assert_eq!(
+        week_of(&BERLIN, 1_792_967_400).as_deref(),
+        Some("2026-10-19")
+    );
+    // 2026-10-26 00:30 CET, Monday.
+    assert_eq!(
+        week_of(&BERLIN, 1_792_971_000).as_deref(),
+        Some("2026-10-26")
+    );
+}
+
+/// Pinned for #1385: a calendar year starts at local midnight of January 1st,
+/// and the week bucket that holds the spring-forward is one hour short.
+#[test]
+fn pinned_1385_a_local_year_starts_at_local_midnight_with_dst_length_weeks() {
+    let range = StatsPeriod::Year(2026).resolve(1_775_383_200, &BERLIN, None);
+
+    assert_eq!(range.start_unix, 1_767_222_000); // 2026-01-01 00:00 CET
+    assert_eq!(range.end_unix, 1_798_758_000); // 2027-01-01 00:00 CET
+    assert_eq!(range.granularity, Granularity::Week);
+    let week = range
+        .buckets
+        .iter()
+        .find(|bucket| bucket.label == "Week of 03-23")
+        .unwrap();
+    assert_eq!(week.start_unix, 1_774_220_400); // 2026-03-23 00:00 CET
+    assert_eq!(week.end_unix, 1_774_821_600); // 2026-03-30 00:00 CEST
+    assert_eq!(week.end_unix - week.start_unix, 7 * 86_400 - 3_600);
+}
+
+/// Pinned for #1385: a rolling window holds thirty local days, and the day that
+/// has the spring-forward is 23 hours long.
+#[test]
+fn pinned_1385_a_rolling_window_has_a_23_hour_day_at_spring_forward() {
+    // 2026-04-05 12:00 CEST.
+    let range = StatsPeriod::Last30Days.resolve(1_775_383_200, &BERLIN, None);
+
+    assert_eq!(range.start_unix, 1_772_838_000); // 2026-03-07 00:00 CET
+    assert_eq!(range.granularity, Granularity::Day);
+    assert_eq!(range.buckets.len(), 30);
+    let lengths = |label: &str| {
+        range
+            .buckets
+            .iter()
+            .find(|bucket| bucket.label == label)
+            .map(|bucket| bucket.end_unix - bucket.start_unix)
+    };
+    assert_eq!(lengths("03-28"), Some(86_400));
+    assert_eq!(lengths("03-29"), Some(82_800));
+    assert_eq!(lengths("03-30"), Some(86_400));
+}
+
+/// Pinned for #1385: the day that has the fall-back is 25 hours long.
+#[test]
+fn pinned_1385_a_rolling_window_has_a_25_hour_day_at_fall_back() {
+    // 2026-11-02 12:00 CET.
+    let range = StatsPeriod::Last30Days.resolve(1_793_617_200, &BERLIN, None);
+
+    assert_eq!(range.start_unix, 1_791_064_800); // 2026-10-04 00:00 CEST
+    assert_eq!(range.buckets.len(), 30);
+    let length = range
+        .buckets
+        .iter()
+        .find(|bucket| bucket.label == "10-25")
+        .map(|bucket| bucket.end_unix - bucket.start_unix);
+    assert_eq!(length, Some(90_000));
+}
+
+/// Pinned for #1385: when last year's same wall-clock moment falls in the
+/// spring-forward gap, the compared span ends at that day's local midnight
+/// (plus the one second the range is exclusive by).
+#[test]
+fn pinned_1385_previous_range_falls_back_to_midnight_in_the_spring_forward_gap() {
+    // 2027-03-29 02:30 CEST; 2026-03-29 02:30 does not exist in Berlin.
+    let range = StatsPeriod::YearToDate(2027).previous_range(1_806_280_200, &BERLIN);
+
+    assert_eq!(range, Some((1_767_222_000, 1_774_738_800 + 1)));
+}
+
+/// Pinned for #1385: when last year's moment happens twice, the compared span
+/// ends at the first of them.
+#[test]
+fn pinned_1385_previous_range_takes_the_first_pass_of_the_fall_back_hour() {
+    // 2027-10-25 02:30 CEST; 2026-10-25 02:30 is the CEST one, 00:30 UTC.
+    let range = StatsPeriod::YearToDate(2027).previous_range(1_824_424_200, &BERLIN);
+
+    assert_eq!(range, Some((1_767_222_000, 1_792_888_200 + 1)));
+}
+
+/// Pinned for #1385: a rolling window whose first day has no local midnight
+/// resolves to the empty range instead of a shifted one.
+#[test]
+fn pinned_1385_a_window_starting_on_a_day_without_midnight_is_empty() {
+    // 2026-11-30 12:00 local; thirty days back is 2026-11-01, which has no 00:00.
+    let range = StatsPeriod::Last30Days.resolve(1_796_047_200, &MIDNIGHT_GAP, None);
+
+    assert_eq!((range.start_unix, range.end_unix), (0, 0));
+    assert!(range.buckets.is_empty());
+    assert_eq!(
+        StatsPeriod::Last30Days.previous_range(1_796_047_200, &MIDNIGHT_GAP),
+        None
+    );
+}
+
+/// Pinned for #1385: day buckets stop at the first day whose local midnight
+/// does not exist; the window's last days are then missing from its buckets.
+#[test]
+fn pinned_1385_day_buckets_stop_before_a_day_without_midnight() {
+    // 2026-11-10 12:00 local; the window opens 2026-10-12 00:00 (-03:00).
+    let range = StatsPeriod::Last30Days.resolve(1_794_319_200, &MIDNIGHT_GAP, None);
+
+    assert_eq!(range.start_unix, 1_791_774_000);
+    assert_eq!(range.buckets.len(), 19);
+    assert_eq!(range.buckets[0].label, "10-12");
+    let last = range.buckets.last().unwrap();
+    assert_eq!(last.label, "10-30");
+    assert_eq!(last.end_unix, 1_793_415_600); // 2026-10-31 00:00 (-03:00)
+    assert!(range.end_unix > last.end_unix);
+    assert!(!last.open);
 }

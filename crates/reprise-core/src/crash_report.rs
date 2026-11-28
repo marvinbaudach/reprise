@@ -43,7 +43,7 @@ pub fn arm() -> PreviousExit {
     let contents = marker_contents(
         env!("CARGO_PKG_VERSION"),
         crate::db::SUPPORTED_SCHEMA_VERSION,
-        &chrono::Utc::now().to_rfc3339(),
+        &timestamp_text(chrono::Utc::now()),
     );
     arm_at(&marker, &contents).unwrap_or_else(|error| {
         tracing::warn!(%error, "could not write the running marker");
@@ -82,7 +82,7 @@ pub fn write_report(
         payload,
         location.map(|at| (at.file(), at.line(), at.column())),
         &backtrace.to_string(),
-        &chrono::Utc::now().to_rfc3339(),
+        &timestamp_text(chrono::Utc::now()),
     );
 }
 
@@ -96,6 +96,11 @@ fn write_report_to(
     let report = render_report(payload, location, backtrace, timestamp);
     // Nowhere left to report a failure to: the process is already panicking.
     let _ = append_to(log, &report);
+}
+
+/// The time text the running marker and a panic report carry.
+fn timestamp_text(at: chrono::DateTime<chrono::Utc>) -> String {
+    at.to_rfc3339()
 }
 
 fn marker_contents(version: &str, schema: i64, started: &str) -> String {
@@ -289,6 +294,51 @@ mod tests {
 
         assert!(copied.contains("message: index out of bounds: the len is … but the index is …"));
         assert!(copied.contains("location: crates/reprise-core/src/queue.rs:7:8"));
+    }
+
+    /// Pinned for #1385: the marker and the panic report write chrono's
+    /// `to_rfc3339`, which spells UTC as `+00:00` (never `Z`) and shows
+    /// fractional digits only as far as they are non-zero, in groups of three.
+    #[test]
+    fn pinned_1385_the_timestamp_text_is_rfc3339_with_a_numeric_utc_offset() {
+        let text = |seconds, nanos| {
+            timestamp_text(chrono::DateTime::from_timestamp(seconds, nanos).unwrap_or_default())
+        };
+
+        assert_eq!(text(1_793_527_200, 0), "2026-11-01T10:00:00+00:00");
+        assert_eq!(
+            text(1_793_527_200, 123_000_000),
+            "2026-11-01T10:00:00.123+00:00"
+        );
+        assert_eq!(
+            text(1_793_527_200, 120_000_000),
+            "2026-11-01T10:00:00.120+00:00"
+        );
+        assert_eq!(
+            text(1_793_527_200, 123_456_000),
+            "2026-11-01T10:00:00.123456+00:00"
+        );
+        assert_eq!(
+            text(1_793_527_200, 123_456_789),
+            "2026-11-01T10:00:00.123456789+00:00"
+        );
+        assert_eq!(
+            text(1_793_527_200, 1),
+            "2026-11-01T10:00:00.000000001+00:00"
+        );
+    }
+
+    /// Pinned for #1385: the marker carries that text verbatim on its
+    /// `started:` line. Nothing reads the time back: `arm_at` only asks
+    /// whether the file exists, so there is no parse to keep.
+    #[test]
+    fn pinned_1385_the_marker_carries_the_timestamp_text_verbatim() {
+        let at = chrono::DateTime::from_timestamp(1_793_527_200, 5_000_000).unwrap_or_default();
+
+        assert_eq!(
+            marker_contents("0.1.9", 92, &timestamp_text(at)),
+            "version: 0.1.9\nschema: 92\nstarted: 2026-11-01T10:00:00.005+00:00\n"
+        );
     }
 
     #[test]

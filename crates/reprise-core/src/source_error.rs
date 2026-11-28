@@ -633,4 +633,88 @@ mod tests {
         );
         assert_eq!(releases.surface, super::FailureSurface::FullArea);
     }
+
+    /// Pinned for #1385: the HTTP-date form of `Retry-After` is read as RFC
+    /// 2822 in any zone, keeps the sub-second part of the wall clock, and
+    /// never goes negative.
+    #[test]
+    fn pinned_1385_retry_after_reads_http_dates_in_any_zone_against_the_clock() {
+        let now = std::time::UNIX_EPOCH + Duration::from_millis(1_700_000_000_500);
+        // `now` is 2023-11-14T22:13:20.5Z.
+        for (text, expected) in [
+            (
+                "Tue, 14 Nov 2023 22:13:25 GMT",
+                Some(Duration::from_millis(4_500)),
+            ),
+            (
+                "Tue, 14 Nov 2023 22:13:25 +0000",
+                Some(Duration::from_millis(4_500)),
+            ),
+            (
+                "Tue, 14 Nov 2023 23:13:25 +0100",
+                Some(Duration::from_millis(4_500)),
+            ),
+            (
+                "Tue, 14 Nov 2023 17:13:25 -0500",
+                Some(Duration::from_millis(4_500)),
+            ),
+            (
+                "Tue, 14 Nov 2023 17:13:25 EST",
+                Some(Duration::from_millis(4_500)),
+            ),
+            (
+                "Tue, 14 Nov 2023 22:13:25 UT",
+                Some(Duration::from_millis(4_500)),
+            ),
+            (
+                "  Tue, 14 Nov 2023 22:13:25 GMT  ",
+                Some(Duration::from_millis(4_500)),
+            ),
+            (
+                "14 Nov 2023 22:13:25 GMT",
+                Some(Duration::from_millis(4_500)),
+            ),
+            ("Tue, 14 Nov 2023 22:13:20 GMT", Some(Duration::ZERO)),
+            (
+                "Tue, 14 Nov 2023 22:13:21 GMT",
+                Some(Duration::from_millis(500)),
+            ),
+            ("Mon, 13 Nov 2023 22:13:25 GMT", Some(Duration::ZERO)),
+            (
+                "Tue, 14 Nov 2023 22:14:20 GMT",
+                Some(Duration::from_millis(59_500)),
+            ),
+        ] {
+            assert_eq!(
+                super::parse_retry_after_at(Some(text), now),
+                expected,
+                "{text:?}"
+            );
+        }
+    }
+
+    /// Pinned for #1385: what is neither delta-seconds nor an RFC 2822 date is
+    /// refused, including an RFC 3339 stamp and a negative or fractional delta.
+    #[test]
+    fn pinned_1385_retry_after_refuses_everything_else() {
+        let now = std::time::UNIX_EPOCH + Duration::from_secs(1_700_000_000);
+        for text in [
+            "",
+            "-5",
+            "1.5",
+            "2023-11-14T22:13:25Z",
+            "Tue, 14 Nov 2023 22:13:25",
+            "Tue, 14 Nov 2023 22:13:25 +01:00",
+        ] {
+            assert_eq!(
+                super::parse_retry_after_at(Some(text), now),
+                None,
+                "{text:?}"
+            );
+        }
+        assert_eq!(
+            super::parse_retry_after_at(Some("0"), now),
+            Some(Duration::ZERO)
+        );
+    }
 }

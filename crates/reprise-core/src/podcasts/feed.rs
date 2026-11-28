@@ -687,3 +687,7 @@ mod tests {
         assert_eq!(parsed.episodes[0].published_at, None);
     }
 }
+
+#[cfg(test)]
+#[path = "feed_dates_tests.rs"]
+mod date_tests;

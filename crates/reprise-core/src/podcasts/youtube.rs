@@ -158,7 +158,9 @@ pub fn long_form_feed_url(channel_url: &str) -> Option<String> {
 
 #[cfg(test)]
 mod tests {
-    use super::{project_playlist, project_video, thumbnail_url, YoutubeEpisode};
+    use super::{
+        project_playlist, project_video, thumbnail_url, upload_date_timestamp, YoutubeEpisode,
+    };
     use crate::podcasts::ytdlp::{YtDlpPlaylist, YtDlpVideo};
 
     #[test]
@@ -358,5 +360,28 @@ mod tests {
             super::videos_tab_url("https://www.youtube.com/channel/UCabc123/videos"),
             "https://www.youtube.com/channel/UCabc123/videos"
         );
+    }
+
+    /// Pinned for #1385: yt-dlp's `upload_date` is `%Y%m%d`, read as UTC
+    /// midnight; anything else is unknown.
+    #[test]
+    fn pinned_1385_upload_date_is_utc_midnight_of_a_compact_date() {
+        for (text, expected) in [
+            ("20260730", Some(1_785_369_600)),
+            ("19700101", Some(0)),
+            ("20240229", Some(1_709_164_800)),
+            ("20250229", None),
+            ("20261301", None),
+            ("20260732", None),
+            ("2026-07-30", None),
+            ("2026073", Some(1_783_036_800)), // read as 2026-07-3
+            ("202607300", None),
+            (" 20260730", Some(1_785_369_600)),
+            ("20260730 ", None),
+            ("", None),
+        ] {
+            assert_eq!(upload_date_timestamp(Some(text)), expected, "{text:?}");
+        }
+        assert_eq!(upload_date_timestamp(None), None);
     }
 }

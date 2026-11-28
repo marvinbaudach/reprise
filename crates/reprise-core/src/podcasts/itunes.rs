@@ -229,4 +229,27 @@ mod tests {
         assert!(url.contains("country=DE"));
         assert!(url.contains("limit=12"));
     }
+
+    /// Pinned for #1385: the iTunes `releaseDate` is read as RFC 3339 into
+    /// unix seconds; every other spelling is unknown.
+    #[test]
+    fn pinned_1385_release_date_reads_rfc3339_only() {
+        for (text, expected) in [
+            ("2026-08-04T04:00:00Z", Some(1_785_816_000)),
+            ("2026-08-04T06:00:00+02:00", Some(1_785_816_000)),
+            ("2026-08-03T23:00:00-05:00", Some(1_785_816_000)),
+            ("2026-08-04T04:00:00.999Z", Some(1_785_816_000)),
+            ("2026-08-04t04:00:00z", Some(1_785_816_000)),
+            ("2026-08-04 04:00:00Z", Some(1_785_816_000)),
+            ("1970-01-01T00:00:00Z", Some(0)),
+            ("2026-08-04", None),
+            ("2026-08-04T04:00:00", None),
+            ("2026-08-04T04:00:00+0200", None),
+            ("Tue, 04 Aug 2026 04:00:00 GMT", None),
+            ("", None),
+        ] {
+            assert_eq!(parse_release_date(Some(text)), expected, "{text:?}");
+        }
+        assert_eq!(parse_release_date(None), None);
+    }
 }

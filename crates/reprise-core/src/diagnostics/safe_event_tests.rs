@@ -353,3 +353,29 @@ fn needles_in_every_position_never_survive() {
         }
     }
 }
+
+/// The timestamp field of a run-log line: everything before the first space.
+fn stamp_of(nanos: u32) -> String {
+    let at = DateTime::from_timestamp(1_795_341_600, nanos).unwrap_or_default(); // 2026-11-22T10:00:00Z
+    own(&["x {}"], &message("x Zqx"))
+        .line_at(at)
+        .split(' ')
+        .next()
+        .unwrap_or_default()
+        .to_owned()
+}
+
+/// Pinned for #1385: a whole second still carries three millisecond digits.
+#[test]
+fn pinned_1385_the_run_log_stamp_keeps_three_digits_for_a_whole_second() {
+    assert_eq!(stamp_of(0), "2026-11-22T10:00:00.000Z");
+}
+
+/// Pinned for #1385: the stamp cuts at milliseconds, it never rounds up.
+#[test]
+fn pinned_1385_the_run_log_stamp_truncates_below_a_millisecond() {
+    assert_eq!(stamp_of(123_999_999), "2026-11-22T10:00:00.123Z");
+    assert_eq!(stamp_of(999_999_999), "2026-11-22T10:00:00.999Z");
+    assert_eq!(stamp_of(1_000_000), "2026-11-22T10:00:00.001Z");
+    assert_eq!(stamp_of(999_999), "2026-11-22T10:00:00.000Z");
+}
