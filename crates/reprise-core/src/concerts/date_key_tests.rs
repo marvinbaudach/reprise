@@ -7,7 +7,7 @@
 //! single digits: an unpadded key (`2026-3-5`) sorts above every `2026-03-..`
 //! row and would flip each outcome.
 
-use chrono::NaiveDate;
+use crate::time::Date;
 use rusqlite::params;
 
 use super::{delete_past_events, reconcile_artist, refresh, LedgerArtist, ResolvedIdentity};
@@ -16,8 +16,8 @@ use crate::concerts::{
     ProviderEvent, ProviderKind, Resolution, TicketAvailability,
 };
 
-fn day(year: i32, month: u32, day: u32) -> NaiveDate {
-    NaiveDate::from_ymd_opt(year, month, day).unwrap()
+fn day(year: i32, month: u32, day: u32) -> Date {
+    crate::time::ymd(year, month, day)
 }
 
 fn event_on(date_key: &str) -> ProviderEvent {

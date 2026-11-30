@@ -4,13 +4,13 @@ use std::cell::Cell;
 use std::path::Path;
 use std::rc::Rc;
 
-use chrono::NaiveDate;
 use gtk4::gio;
 use gtk4::gio::prelude::*;
 use gtk4::glib;
 use gtk4::glib::variant::ToVariant;
 use reprise_core::artist_news::StoredRelease;
 use reprise_core::db::Db;
+use reprise_core::time::Date;
 
 const COLLECT_RELEASES_AT: usize = 4;
 
@@ -101,10 +101,7 @@ fn concert_notification_spec(
 }
 
 /// Sends the full unseen Concerts delta once for an `All updates` run.
-pub(in crate::ui) fn concert_delta_count(
-    db: &Db,
-    today: NaiveDate,
-) -> Result<usize, rusqlite::Error> {
+pub(in crate::ui) fn concert_delta_count(db: &Db, today: Date) -> Result<usize, rusqlite::Error> {
     if !reprise_core::modules::is_enabled(db, &reprise_core::modules::NEW_RELEASES_MODULE)?
         || !reprise_core::modules::is_enabled(db, &reprise_core::modules::CONCERTS_MODULE)?
         || reprise_core::artist_news_notify::notification_preference(db)?
@@ -121,7 +118,7 @@ pub(in crate::ui) fn concert_delta_count(
 pub(super) fn send_due_concerts(
     application: &gio::Application,
     db: &Db,
-    today: NaiveDate,
+    today: Date,
     count: usize,
 ) -> Result<usize, rusqlite::Error> {
     if count == 0 {
@@ -152,7 +149,7 @@ pub(super) fn send_due_releases(
     db: &Db,
     run_started_at: i64,
     now: i64,
-    today: NaiveDate,
+    today: Date,
     cover_generation: &Rc<Cell<u64>>,
 ) -> Result<usize, rusqlite::Error> {
     let generation = cover_generation.get().wrapping_add(1);
@@ -405,7 +402,7 @@ mod tests {
                 [],
             )
             .unwrap();
-        let today = chrono::NaiveDate::from_ymd_opt(2026, 8, 14).unwrap();
+        let today = reprise_core::time::date(2026, 8, 14).unwrap();
         let releases =
             reprise_core::artist_news_notify::released_today_candidates(&db, 2, today).unwrap();
         let mut sends = 0;

@@ -166,7 +166,9 @@ fn remembered_rows_verification_and_preview_render_without_live_measurement_clai
     let mut remembered = empty.clone();
     remembered.last_sync = Some(verified_at);
     remembered.contents_state =
-        reprise_core::device_sync::device_view::DeviceContentsState::VerifiedEarlier(verified_at);
+        reprise_core::device_sync::device_view::DeviceContentsState::VerifiedEarlier(
+            crate::ui::chrono_bridge::core_instant(verified_at),
+        );
     remembered.page.playlists = vec![
         named_row(SelectionSource::Playlist(2), "Road", false),
         named_row(SelectionSource::Smart(2), "Recently Added", true),

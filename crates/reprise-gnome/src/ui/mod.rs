@@ -31,6 +31,7 @@ mod artist_portrait_credit;
 mod artist_portrait_tiles;
 mod artwork_consent_banner;
 mod browse;
+mod chrono_bridge;
 mod compact;
 mod concerts;
 mod cover;

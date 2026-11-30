@@ -127,8 +127,8 @@ pub fn parse_results_with_ids(
 
 fn parse_release_date(value: Option<&str>) -> Option<i64> {
     value
-        .and_then(|value| chrono::DateTime::parse_from_rfc3339(value).ok())
-        .map(|date| date.timestamp())
+        .and_then(crate::time::parse_rfc3339)
+        .map(crate::time::Timestamp::as_second)
 }
 
 #[cfg(test)]

@@ -1,7 +1,7 @@
 //! The safe event: static message templates, kept fields, own versus foreign
 //! call sites, one line per event, and the location suffix.
 
-use chrono::{DateTime, TimeZone, Utc};
+use crate::time::Timestamp;
 
 use super::field_values::{RecordedField, RecordedValue, REDACTED};
 use super::log_template::LogTemplate;
@@ -12,10 +12,8 @@ use super::safe_event::{
 
 const SIDEBAR_FILE: &str = "crates/reprise-gnome/src/ui/sidebar/sidebar_rebuild.rs";
 
-fn at() -> DateTime<Utc> {
-    Utc.with_ymd_and_hms(2026, 11, 22, 10, 0, 0)
-        .single()
-        .map(|time| time + chrono::Duration::milliseconds(123))
+fn at() -> Timestamp {
+    Timestamp::from_millisecond(crate::time::utc_unix(2026, 11, 22, 10, 0, 0) * 1_000 + 123)
         .unwrap_or_default()
 }
 
@@ -356,7 +354,7 @@ fn needles_in_every_position_never_survive() {
 
 /// The timestamp field of a run-log line: everything before the first space.
 fn stamp_of(nanos: u32) -> String {
-    let at = DateTime::from_timestamp(1_795_341_600, nanos).unwrap_or_default(); // 2026-11-22T10:00:00Z
+    let at = Timestamp::new(1_795_341_600, nanos as i32).unwrap_or_default(); // 2026-11-22T10:00:00Z
     own(&["x {}"], &message("x Zqx"))
         .line_at(at)
         .split(' ')

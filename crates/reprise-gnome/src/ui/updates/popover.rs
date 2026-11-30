@@ -310,7 +310,7 @@ impl NewReleasesPopover {
         let concerts_enabled =
             reprise_core::modules::is_enabled(&self.conn, &reprise_core::modules::CONCERTS_MODULE)
                 .unwrap_or(false);
-        let today = chrono::Local::now().date_naive();
+        let today = reprise_core::time::local_today();
         let releases = feed_snapshot::releases(&self.conn, news_enabled, today);
         if !releases.delta.shown.is_empty() {
             return true;
@@ -329,7 +329,7 @@ impl NewReleasesPopover {
         let concerts_enabled =
             reprise_core::modules::is_enabled(&self.conn, &reprise_core::modules::CONCERTS_MODULE)
                 .unwrap_or(false);
-        let today = chrono::Local::now().date_naive();
+        let today = reprise_core::time::local_today();
         let releases = feed_snapshot::releases(&self.conn, news_enabled, today);
         let mut concerts = feed_snapshot::concerts(&self.conn, concerts_enabled, today);
         concerts.delta.shown = {
@@ -486,7 +486,10 @@ impl NewReleasesPopover {
             .apply_with_copy(footer_state, strings::updates_feed_footer_copy());
     }
 
-    fn concerts_badge_state(&self, today: chrono::NaiveDate) -> (bool, bool, i64, Option<i64>) {
+    fn concerts_badge_state(
+        &self,
+        today: reprise_core::time::Date,
+    ) -> (bool, bool, i64, Option<i64>) {
         let conn = &self.conn;
         let credentials = reprise_core::concerts::config::credentials(conn)
             .is_ok_and(|credentials| !credentials.is_empty());
@@ -695,7 +698,7 @@ fn fetch_from_database(
     {
         return Ok(reprise_core::artist_news::RefreshReport::default());
     }
-    let today = chrono::Local::now().date_naive();
+    let today = reprise_core::time::local_today();
     let scope = reprise_core::artist_news::configured_fetch_scope(&conn)
         .map_err(|error| reprise_core::artist_news::NewsError::Database(error.to_string()))?;
     reprise_core::artist_news::refresh_with_progress(&conn, today, scope, force, on_progress)

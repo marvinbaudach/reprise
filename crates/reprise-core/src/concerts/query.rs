@@ -1,4 +1,4 @@
-use chrono::{Duration, Months, NaiveDate};
+use crate::time::{add_days, add_months, date_key, Date};
 use rusqlite::{params, Connection};
 use std::str::FromStr;
 
@@ -89,7 +89,7 @@ pub fn query_events(
     db: &crate::db::Db,
     filter: &ConcertFilter,
     location: Option<&AppLocation>,
-    today: NaiveDate,
+    today: Date,
 ) -> Result<Vec<ConcertRow>, crate::CoreError> {
     let conn = db.conn();
     Ok(filtered_events(conn, filter, location, today)?
@@ -102,7 +102,7 @@ pub fn count_upcoming(
     db: &crate::db::Db,
     filter: &ConcertFilter,
     location: Option<&AppLocation>,
-    today: NaiveDate,
+    today: Date,
 ) -> Result<i64, rusqlite::Error> {
     let conn = db.conn();
     Ok(filtered_events(conn, filter, location, today)?.len() as i64)
@@ -112,7 +112,7 @@ pub fn query_unseen(
     db: &crate::db::Db,
     filter: &ConcertFilter,
     location: Option<&AppLocation>,
-    today: NaiveDate,
+    today: Date,
     limit: usize,
 ) -> Result<Vec<ConcertRow>, rusqlite::Error> {
     let conn = db.conn();
@@ -130,7 +130,7 @@ pub fn query_scope_with_seen(
     db: &crate::db::Db,
     filter: &ConcertFilter,
     location: Option<&AppLocation>,
-    today: NaiveDate,
+    today: Date,
 ) -> Result<Vec<(ConcertRow, Option<i64>)>, rusqlite::Error> {
     let conn = db.conn();
     Ok(filtered_events(conn, filter, location, today)?
@@ -143,7 +143,7 @@ pub fn count_unseen(
     db: &crate::db::Db,
     filter: &ConcertFilter,
     location: Option<&AppLocation>,
-    today: NaiveDate,
+    today: Date,
 ) -> Result<i64, rusqlite::Error> {
     let conn = db.conn();
     Ok(filtered_events(conn, filter, location, today)?
@@ -156,7 +156,7 @@ pub fn mark_scope_seen(
     db: &crate::db::Db,
     filter: &ConcertFilter,
     location: Option<&AppLocation>,
-    today: NaiveDate,
+    today: Date,
     now: i64,
 ) -> Result<usize, rusqlite::Error> {
     let conn = db.conn();
@@ -192,7 +192,7 @@ fn filtered_events(
     conn: &Connection,
     filter: &ConcertFilter,
     location: Option<&AppLocation>,
-    today: NaiveDate,
+    today: Date,
 ) -> Result<Vec<StoredEvent>, rusqlite::Error> {
     let mut statement = conn.prepare(
         "SELECT id, starts_at, date_key, artist_name, venue, city, region,
@@ -203,7 +203,7 @@ fn filtered_events(
          WHERE date_key >= ?1
          ORDER BY date_key ASC, starts_at ASC, lower(artist_name) ASC, id ASC",
     )?;
-    let events = statement.query_map([today.format("%Y-%m-%d").to_string()], |row| {
+    let events = statement.query_map([date_key(today)], |row| {
         let latitude: Option<f64> = row.get(8)?;
         let longitude: Option<f64> = row.get(9)?;
         let distance_km = location.and_then(|location| {
@@ -272,14 +272,14 @@ fn filtered_events(
     Ok(filtered)
 }
 
-fn horizon_end(today: NaiveDate, horizon: DateHorizon) -> Option<String> {
+fn horizon_end(today: Date, horizon: DateHorizon) -> Option<String> {
     let date = match horizon {
         DateHorizon::AllUpcoming => return None,
-        DateHorizon::Next30Days => today.checked_add_signed(Duration::days(30)),
-        DateHorizon::Next3Months => today.checked_add_months(Months::new(3)),
-        DateHorizon::Next6Months => today.checked_add_months(Months::new(6)),
+        DateHorizon::Next30Days => Some(add_days(today, 30)),
+        DateHorizon::Next3Months => add_months(today, 3),
+        DateHorizon::Next6Months => add_months(today, 6),
     }?;
-    Some(date.format("%Y-%m-%d").to_string())
+    Some(date_key(date))
 }
 
 /// Whether the cache holds any event that came from a similar artist.

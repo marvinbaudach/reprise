@@ -2,7 +2,10 @@ use std::collections::BTreeSet;
 
 use crate::db::Db;
 use crate::format::DatePattern;
-use chrono::{DateTime, Datelike, Duration, NaiveDate, TimeZone, Timelike, Weekday};
+use crate::time::{
+    add_days, add_months, date, days_between, local_datetime_at, local_midnight_unix,
+    local_unix_at, monday_of, Date, TimeZone,
+};
 
 /// Length of the rolling window behind [`StatsPeriod::Last30Days`], counted in
 /// whole local calendar days including today.
@@ -45,10 +48,10 @@ pub struct Bucket {
 }
 
 impl StatsPeriod {
-    pub fn resolve<Tz: TimeZone>(
+    pub fn resolve(
         self,
         now_unix: i64,
-        tz: &Tz,
+        tz: &TimeZone,
         first_event_unix: Option<i64>,
     ) -> PeriodRange {
         self.resolve_with_pattern(
@@ -59,17 +62,18 @@ impl StatsPeriod {
         )
     }
 
-    pub fn resolve_with_pattern<Tz: TimeZone>(
+    pub fn resolve_with_pattern(
         self,
         now_unix: i64,
-        tz: &Tz,
+        tz: &TimeZone,
         first_event_unix: Option<i64>,
         pattern: &DatePattern,
     ) -> PeriodRange {
-        let Some(now) = tz.timestamp_opt(now_unix, 0).earliest() else {
+        let Some(now) = local_datetime_at(tz, now_unix) else {
             return empty_range();
         };
-        let now_date = now.date_naive();
+        let now_date = now.date();
+        let now_year = i32::from(now_date.year());
         let now_exclusive = now_unix.saturating_add(1);
         let (start_unix, end_unix, force_day, open) = match self {
             Self::YearToDate(year) => {
@@ -80,9 +84,9 @@ impl StatsPeriod {
                 else {
                     return empty_range();
                 };
-                if now.year() < year {
+                if now_year < year {
                     (start, start, false, false)
-                } else if now.year() > year {
+                } else if now_year > year {
                     (start, year_end, false, false)
                 } else {
                     (start, now_exclusive.min(year_end), false, true)
@@ -98,7 +102,7 @@ impl StatsPeriod {
                 (start, end, false, false)
             }
             Self::Last30Days => {
-                let start_date = now_date - Duration::days(ROLLING_WINDOW_DAYS - 1);
+                let start_date = add_days(now_date, -(ROLLING_WINDOW_DAYS - 1));
                 let Some(start) = local_midnight(tz, start_date) else {
                     return empty_range();
                 };
@@ -153,21 +157,22 @@ impl StatsPeriod {
     /// than half a year.
     ///
     /// Like [`Self::resolve`] this takes untrusted years and never panics on
-    /// one; a year outside chrono's calendar yields `None`.
-    pub fn previous_range<Tz: TimeZone>(self, now_unix: i64, tz: &Tz) -> Option<(i64, i64)> {
-        let now = tz.timestamp_opt(now_unix, 0).earliest()?;
+    /// one; a year outside the calendar yields `None`.
+    pub fn previous_range(self, now_unix: i64, tz: &TimeZone) -> Option<(i64, i64)> {
+        let now = local_datetime_at(tz, now_unix)?;
+        let now_year = i32::from(now.date().year());
         let (start, end) = match self {
             Self::YearToDate(year) => {
-                if now.year() < year {
+                if now_year < year {
                     return None;
                 }
                 let start = january_first(tz, year.checked_sub(1)?)?;
                 // Past its own year a year to date *is* that full calendar
                 // year, and so is the span it is compared against.
-                let end = if now.year() > year {
+                let end = if now_year > year {
                     january_first(tz, year)?
                 } else {
-                    same_moment_previous_year(tz, &now)?.saturating_add(1)
+                    same_moment_previous_year(tz, now)?.saturating_add(1)
                 };
                 (start, end)
             }
@@ -176,9 +181,9 @@ impl StatsPeriod {
                 january_first(tz, year)?,
             ),
             Self::Last30Days => {
-                let end_date = now.date_naive() - Duration::days(ROLLING_WINDOW_DAYS - 1);
+                let end_date = add_days(now.date(), -(ROLLING_WINDOW_DAYS - 1));
                 (
-                    local_midnight(tz, end_date - Duration::days(ROLLING_WINDOW_DAYS))?,
+                    local_midnight(tz, add_days(end_date, -ROLLING_WINDOW_DAYS))?,
                     local_midnight(tz, end_date)?,
                 )
             }
@@ -193,10 +198,10 @@ impl StatsPeriod {
     /// Imported `tracks.play_count` values have no trustworthy timestamp, so
     /// they cannot make a calendar year selectable. The current year remains
     /// available even before the first Reprise listen event.
-    pub fn available<Tz: TimeZone>(
+    pub fn available(
         db: &Db,
         now_year: i32,
-        tz: &Tz,
+        tz: &TimeZone,
     ) -> Result<Vec<StatsPeriod>, rusqlite::Error> {
         let conn = db.conn();
         let mut statement = conn.prepare("SELECT played_at FROM listen_events")?;
@@ -204,11 +209,12 @@ impl StatsPeriod {
         let mut historical_years = BTreeSet::new();
         for timestamp in timestamps {
             let timestamp = timestamp?;
-            let Some(local) = tz.timestamp_opt(timestamp, 0).earliest() else {
+            let Some(local) = local_datetime_at(tz, timestamp) else {
                 continue;
             };
-            if local.year() < now_year {
-                historical_years.insert(local.year());
+            let year = i32::from(local.date().year());
+            if year < now_year {
+                historical_years.insert(year);
             }
         }
 
@@ -242,20 +248,18 @@ pub fn granularity_for(span_days: i64, distinct_active_days: i64) -> Granularity
 }
 
 /// Local calendar day and local hour of a stored Unix timestamp.
-pub fn local_parts<Tz: TimeZone>(tz: &Tz, unix: i64) -> Option<(NaiveDate, u32)> {
-    tz.timestamp_opt(unix, 0)
-        .earliest()
-        .map(|value| (value.date_naive(), value.hour()))
+pub fn local_parts(tz: &TimeZone, unix: i64) -> Option<(Date, u32)> {
+    local_datetime_at(tz, unix).map(|value| (value.date(), u32::from(value.hour().unsigned_abs())))
 }
 
 /// Monday that begins the local calendar week containing `unix`.
-pub fn week_start<Tz: TimeZone>(tz: &Tz, unix: i64) -> Option<NaiveDate> {
-    local_parts(tz, unix).map(|(date, _)| date.week(Weekday::Mon).first_day())
+pub fn week_start(tz: &TimeZone, unix: i64) -> Option<Date> {
+    local_parts(tz, unix).map(|(date, _)| monday_of(date))
 }
 
-pub(crate) fn apply_activity_granularity_with_pattern<Tz: TimeZone>(
+pub(crate) fn apply_activity_granularity_with_pattern(
     range: &mut PeriodRange,
-    tz: &Tz,
+    tz: &TimeZone,
     distinct_active_days: i64,
     distinct_active_weeks: usize,
     first_active_unix: i64,
@@ -294,11 +298,11 @@ fn empty_range() -> PeriodRange {
     }
 }
 
-/// Local midnight of January 1st, or `None` for a year chrono has no calendar
-/// for. `resolve` is public, so the year is untrusted input — this module never
+/// Local midnight of January 1st, or `None` for a year the calendar does not
+/// have. `resolve` is public, so the year is untrusted input — this module never
 /// panics on it.
-fn january_first<Tz: TimeZone>(tz: &Tz, year: i32) -> Option<i64> {
-    local_midnight(tz, NaiveDate::from_ymd_opt(year, 1, 1)?)
+fn january_first(tz: &TimeZone, year: i32) -> Option<i64> {
+    local_midnight(tz, date(year, 1, 1)?)
 }
 
 /// The same local wall-clock moment one year earlier, so a year to date is
@@ -309,39 +313,40 @@ fn january_first<Tz: TimeZone>(tz: &Tz, year: i32) -> Option<i64> {
 /// rather than sliding into March: the compared span stays inside the same
 /// month, one day short at most, which is a far smaller distortion than
 /// letting a leap year borrow a day of the following season — and it cannot
-/// panic on a date chrono refuses to build. A local time a DST transition
+/// panic on a date the calendar refuses to build. A local time a DST transition
 /// skips falls back to that day's midnight for the same reason.
-fn same_moment_previous_year<Tz: TimeZone>(tz: &Tz, now: &DateTime<Tz>) -> Option<i64> {
-    let local = now.naive_local();
-    let date = local.date();
-    let year = date.year().checked_sub(1)?;
-    let shifted = NaiveDate::from_ymd_opt(year, date.month(), date.day())
-        .or_else(|| NaiveDate::from_ymd_opt(year, date.month(), date.day().saturating_sub(1)))?;
-    tz.from_local_datetime(&shifted.and_time(local.time()))
-        .earliest()
-        .map(|value| value.timestamp())
-        .or_else(|| local_midnight(tz, shifted))
+fn same_moment_previous_year(tz: &TimeZone, local: jiff::civil::DateTime) -> Option<i64> {
+    let (year, month, day) = parts_of(local.date());
+    let year = year.checked_sub(1)?;
+    let shifted = date(year, month, day).or_else(|| date(year, month, day.saturating_sub(1)))?;
+    local_unix_at(tz, shifted.to_datetime(local.time())).or_else(|| local_midnight(tz, shifted))
 }
 
-fn local_midnight<Tz: TimeZone>(tz: &Tz, date: NaiveDate) -> Option<i64> {
-    let local = date.and_hms_opt(0, 0, 0)?;
-    tz.from_local_datetime(&local)
-        .earliest()
-        .map(|value| value.timestamp())
+fn local_midnight(tz: &TimeZone, date: Date) -> Option<i64> {
+    local_midnight_unix(tz, date)
 }
 
-fn span_days<Tz: TimeZone>(tz: &Tz, start_unix: i64, end_unix: i64) -> i64 {
+/// A date's year, month and day as the plain numbers the labels take.
+fn parts_of(date: Date) -> (i32, u32, u32) {
+    (
+        i32::from(date.year()),
+        u32::from(date.month().unsigned_abs()),
+        u32::from(date.day().unsigned_abs()),
+    )
+}
+
+fn span_days(tz: &TimeZone, start_unix: i64, end_unix: i64) -> i64 {
     let Some((start, _)) = local_parts(tz, start_unix) else {
         return 0;
     };
     let Some((end, _)) = local_parts(tz, end_unix.saturating_sub(1)) else {
         return 0;
     };
-    (end - start).num_days().saturating_add(1)
+    days_between(start, end).saturating_add(1)
 }
 
-fn build_buckets<Tz: TimeZone>(
-    tz: &Tz,
+fn build_buckets(
+    tz: &TimeZone,
     start_unix: i64,
     end_unix: i64,
     granularity: Granularity,
@@ -353,15 +358,10 @@ fn build_buckets<Tz: TimeZone>(
     };
     match granularity {
         Granularity::Week => {
-            cursor_date = cursor_date.week(Weekday::Mon).first_day();
+            cursor_date = monday_of(cursor_date);
         }
         Granularity::Month => {
-            let Some(first_of_month) =
-                NaiveDate::from_ymd_opt(cursor_date.year(), cursor_date.month(), 1)
-            else {
-                return Vec::new();
-            };
-            cursor_date = first_of_month;
+            cursor_date = cursor_date.first_of_month();
         }
         Granularity::Day => {}
     }
@@ -370,40 +370,26 @@ fn build_buckets<Tz: TimeZone>(
     let mut bucket_start = start_unix;
     while bucket_start < end_unix {
         let (next_date, label) = match granularity {
-            Granularity::Day => (
-                cursor_date + Duration::days(1),
-                day_label(
-                    cursor_date.year(),
-                    cursor_date.month(),
-                    cursor_date.day(),
-                    pattern,
-                ),
-            ),
-            Granularity::Week => (
-                cursor_date + Duration::days(7),
-                week_label(
-                    cursor_date.year(),
-                    cursor_date.month(),
-                    cursor_date.day(),
-                    pattern,
-                ),
-            ),
+            Granularity::Day => {
+                let (year, month, day) = parts_of(cursor_date);
+                (
+                    add_days(cursor_date, 1),
+                    day_label(year, month, day, pattern),
+                )
+            }
+            Granularity::Week => {
+                let (year, month, day) = parts_of(cursor_date);
+                (
+                    add_days(cursor_date, 7),
+                    week_label(year, month, day, pattern),
+                )
+            }
             Granularity::Month => {
-                let next = if cursor_date.month() == 12 {
-                    cursor_date
-                        .year()
-                        .checked_add(1)
-                        .and_then(|year| NaiveDate::from_ymd_opt(year, 1, 1))
-                } else {
-                    NaiveDate::from_ymd_opt(cursor_date.year(), cursor_date.month() + 1, 1)
-                };
-                let Some(next) = next else {
+                let Some(next) = add_months(cursor_date, 1) else {
                     break;
                 };
-                (
-                    next,
-                    month_label(cursor_date.year(), cursor_date.month(), pattern),
-                )
+                let (year, month, _) = parts_of(cursor_date);
+                (next, month_label(year, month, pattern))
             }
         };
         let Some(natural_end) = local_midnight(tz, next_date) else {

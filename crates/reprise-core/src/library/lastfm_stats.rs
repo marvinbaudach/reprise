@@ -337,9 +337,7 @@ fn parse_weekly_chart_list(body: &str) -> Result<Vec<MonthlyListens>, RemoteStat
 
 /// Converts a unix timestamp to a `YYYY-MM` string (UTC).
 fn unix_to_year_month(ts: i64) -> String {
-    use chrono::{TimeZone, Utc};
-    let dt = Utc.timestamp_opt(ts, 0).single().unwrap_or_default();
-    format!("{}", dt.format("%Y-%m"))
+    crate::time::month_key(ts)
 }
 
 #[cfg(test)]

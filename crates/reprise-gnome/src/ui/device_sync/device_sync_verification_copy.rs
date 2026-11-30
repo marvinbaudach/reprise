@@ -28,7 +28,10 @@ pub(super) fn verification_copy(
             (title, String::new(), true)
         }
         DeviceContentsState::VerifiedEarlier(verified_at) => (
-            device_sync_strings::verified_ago(now, *verified_at),
+            device_sync_strings::verified_ago(
+                now,
+                crate::ui::chrono_bridge::chrono_instant(*verified_at),
+            ),
             String::new(),
             false,
         ),
@@ -57,7 +60,9 @@ mod tests {
 
         let verified_earlier = now - chrono::Duration::days(1);
         let (title, detail, can_scan) = verification_copy(
-            &DeviceContentsState::VerifiedEarlier(verified_earlier),
+            &DeviceContentsState::VerifiedEarlier(crate::ui::chrono_bridge::core_instant(
+                verified_earlier,
+            )),
             Some(verified_earlier),
             now,
         );

@@ -1,6 +1,5 @@
 //! RSS and Atom feed parsing.
 
-use chrono::DateTime;
 use quick_xml::events::{BytesStart, Event};
 use quick_xml::Reader;
 
@@ -339,10 +338,9 @@ pub fn parse_duration(value: &str) -> Option<i64> {
 }
 
 fn parse_published_at(value: &str) -> Option<i64> {
-    DateTime::parse_from_rfc2822(value)
-        .or_else(|_| DateTime::parse_from_rfc3339(value))
-        .ok()
-        .map(|date| date.timestamp())
+    crate::time::parse_rfc2822(value)
+        .or_else(|| crate::time::parse_rfc3339(value))
+        .map(crate::time::Timestamp::as_second)
 }
 
 fn local_name(name: &str) -> &str {

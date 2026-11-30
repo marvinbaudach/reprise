@@ -1,13 +1,11 @@
 //! The horizon's last day, pinned as the chrono-based code spells it so the
 //! move to jiff for #1385 can prove it changed none.
 
-use chrono::NaiveDate;
-
 use super::horizon_end;
 use crate::concerts::DateHorizon;
 
 fn end(year: i32, month: u32, day: u32, horizon: DateHorizon) -> Option<String> {
-    horizon_end(NaiveDate::from_ymd_opt(year, month, day).unwrap(), horizon)
+    horizon_end(crate::time::ymd(year, month, day), horizon)
 }
 
 /// Pinned for #1385: the key is `YYYY-MM-DD` with a zero-padded month and day,

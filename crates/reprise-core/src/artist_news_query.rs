@@ -6,7 +6,7 @@
 
 use std::cmp::Ordering;
 
-use chrono::NaiveDate;
+use crate::time::Date;
 use rusqlite::Connection;
 
 use crate::artist_news::{normalize, AlbumNews, ArtistNews, NewsKind};
@@ -209,7 +209,7 @@ pub(crate) fn release_presence(
     title: &str,
     official_track_count: Option<i64>,
     first_release_date: &str,
-    today: NaiveDate,
+    today: Date,
 ) -> LibraryPresence {
     let presence = presence_for(counts, artist, title, official_track_count);
     if presence == LibraryPresence::Complete
@@ -224,7 +224,7 @@ pub(crate) fn release_presence(
 pub(crate) fn query_releases_in(
     conn: &Connection,
     include_hidden: bool,
-    today: NaiveDate,
+    today: Date,
 ) -> Result<Vec<StoredRelease>, rusqlite::Error> {
     let mut releases = load_releases_in(conn, include_hidden, today)?;
     releases.retain(|release| {
@@ -246,7 +246,7 @@ pub(crate) fn query_releases_in(
 fn load_releases_in(
     conn: &Connection,
     include_hidden: bool,
-    today: NaiveDate,
+    today: Date,
 ) -> Result<Vec<StoredRelease>, rusqlite::Error> {
     let mut statement = conn.prepare(
         "SELECT release_group_mbid, artist_name, artist_mbid, title, release_type,
@@ -300,7 +300,7 @@ fn load_releases_in(
 pub(crate) fn release_notification_candidates(
     db: &crate::db::Db,
     run_started_at: i64,
-    today: NaiveDate,
+    today: Date,
 ) -> Result<Vec<StoredRelease>, rusqlite::Error> {
     let conn = db.conn();
     let mut statement = conn.prepare(
@@ -354,7 +354,7 @@ fn cap_releases_per_artist(releases: &mut Vec<StoredRelease>) {
 /// one query prevents the popover list and its badge from disagreeing.
 pub fn delta_candidates(
     db: &crate::db::Db,
-    today: NaiveDate,
+    today: Date,
 ) -> Result<Vec<StoredRelease>, rusqlite::Error> {
     let conn = db.conn();
     let filter = crate::artist_news_view::persisted_releases_filter(db)?;
@@ -381,7 +381,7 @@ pub fn delta_candidates(
     Ok(releases)
 }
 
-pub fn unseen_release_count(db: &crate::db::Db, today: NaiveDate) -> Result<i64, rusqlite::Error> {
+pub fn unseen_release_count(db: &crate::db::Db, today: Date) -> Result<i64, rusqlite::Error> {
     Ok(delta_candidates(db, today)?
         .into_iter()
         .filter(|release| release.seen_at.is_none())
@@ -511,7 +511,7 @@ pub fn mark_releases_seen(
 pub fn query_artist_news(
     db: &crate::db::Db,
     artist_mbid: &str,
-    today: NaiveDate,
+    today: Date,
 ) -> Result<Option<ArtistNews>, rusqlite::Error> {
     let conn = db.conn();
     query_artist_news_in(conn, artist_mbid, today)
@@ -520,7 +520,7 @@ pub fn query_artist_news(
 fn query_artist_news_in(
     conn: &Connection,
     artist_mbid: &str,
-    today: NaiveDate,
+    today: Date,
 ) -> Result<Option<ArtistNews>, rusqlite::Error> {
     let releases = query_releases_in(conn, false, today)?
         .into_iter()
@@ -567,7 +567,7 @@ fn query_artist_news_in(
 pub fn query_artist_news_by_name(
     db: &crate::db::Db,
     artist: &str,
-    today: NaiveDate,
+    today: Date,
 ) -> Result<Option<ArtistNews>, rusqlite::Error> {
     let conn = db.conn();
     let mut statement = conn.prepare(
@@ -584,11 +584,7 @@ pub fn query_artist_news_by_name(
     query_artist_news_in(conn, &artist_mbid, today)
 }
 
-fn compare_stored_releases(
-    left: &StoredRelease,
-    right: &StoredRelease,
-    today: NaiveDate,
-) -> Ordering {
+fn compare_stored_releases(left: &StoredRelease, right: &StoredRelease, today: Date) -> Ordering {
     let left_date = parse_partial_date(&left.first_release_date).unwrap_or(today);
     let right_date = parse_partial_date(&right.first_release_date).unwrap_or(today);
     match (left_date >= today, right_date >= today) {

@@ -6,10 +6,10 @@
 
 use std::cmp::Ordering;
 
-use chrono::NaiveDate;
-
 use crate::artist_news::{normalize, AlbumNews, NewsKind};
 use crate::musicbrainz;
+pub(crate) use crate::time::parse_partial_date;
+use crate::time::Date;
 
 const MIN_ARTIST_SCORE: i64 = 95;
 const NEWS_WINDOW_DAYS: i64 = 90;
@@ -88,7 +88,7 @@ pub fn parse_artist_mbid(json: &str, artist: &str) -> ArtistMatch {
     }
 }
 
-pub fn parse_release_groups(json: &str, today: NaiveDate) -> Vec<AlbumNews> {
+pub fn parse_release_groups(json: &str, today: Date) -> Vec<AlbumNews> {
     parse_release_group_page(json, today).map_or_else(Vec::new, |page| page.items)
 }
 
@@ -103,13 +103,13 @@ pub(crate) struct PrimaryArtistReleaseGroupPage {
     pub excluded_release_group_mbids: Vec<String>,
 }
 
-pub fn parse_release_group_page(json: &str, today: NaiveDate) -> Option<ReleaseGroupPage> {
+pub fn parse_release_group_page(json: &str, today: Date) -> Option<ReleaseGroupPage> {
     parse_release_group_page_for_artist(json, today, None).map(|parsed| parsed.page)
 }
 
 pub(crate) fn parse_release_group_page_for_primary_artist(
     json: &str,
-    today: NaiveDate,
+    today: Date,
     artist_mbid: &str,
 ) -> Option<PrimaryArtistReleaseGroupPage> {
     parse_release_group_page_for_artist(json, today, Some(artist_mbid))
@@ -117,7 +117,7 @@ pub(crate) fn parse_release_group_page_for_primary_artist(
 
 fn parse_release_group_page_for_artist(
     json: &str,
-    today: NaiveDate,
+    today: Date,
     artist_mbid: Option<&str>,
 ) -> Option<PrimaryArtistReleaseGroupPage> {
     let Ok(value) = serde_json::from_str::<serde_json::Value>(json) else {
@@ -249,10 +249,7 @@ pub(crate) fn sort_release_groups(items: &mut [AlbumNews]) {
     });
 }
 
-fn parse_release_group(
-    group: &serde_json::Value,
-    today: NaiveDate,
-) -> Option<(AlbumNews, NaiveDate)> {
+fn parse_release_group(group: &serde_json::Value, today: Date) -> Option<(AlbumNews, Date)> {
     let mbid = group.get("id")?.as_str()?.to_string();
     let title = group.get("title")?.as_str()?.trim().to_string();
     let primary_type = group.get("primary-type")?.as_str()?.to_string();
@@ -274,7 +271,7 @@ fn parse_release_group(
             release_date,
         ),
         None if matches!(primary_type_normalized.as_str(), "album" | "ep") => {
-            (NewsKind::Catalog, NaiveDate::MIN)
+            (NewsKind::Catalog, Date::MIN)
         }
         None => return None,
     };
@@ -294,8 +291,8 @@ fn parse_release_group(
 pub(crate) fn release_kind(
     primary_type: &str,
     date_text: &str,
-    release_date: NaiveDate,
-    today: NaiveDate,
+    release_date: Date,
+    today: Date,
 ) -> Option<NewsKind> {
     let announcement = announcement_kind(primary_type, date_text, release_date, today);
     if primary_type == "single" {
@@ -314,11 +311,7 @@ pub(crate) fn release_kind(
 /// exact-date rule that prevents a year-only catalog entry from becoming an
 /// announcement. Released rows of every supported type share the 90-day
 /// boundary.
-pub(crate) fn is_announcement_candidate(
-    primary_type: &str,
-    date_text: &str,
-    today: NaiveDate,
-) -> bool {
+pub(crate) fn is_announcement_candidate(primary_type: &str, date_text: &str, today: Date) -> bool {
     let Some(release_date) = parse_partial_date(date_text) else {
         return false;
     };
@@ -328,10 +321,10 @@ pub(crate) fn is_announcement_candidate(
 fn announcement_kind(
     primary_type: &str,
     date_text: &str,
-    release_date: NaiveDate,
-    today: NaiveDate,
+    release_date: Date,
+    today: Date,
 ) -> Option<NewsKind> {
-    let delta = release_date.signed_duration_since(today).num_days();
+    let delta = crate::time::days_between(today, release_date);
     if primary_type.eq_ignore_ascii_case("single") && delta > 0 && date_text.len() != 10 {
         return None;
     }
@@ -365,20 +358,11 @@ fn has_excluded_secondary_type(group: &serde_json::Value) -> bool {
         })
 }
 
-pub(crate) fn parse_partial_date(value: &str) -> Option<NaiveDate> {
-    match value.len() {
-        10 => NaiveDate::parse_from_str(value, "%Y-%m-%d").ok(),
-        7 => NaiveDate::parse_from_str(&format!("{value}-01"), "%Y-%m-%d").ok(),
-        4 => NaiveDate::parse_from_str(&format!("{value}-01-01"), "%Y-%m-%d").ok(),
-        _ => None,
-    }
-}
-
 fn compare_news(
     left: &AlbumNews,
-    left_date: NaiveDate,
+    left_date: Date,
     right: &AlbumNews,
-    right_date: NaiveDate,
+    right_date: Date,
 ) -> Ordering {
     match (left.kind, right.kind) {
         (NewsKind::Upcoming, NewsKind::New) => Ordering::Less,

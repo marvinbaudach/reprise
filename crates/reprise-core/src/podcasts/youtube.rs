@@ -1,7 +1,5 @@
 //! YouTube podcast provider projections.
 
-use chrono::NaiveDate;
-
 use super::feed::ParsedFeed;
 use super::ytdlp::{YtDlpPlaylist, YtDlpVideo};
 
@@ -85,10 +83,7 @@ pub fn thumbnail_url(video_id: &str) -> Option<String> {
 }
 
 fn upload_date_timestamp(value: Option<&str>) -> Option<i64> {
-    NaiveDate::parse_from_str(value?, "%Y%m%d")
-        .ok()?
-        .and_hms_opt(0, 0, 0)
-        .map(|date| date.and_utc().timestamp())
+    crate::time::parse_compact_date_utc(value?).map(crate::time::Timestamp::as_second)
 }
 
 /// The channel's videos tab, requested explicitly so `--flat-playlist`

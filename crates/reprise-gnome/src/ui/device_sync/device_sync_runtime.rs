@@ -233,7 +233,7 @@ impl DeviceState {
                 self.scanning,
                 self.scan_error.as_deref(),
                 self.ever_inspected,
-                self.last_sync,
+                self.last_sync.map(crate::ui::chrono_bridge::core_instant),
             ),
             content_row,
             target_reading,

@@ -152,7 +152,7 @@ impl PortraitBackfill {
         self.launch(
             Box::new(move || {
                 let db = Db::open_ready(&prepare_database).map_err(|error| error.to_string())?;
-                let now = chrono::Utc::now().timestamp();
+                let now = crate::time::now_unix();
                 pending_artists_with_hints(&db, &prepare_cache, now)
                     .map_err(|error| error.to_string())
             }),

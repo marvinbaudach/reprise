@@ -218,8 +218,8 @@ impl DeviceSyncPage {
             reprise_core::device_sync::DeviceSessionState::Remembered => {
                 self.dashboard.connection.set_label(
                     &reprise_core::device_sync::remembered_device_status(
-                        device.last_sync,
-                        chrono::Utc::now(),
+                        device.last_sync.map(crate::ui::chrono_bridge::core_instant),
+                        crate::ui::chrono_bridge::core_instant(chrono::Utc::now()),
                     ),
                 );
                 self.dashboard.connection.add_css_class("dim-label");

@@ -268,12 +268,9 @@ pub(crate) fn parse_retry_after_at(
     if let Ok(seconds) = value.parse::<u64>() {
         return Some(Duration::from_secs(seconds));
     }
-    let deadline = chrono::DateTime::parse_from_rfc2822(value).ok()?;
-    let now: chrono::DateTime<chrono::Utc> = now.into();
-    deadline
-        .with_timezone(&chrono::Utc)
-        .signed_duration_since(now)
-        .to_std()
+    let deadline = crate::time::parse_rfc2822(value)?;
+    let now = crate::time::Timestamp::try_from(now).ok()?;
+    Duration::try_from(deadline.duration_since(now))
         .ok()
         .or(Some(Duration::ZERO))
 }

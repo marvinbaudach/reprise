@@ -146,6 +146,7 @@ pub mod spectrogram_backfill;
 pub mod state_root;
 pub mod stem_separation;
 pub(crate) mod sync;
+pub mod time;
 pub mod up_next;
 pub mod updates;
 pub mod view_source;

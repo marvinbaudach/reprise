@@ -239,14 +239,9 @@ fn parse_listening_activity(body: &str) -> Result<Vec<MonthlyListens>, RemoteSta
     Ok(entries)
 }
 
-/// Converts a unix timestamp to a `YYYY-MM` string (UTC). Uses basic
-/// arithmetic to avoid pulling in a full datetime crate for this one
-/// conversion.
+/// Converts a unix timestamp to a `YYYY-MM` string (UTC).
 fn unix_to_year_month(ts: i64) -> String {
-    // chrono is already in deps, so use it for correctness.
-    use chrono::{TimeZone, Utc};
-    let dt = Utc.timestamp_opt(ts, 0).single().unwrap_or_default();
-    format!("{}", dt.format("%Y-%m"))
+    crate::time::month_key(ts)
 }
 
 #[cfg(test)]

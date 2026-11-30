@@ -43,7 +43,7 @@ pub fn arm() -> PreviousExit {
     let contents = marker_contents(
         env!("CARGO_PKG_VERSION"),
         crate::db::SUPPORTED_SCHEMA_VERSION,
-        &timestamp_text(chrono::Utc::now()),
+        &timestamp_text(crate::time::now()),
     );
     arm_at(&marker, &contents).unwrap_or_else(|error| {
         tracing::warn!(%error, "could not write the running marker");
@@ -82,7 +82,7 @@ pub fn write_report(
         payload,
         location.map(|at| (at.file(), at.line(), at.column())),
         &backtrace.to_string(),
-        &timestamp_text(chrono::Utc::now()),
+        &timestamp_text(crate::time::now()),
     );
 }
 
@@ -99,8 +99,8 @@ fn write_report_to(
 }
 
 /// The time text the running marker and a panic report carry.
-fn timestamp_text(at: chrono::DateTime<chrono::Utc>) -> String {
-    at.to_rfc3339()
+fn timestamp_text(at: crate::time::Timestamp) -> String {
+    crate::time::crash_stamp(at)
 }
 
 fn marker_contents(version: &str, schema: i64, started: &str) -> String {
@@ -178,6 +178,16 @@ mod tests {
     };
 
     const TIME: &str = "2026-11-01T10:00:00Z";
+
+    /// The pinned tests build their instant with chrono; this hands it to the
+    /// code under test unchanged. #1385 run 2 removes it with the chrono
+    /// dev-dependency.
+    fn timestamp_text(at: chrono::DateTime<chrono::Utc>) -> String {
+        let nanos = i32::try_from(at.timestamp_subsec_nanos()).unwrap_or_default();
+        super::timestamp_text(
+            crate::time::Timestamp::new(at.timestamp(), nanos).unwrap_or_default(),
+        )
+    }
 
     fn report(
         payload: &PanicPayload,

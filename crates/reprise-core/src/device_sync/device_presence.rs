@@ -2,7 +2,9 @@
 
 use std::collections::HashSet;
 
-use chrono::{DateTime, Utc};
+use crate::time::Timestamp;
+
+const SECONDS_PER_MINUTE: i64 = 60;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct DetectedDevice {
@@ -126,14 +128,11 @@ pub fn project_device_presence(
 /// The only honest sidebar reading for absent hardware. No copy/remove
 /// balance is accepted here because it would be a guess after unplugging.
 #[must_use]
-pub fn remembered_device_status(
-    last_verified: Option<DateTime<Utc>>,
-    now: DateTime<Utc>,
-) -> String {
+pub fn remembered_device_status(last_verified: Option<Timestamp>, now: Timestamp) -> String {
     let Some(verified) = last_verified else {
         return "Not connected · never verified".to_string();
     };
-    let minutes = now.signed_duration_since(verified).num_minutes().max(0);
+    let minutes = (now.duration_since(verified).as_secs() / SECONDS_PER_MINUTE).max(0);
     let age = if minutes < 1 {
         "just now".to_string()
     } else if minutes < 60 {
@@ -266,12 +265,12 @@ mod tests {
         assert!(!projected[2].state.offers_sync());
         assert!(!projected[2].state.shows_diff());
         assert_eq!(
-            remembered_device_status(None, chrono::Utc::now()),
+            remembered_device_status(None, crate::time::now()),
             "Not connected · never verified"
         );
-        let now = chrono::DateTime::from_timestamp(1_753_612_496, 0).unwrap();
+        let now = Timestamp::from_second(1_753_612_496).unwrap();
         assert_eq!(
-            remembered_device_status(Some(now - chrono::Duration::days(3)), now),
+            remembered_device_status(Some(crate::time::shift_days(now, -3)), now),
             "Not connected · synced 3 days ago"
         );
     }

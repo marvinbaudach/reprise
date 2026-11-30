@@ -19,7 +19,7 @@
 //! no location. A line feed in a template is written as the two characters
 //! `\n`, so one event is one line.
 
-use chrono::{DateTime, SecondsFormat, Utc};
+use crate::time::{run_log_stamp, Timestamp};
 
 use super::field_values::{render_field, RecordedField};
 use super::log_template::{LogTemplate, HOLE};
@@ -179,10 +179,10 @@ impl SafeEvent {
 
     /// The run-log line for an event that happened at `at`, with its line
     /// terminator: `<rfc3339 ms>Z {level:>5} <target>: <body><suffix>\n`.
-    pub fn line_at(&self, at: DateTime<Utc>) -> String {
+    pub fn line_at(&self, at: Timestamp) -> String {
         format!(
             "{} {:>5} {}: {}{}\n",
-            at.to_rfc3339_opts(SecondsFormat::Millis, true),
+            run_log_stamp(at),
             self.level.as_str(),
             self.target,
             self.body,
@@ -192,6 +192,6 @@ impl SafeEvent {
 
     /// [`Self::line_at`] for now, on our own clock.
     pub fn line(&self) -> String {
-        self.line_at(Utc::now())
+        self.line_at(crate::time::now())
     }
 }

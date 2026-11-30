@@ -1,6 +1,5 @@
 use std::rc::Rc;
 
-use chrono::Local;
 use gtk4::prelude::*;
 use reprise_core::artist_news::{release_status, ReleaseStatus};
 use reprise_core::artist_news_history::HistoryEntry;
@@ -119,13 +118,16 @@ fn status_column(view: &gtk4::ColumnView, on_wire_cell: &OnWireCell) {
         ] {
             label.remove_css_class(class);
         }
-        let class = match release_status(&entry, Local::now().date_naive()) {
+        let class = match release_status(&entry, reprise_core::time::local_today()) {
             ReleaseStatus::InLibrary => "reprise-release-pill-owned",
             ReleaseStatus::Upcoming => "reprise-release-pill-upcoming",
             ReleaseStatus::Incomplete | ReleaseStatus::Missing => "reprise-release-pill-released",
         };
         label.add_css_class(class);
-        label.set_text(&release_status_label(&entry, Local::now().date_naive()));
+        label.set_text(&release_status_label(
+            &entry,
+            reprise_core::time::local_today(),
+        ));
     });
     factory.connect_unbind(move |_, object| {
         let Some(item) = object.downcast_ref::<gtk4::ListItem>() else {

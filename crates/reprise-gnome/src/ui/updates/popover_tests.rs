@@ -19,9 +19,10 @@ const RELEASE_AGE_DAYS: i64 = 10;
 /// it. A pinned literal ages out of the 90-day window and turns every test
 /// that seeds it from green to red on its own.
 pub(super) fn recent_release_date() -> String {
-    (chrono::Local::now().date_naive() - chrono::Duration::days(RELEASE_AGE_DAYS))
-        .format("%Y-%m-%d")
-        .to_string()
+    reprise_core::time::date_key(reprise_core::time::add_days(
+        reprise_core::time::local_today(),
+        -RELEASE_AGE_DAYS,
+    ))
 }
 
 fn release(id: &str) -> reprise_core::artist_news::StoredRelease {
@@ -163,7 +164,7 @@ fn nr_35_the_concerts_section_header_carries_the_unseen_count() {
         415,
         true,
         &[],
-        chrono::NaiveDate::from_ymd_opt(2026, 8, 14).unwrap(),
+        reprise_core::time::date(2026, 8, 14).unwrap(),
         false,
     );
 

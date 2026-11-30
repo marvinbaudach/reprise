@@ -3,7 +3,7 @@
 //! of `artist_news_tests.rs` purely to keep both files under the project's
 //! 800-line rule — a pure move, not a rewrite.
 
-use chrono::NaiveDate;
+use crate::time::Date;
 
 use crate::artist_news::{
     artist_search_url, parse_artist_mbid, parse_release_group_page, parse_release_groups,
@@ -18,8 +18,8 @@ const RELEASES: &str = r#"{"release-groups":[
   {"id":"2","title":"Recent EP","first-release-date":"2026-06","primary-type":"EP","secondary-types":[]}
 ]}"#;
 
-fn date() -> NaiveDate {
-    NaiveDate::from_ymd_opt(2026, 7, 13).unwrap()
+fn date() -> Date {
+    crate::time::ymd(2026, 7, 13)
 }
 
 #[test]

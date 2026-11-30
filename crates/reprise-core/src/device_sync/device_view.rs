@@ -28,7 +28,7 @@
 //! silently implied by internal scan bookkeeping and never shown to the
 //! user at all.
 
-use chrono::{DateTime, Utc};
+use crate::time::Timestamp;
 
 use super::mirror::ManagedDeviceFile;
 use super::music_diff::{MusicDiff, MusicReading};
@@ -52,7 +52,7 @@ pub enum DeviceContentsState {
     Verified,
     /// A prior session verified the saved inventory at this time. This is
     /// history, not a current measurement and not permission to scan.
-    VerifiedEarlier(DateTime<Utc>),
+    VerifiedEarlier(Timestamp),
     /// The most recent inspection failed; the reason is worth surfacing
     /// next to the "Scan device" retry action.
     Failed(String),
@@ -78,7 +78,7 @@ pub fn project_contents_state(
     scanning: bool,
     scan_error: Option<&str>,
     ever_inspected: bool,
-    last_verified_at: Option<DateTime<Utc>>,
+    last_verified_at: Option<Timestamp>,
 ) -> DeviceContentsState {
     if scanning {
         return DeviceContentsState::Verifying;
@@ -235,7 +235,7 @@ mod tests {
 
     #[test]
     fn mtp_26_a_failed_scan_is_distinct_from_never_having_scanned() {
-        let verified_at = chrono::Utc::now() - chrono::Duration::days(1);
+        let verified_at = crate::time::shift_days(crate::time::now(), -1);
         let failed = project_contents_state(false, Some("MTP timeout"), false, Some(verified_at));
         assert_eq!(failed, DeviceContentsState::Failed("MTP timeout".into()));
         assert!(failed.can_scan(), "a failed scan must still offer retry");
@@ -252,7 +252,7 @@ mod tests {
 
     #[test]
     fn remembered_verification_is_not_a_current_measurement_or_a_scan_action() {
-        let verified_at = chrono::Utc::now() - chrono::Duration::days(1);
+        let verified_at = crate::time::shift_days(crate::time::now(), -1);
 
         let state = project_contents_state(false, None, false, Some(verified_at));
 

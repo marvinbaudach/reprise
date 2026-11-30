@@ -1,4 +1,4 @@
-use chrono::{TimeZone, Utc};
+use crate::time::UTC as Utc;
 use rusqlite::params;
 
 use super::{compute, SortBy};
@@ -80,8 +80,12 @@ fn insert_event(conn: &crate::db::Db, track_id: i64, played_at: i64, ms_played: 
 }
 
 fn timestamp(year: i32, month: u32, day: u32, hour: u32, minute: u32) -> i64 {
-    Utc.with_ymd_and_hms(year, month, day, hour, minute, 0)
-        .single()
-        .unwrap()
-        .timestamp()
+    crate::time::utc_unix(
+        year as i16,
+        month as i8,
+        day as i8,
+        hour as i8,
+        minute as i8,
+        0,
+    )
 }

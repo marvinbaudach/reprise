@@ -59,8 +59,11 @@ url = "2"
 # Streaming, pure-Rust reader for the user-triggered, read-only Rhythmbox
 # `rhythmdb.xml` statistics import.
 quick-xml = "0.42"
-# Pure-Rust local date arithmetic for the bounded Artist News window.
-chrono = { version = "0.4", default-features = false, features = ["clock", "serde"] }
+# Pure-Rust civil dates, instants and time zones behind `reprise_core::time`.
+# The default features stay on: `tz-system` and `tzdb-concatenated` are what
+# resolve the local zone and its rules on Android, and `tzdb-zoneinfo` does it
+# on Linux.
+jiff = "1"
 # Unicode NFKD for the runtime-only stats grouping key (STATS-9): decompose,
 # then drop combining marks so "Bjork" and "Björk" fold together. Pure Rust,
 # one dependency (tinyvec), no platform or GUI deps.
@@ -77,6 +80,9 @@ libc = "0.2"
 [dev-dependencies]
 tempfile = "3"
 rusqlite = { version = "0.43", features = ["trace", "hooks"] }
+# #1385 run 2 removes this: only the two `pinned_1385_*` crash-report tests still
+# build their input with chrono, so the pinned test bodies stay byte-identical.
+chrono = { version = "0.4", default-features = false }
 
 [lints]
 workspace = true

@@ -127,7 +127,6 @@ fn notification_preference_at(
 
 #[cfg(test)]
 mod tests {
-    use chrono::NaiveDate;
 
     use super::{notification_preference_at, notification_preference_index};
 
@@ -148,7 +147,7 @@ mod tests {
             .unwrap();
         reprise_core::modules::set_enabled(&db, &reprise_core::modules::CONCERTS_MODULE, true)
             .unwrap();
-        let today = NaiveDate::from_ymd_opt(2026, 8, 14).unwrap();
+        let today = reprise_core::time::date(2026, 8, 14).unwrap();
 
         assert_eq!(
             crate::ui::notifications::updates::concert_delta_count(&db, today).unwrap(),

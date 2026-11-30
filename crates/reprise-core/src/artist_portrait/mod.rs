@@ -90,7 +90,7 @@ pub fn load_or_fetch_in_with_hint(
     mbid_hint: Option<&str>,
     dir: &Path,
 ) -> Result<PortraitOutcome, PortraitError> {
-    let now = chrono::Utc::now().timestamp();
+    let now = crate::time::now_unix();
     let mut image = |url: &str| {
         if wikimedia::is_download_url(url) {
             wikimedia::download_image(url)

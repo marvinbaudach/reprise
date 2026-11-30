@@ -1,11 +1,11 @@
 use std::borrow::Cow;
 
-use chrono::NaiveDate;
 use reprise_core::artist_news::{
     release_status, ReleaseSortDirection, ReleaseSortKey, ReleaseStatus,
 };
 use reprise_core::artist_news_history::HistoryEntry;
 use reprise_core::format::DatePattern;
+use reprise_core::time::Date;
 use reprise_view::columns::{ColumnKey, ReleaseColumn};
 
 use crate::ui::strings;
@@ -108,19 +108,10 @@ fn compare_release_dates(
     direction: SortDirection,
 ) -> std::cmp::Ordering {
     sort::compare_optional(
-        parse_partial_date(&left.first_release_date),
-        parse_partial_date(&right.first_release_date),
+        reprise_core::time::parse_partial_date(&left.first_release_date),
+        reprise_core::time::parse_partial_date(&right.first_release_date),
         direction,
     )
-}
-
-fn parse_partial_date(value: &str) -> Option<NaiveDate> {
-    match value.len() {
-        10 => NaiveDate::parse_from_str(value, "%Y-%m-%d").ok(),
-        7 => NaiveDate::parse_from_str(&format!("{value}-01"), "%Y-%m-%d").ok(),
-        4 => NaiveDate::parse_from_str(&format!("{value}-01-01"), "%Y-%m-%d").ok(),
-        _ => None,
-    }
 }
 
 /// Renders a MusicBrainz date string at whatever precision it carries, in the
@@ -167,7 +158,7 @@ pub(super) fn release_type_label(raw: &str) -> String {
     strings::text(message)
 }
 
-pub(super) fn release_status_label(entry: &HistoryEntry, today: NaiveDate) -> String {
+pub(super) fn release_status_label(entry: &HistoryEntry, today: Date) -> String {
     match release_status(entry, today) {
         ReleaseStatus::InLibrary => strings::text(strings::RELEASES_IN_LIBRARY),
         ReleaseStatus::Upcoming => strings::text(strings::RELEASES_UPCOMING),
@@ -249,7 +240,7 @@ fn release_link_target(entry: &HistoryEntry) -> Option<Cow<'_, str>> {
     release_link(entry).map(|link| link.target)
 }
 
-pub(super) fn releases_row_action(entry: &HistoryEntry, _today: NaiveDate) -> ReleasesRowAction {
+pub(super) fn releases_row_action(entry: &HistoryEntry, _today: Date) -> ReleasesRowAction {
     if entry.hidden {
         return ReleasesRowAction::Restore;
     }
@@ -265,8 +256,8 @@ mod tests {
     use reprise_core::artist_news::LibraryPresence;
     use reprise_core::format::DatePattern;
 
-    fn today() -> NaiveDate {
-        NaiveDate::from_ymd_opt(2026, 7, 25).unwrap()
+    fn today() -> Date {
+        reprise_core::time::date(2026, 7, 25).unwrap()
     }
 
     #[test]

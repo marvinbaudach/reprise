@@ -578,7 +578,9 @@ fn remembered_verification_replaces_never_verified_without_enabling_check_again(
     let verified_at = chrono::Utc::now() - chrono::Duration::days(1);
     remembered.last_sync = Some(verified_at);
     remembered.contents_state =
-        reprise_core::device_sync::device_view::DeviceContentsState::VerifiedEarlier(verified_at);
+        reprise_core::device_sync::device_view::DeviceContentsState::VerifiedEarlier(
+            crate::ui::chrono_bridge::core_instant(verified_at),
+        );
     surface.update(&remembered);
 
     assert!(!surface

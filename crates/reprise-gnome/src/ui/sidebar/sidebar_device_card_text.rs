@@ -165,7 +165,10 @@ pub(super) fn remembered_sentence(
     last_verified: Option<DateTime<Utc>>,
     now: DateTime<Utc>,
 ) -> String {
-    reprise_core::device_sync::remembered_device_status(last_verified, now)
+    reprise_core::device_sync::remembered_device_status(
+        last_verified.map(crate::ui::chrono_bridge::core_instant),
+        crate::ui::chrono_bridge::core_instant(now),
+    )
 }
 
 /// The narrow card omits unknown storage instead of spending its leading,
@@ -408,7 +411,9 @@ mod tests {
         let last_verified = now() - chrono::Duration::days(3);
         assert_eq!(
             leading_sentence(
-                &DeviceContentsState::VerifiedEarlier(last_verified),
+                &DeviceContentsState::VerifiedEarlier(crate::ui::chrono_bridge::core_instant(
+                    last_verified
+                )),
                 &SyncBalance::default(),
                 Some(last_verified),
                 now(),

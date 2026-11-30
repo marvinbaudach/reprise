@@ -170,6 +170,7 @@ crates/reprise-core/src/spectrogram_backfill.rs	backend returned the wrong numbe
 crates/reprise-core/src/spectrogram_backfill.rs	spectrogram backfill could not decode a CUE file; it waits for the file to change
 crates/reprise-core/src/spectrogram_backfill.rs	spectrogram backfill could not decode a track; it waits for its file to change
 crates/reprise-core/src/spectrogram_backfill.rs	spectrogram backfill could not measure a CUE track; it waits for its file to change
+crates/reprise-core/src/time/zone.rs	the system time zone is unknown, using UTC
 crates/reprise-core/src/waveform_cache.rs	could not list the other tracks of the file
 crates/reprise-core/src/waveform_cache.rs	could not read stored waveform peaks
 crates/reprise-core/src/waveform_cache.rs	could not read the stored spectrogram

@@ -48,8 +48,7 @@ pub fn offline_subscribe(
         return Ok(OfflineSubscribeOutcome::AlreadySubscribed);
     }
     let subscription = offline_subscription(kind, url, auto_download);
-    let subscription_id =
-        store::add_or_restore_in(conn, &subscription, chrono::Utc::now().timestamp())?;
+    let subscription_id = store::add_or_restore_in(conn, &subscription, crate::time::now_unix())?;
     Ok(OfflineSubscribeOutcome::Added { subscription_id })
 }
 

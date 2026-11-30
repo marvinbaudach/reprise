@@ -358,7 +358,7 @@ fn refresh_configured(
     concerts::refresh_cancellable_with_progress(
         db,
         &providers,
-        chrono::Local::now().date_naive(),
+        reprise_core::time::local_today(),
         chrono::Utc::now().timestamp(),
         force,
         cancelled,

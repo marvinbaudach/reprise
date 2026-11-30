@@ -1,5 +1,7 @@
 use crate::format::DatePattern;
-use chrono::{FixedOffset, LocalResult, NaiveDate, NaiveDateTime, Offset, TimeZone, Utc};
+use std::sync::LazyLock;
+
+use crate::time::{TimeZone, UTC as Utc};
 
 use super::{local_parts, week_start, Granularity, StatsPeriod};
 
@@ -62,7 +64,7 @@ fn spans_longer_than_two_years_use_month_buckets() {
 
 #[test]
 fn week_start_folds_days_onto_monday() {
-    let monday = NaiveDate::from_ymd_opt(2026, 7, 13).unwrap();
+    let monday = crate::time::ymd(2026, 7, 13);
 
     assert_eq!(
         week_start(&Utc, timestamp(2026, 7, 13, 12, 0)),
@@ -74,12 +76,12 @@ fn week_start_folds_days_onto_monday() {
     );
     assert_eq!(
         week_start(&Utc, timestamp(2026, 7, 20, 0, 0)),
-        NaiveDate::from_ymd_opt(2026, 7, 20)
+        Some(crate::time::ymd(2026, 7, 20))
     );
 }
 
 /// `resolve` is public and the module promises never to panic, so a year
-/// outside chrono's calendar must resolve to an empty range, not unwind.
+/// outside the calendar must resolve to an empty range, not unwind.
 #[test]
 fn resolve_never_panics_on_an_out_of_calendar_year() {
     for period in [
@@ -239,112 +241,92 @@ fn style_11_axis_labels_follow_the_pattern_at_bucket_precision() {
 }
 
 fn timestamp(year: i32, month: u32, day: u32, hour: u32, minute: u32) -> i64 {
-    Utc.with_ymd_and_hms(year, month, day, hour, minute, 0)
-        .single()
-        .unwrap()
-        .timestamp()
+    crate::time::utc_unix(
+        year as i16,
+        month as i8,
+        day as i8,
+        hour as i8,
+        minute as i8,
+        0,
+    )
 }
 
 // --- Pinned for #1385: local time across daylight-saving transitions ---
 //
-// `chrono-tz` is not a dependency, so these zones are test-only tables of
-// (first UTC second, offset east of UTC in seconds). The functions under test
-// are generic over `TimeZone`, which is the seam the jiff migration replaces.
+// The zones are test-only tables of (first UTC second, offset east of UTC in
+// seconds), turned into real TZif data so the code under test meets an
+// ordinary `TimeZone`, the same type the machine's zone is.
 
 /// Europe/Berlin around the three years the tests use: spring forward on
 /// 2025-03-30, 2026-03-29 and 2027-03-28, fall back on 2025-10-26,
 /// 2026-10-25 and 2027-10-31, each at 01:00 UTC.
-const BERLIN: TableZone = TableZone(&[
-    (i64::MIN, 3_600),
-    (1_743_296_400, 7_200),
-    (1_761_440_400, 3_600),
-    (1_774_746_000, 7_200),
-    (1_792_890_000, 3_600),
-    (1_806_195_600, 7_200),
-    (1_824_944_400, 3_600),
-]);
+static BERLIN: LazyLock<TimeZone> = LazyLock::new(|| {
+    table_zone(&[
+        (i64::MIN, 3_600),
+        (1_743_296_400, 7_200),
+        (1_761_440_400, 3_600),
+        (1_774_746_000, 7_200),
+        (1_792_890_000, 3_600),
+        (1_806_195_600, 7_200),
+        (1_824_944_400, 3_600),
+    ])
+});
 
 /// A zone whose clocks skip the whole first hour of 2026-11-01 (local
 /// midnight does not exist that day), like Sao Paulo did before 2019.
-const MIDNIGHT_GAP: TableZone = TableZone(&[(i64::MIN, -10_800), (1_793_502_000, -7_200)]);
+static MIDNIGHT_GAP: LazyLock<TimeZone> =
+    LazyLock::new(|| table_zone(&[(i64::MIN, -10_800), (1_793_502_000, -7_200)]));
 
-#[derive(Clone, Copy, Debug)]
-struct TableZone(&'static [(i64, i32)]);
-
-#[derive(Clone, Copy, Debug)]
-struct TableOffset {
-    seconds: i32,
-    table: &'static [(i64, i32)],
-}
-
-impl Offset for TableOffset {
-    fn fix(&self) -> FixedOffset {
-        FixedOffset::east_opt(self.seconds).unwrap()
-    }
-}
-
-impl TableZone {
-    fn offset_at(&self, unix: i64) -> i32 {
-        self.0
-            .iter()
-            .rev()
-            .find(|(start, _)| *start <= unix)
-            .map_or(self.0[0].1, |(_, seconds)| *seconds)
-    }
-
-    fn offset(&self, seconds: i32) -> TableOffset {
-        TableOffset {
-            seconds,
-            table: self.0,
+/// Encodes the table as a version 2 TZif file: the first entry is the offset
+/// before every transition, each later entry a transition, and the last offset
+/// holds forever (no footer rule).
+fn table_zone(table: &[(i64, i32)]) -> TimeZone {
+    let mut offsets: Vec<i32> = Vec::new();
+    for (_, offset) in table {
+        if !offsets.contains(offset) {
+            offsets.push(*offset);
         }
     }
+    let transitions = &table[1..];
+    let mut block = Vec::new();
+    for (start, _) in transitions {
+        block.extend(start.to_be_bytes());
+    }
+    for (_, offset) in transitions {
+        let index = offsets.iter().position(|known| known == offset).unwrap();
+        block.push(u8::try_from(index).unwrap());
+    }
+    for offset in &offsets {
+        block.extend(offset.to_be_bytes());
+        block.extend([0, 0]); // not DST, abbreviation at index 0
+    }
+    block.extend(*b"X\0");
+
+    let header = |version: bool, transitions: usize, types: usize, chars: usize| {
+        let mut bytes = Vec::new();
+        bytes.extend(*b"TZif");
+        bytes.push(if version { b'2' } else { 0 });
+        bytes.extend([0; 15]);
+        for count in [0, 0, 0, transitions, types, chars] {
+            bytes.extend(u32::try_from(count).unwrap().to_be_bytes());
+        }
+        bytes
+    };
+    // Version 1 data: one type and no transitions, which readers skip.
+    let mut file = header(true, 0, 1, 2);
+    file.extend([0, 0, 0, 0, 0, 0]);
+    file.extend(*b"X\0");
+    file.extend(header(true, transitions.len(), offsets.len(), 2));
+    file.extend(block);
+    file.extend(*b"\n\n");
+    TimeZone::tzif("table", &file).unwrap()
 }
 
-impl TimeZone for TableZone {
-    type Offset = TableOffset;
-
-    fn from_offset(offset: &TableOffset) -> Self {
-        Self(offset.table)
-    }
-
-    fn offset_from_local_date(&self, local: &NaiveDate) -> LocalResult<TableOffset> {
-        self.offset_from_local_datetime(&local.and_hms_opt(0, 0, 0).unwrap())
-    }
-
-    fn offset_from_local_datetime(&self, local: &NaiveDateTime) -> LocalResult<TableOffset> {
-        let as_utc = local.and_utc().timestamp();
-        let mut valid = Vec::new();
-        for (_, seconds) in self.0 {
-            if !valid.contains(seconds) && self.offset_at(as_utc - i64::from(*seconds)) == *seconds
-            {
-                valid.push(*seconds);
-            }
-        }
-        // The earlier instant is the one with the larger offset.
-        valid.sort_by(|left, right| right.cmp(left));
-        match valid.as_slice() {
-            [] => LocalResult::None,
-            [only] => LocalResult::Single(self.offset(*only)),
-            [first, second, ..] => {
-                LocalResult::Ambiguous(self.offset(*first), self.offset(*second))
-            }
-        }
-    }
-
-    fn offset_from_utc_date(&self, utc: &NaiveDate) -> TableOffset {
-        self.offset_from_utc_datetime(&utc.and_hms_opt(0, 0, 0).unwrap())
-    }
-
-    fn offset_from_utc_datetime(&self, utc: &NaiveDateTime) -> TableOffset {
-        self.offset(self.offset_at(utc.and_utc().timestamp()))
-    }
-}
-
-fn week_of<Tz: TimeZone>(tz: &Tz, unix: i64) -> Option<String> {
+fn week_of(tz: &TimeZone, unix: i64) -> Option<String> {
     week_start(tz, unix).map(|date| date.to_string())
 }
 
-fn parts_of(tz: &TableZone, unix: i64) -> Option<(String, u32)> {
+fn parts_of(tz: &TimeZone, unix: i64) -> Option<(String, u32)> {
     local_parts(tz, unix).map(|(date, hour)| (date.to_string(), hour))
 }
 

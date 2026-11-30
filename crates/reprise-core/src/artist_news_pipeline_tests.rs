@@ -3,7 +3,7 @@
 //! keep both files under the project's 800-line rule — a pure move, not a
 //! rewrite.
 
-use chrono::NaiveDate;
+use crate::time::Date;
 
 use crate::artist_news::{mark_releases_seen, refresh_with, unseen_release_count, FetchScope};
 use crate::artist_news_query::query_releases_in;
@@ -14,8 +14,8 @@ const RELEASES: &str = r#"{"release-groups":[
   {"id":"2","title":"Recent EP","first-release-date":"2026-06","primary-type":"EP","secondary-types":[]}
 ]}"#;
 
-fn date() -> NaiveDate {
-    NaiveDate::from_ymd_opt(2026, 7, 13).unwrap()
+fn date() -> Date {
+    crate::time::ymd(2026, 7, 13)
 }
 
 fn migrated_conn() -> crate::db::Db {
