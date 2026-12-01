@@ -571,6 +571,10 @@ fn a_seek_during_a_hung_start_is_refused_and_works_once_the_start_is_over() {
     // The start is provably hung, not merely slow, before it is asked.
     harness.pump_until(PATIENCE, |_| reached.load(Ordering::SeqCst) >= 1);
     assert!(
+        reached.load(Ordering::SeqCst) >= 1,
+        "the first source read was never held, so the start is not provably hung"
+    );
+    assert!(
         harness.player.seek_to(RESUME_MS).is_err(),
         "a seek on a start that has not prerolled must be refused, so its caller keeps it"
     );
