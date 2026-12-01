@@ -580,6 +580,41 @@ fn each_give_up_carries_the_session_of_its_own_start() {
     assert_ne!(sessions[0], sessions[1]);
 }
 
+/// Blocks the first file source's first read, as a share that has stopped
+/// answering does: the start has no streams yet, so a seek is refused however
+/// the threads are scheduled, and nothing but `Null` ends the block. (A hang
+/// further down, at the gain pad, leaves streams a seek is accepted on, and the
+/// flush it makes lets the start through.) Returns how many reads were held.
+fn hang_first_source(player: &Player) -> Arc<AtomicUsize> {
+    let reached = Arc::new(AtomicUsize::new(0));
+    let counted = reached.clone();
+    let sources = Arc::new(AtomicUsize::new(0));
+    on_every_pipeline(player, move |playbin| {
+        let counted = counted.clone();
+        let sources = sources.clone();
+        let Ok(bin) = playbin.clone().downcast::<gst::Bin>() else {
+            return;
+        };
+        bin.connect("deep-element-added", false, move |values| {
+            let element = values[2].get::<gst::Element>().unwrap();
+            if element.factory().is_some_and(|f| f.name() == "filesrc")
+                && sources.fetch_add(1, Ordering::SeqCst) == 0
+            {
+                let counted = counted.clone();
+                element.static_pad("src").unwrap().add_probe(
+                    gst::PadProbeType::BLOCK | gst::PadProbeType::PULL | gst::PadProbeType::BUFFER,
+                    move |_, _| {
+                        counted.fetch_add(1, Ordering::SeqCst);
+                        gst::PadProbeReturn::Ok
+                    },
+                );
+            }
+            None
+        });
+    });
+    reached
+}
+
 /// A podcast resumes by seeking right after the start, and the frontend keeps
 /// that seek pending until it is accepted. The player refuses a seek while the
 /// start has not prerolled — a hung one included — and never queues it, so
@@ -592,14 +627,20 @@ fn a_seek_during_a_hung_start_is_refused_and_works_once_the_start_is_over() {
     const RESUME_MS: i64 = 10_000;
     const SEEK_LANDS_WITHIN: Duration = Duration::from_secs(5);
     // Roomy: the seek is made before any deadline, and a second start that is
-    // merely slow under load must not be begun over again (`reached` is exact).
+    // merely slow under load must not be begun over again.
     let harness = harness_with_deadline(ROOMY_DEADLINE);
     let dir = tempfile::tempdir().unwrap();
     let path = dir.path().join("long.wav");
     write_regions_wav(&path, &[(30_000, true)]);
-    let reached = hang_starts(&harness.player, 1);
+    let reached = hang_first_source(&harness.player);
 
     harness.player.play(item(path.to_str().unwrap())).unwrap();
+    // The start is provably hung, not merely slow, before it is asked.
+    harness.pump_until(PATIENCE, |_| reached.load(Ordering::SeqCst) >= 1);
+    assert!(
+        reached.load(Ordering::SeqCst) >= 1,
+        "the first source read was never held, so the start is not provably hung"
+    );
     assert!(
         harness.player.seek_to(RESUME_MS).is_err(),
         "a seek on a start that has not prerolled must be refused, so its caller keeps it"
@@ -608,8 +649,8 @@ fn a_seek_during_a_hung_start_is_refused_and_works_once_the_start_is_over() {
         state_of(&harness.player).0 == gst::State::Playing
     });
     assert_eq!(
-        reached.load(Ordering::SeqCst),
-        2,
+        harness.player.start_watchdog.restarts(),
+        1,
         "the start was begun over"
     );
 
