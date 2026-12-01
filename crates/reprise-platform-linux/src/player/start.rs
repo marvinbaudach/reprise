@@ -42,7 +42,7 @@ impl Player {
             (self.on_event)(PlayerEvent::StateChanged(PlaybackState::Playing));
         }
         if start_watchdog::covers(uri, live) {
-            self.start_watchdog.arm(started.generation);
+            self.start_watchdog.arm(started.generation, live);
         }
         Ok(())
     }

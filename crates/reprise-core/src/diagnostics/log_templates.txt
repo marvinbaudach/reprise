@@ -1290,8 +1290,8 @@ crates/reprise-platform-linux/src/player/segment/split.rs	cue: contiguous hand-o
 crates/reprise-platform-linux/src/player/start.rs	no idle pipeline after a failed start
 crates/reprise-platform-linux/src/player/start.rs	playback failed
 crates/reprise-platform-linux/src/player/start_watchdog.rs	could not start the hung track over
-crates/reprise-platform-linux/src/player/start_watchdog.rs	local start abandoned after {} attempts
-crates/reprise-platform-linux/src/player/start_watchdog.rs	playbin3 hung in READY on a local start; starting over
+crates/reprise-platform-linux/src/player/start_watchdog.rs	playbin3 hung in READY on a start; starting over
+crates/reprise-platform-linux/src/player/start_watchdog.rs	start abandoned after {} attempts
 crates/reprise-platform-linux/src/player/successor.rs	could not refresh the crossfade secondary's gain
 crates/reprise-platform-linux/src/player/successor.rs	could not refresh the handed-over CUE track's gain
 crates/reprise-platform-linux/src/player/transport.rs	stop could not leave an idle pipeline behind
