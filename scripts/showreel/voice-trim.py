@@ -2,7 +2,9 @@
 clusters; clusters closer than MERGE_S belong to one utterance (inner pauses,
 the closure before a final plosive). The utterance with the most active
 frames wins, which drops the stray blip seed_audio sometimes puts up front."""
-import sys, wave
+import sys
+import wave
+
 import numpy as np
 
 GATE_DB, FRAME_S, MERGE_S, PAD_S = -42.0, 0.02, 1.3, 0.06
@@ -23,5 +25,8 @@ a = max(0, int(best[0] * n - PAD_S * rate))
 b = min(len(mono), int((best[-1] + 1) * n + PAD_S * rate))
 out = (mono[a:b] * 32767).astype(np.int16)
 with wave.open(dst, "wb") as w:
-    w.setnchannels(1); w.setsampwidth(2); w.setframerate(rate); w.writeframes(out.tobytes())
+    w.setnchannels(1)
+    w.setsampwidth(2)
+    w.setframerate(rate)
+    w.writeframes(out.tobytes())
 print(f"{(b - a) / rate:.2f}\t{len(groups)}")
