@@ -84,6 +84,30 @@ scaling at 1.6667 puts the top bar in those first 53 rows. The portrait phone
 frame sits centred on its own blurred enlargement, so the sides are not dead
 black.
 
+## The narrator
+
+The Showroom film carries an English voice-over over the scored cut: one line
+per caption, in `voiceover-lines.tsv` (id, cue in seconds, end of the window,
+text). The shipped voice is the Higgsfield preset **Imogen**.
+
+```sh
+scripts/showreel/voice-take.sh Imogen          # every line -> $SHOWREEL_DIR/voice/Imogen/
+scripts/showreel/voice-take.sh Imogen b        # alternates, for a take that came out wrong
+scripts/showreel/voice-mix.py Imogen "$SHOWREEL_DIR/reprise-showreel-58s-voice.mp4"
+scripts/showreel/encode-web.sh "$SHOWREEL_DIR/reprise-showreel-58s-voice.mp4"
+```
+
+`voice-take.sh` needs a signed-in `higgsfield` CLI (`HIGGSFIELD` overrides its
+path); each line costs about 0.3 credits. `voice-trim.py` cuts a take to its
+speech — the generator sometimes puts a short blip a second ahead of the line,
+and a plain silence trim keeps it. `voice-mix.py` places each take at its cue,
+ducks the music under the voice, and stream-copies the picture, so the film's
+frames never change.
+
+Listen to every take, or at least transcribe it: one voice said "where you
+stop" in four takes running, and the fix was rewording the line, not
+regenerating it.
+
 ## Four things ffmpeg will get wrong here
 
 Each of these cost a render before it was found, and none of them fails loudly.
