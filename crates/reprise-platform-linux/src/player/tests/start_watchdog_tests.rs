@@ -286,6 +286,47 @@ fn a_hung_start_that_a_live_start_replaced_is_not_started_over_by_the_old_watch(
     );
 }
 
+/// A local start that hangs and then reports an error has been answered: the
+/// owner skips the track, and the watch must not start it over behind that
+/// answer. The error is posted on the hung pipeline's bus, as a source that
+/// fails after it stalled would.
+#[test]
+fn play_26a_a_local_start_that_failed_on_its_own_is_not_started_over_afterwards() {
+    let harness = harness_with_deadline(ROOMY_DEADLINE);
+    let dir = tempfile::tempdir().unwrap();
+    let path = local_track(&dir);
+    let reached = hang_starts(&harness.player, usize::MAX);
+    harness.player.play(item(&path)).unwrap();
+    harness.pump_until(PATIENCE, |_| reached.load(Ordering::SeqCst) >= 1);
+
+    current_playbin(&harness.player)
+        .bus()
+        .unwrap()
+        .post(gst::message::Error::new(
+            gst::CoreError::Failed,
+            "the local start failed on its own",
+        ))
+        .unwrap();
+    let failed = harness.pump_until(PATIENCE, |events| errors(events) > 0);
+    assert!(errors(&failed) > 0, "the error never arrived: {failed:?}");
+    // The control arm: the failed start is exactly what the watch would take
+    // for a hang, which is why it has to be told.
+    assert_eq!(
+        state_of(&harness.player),
+        (gst::State::Ready, gst::State::Playing)
+    );
+
+    // Two deadlines and more.
+    harness.pump_for(QUIET_FOR);
+
+    assert_eq!(
+        harness.player.start_watchdog.restarts(),
+        0,
+        "a local start that had reported its own failure was started over"
+    );
+    assert_eq!(reached.load(Ordering::SeqCst), 1, "no start over");
+}
+
 /// Silence, the track's tone, silence, as a FLAC: the tone starts exactly at
 /// the CUE track's start, so the first buffer heard proves where it began.
 fn cue_flac(dir: &tempfile::TempDir) -> std::path::PathBuf {

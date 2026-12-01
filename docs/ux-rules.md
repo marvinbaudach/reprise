@@ -784,10 +784,10 @@ result.
   `play_26_a_crossfade_that_gives_way_does_not_report_a_track_a_play_replaced`,
   `play_26_a_second_crossfade_on_the_same_pipeline_also_reports_the_end_it_missed`.
   <!-- REVIEW: rule proposal -->
-- **PLAY-26a** [planned] [core] — **A live start that never finishes is
-  started over, then reported, on a deadline of its own.** A radio stream whose
-  start never completes is covered by the same watch as a local track: it is
-  started over, up to three times, and the third that hangs is reported as an
+- **PLAY-26a** [planned] [core] — **A live start that never finishes is started
+  over, then reported, on a deadline of its own.** A radio stream whose start
+  never completes is covered by the same watch as a local track: it is started
+  over twice, and when the third start in all hangs too, that is reported as an
   error the frontend answers like any other stream failure. A stream is allowed
   longer than a file to leave the starting state, because it has to connect and
   buffer first: the first attempt is allowed 20 seconds, the second 40 and the
@@ -796,17 +796,19 @@ result.
   reading is not hung, however long it takes; for a network stream, whose
   source is not watched, the deadline alone decides. A start that has already
   failed with an error of its own is answered by its owner and is never started
-  over behind that answer. A stream that is already playing or rebuffering is
-  not a start and is never started over. A start that is not live and not local
-  (a podcast episode) stays outside the watch. Proven by the GStreamer backend
-  tests, with the hang injected on a stream started as live; the tests do not
-  exercise a real network stream.
+  over behind that answer, a local start as much as a live one. A stream that
+  is already playing or rebuffering is not a start and is never started over. A
+  start that is not live and not local (a podcast episode) stays outside the
+  watch. Proven by the GStreamer backend tests, with the hang injected on a
+  stream started as live (the failed-start case is proven for a local start as
+  well); the tests do not exercise a real network stream.
   *Tests:*
   `play_26a_a_live_start_that_hangs_in_ready_is_started_over`,
   `play_26a_a_live_start_that_keeps_hanging_is_given_up_on_after_three_starts`,
   `play_26a_a_live_start_is_judged_by_the_live_deadline_not_the_local_one`,
   `play_26a_a_slow_live_start_that_keeps_reading_is_left_alone`,
-  `play_26a_a_live_start_that_failed_on_its_own_is_not_started_over_afterwards`.
+  `play_26a_a_live_start_that_failed_on_its_own_is_not_started_over_afterwards`,
+  `play_26a_a_local_start_that_failed_on_its_own_is_not_started_over_afterwards`.
   <!-- REVIEW: rule proposal -->
 - **SEEK-1** [active] [gtk] — **The seek bar's colour is a reading, not a
   decoration, and it is averaged over time.** The spectral centroid swings

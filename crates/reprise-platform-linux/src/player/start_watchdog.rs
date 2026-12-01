@@ -206,6 +206,11 @@ fn source_position(playbin: &gst::Element) -> Option<u64> {
 /// over a deadline later, behind that answer, would play what was just given
 /// up. The give-up's own error passes through here as well, and the watch has
 /// ended by then.
+///
+/// The cancel is by epoch, so it relies on the error being dispatched on the
+/// thread that drives the default `MainContext`, as `play*` runs: an error
+/// dispatched between `begin_start` and `arm` would be lost, since `arm` then
+/// takes a newer epoch. That cannot happen while both run on that one thread.
 pub(super) fn cancelling_on_error(
     on_event: Arc<dyn Fn(PlayerEvent) + Send + Sync>,
     epoch: Arc<AtomicU64>,
@@ -295,7 +300,8 @@ impl StartWatchdog {
     /// Watches the start that has just been handed to the pipeline as stream
     /// `generation`, replacing any earlier watch. A `live` start is judged by
     /// the live deadline. The timer runs on the default main context — the one
-    /// the bus watch is dispatched from.
+    /// the bus watch is dispatched from — and `arm` is called from that same
+    /// thread (see [`cancelling_on_error`]).
     pub(super) fn arm(&self, generation: u64, live: bool) {
         let deadline = if live {
             self.live_deadline
