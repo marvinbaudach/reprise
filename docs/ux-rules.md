@@ -762,7 +762,7 @@ result.
   `play_25_the_album_peak_cap_applies_after_the_raise`,
   `play_25_the_safe_range_clamp_applies_after_the_raise`,
   `play_25_the_phone_session_resolves_gain_at_the_streaming_target`.
-- **PLAY-26** [planned] [core] — **A start that never finishes is started over,
+- **PLAY-26** [active] [core] — **A start that never finishes is started over,
   then skipped; a crossfade whose incoming track never starts gives way.** A
   local track whose start never completes is started over, up to three times,
   and then skipped. CUE tracks are included: a CUE start that hangs is started
@@ -783,8 +783,7 @@ result.
   `play_26_a_crossfade_that_gives_way_after_the_outgoing_track_ended_still_finishes_it`,
   `play_26_a_crossfade_that_gives_way_does_not_report_a_track_a_play_replaced`,
   `play_26_a_second_crossfade_on_the_same_pipeline_also_reports_the_end_it_missed`.
-  <!-- REVIEW: rule proposal -->
-- **PLAY-26a** [planned] [core] — **A live start that never finishes is started
+- **PLAY-26a** [active] [core] — **A live start that never finishes is started
   over, then reported, on a deadline of its own.** A radio stream whose start
   never completes is covered by the same watch as a local track: it is started
   over twice, and when the third start in all hangs too, that is reported as an
@@ -809,7 +808,6 @@ result.
   `play_26a_a_slow_live_start_that_keeps_reading_is_left_alone`,
   `play_26a_a_live_start_that_failed_on_its_own_is_not_started_over_afterwards`,
   `play_26a_a_local_start_that_failed_on_its_own_is_not_started_over_afterwards`.
-  <!-- REVIEW: rule proposal -->
 - **SEEK-1** [active] [gtk] — **The seek bar's colour is a reading, not a
   decoration, and it is averaged over time.** The spectral centroid swings
   from beat to beat: taken per bar it puts cyan next to magenta inside two
