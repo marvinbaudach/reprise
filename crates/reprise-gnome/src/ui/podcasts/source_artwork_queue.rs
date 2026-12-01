@@ -420,13 +420,12 @@ fn run_worker_with_depth(
 ) {
     while let Ok(job) = receiver.recv_blocking() {
         if let Some(measurement) = measurement {
-            // `try_update` replaces this from Rust 1.98, but is past the 1.92 MSRV.
-            #[allow(deprecated, reason = "fetch_update is deprecated from Rust 1.98")]
-            let _ = measurement.queued_jobs.fetch_update(
-                Ordering::Relaxed,
-                Ordering::Relaxed,
-                |depth| depth.checked_sub(1),
-            );
+            let _ =
+                measurement
+                    .queued_jobs
+                    .try_update(Ordering::Relaxed, Ordering::Relaxed, |depth| {
+                        depth.checked_sub(1)
+                    });
             let measurements = {
                 let mut pending = pending
                     .lock()
