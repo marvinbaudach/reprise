@@ -17,7 +17,7 @@ use super::*;
 use crate::player::start_watchdog::allowed_idle;
 
 /// The watchdog's deadline where the test only waits for it.
-const TEST_DEADLINE: Duration = Duration::from_millis(150);
+pub(super) const TEST_DEADLINE: Duration = Duration::from_millis(150);
 /// The deadline where the test acts on the hung start first: it has to land
 /// before the watchdog does, so it gets room to do so on a busy machine.
 pub(super) const ROOMY_DEADLINE: Duration = Duration::from_millis(1_000);
@@ -97,6 +97,10 @@ pub(super) fn current_playbin(player: &Player) -> gst::Element {
         .clone()
 }
 
+/// A live deadline the test never reaches, for the tests where a live start's
+/// own watch must stay out of the way.
+pub(super) const LIVE_START_BEYOND_THE_TEST: Duration = Duration::from_secs(600);
+
 pub(super) fn harness_with_deadline(deadline: Duration) -> Harness {
     let mut harness = Harness::new();
     harness.player.start_watchdog.deadline = deadline;
@@ -111,7 +115,7 @@ pub(super) fn harness_with_deadline(deadline: Duration) -> Harness {
 /// that is checked as well, as a lower bound: the last start can still be on
 /// its way to the probe when the watchdog gives up on it, which is why only the
 /// two earlier starts are required, and why the test waits for them.
-fn assert_three_starts_then_quiet(harness: &Harness, reached: &AtomicUsize) {
+pub(super) fn assert_three_starts_then_quiet(harness: &Harness, reached: &AtomicUsize) {
     assert_eq!(
         harness.player.start_watchdog.restarts(),
         RESTARTS_BEFORE_GIVING_UP,
@@ -222,42 +226,105 @@ fn a_hung_start_the_user_stopped_is_left_stopped() {
     assert_eq!(state_of(&harness.player).0, gst::State::Null);
 }
 
-/// A start the watchdog does not cover — a live stream — arms nothing, so no
-/// later `arm` can cancel the hung local start's watch before it. Two things
-/// then keep that watch from starting the live stream over: the play's
-/// `disarm`, and the watch's own check that the stream is still the one it was
-/// armed for (every play bumps the generation). Either alone is enough, so this
-/// test fails only when both are gone; with one of them removed it still
-/// passes, and each is a safe backstop for the other. The restart's own checks
+/// A live start is covered too, so it arms a watch of its own, and arming bumps
+/// the epoch that cancels the hung local start's watch. Three things now keep
+/// that old watch from starting the live stream over: the play's `disarm`, the
+/// live start's own `arm`, and the old watch's check that the stream is still
+/// the one it was armed for (every play bumps the generation). Any one of them
+/// is enough, so this test fails only when all three are gone; with one of them
+/// removed it still passes, and each is a safe backstop for the others. The
+/// live start's own watch is given a deadline far past the test, so the shared
+/// `restarts` counter can only move by the old watch. The restart's own checks
 /// under the lock, and the tests that need each one alone, are in
 /// `start_watchdog_restart_tests`.
 #[test]
 fn a_hung_start_that_a_live_start_replaced_is_not_started_over_by_the_old_watch() {
-    let harness = harness_with_deadline(ROOMY_DEADLINE);
+    let mut harness = harness_with_deadline(ROOMY_DEADLINE);
+    harness.player.start_watchdog.live_deadline = LIVE_START_BEYOND_THE_TEST;
     let dir = tempfile::tempdir().unwrap();
     let path = local_track(&dir);
     let live_uri = format!("file://{path}");
     let reached = hang_starts(&harness.player, usize::MAX);
     harness.player.play(item(&path)).unwrap();
     harness.pump_until(PATIENCE, |_| reached.load(Ordering::SeqCst) >= 1);
+    assert!(
+        reached.load(Ordering::SeqCst) >= 1,
+        "the first start never reached the probe"
+    );
+    // The first start's own watch may have begun it over before the live start
+    // replaced it, if playbin3 wedged before the probe on a loaded machine.
+    // That is not what is tested here, so it is counted from this point on.
+    let restarts_before = harness.player.start_watchdog.restarts();
+    let reached_before = reached.load(Ordering::SeqCst);
 
-    // The live start hangs as well, in READY with PLAYING pending. Were the
-    // first start's watch still running, it would find that and start over.
+    // The live start hangs as well, in READY with PLAYING pending: at the
+    // probe, or earlier inside playbin3, which can wedge before any data
+    // reaches the probe on a loaded machine. Either is what the first start's
+    // watch would find, were it still running, and start over.
     harness.player.play_live_uri(&live_uri).unwrap();
-    harness.pump_until(PATIENCE, |_| reached.load(Ordering::SeqCst) >= 2);
+    harness.pump_until(PATIENCE, |_| {
+        state_of(&harness.player) == (gst::State::Ready, gst::State::Playing)
+    });
+    assert_eq!(
+        state_of(&harness.player),
+        (gst::State::Ready, gst::State::Playing),
+        "the live start never hung in READY"
+    );
     let events = harness.pump_for(QUIET_FOR);
 
     assert_eq!(errors(&events), 0, "events: {events:?}");
     assert_eq!(
         harness.player.start_watchdog.restarts(),
-        0,
+        restarts_before,
         "the first play's watch started the live start over"
     );
+    // At most the live start's own probe: it may still reach it while the
+    // watch is being waited out, and no start over may.
+    assert!(
+        reached.load(Ordering::SeqCst) <= reached_before + 1,
+        "a start over reached the probe after the live start"
+    );
+}
+
+/// A local start that hangs and then reports an error has been answered: the
+/// owner skips the track, and the watch must not start it over behind that
+/// answer. The error is posted on the hung pipeline's bus, as a source that
+/// fails after it stalled would.
+#[test]
+fn play_26a_a_local_start_that_failed_on_its_own_is_not_started_over_afterwards() {
+    let harness = harness_with_deadline(ROOMY_DEADLINE);
+    let dir = tempfile::tempdir().unwrap();
+    let path = local_track(&dir);
+    let reached = hang_starts(&harness.player, usize::MAX);
+    harness.player.play(item(&path)).unwrap();
+    harness.pump_until(PATIENCE, |_| reached.load(Ordering::SeqCst) >= 1);
+
+    current_playbin(&harness.player)
+        .bus()
+        .unwrap()
+        .post(gst::message::Error::new(
+            gst::CoreError::Failed,
+            "the local start failed on its own",
+        ))
+        .unwrap();
+    let failed = harness.pump_until(PATIENCE, |events| errors(events) > 0);
+    assert!(errors(&failed) > 0, "the error never arrived: {failed:?}");
+    // The control arm: the failed start is exactly what the watch would take
+    // for a hang, which is why it has to be told.
     assert_eq!(
-        reached.load(Ordering::SeqCst),
-        2,
-        "the first play's watch started the live start over"
+        state_of(&harness.player),
+        (gst::State::Ready, gst::State::Playing)
     );
+
+    // Two deadlines and more.
+    harness.pump_for(QUIET_FOR);
+
+    assert_eq!(
+        harness.player.start_watchdog.restarts(),
+        0,
+        "a local start that had reported its own failure was started over"
+    );
+    assert_eq!(reached.load(Ordering::SeqCst), 1, "no start over");
 }
 
 /// Silence, the track's tone, silence, as a FLAC: the tone starts exactly at
@@ -351,7 +418,7 @@ fn play_26_a_cue_start_that_never_finishes_is_given_up_after_three_attempts() {
 /// reads takes `delay`, so the start stays in READY for a long while but the
 /// source keeps moving. Returns how many file sources the pipeline created —
 /// a start that is begun over builds a new one.
-fn slow_source(player: &Player, slowed: usize, delay: Duration) -> Arc<AtomicUsize> {
+pub(super) fn slow_source(player: &Player, slowed: usize, delay: Duration) -> Arc<AtomicUsize> {
     let sources = Arc::new(AtomicUsize::new(0));
     let created = sources.clone();
     let reads = Arc::new(AtomicUsize::new(0));
@@ -513,6 +580,41 @@ fn each_give_up_carries_the_session_of_its_own_start() {
     assert_ne!(sessions[0], sessions[1]);
 }
 
+/// Blocks the first file source's first read, as a share that has stopped
+/// answering does: the start has no streams yet, so a seek is refused however
+/// the threads are scheduled, and nothing but `Null` ends the block. (A hang
+/// further down, at the gain pad, leaves streams a seek is accepted on, and the
+/// flush it makes lets the start through.) Returns how many reads were held.
+fn hang_first_source(player: &Player) -> Arc<AtomicUsize> {
+    let reached = Arc::new(AtomicUsize::new(0));
+    let counted = reached.clone();
+    let sources = Arc::new(AtomicUsize::new(0));
+    on_every_pipeline(player, move |playbin| {
+        let counted = counted.clone();
+        let sources = sources.clone();
+        let Ok(bin) = playbin.clone().downcast::<gst::Bin>() else {
+            return;
+        };
+        bin.connect("deep-element-added", false, move |values| {
+            let element = values[2].get::<gst::Element>().unwrap();
+            if element.factory().is_some_and(|f| f.name() == "filesrc")
+                && sources.fetch_add(1, Ordering::SeqCst) == 0
+            {
+                let counted = counted.clone();
+                element.static_pad("src").unwrap().add_probe(
+                    gst::PadProbeType::BLOCK | gst::PadProbeType::PULL | gst::PadProbeType::BUFFER,
+                    move |_, _| {
+                        counted.fetch_add(1, Ordering::SeqCst);
+                        gst::PadProbeReturn::Ok
+                    },
+                );
+            }
+            None
+        });
+    });
+    reached
+}
+
 /// A podcast resumes by seeking right after the start, and the frontend keeps
 /// that seek pending until it is accepted. The player refuses a seek while the
 /// start has not prerolled — a hung one included — and never queues it, so
@@ -525,14 +627,20 @@ fn a_seek_during_a_hung_start_is_refused_and_works_once_the_start_is_over() {
     const RESUME_MS: i64 = 10_000;
     const SEEK_LANDS_WITHIN: Duration = Duration::from_secs(5);
     // Roomy: the seek is made before any deadline, and a second start that is
-    // merely slow under load must not be begun over again (`reached` is exact).
+    // merely slow under load must not be begun over again.
     let harness = harness_with_deadline(ROOMY_DEADLINE);
     let dir = tempfile::tempdir().unwrap();
     let path = dir.path().join("long.wav");
     write_regions_wav(&path, &[(30_000, true)]);
-    let reached = hang_starts(&harness.player, 1);
+    let reached = hang_first_source(&harness.player);
 
     harness.player.play(item(path.to_str().unwrap())).unwrap();
+    // The start is provably hung, not merely slow, before it is asked.
+    harness.pump_until(PATIENCE, |_| reached.load(Ordering::SeqCst) >= 1);
+    assert!(
+        reached.load(Ordering::SeqCst) >= 1,
+        "the first source read was never held, so the start is not provably hung"
+    );
     assert!(
         harness.player.seek_to(RESUME_MS).is_err(),
         "a seek on a start that has not prerolled must be refused, so its caller keeps it"
@@ -541,8 +649,8 @@ fn a_seek_during_a_hung_start_is_refused_and_works_once_the_start_is_over() {
         state_of(&harness.player).0 == gst::State::Playing
     });
     assert_eq!(
-        reached.load(Ordering::SeqCst),
-        2,
+        harness.player.start_watchdog.restarts(),
+        1,
         "the start was begun over"
     );
 

@@ -51,8 +51,12 @@ fn a_restart_that_cannot_carry_the_start_over_reports_the_track_once() {
 
     harness.player.play(item(&path)).unwrap();
     let epoch_of_the_start = harness.player.segments.epoch();
-    harness.pump_until(PATIENCE, |_| reached.load(Ordering::SeqCst) >= 1);
-    let mut events = harness.pump_until(SETTLE, |events| errors(events) > 0);
+    // Under load the give-up can already come while the hang is awaited, so
+    // what that pump collects belongs to the events asserted on.
+    let mut events = harness.pump_until(PATIENCE, |_| reached.load(Ordering::SeqCst) >= 1);
+    if errors(&events) == 0 {
+        events.extend(harness.pump_until(SETTLE, |events| errors(events) > 0));
+    }
     events.extend(harness.pump_for(QUIET_FOR));
 
     assert_eq!(
