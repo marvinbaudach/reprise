@@ -240,23 +240,42 @@ fn a_hung_start_that_a_live_start_replaced_is_not_started_over_by_the_old_watch(
     let reached = hang_starts(&harness.player, usize::MAX);
     harness.player.play(item(&path)).unwrap();
     harness.pump_until(PATIENCE, |_| reached.load(Ordering::SeqCst) >= 1);
+    assert!(
+        reached.load(Ordering::SeqCst) >= 1,
+        "the first start never reached the probe"
+    );
+    // The first start's own watch may have begun it over before the live start
+    // replaced it, if playbin3 wedged before the probe on a loaded machine.
+    // That is not what is tested here, so it is counted from this point on.
+    let restarts_before = harness.player.start_watchdog.restarts();
+    let reached_before = reached.load(Ordering::SeqCst);
 
-    // The live start hangs as well, in READY with PLAYING pending. Were the
-    // first start's watch still running, it would find that and start over.
+    // The live start hangs as well, in READY with PLAYING pending: at the
+    // probe, or earlier inside playbin3, which can wedge before any data
+    // reaches the probe on a loaded machine. Either is what the first start's
+    // watch would find, were it still running, and start over.
     harness.player.play_live_uri(&live_uri).unwrap();
-    harness.pump_until(PATIENCE, |_| reached.load(Ordering::SeqCst) >= 2);
+    harness.pump_until(PATIENCE, |_| {
+        state_of(&harness.player) == (gst::State::Ready, gst::State::Playing)
+    });
+    assert_eq!(
+        state_of(&harness.player),
+        (gst::State::Ready, gst::State::Playing),
+        "the live start never hung in READY"
+    );
     let events = harness.pump_for(QUIET_FOR);
 
     assert_eq!(errors(&events), 0, "events: {events:?}");
     assert_eq!(
         harness.player.start_watchdog.restarts(),
-        0,
+        restarts_before,
         "the first play's watch started the live start over"
     );
-    assert_eq!(
-        reached.load(Ordering::SeqCst),
-        2,
-        "the first play's watch started the live start over"
+    // At most the live start's own probe: it may still reach it while the
+    // watch is being waited out, and no start over may.
+    assert!(
+        reached.load(Ordering::SeqCst) <= reached_before + 1,
+        "a start over reached the probe after the live start"
     );
 }
 
