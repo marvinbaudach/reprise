@@ -118,7 +118,7 @@ pub struct Player {
     /// The stretch of the file a CUE track covers, while one plays — see
     /// `player/segment.rs`. Shared with the position ticker.
     segments: SegmentHandle,
-    /// Starts a local file over when `playbin3` hangs in READY — see
+    /// Starts a local file or a live stream over when `playbin3` hangs in READY — see
     /// `player/start_watchdog.rs`.
     start_watchdog: StartWatchdog,
     /// Builds the fresh pipelines every start, `stop` and the watchdog's restart
@@ -164,6 +164,10 @@ impl Player {
         stream_generation: Arc<AtomicU64>,
     ) -> Result<Self, PlaybackError> {
         gst::init().map_err(|e| PlaybackError::Backend(format!("GStreamer: {e}")))?;
+
+        // An error the player reports ends the start watch (`start_watchdog.rs`).
+        let start_watch_epoch = Arc::new(AtomicU64::new(0));
+        let on_event = start_watchdog::cancelling_on_error(on_event, start_watch_epoch.clone());
 
         let effects = Arc::new(Mutex::new(AudioEffects::default()));
         let next_uri: NextUri = Arc::new(Mutex::new(None));
@@ -230,6 +234,7 @@ impl Player {
             stream_generation.clone(),
             on_event.clone(),
             Arc::new(move |request| restarting.restart_hung_start(request)),
+            start_watch_epoch,
         );
 
         let engine = CrossfadeEngine {

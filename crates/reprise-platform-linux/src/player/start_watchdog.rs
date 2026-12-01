@@ -1,4 +1,4 @@
-//! Starts a local file over when `playbin3` never leaves READY.
+//! Starts a local file or a live stream over when `playbin3` never leaves READY.
 //!
 //! GStreamer 1.28's `playbin3` sometimes hangs on a start: the stream arrives
 //! while `decodebin3` is still being brought up, the state change then never
@@ -34,6 +34,26 @@
 //! `Paused`, and the segment gate's pending start survives the swap, so the
 //! next preroll still seeks to the segment start. The crossfade secondary
 //! start does not arm it.
+//!
+//! A live start (a radio stream) is covered too, on the same terms but with
+//! its own, longer deadline, [`LIVE_START_DEADLINE`]. A stream legitimately
+//! spends longer in READY than a file does: it resolves, connects, negotiates
+//! TLS and buffers before the sink can preroll. There is no file source whose
+//! position could tell a slow start from a stuck one, so for a stream the
+//! deadline is simply how long the start may take, and it is sized for that.
+//! Starting a stream over is as safe as starting a file over: the start record
+//! carries the live flag, and the new pipeline simply reconnects to the same
+//! URL. A start over that cannot be made, or the last attempt hanging too, ends
+//! in the same [`PlayerEvent::Error`] a bus error would, which the radio mode
+//! answers with its own reconnect or its visible failure. A stream that is
+//! merely rebuffering mid-playback is not a start: it is in PAUSED or PLAYING,
+//! never READY with a state pending, so the watch has stood down by then.
+//!
+//! An error the player reports ends the watch ([`cancelling_on_error`]): a start
+//! that failed on its own (a refused connection) is left in READY with its state
+//! pending, like a hung one, but it has answered, and its owner acts on the
+//! answer. The radio mode may show the failure and stay where it is, and a
+//! start over a deadline later would then play the stream it gave up on.
 
 use gstreamer as gst;
 use gstreamer::prelude::*;
@@ -49,6 +69,16 @@ use crate::player_pipeline::{is_remote_playback_uri, next_playback_session_id};
 /// How long the source of a start in READY may stand still before the first
 /// attempt counts as hung.
 pub(super) const START_DEADLINE: Duration = Duration::from_secs(4);
+
+/// How long a live start in READY may stand still before the first attempt
+/// counts as hung. A stream has to resolve, connect, negotiate TLS and buffer
+/// before the sink prerolls, which takes seconds on a healthy network, so it
+/// gets five times the local deadline. It also stays above the 15 s that
+/// `souphttpsrc` waits on a blocked read before failing on its own: a server
+/// that is merely down reports its own bus error first, and this deadline is
+/// left for a start that wedges without ever failing. Attempt `n` is allowed
+/// `n` deadlines, so the three of them give up after 20 + 40 + 60 s.
+pub(super) const LIVE_START_DEADLINE: Duration = Duration::from_secs(20);
 
 /// How many times one track is started, the first start included. Attempt `n`
 /// is allowed `n` deadlines, so the three of them give up after 4 + 8 + 12 s
@@ -136,12 +166,14 @@ pub(super) fn judge(observation: StartObservation, attempt: u32, deadline: Durat
     }
 }
 
-/// Whether a start of `uri` is one the watchdog covers: a local file, whether
-/// it is played whole or as a CUE segment. A segment's start finishes on the
-/// bus, but the gate keeps its pending start across the restart, so starting
-/// it over is safe. Only the URI and the live flag decide.
+/// Whether a start of `uri` is one the watchdog covers: a live stream, or a
+/// local file, whether it is played whole or as a CUE segment. A segment's
+/// start finishes on the bus, but the gate keeps its pending start across the
+/// restart, so starting it over is safe. A remote start that is not live (a
+/// podcast episode, a proxied YouTube stream) is not covered. Only the URI and
+/// the live flag decide.
 pub(super) fn covers(uri: &str, live: bool) -> bool {
-    !live && !is_remote_playback_uri(Some(uri))
+    live || !is_remote_playback_uri(Some(uri))
 }
 
 /// How far the pipeline's file source has read, in bytes, if it has one yet.
@@ -163,6 +195,29 @@ fn source_position(playbin: &gst::Element) -> Option<u64> {
     None
 }
 
+/// Wraps `on_event` so that every error the player reports also cancels the
+/// watch whose epoch is `epoch`.
+///
+/// A start that fails on its own (a refused connection, a stream that is not
+/// audio) is reported on the bus, yet its pipeline is left in READY with the
+/// state still pending, which is just what a hung start looks like. The error
+/// is the start's answer and its owner acts on it: a track is skipped, a radio
+/// stream is reconnected or shown as failed and left. Starting the failed one
+/// over a deadline later, behind that answer, would play what was just given
+/// up. The give-up's own error passes through here as well, and the watch has
+/// ended by then.
+pub(super) fn cancelling_on_error(
+    on_event: Arc<dyn Fn(PlayerEvent) + Send + Sync>,
+    epoch: Arc<AtomicU64>,
+) -> Arc<dyn Fn(PlayerEvent) + Send + Sync> {
+    Arc::new(move |event| {
+        if matches!(event, PlayerEvent::Error(_)) {
+            epoch.fetch_add(1, Ordering::SeqCst);
+        }
+        on_event(event);
+    })
+}
+
 /// Watches the start of the current track. Holds only clones of what the
 /// player already shares, so a timer in flight never keeps a `Player` alive.
 pub(super) struct StartWatchdog {
@@ -177,6 +232,8 @@ pub(super) struct StartWatchdog {
     /// How many hung starts this watchdog has begun over, for the soak test.
     restarts: Arc<AtomicU64>,
     pub(super) deadline: Duration,
+    /// The deadline of a live start, which is allowed longer than a file's.
+    pub(super) live_deadline: Duration,
 }
 
 impl StartWatchdog {
@@ -185,15 +242,17 @@ impl StartWatchdog {
         stream_generation: Arc<AtomicU64>,
         on_event: Arc<dyn Fn(PlayerEvent) + Send + Sync>,
         restart: RestartFn,
+        epoch: Arc<AtomicU64>,
     ) -> Self {
         Self {
             playbin,
             stream_generation,
             on_event,
             restart,
-            epoch: Arc::new(AtomicU64::new(0)),
+            epoch,
             restarts: Arc::new(AtomicU64::new(0)),
             deadline: START_DEADLINE,
+            live_deadline: LIVE_START_DEADLINE,
         }
     }
 
@@ -234,9 +293,15 @@ impl StartWatchdog {
     }
 
     /// Watches the start that has just been handed to the pipeline as stream
-    /// `generation`, replacing any earlier watch. The timer runs on the default
-    /// main context — the one the bus watch is dispatched from.
-    pub(super) fn arm(&self, generation: u64) {
+    /// `generation`, replacing any earlier watch. A `live` start is judged by
+    /// the live deadline. The timer runs on the default main context — the one
+    /// the bus watch is dispatched from.
+    pub(super) fn arm(&self, generation: u64, live: bool) {
+        let deadline = if live {
+            self.live_deadline
+        } else {
+            self.deadline
+        };
         let epoch = self.epoch.fetch_add(1, Ordering::SeqCst) + 1;
         let look = Look {
             playbin: self.playbin.clone(),
@@ -245,10 +310,11 @@ impl StartWatchdog {
             restart: self.restart.clone(),
             epoch: self.epoch.clone(),
             restarts: self.restarts.clone(),
-            deadline: self.deadline,
+            deadline,
+            live,
         };
         let mut progress = Progress::starting(Instant::now());
-        gst::glib::timeout_add(self.deadline / POLLS_PER_DEADLINE, move || {
+        gst::glib::timeout_add(deadline / POLLS_PER_DEADLINE, move || {
             look.at_poll(epoch, generation, &mut progress)
         });
     }
@@ -321,6 +387,7 @@ struct Look {
     epoch: Arc<AtomicU64>,
     restarts: Arc<AtomicU64>,
     deadline: Duration,
+    live: bool,
 }
 
 impl Look {
@@ -362,7 +429,8 @@ impl Look {
                 tracing::warn!(
                     attempt = progress.attempt,
                     ?pending,
-                    "playbin3 hung in READY on a local start; starting over"
+                    live = self.live,
+                    "playbin3 hung in READY on a start; starting over"
                 );
                 let still_armed = || self.epoch.load(Ordering::SeqCst) == epoch;
                 let request = RestartRequest {
@@ -389,7 +457,10 @@ impl Look {
                 }
             }
             Verdict::GiveUp => {
-                tracing::error!("local start abandoned after {START_ATTEMPTS} attempts");
+                tracing::error!(
+                    live = self.live,
+                    "start abandoned after {START_ATTEMPTS} attempts"
+                );
                 self.give_up();
                 gst::glib::ControlFlow::Break
             }
@@ -554,12 +625,13 @@ mod tests {
     }
 
     #[test]
-    fn only_a_local_file_is_covered_whole_or_as_a_cue_segment() {
+    fn a_local_file_and_a_live_stream_are_covered_but_not_a_remote_download() {
         // The same local file URI is covered whether it is played whole or as
         // a CUE segment: a segment start has no bearing on coverage.
         assert!(covers("file:///music/a.flac", false));
-        assert!(!covers("file:///music/a.flac", true));
-        assert!(!covers("https://radio.example/live", false));
+        assert!(covers("file:///music/a.flac", true));
+        assert!(covers("https://radio.example/live", true));
+        assert!(!covers("https://radio.example/episode.mp3", false));
     }
 
     #[test]
