@@ -41,7 +41,7 @@ def speech_lufs(paths):
 
 
 def plan(voice_dir):
-    lines = [l.split("\t") for l in (HERE / "voiceover-lines.tsv").read_text().splitlines()]
+    lines = [row.split("\t") for row in (HERE / "voiceover-lines.tsv").read_text().splitlines()]
     takes = [(lid, float(start), voice_dir / f"{lid}.t.wav") for lid, start, _, _ in lines]
     limits = [t[1] - GAP_S for t in takes[1:]] + [FILM_S - 0.15]
     placed = []
