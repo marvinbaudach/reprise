@@ -8,7 +8,7 @@ fn render_cover_cloud_gallery_ppm() {
     let width = 300i32;
     let band = tokens::NOW_PLAYING_ARTWORK_BAND;
     let moments = [0.0f64, 40.0, 80.0];
-    let covers = [swatch_cover(false), swatch_cover(true)];
+    let covers = [swatch_cover(false), swatch_cover(true), detailed_cover()];
     let appearances = ["dark", "light"];
     let sheet = cairo::ImageSurface::create(
         cairo::Format::ARgb32,
@@ -81,6 +81,45 @@ fn render_cover_cloud_gallery_ppm() {
         .unwrap_or_else(|_| "/tmp/cover-cloud-gallery.ppm".to_string());
     write_ppm(sheet, &path);
     println!("wrote {path}");
+}
+
+/// A deliberately crisp cover for judging how artwork details survive in the
+/// enlarged cloud rasters.
+fn detailed_cover() -> gtk4::gdk::Texture {
+    use gtk4::prelude::*;
+
+    let edge = 64usize;
+    let mut data = vec![0_u8; edge * edge * 4];
+    for y in 0..edge {
+        for x in 0..edge {
+            let color = if x < 32 && y < 32 {
+                [245, 18, 35]
+            } else if x >= 32 && y < 32 {
+                [15, 220, 55]
+            } else if x < 32 {
+                [20, 65, 245]
+            } else {
+                [245, 210, 12]
+            };
+            let color = if x % 7 == 0 || y % 9 == 0 {
+                [255, 255, 255]
+            } else if (x as isize - y as isize).abs() <= 1 {
+                [20, 20, 20]
+            } else {
+                color
+            };
+            let offset = (y * edge + x) * 4;
+            data[offset..offset + 4].copy_from_slice(&[color[2], color[1], color[0], 255]);
+        }
+    }
+    gtk4::gdk::MemoryTexture::new(
+        edge as i32,
+        edge as i32,
+        gtk4::gdk::MemoryFormat::B8g8r8a8Premultiplied,
+        &gtk4::glib::Bytes::from_owned(data),
+        edge * 4,
+    )
+    .upcast()
 }
 
 #[test]

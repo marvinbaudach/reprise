@@ -10,8 +10,7 @@
 //!
 //! The geometry is the Cairo path's, kept deliberately: the band is clipped to
 //! the panel, the texture overflows it by `BLOOM_WIDTH_FACTOR` on purpose, and
-//! the 11× upscale of a 32 px surface *is* the blur, so the scaling filter is
-//! linear by intent and not by omission.
+//! bilinear sampling enlarges an already-blurred raster smoothly.
 
 use std::cell::{Cell, RefCell};
 
