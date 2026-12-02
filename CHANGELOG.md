@@ -4,6 +4,43 @@ Reprise release notes are curated from the changes that reached the stable
 branch. They describe user-visible changes rather than reproducing commit
 messages.
 
+## [0.1.374] - 2026-12-02
+
+### Playback and presentation
+
+- The blurred cover behind Now Playing is now a real blur. It used to be a
+  small image enlarged, which showed as facets and a block grid behind
+  covers with hard edges or lettering.
+- A radio station whose stream stalls before any sound arrives is started
+  again instead of staying silent. After three attempts Reprise reports the
+  failure, and radio mode answers it by reconnecting as before.
+- Pausing or stopping a track from a CUE sheet right as it starts no longer
+  leaves the player showing it as playing.
+- After a restart, pressing Play on the restored track scrolls the list to
+  it in the same way from the player bar and from media keys, also after
+  the greeting has been dismissed with Previous or Next.
+
+### Browsing
+
+- The place pill returns to where you came from. After "Go to artist" from
+  Releases or Concerts it used to open Music; it now does exactly what the
+  header's Back does.
+
+### Library
+
+- The Rhythmbox import counts only radio stations and podcast entries as
+  "Podcasts & radio streams". Rhythmbox's internal bookkeeping entries no
+  longer appear there.
+
+### Tools, packaging, and reliability
+
+- The D-Bus code (media controls, Trash, location, and the command-line and
+  MCP clients) moves to `zbus` 6, which retires three unmaintained-crate
+  warnings.
+- Building from source needs Rust 1.96, the version the dependencies already
+  required.
+- The Android app builds on Compose BOM 2026.11 and API level 37.1.
+
 ## [0.1.359] - 2026-11-27
 
 ### Library
