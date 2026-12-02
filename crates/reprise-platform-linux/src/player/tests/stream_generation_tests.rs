@@ -18,6 +18,10 @@
 //! generations strictly increase and that each event is stamped with the
 //! generation live at its own production instant.
 
+use super::crossfade_transition_tests::{
+    engine_of, hung_in_ready, trouble_on_secondary, SecondaryTrouble, Trouble,
+    CROSSFADE_START_ATTEMPTS, GAVE_WAY_SETTLE,
+};
 use super::segment_support::{leaving_hung_starts_to_the_test, start_over_when_hung_resetting};
 use super::*;
 use crate::player_pipeline::AUDIO_SINK_ENV_VAR;
@@ -32,6 +36,19 @@ const HANG_GUARD: Duration = Duration::from_secs(60);
 /// its use for why it is generated and this long.
 const FIRST_TRACK_SECONDS: u32 = 6;
 
+/// The fade of the crossfade generation test, and with it the window the fade
+/// has for its incoming track: the engine is told the outgoing track ends this
+/// long from now, and gives way when the incoming one has not prerolled by
+/// then, less its end margin and minimum ramp. At 1 s that left ~550 ms, which
+/// a loaded machine takes for a healthy start; at 5 s the engine's own
+/// `PREROLL_BOUND` (4 s) is what decides, as it does in production.
+const GENERATION_FADE_SECONDS: u8 = 5;
+
+/// Longer than the fade plus its preroll wait, for both tracks: the outgoing
+/// one must not end inside the fade, and the incoming one must not end inside
+/// its ramp.
+const GENERATION_TRACK_SECONDS: u32 = 10;
+
 /// Starts the real crossfade engine at a deterministic in-window position.
 ///
 /// The separate `play_20b_crossfade_promotion_carries_the_next_gain_from_the_first_sample` test
@@ -39,25 +56,116 @@ const FIRST_TRACK_SECONDS: u32 = 6;
 /// duplicate that scheduler dependency: under host load the ticker can miss
 /// their fixed deadline even though promotion and event tagging are correct.
 fn start_crossfade_for_generation_test(player: &Player) {
-    CrossfadeEngine {
-        playbin: player.playbin.clone(),
-        bus_watch: player.swap.bus_watch.clone(),
-        on_event: player.on_event.clone(),
-        effects: player.effects.clone(),
-        next_uri: player.next_uri.clone(),
-        pending_gain: player.pending_gain.clone(),
-        handoff_pending: player.handoff_pending.clone(),
-        transition: player.transition.clone(),
-        crossfading: player.crossfading.clone(),
-        user_volume: player.user_volume.clone(),
-        generation: player.fade_generation.clone(),
-        incoming: player.incoming.clone(),
-        spectrum_enabled: player.spectrum_enabled.clone(),
-        cava_stream_generation: player.swap.cava_stream_generation.clone(),
-        stream_generation: player.stream_generation.clone(),
-        segments: player.segments.clone(),
+    engine_of(player).maybe_start(0, i64::from(GENERATION_FADE_SECONDS) * 1_000);
+}
+
+/// What one crossfade that was promoted showed the consumer.
+struct Promotion {
+    first_generation: StreamGeneration,
+    promoted_generation: StreamGeneration,
+    /// The generation of every `Position` tick seen before the promotion.
+    position_generations: Vec<StreamGeneration>,
+}
+
+/// Plays `first`, fades into `second` and waits for the fade's outcome:
+/// `Some` once it is promoted, `None` once it has given way to a plain track
+/// change instead (the incoming track did not preroll in its window).
+fn crossfade_once(
+    player: &Player,
+    rx: &std::sync::mpsc::Receiver<StreamEvent>,
+    first: &str,
+    second: &str,
+) -> Option<Promotion> {
+    let before_first = start_over_when_hung_resetting(
+        player,
+        || while rx.try_recv().is_ok() {},
+        || player.play(item(first)).unwrap(),
+    );
+    let first_generation = rx
+        .recv_timeout(Duration::from_secs(5))
+        .expect("expected a tagged StateChanged(Playing) for the first stream")
+        .generation;
+    assert!(
+        first_generation > before_first,
+        "the first start must carry a generation newer than the one it started from"
+    );
+    player.set_next(Some(item(second)));
+    start_crossfade_for_generation_test(player);
+
+    let main_context = gst::glib::MainContext::default();
+    let deadline = std::time::Instant::now() + HANG_GUARD;
+    let mut saw_crossfading = false;
+    let mut gave_way_at = None;
+    let mut position_generations = Vec::new();
+    loop {
+        main_context.iteration(false);
+        while let Ok(tagged) = rx.try_recv() {
+            match tagged.event {
+                PlayerEvent::AdvancedToNext => {
+                    return Some(Promotion {
+                        first_generation,
+                        promoted_generation: tagged.generation,
+                        position_generations,
+                    });
+                }
+                PlayerEvent::Position { .. } => position_generations.push(tagged.generation),
+                _ => {}
+            }
+        }
+        saw_crossfading |= player.crossfading.load(Ordering::SeqCst);
+        let gave_way = saw_crossfading
+            && !player.crossfading.load(Ordering::SeqCst)
+            && player
+                .incoming
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner)
+                .is_none();
+        // The promotion clears the guard a moment before it reports
+        // `AdvancedToNext`, so a fade is given way only once that moment is
+        // over.
+        if gave_way
+            && gave_way_at
+                .get_or_insert_with(std::time::Instant::now)
+                .elapsed()
+                > GAVE_WAY_SETTLE
+        {
+            return None;
+        }
+        assert!(
+            std::time::Instant::now() < deadline,
+            "expected a tagged AdvancedToNext from the crossfade promotion within timeout"
+        );
+        std::thread::sleep(Duration::from_millis(10));
     }
-    .maybe_start(0, 1_000);
+}
+
+/// [`crossfade_once`] again for as long as the fade gave way because its
+/// incoming track hung in READY on its own, as `playbin3` sometimes does on a
+/// start (the same recovery as `crossfade_over_when_hung`). A fade that gave
+/// way although its secondary was moving is the fade's failure, not
+/// `playbin3`'s, and fails the test.
+fn crossfade_over_when_hung(
+    player: &Player,
+    rx: &std::sync::mpsc::Receiver<StreamEvent>,
+    secondary: &SecondaryTrouble,
+    first: &str,
+    second: &str,
+) -> Promotion {
+    for attempt in 1..=CROSSFADE_START_ATTEMPTS {
+        secondary.reset();
+        if let Some(promotion) = crossfade_once(player, rx, first, second) {
+            return promotion;
+        }
+        assert!(
+            hung_in_ready(
+                secondary.reached(),
+                crate::crossfade::test_seam::gave_up_in()
+            ),
+            "the crossfade gave way although its incoming track was not hung in READY"
+        );
+        eprintln!("crossfade: the secondary hung in READY on start {attempt}; starting over");
+    }
+    panic!("the crossfade secondary hung in READY on all {CROSSFADE_START_ATTEMPTS} starts");
 }
 
 /// Direct proof of the first required property: calling `play`/`play_uri`
@@ -317,48 +425,27 @@ fn crossfade_promotion_carries_a_newer_generation_than_the_track_it_replaced() {
         }))
         .unwrap(),
     );
-    // Short fade (1 s), matching the existing crossfade backend test, so this
-    // finishes quickly.
-    player.set_transition(TrackTransition::Crossfade, 1);
+    player.set_transition(TrackTransition::Crossfade, GENERATION_FADE_SECONDS);
 
-    let first = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/sine.flac");
-    let second = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/blip.flac");
-    let before_first = start_over_when_hung_resetting(
+    let directory = tempfile::tempdir().unwrap();
+    let first = directory.path().join("first.wav");
+    let second = directory.path().join("second.wav");
+    handoff_duration_tests::write_sine_wav(&first, GENERATION_TRACK_SECONDS);
+    handoff_duration_tests::write_sine_wav(&second, GENERATION_TRACK_SECONDS);
+    // Watches the buffers reaching the secondary: it tells a secondary that
+    // hung in READY on its own (none ever does) from one that was merely slow.
+    let secondary = trouble_on_secondary(Trouble::Watch);
+    let Promotion {
+        first_generation,
+        promoted_generation,
+        position_generations: observed_position_generations,
+    } = crossfade_over_when_hung(
         &player,
-        || while rx.try_recv().is_ok() {},
-        || player.play(item(first)).unwrap(),
+        &rx,
+        &secondary,
+        first.to_str().unwrap(),
+        second.to_str().unwrap(),
     );
-    let first_generation = rx
-        .recv_timeout(Duration::from_secs(5))
-        .expect("expected a tagged StateChanged(Playing) for the first stream")
-        .generation;
-    assert!(
-        first_generation > before_first,
-        "the first start must carry a generation newer than the one it started from"
-    );
-    player.set_next(Some(item(second)));
-    start_crossfade_for_generation_test(&player);
-
-    let main_context = gst::glib::MainContext::default();
-    let deadline = std::time::Instant::now() + Duration::from_secs(15);
-    let mut observed_position_generations = Vec::new();
-    let promoted_generation = 'wait: loop {
-        main_context.iteration(false);
-        while let Ok(tagged) = rx.try_recv() {
-            match tagged.event {
-                PlayerEvent::AdvancedToNext => break 'wait tagged.generation,
-                PlayerEvent::Position { .. } => {
-                    observed_position_generations.push(tagged.generation);
-                }
-                _ => {}
-            }
-        }
-        assert!(
-            std::time::Instant::now() < deadline,
-            "expected a tagged AdvancedToNext from the crossfade promotion within timeout"
-        );
-        std::thread::sleep(Duration::from_millis(10));
-    };
 
     assert!(
         promoted_generation > first_generation,

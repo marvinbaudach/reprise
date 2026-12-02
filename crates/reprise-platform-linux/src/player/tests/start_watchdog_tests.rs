@@ -9,6 +9,7 @@
 //! how loaded the machine is.
 
 use std::sync::atomic::AtomicUsize;
+use std::time::Instant;
 
 use super::segment_support::{
     cue_item, encode_flac, gain_of, on_every_pipeline, record_heard, write_regions_wav, Harness,
@@ -286,6 +287,15 @@ fn a_hung_start_that_a_live_start_replaced_is_not_started_over_by_the_old_watch(
     );
 }
 
+/// Waits for a hung start to reach its probe without dispatching anything on
+/// the main context, which is where the start watchdog's timer runs.
+fn wait_for_the_probe_off_the_main_context(reached: &AtomicUsize) {
+    let give_up_at = Instant::now() + PATIENCE;
+    while reached.load(Ordering::SeqCst) == 0 && Instant::now() < give_up_at {
+        std::thread::sleep(Duration::from_millis(5));
+    }
+}
+
 /// A local start that hangs and then reports an error has been answered: the
 /// owner skips the track, and the watch must not start it over behind that
 /// answer. The error is posted on the hung pipeline's bus, as a source that
@@ -297,7 +307,22 @@ fn play_26a_a_local_start_that_failed_on_its_own_is_not_started_over_afterwards(
     let path = local_track(&dir);
     let reached = hang_starts(&harness.player, usize::MAX);
     harness.player.play(item(&path)).unwrap();
-    harness.pump_until(PATIENCE, |_| reached.load(Ordering::SeqCst) >= 1);
+    // The start is waited for with the main context left alone, where the
+    // watch's timer runs. Pumped, the timer would see the start sit in READY
+    // while it is still on its way to the probe, and on a machine slow enough
+    // to take a deadline to get there it would begin the start over before the
+    // error below existed: a legitimate restart, but not what is tested here.
+    // Unpumped, its first look comes after the probe, finds the source read
+    // and starts counting the source standing still from there.
+    wait_for_the_probe_off_the_main_context(&reached);
+    assert!(
+        reached.load(Ordering::SeqCst) >= 1,
+        "the start never reached the probe"
+    );
+    // Whatever the start left on the bus, and that first look, are dispatched
+    // now, so that the error posted next is the only thing between the watch
+    // and being told.
+    while gst::glib::MainContext::default().iteration(false) {}
 
     current_playbin(&harness.player)
         .bus()
