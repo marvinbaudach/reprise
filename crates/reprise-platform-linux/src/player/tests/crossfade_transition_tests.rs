@@ -14,11 +14,11 @@ pub(super) const HANG_GUARD: Duration = Duration::from_secs(20);
 /// secondary hangs in READY. A natural hang is rare even under load, so a test
 /// that needs more than one retry points at the fade giving way, not at
 /// `playbin3`.
-const CROSSFADE_START_ATTEMPTS: usize = 3;
+pub(super) const CROSSFADE_START_ATTEMPTS: usize = 3;
 /// How long a given-way crossfade must stay without a promotion before it
 /// counts as given way: the promotion clears the guard a moment before it
 /// reports `AdvancedToNext`.
-const GAVE_WAY_SETTLE: Duration = Duration::from_millis(100);
+pub(super) const GAVE_WAY_SETTLE: Duration = Duration::from_millis(100);
 
 /// The engine the position ticker drives, built from `player`'s handles, for
 /// a test that plays the ticker's part itself.
@@ -141,7 +141,7 @@ const HEALTHY_PREROLL: Duration = Duration::from_secs(1);
 /// element, and it had been given long enough. Only that case is begun again.
 /// A secondary that was moving, that had left READY, or that was not given
 /// [`HEALTHY_PREROLL`] was given up on too early, and the test must fail.
-fn hung_in_ready(reached: usize, gave_up: Option<test_seam::GaveUp>) -> bool {
+pub(super) fn hung_in_ready(reached: usize, gave_up: Option<test_seam::GaveUp>) -> bool {
     reached == 0
         && gave_up.is_some_and(|gave_up| {
             gave_up.current == gst::State::Ready

@@ -4,10 +4,12 @@ Reprise release notes are curated from the changes that reached the stable
 branch. They describe user-visible changes rather than reproducing commit
 messages.
 
-## [0.1.374] - 2026-12-02
+## [0.1.376] - 2026-12-02
 
 ### Playback and presentation
 
+- When the next title in the player bar is shorter, the top of the previous
+  title no longer stays visible above it.
 - The blurred cover behind Now Playing is now a real blur. It used to be a
   small image enlarged, which showed as facets and a block grid behind
   covers with hard edges or lettering.
