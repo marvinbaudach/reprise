@@ -3,9 +3,9 @@
 //!
 //! Honest by construction — the colour comes from the artwork itself, not from
 //! a hue derived from it. The blur is bought once per track: the cover is
-//! rasterized down to a 32 px square and handed to the renderer as a texture,
-//! and painting it back up across the panel is what blurs it. There is no blur
-//! node in the snapshot path and nothing per frame but an alpha and a scale.
+//! rasterized to a 64 px square, Gaussian-blurred, and handed to the renderer
+//! as a texture. The renderer enlarges the already-blurred result. There is no
+//! blur node in the snapshot path and nothing per frame but an alpha and scale.
 //!
 //! Those two are all a frame ever changes, so a frame costs a snapshot and not
 //! a rasterization: `cover_bloom_area` places the texture, and the widget it
@@ -177,7 +177,7 @@ pub(super) struct CoverBloom {
     inner: Rc<Inner>,
 }
 
-/// The blurred 32 px surface as something the renderer can keep.
+/// The blurred 64 px surface as something the renderer can keep.
 ///
 /// Built once per track. The data guard locks the surface for as long as it
 /// lives, so it is dropped before the texture leaves this function.
