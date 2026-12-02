@@ -155,6 +155,137 @@ mod tests {
         }
     }
 
+    #[test]
+    #[ignore = "measurement: render via xvfb-run with COVER_BLUR_SHEET_PPM set"]
+    fn render_blur_strength_sheet_ppm() {
+        gtk4::init().expect("gtk");
+        let mut covers = vec![("detailed fixture".to_string(), detailed_cover_texture())];
+        if let Ok(paths) = std::env::var("COVER_BLUR_SHEET_SRC") {
+            for path in paths.split(':').filter(|path| !path.is_empty()) {
+                let texture = gtk4::gdk::Texture::from_filename(path)
+                    .unwrap_or_else(|error| panic!("could not load {path}: {error}"));
+                covers.push((path.to_string(), texture));
+            }
+        }
+
+        const TILE_EDGE: i32 = 320;
+        let sheet = cairo::ImageSurface::create(
+            cairo::Format::ARgb32,
+            TILE_EDGE * 4,
+            TILE_EDGE * covers.len() as i32,
+        )
+        .expect("strength sheet");
+        let cr = cairo::Context::new(&sheet).expect("strength sheet context");
+        for (row, (label, texture)) in covers.iter().enumerate() {
+            println!("row {row}: {label}; columns are old, sigma 3.0, 4.5, 6.0");
+            let old = rasterized_surface(texture, 32).expect("old cover raster");
+            paint_scaled_tile(&cr, &old, 0, row as i32 * TILE_EDGE);
+            for (column, sigma) in [3.0, 4.5, 6.0].into_iter().enumerate() {
+                let raster = blurred_surface_with_sigma(texture, BLUR_EDGE, sigma)
+                    .expect("blurred cover raster");
+                paint_scaled_tile(
+                    &cr,
+                    &raster,
+                    (column as i32 + 1) * TILE_EDGE,
+                    row as i32 * TILE_EDGE,
+                );
+            }
+        }
+        drop(cr);
+        let path = std::env::var("COVER_BLUR_SHEET_PPM")
+            .unwrap_or_else(|_| "target/cover-blur-strength.ppm".to_string());
+        write_ppm(sheet, &path);
+        println!("wrote {path}");
+    }
+
+    fn detailed_cover_texture() -> gtk4::gdk::Texture {
+        let edge = 64usize;
+        let mut data = vec![0_u8; edge * edge * 4];
+        for y in 0..edge {
+            for x in 0..edge {
+                let color = if x < 32 && y < 32 {
+                    [245, 18, 35]
+                } else if x >= 32 && y < 32 {
+                    [15, 220, 55]
+                } else if x < 32 {
+                    [20, 65, 245]
+                } else {
+                    [245, 210, 12]
+                };
+                let color = if x % 7 == 0 || y % 9 == 0 {
+                    [255, 255, 255]
+                } else if (x as isize - y as isize).abs() <= 1 {
+                    [20, 20, 20]
+                } else {
+                    color
+                };
+                let offset = (y * edge + x) * 4;
+                data[offset..offset + 4].copy_from_slice(&[color[0], color[1], color[2], 255]);
+            }
+        }
+        gtk4::gdk::MemoryTexture::new(
+            edge as i32,
+            edge as i32,
+            gtk4::gdk::MemoryFormat::R8g8b8a8,
+            &gtk4::glib::Bytes::from_owned(data),
+            edge * 4,
+        )
+        .upcast()
+    }
+
+    fn paint_scaled_tile(cr: &cairo::Context, surface: &cairo::ImageSurface, x: i32, y: i32) {
+        const TILE_EDGE: f64 = 320.0;
+        cr.save().expect("save sheet context");
+        cr.translate(f64::from(x), f64::from(y));
+        cr.scale(
+            TILE_EDGE / f64::from(surface.width()),
+            TILE_EDGE / f64::from(surface.height()),
+        );
+        cr.set_source_surface(surface, 0.0, 0.0)
+            .expect("set cover raster");
+        cr.source().set_filter(cairo::Filter::Bilinear);
+        cr.paint().expect("paint cover raster");
+        cr.restore().expect("restore sheet context");
+    }
+
+    fn write_ppm(mut surface: cairo::ImageSurface, path: &str) {
+        use std::io::Write;
+
+        let width = surface.width() as usize;
+        let height = surface.height() as usize;
+        let stride = surface.stride() as usize;
+        let data = surface.data().expect("strength sheet pixels");
+        let mut output = format!("P6\n{width} {height}\n255\n").into_bytes();
+        for y in 0..height {
+            for x in 0..width {
+                let offset = y * stride + x * 4;
+                let (blue, green, red, alpha) = (
+                    data[offset],
+                    data[offset + 1],
+                    data[offset + 2],
+                    data[offset + 3],
+                );
+                let unpremultiply = |channel: u8| {
+                    if alpha == 0 {
+                        0
+                    } else {
+                        u8::try_from((u32::from(channel) * 255 / u32::from(alpha)).min(255))
+                            .unwrap_or(255)
+                    }
+                };
+                output.extend_from_slice(&[
+                    unpremultiply(red),
+                    unpremultiply(green),
+                    unpremultiply(blue),
+                ]);
+            }
+        }
+        std::fs::File::create(path)
+            .expect("create strength sheet")
+            .write_all(&output)
+            .expect("write strength sheet");
+    }
+
     fn cover_texture(red_at: impl Fn(usize, usize) -> u8) -> gtk4::gdk::Texture {
         let edge = 64usize;
         let mut data = vec![0_u8; edge * edge * 4];
