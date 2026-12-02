@@ -466,6 +466,7 @@ pub(in crate::ui) fn css() -> String {
     let micro_easing = motion::MICRO_CSS_EASING;
     let ambient_ms = motion::AMBIENT_MS;
     let legend_css = super::seek_legend::css();
+    let repaint_css = super::track_info_repaint::css();
     format!(
         ".{SURFACE_CSS_CLASS} {{ \
            background-color: @headerbar_bg_color; \
@@ -536,6 +537,7 @@ pub(in crate::ui) fn css() -> String {
          .{LIVE_LABEL_CLASS} {{ color: @reprise_player_accent; \
            font-weight: 700; letter-spacing: 0.08em; }}\n\
          {legend_css}\n\
+         {repaint_css}\n\
          /* Shape only. Hover, press, focus and the checked state all come from \
             the one central set in `style::buttons` (BTN-4) — no local tint. */\n\
          .{TRANSPORT_ROW_CSS_CLASS} button {{ border-radius: 50%; }}\n\
