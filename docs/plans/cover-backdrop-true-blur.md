@@ -2,7 +2,7 @@
 slug: cover-backdrop-true-blur
 worktree: /home/marvin/Projects/reprise-cover-backdrop-true-blur
 branch: feature/cover-backdrop-true-blur
-phase: refactored
+phase: shipped
 codex_session:
 created: 2026-12-02
 ---
