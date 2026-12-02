@@ -139,6 +139,12 @@
     <!-- One entry per promoted release, not per merge into dev. Every merge
          raises the workspace version; only a promotion to main ships one.
          See docs/agents/branching.md and RELEASING.md. -->
+    <release version="0.1.374" date="2026-12-02" type="stable">
+      <description>
+        <p>The backdrop behind Now Playing is a real blur of the cover, a stalled radio start recovers instead of staying silent, pausing a CUE track as it starts no longer shows it as playing, and the place pill now returns to where you came from.</p>
+        <p xml:lang="de">Der Hintergrund der aktuellen Wiedergabe ist eine echte Unschärfe des Covers, ein hängender Radiostart erholt sich, statt stumm zu bleiben, eine CUE-Spur, die beim Start pausiert wird, erscheint nicht mehr als laufend, und die Ortsanzeige über der Liste führt jetzt dorthin zurück, woher man kam.</p>
+      </description>
+    </release>
     <release version="0.1.359" date="2026-11-27" type="stable">
       <description>
         <p>The Rhythmbox import no longer counts files that Rhythmbox itself ignores as skipped podcasts and radio streams, so its warning and result page show only the entries it really could not import.</p>
