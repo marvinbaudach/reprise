@@ -436,7 +436,13 @@ fn in_memory_blur_rejects_invalid_sigma_and_buffer_length() {
     for sigma in [0.0, -1.0, f32::NAN, f32::INFINITY, f32::NEG_INFINITY] {
         assert!(blur_pixels_in_place(&mut [0; 16], 2, 2, sigma).is_err());
     }
+    assert!(blur_pixels_in_place(&mut vec![0; 64 * 64 * 4], 64, 64, 1e-40).is_err());
+    // The unbounded image kernel would attempt an approximately 16 GiB allocation here.
+    assert!(blur_pixels_in_place(&mut vec![0; 64 * 64 * 4], 64, 64, 1e30).is_err());
     assert!(blur_pixels_in_place(&mut [0; 15], 2, 2, 4.5).is_err());
+    assert!(blur_pixels_in_place(&mut [], 0, 5, 4.5).is_err());
+    assert!(blur_pixels_in_place(&mut [], 5, 0, 4.5).is_err());
+    assert!(blur_pixels_in_place(&mut vec![0; 64 * 64 * 4], 64, 64, 4.5).is_ok());
 }
 
 #[test]
