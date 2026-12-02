@@ -389,6 +389,63 @@ fn preblurred_reduced_thumbnail_does_not_rescale_the_input() {
 }
 
 #[test]
+fn in_memory_blur_preserves_flat_pixels_and_edges() {
+    let flat = vec![37; 64 * 64 * 4];
+    let mut blurred = flat.clone();
+    blur_pixels_in_place(&mut blurred, 64, 64, 4.5).unwrap();
+    assert_eq!(blurred, flat);
+}
+
+#[test]
+fn in_memory_blur_softens_a_hard_edge_without_ringing_or_losing_mean() {
+    let mut pixels = vec![0; 64 * 64 * 4];
+    for y in 0..64 {
+        for x in 0..64 {
+            let offset = (y * 64 + x) * 4;
+            let value = if x < 32 { 0 } else { 255 };
+            pixels[offset..offset + 4].copy_from_slice(&[value, value, value, 255]);
+        }
+    }
+    blur_pixels_in_place(&mut pixels, 64, 64, 4.5).unwrap();
+
+    for y in 0..64 {
+        let row = y * 64 * 4;
+        for x in 1..64 {
+            let left = pixels[row + (x - 1) * 4];
+            let right = pixels[row + x * 4];
+            assert!(right >= left, "row {y}, x {x}: {left} -> {right}");
+            assert!(right - left <= 32, "row {y}, x {x}: {left} -> {right}");
+        }
+        for x in 1..63 {
+            let before = i16::from(pixels[row + (x - 1) * 4]);
+            let current = i16::from(pixels[row + x * 4]);
+            let after = i16::from(pixels[row + (x + 1) * 4]);
+            assert!((after - 2 * current + before).abs() <= 8);
+        }
+    }
+    let mean = pixels
+        .chunks_exact(4)
+        .map(|pixel| f64::from(pixel[0]))
+        .sum::<f64>()
+        / (64 * 64) as f64;
+    assert!((mean - 127.5).abs() <= 1.5, "mean was {mean}");
+}
+
+#[test]
+fn in_memory_blur_rejects_invalid_sigma_and_buffer_length() {
+    for sigma in [0.0, -1.0, f32::NAN, f32::INFINITY, f32::NEG_INFINITY] {
+        assert!(blur_pixels_in_place(&mut [0; 16], 2, 2, sigma).is_err());
+    }
+    assert!(blur_pixels_in_place(&mut vec![0; 64 * 64 * 4], 64, 64, 1e-40).is_err());
+    // The unbounded image kernel would attempt an approximately 16 GiB allocation here.
+    assert!(blur_pixels_in_place(&mut vec![0; 64 * 64 * 4], 64, 64, 1e30).is_err());
+    assert!(blur_pixels_in_place(&mut [0; 15], 2, 2, 4.5).is_err());
+    assert!(blur_pixels_in_place(&mut [], 0, 5, 4.5).is_err());
+    assert!(blur_pixels_in_place(&mut [], 5, 0, 4.5).is_err());
+    assert!(blur_pixels_in_place(&mut vec![0; 64 * 64 * 4], 64, 64, 4.5).is_ok());
+}
+
+#[test]
 fn corrupt_image_returns_error_never_panics() {
     let src = CoverSource::Embedded(b"definitely not an image".to_vec());
     assert!(matches!(

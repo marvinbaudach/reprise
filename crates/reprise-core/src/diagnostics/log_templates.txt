@@ -252,6 +252,7 @@ crates/reprise-gnome/src/ui/cover/cover_download_worker.rs	could not open librar
 crates/reprise-gnome/src/ui/cover/cover_download_worker.rs	could not query album directories for cover writeback
 crates/reprise-gnome/src/ui/cover/cover_download_worker.rs	could not start cover-download worker
 crates/reprise-gnome/src/ui/cover/cover_loader.rs	cover texture load failed
+crates/reprise-gnome/src/ui/cover_glow.rs	Could not blur the now-playing cover raster: {}
 crates/reprise-gnome/src/ui/date_format.rs	date display format resolved
 crates/reprise-gnome/src/ui/delete_tracks.rs	could not start removal worker
 crates/reprise-gnome/src/ui/delete_tracks.rs	delete batch completed

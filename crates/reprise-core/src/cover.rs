@@ -200,6 +200,43 @@ impl std::fmt::Display for CoverError {
 
 impl std::error::Error for CoverError {}
 
+/// Bounds the Gaussian kernel size.
+const MAX_BLUR_SIGMA: f32 = 256.0;
+
+/// Blurs a tightly packed RGBA buffer in place without changing its channel
+/// order or premultiplication convention. Returns an error for invalid sigma,
+/// zero dimensions, overflowing dimensions, or a buffer with the wrong length.
+pub fn blur_pixels_in_place(
+    pixels: &mut [u8],
+    width: u32,
+    height: u32,
+    sigma: f32,
+) -> Result<(), CoverError> {
+    if !sigma.is_normal() || sigma <= 0.0 || sigma > MAX_BLUR_SIGMA {
+        return Err(CoverError::Decode(
+            "blur sigma must be positive, normal, and at most 256".into(),
+        ));
+    }
+    if width == 0 || height == 0 {
+        return Err(CoverError::Decode("blur dimensions must be nonzero".into()));
+    }
+    let expected = (width as usize)
+        .checked_mul(height as usize)
+        .and_then(|pixel_count| pixel_count.checked_mul(4))
+        .ok_or_else(|| CoverError::Decode("pixel buffer dimensions overflow".into()))?;
+    if pixels.len() != expected {
+        return Err(CoverError::Decode(format!(
+            "RGBA pixel buffer has {} bytes, expected {expected}",
+            pixels.len()
+        )));
+    }
+    let image = image::RgbaImage::from_raw(width, height, pixels.to_vec())
+        .ok_or_else(|| CoverError::Decode("invalid RGBA pixel buffer dimensions".into()))?;
+    let blurred = image::imageops::blur(&image, sigma);
+    pixels.copy_from_slice(blurred.as_raw());
+    Ok(())
+}
+
 /// The cover thumbnail cache directory: `<XDG cache>/reprise/covers`. NEVER a
 /// path inside the user's library — this is the load-bearing half of the
 /// "we don't touch your files" promise.
