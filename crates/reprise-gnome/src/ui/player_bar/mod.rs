@@ -11,6 +11,7 @@ mod seek_menu;
 pub(in crate::ui) mod sleep_timer_button;
 #[path = "player_bar.rs"]
 mod surface;
+mod track_info_repaint;
 mod transport_glyph;
 mod waveform_playhead;
 mod waveform_primitives;
