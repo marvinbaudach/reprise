@@ -75,6 +75,7 @@ pub struct PlayerBar {
     pub(super) title_button: gtk4::Button,
     pub(in crate::ui) artist_label: gtk4::Label,
     pub(super) artist_button: gtk4::Button,
+    pub(super) track_info_repaint: super::track_info_repaint::TrackInfoRepaint,
     pub(in crate::ui) shuffle_button: gtk4::ToggleButton,
     pub(in crate::ui) prev_button: gtk4::Button,
     play_pause_button: gtk4::Button,
@@ -259,6 +260,8 @@ impl PlayerBar {
         });
         let explain_action = super::seek_menu::install(&waveform, &legend);
 
+        let track_info_repaint =
+            super::track_info_repaint::TrackInfoRepaint::new(&title_label, &artist_label);
         let bar = Self {
             root,
             cover,
@@ -268,6 +271,7 @@ impl PlayerBar {
             title_button,
             artist_label,
             artist_button,
+            track_info_repaint,
             shuffle_button,
             prev_button,
             play_pause_button,

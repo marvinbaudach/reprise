@@ -93,6 +93,7 @@ impl PlayerBar {
         let cover = self.cover.clone();
         let animation_slot = self.current_track_animation.clone();
         let animation_generation = self.track_animation_generation.clone();
+        let repaint = self.track_info_repaint.clone();
 
         let fade_out_target = libadwaita::CallbackAnimationTarget::new({
             let title_label = title_label.clone();
@@ -124,6 +125,7 @@ impl PlayerBar {
                     title_label.set_opacity(1.0);
                     artist_label.set_opacity(1.0);
                     cover.set_opacity(1.0);
+                    repaint.request();
                     return;
                 }
 
@@ -140,12 +142,22 @@ impl PlayerBar {
                 let fade_in =
                     motion::timed(&title_label, 0.0, 1.0, motion::STANDARD, fade_in_target);
                 fade_in.set_duration(motion::half(motion::STANDARD));
+                // Back at full opacity the glyphs draw straight to the
+                // surface again, one row above their bounds: repaint the rows
+                // so that row is drawn too.
+                fade_in.connect_done({
+                    let repaint = repaint.clone();
+                    move |_| repaint.request()
+                });
                 motion::replace_animation(&animation_slot, fade_in.clone());
                 fade_in.play();
             }
         });
         fade_out.set_duration(motion::half(motion::STANDARD));
         motion::replace_animation(&self.current_track_animation, fade_out.clone());
+        // The fade's first frame stops drawing the outgoing text directly.
+        // Repaint the rows with it, or the text's top pixel row stays behind.
+        self.track_info_repaint.request();
         fade_out.play();
     }
 
@@ -166,6 +178,7 @@ impl PlayerBar {
         }
         self.title_label.set_text("");
         self.artist_label.set_text("");
+        self.track_info_repaint.request();
         self.apply_link_labels(playing_links::idle_player_bar_labels(), false);
         self.clear_cover();
     }
