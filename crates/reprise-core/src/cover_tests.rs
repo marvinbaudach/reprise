@@ -424,7 +424,9 @@ fn in_memory_blur_softens_a_hard_edge_without_ringing_or_losing_mean() {
         }
     }
     let mean = pixels
-        .chunks_exact(4)
+        .as_chunks::<4>()
+        .0
+        .iter()
         .map(|pixel| f64::from(pixel[0]))
         .sum::<f64>()
         / (64 * 64) as f64;
