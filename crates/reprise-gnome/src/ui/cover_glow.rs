@@ -134,7 +134,9 @@ mod tests {
                 }
             }
             let mean = pixels
-                .chunks_exact(4)
+                .as_chunks::<4>()
+                .0
+                .iter()
                 .map(|pixel| f64::from(pixel[0]))
                 .sum::<f64>()
                 / (size as f64 * size as f64);
@@ -150,8 +152,10 @@ mod tests {
         for size in [BLUR_EDGE, 56] {
             let pixels = surface_pixels(blurred_surface(&texture, size).expect("blurred surface"));
             assert!(pixels
-                .chunks_exact(4)
-                .all(|pixel| pixel == [73, 73, 73, 255]));
+                .as_chunks::<4>()
+                .0
+                .iter()
+                .all(|pixel| *pixel == [73, 73, 73, 255]));
         }
     }
 
