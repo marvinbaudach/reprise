@@ -20,7 +20,7 @@ pub(super) const FIELD_RASTER_EDGE: i32 = 320;
 
 /// A proportionally smaller source makes the front layer softer.
 pub(super) const BACK_BLUR_EDGE: i32 = cover_glow::BLUR_EDGE;
-pub(super) const FRONT_BLUR_EDGE: i32 = 28;
+pub(super) const FRONT_BLUR_EDGE: i32 = 56;
 
 /// One independently moving drop cut from the blurred artwork.
 #[derive(Clone, Copy)]
