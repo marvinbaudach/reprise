@@ -4,6 +4,25 @@ Reprise release notes are curated from the changes that reached the stable
 branch. They describe user-visible changes rather than reproducing commit
 messages.
 
+## [0.1.377] - 2026-12-03
+
+### Playback and presentation
+
+- The cover in Now Playing casts a shadow in its own colours. A cover
+  without colour, such as a greyscale or near-black one, keeps a neutral dark
+  shadow.
+- The cover has a fine one-pixel contour, so a dark cover stands off a dark
+  panel and a light cover off a light one.
+- The Now Playing panel takes a faint tint from the cover and keeps its
+  brightness, so the text stays as readable as before.
+- Skipping within an album no longer makes the shadow and the tint flicker.
+  They hold until the next cover is there.
+
+### Discovery
+
+- The Flatpak build carries its own Ticketmaster key, as it already does for
+  Last.fm and AcoustID, so Concerts works there without a key of your own.
+
 ## [0.1.376] - 2026-12-02
 
 ### Playback and presentation

@@ -139,6 +139,12 @@
     <!-- One entry per promoted release, not per merge into dev. Every merge
          raises the workspace version; only a promotion to main ships one.
          See docs/agents/branching.md and RELEASING.md. -->
+    <release version="0.1.377" date="2026-12-03" type="stable">
+      <description>
+        <p>The cover in Now Playing casts a shadow in its own colours, has a fine contour that sets dark covers off a dark panel and light covers off a light one, and tints the panel faintly without changing its brightness, so text stays as readable as before. Skipping within an album no longer makes the shadow and tint flicker. The Flatpak build now carries its own Ticketmaster key, so Concerts works without a key of your own.</p>
+        <p xml:lang="de">Das Cover in der aktuellen Wiedergabe wirft einen Schatten in seinen eigenen Farben, hat eine feine Kontur, die dunkle Cover auf dunkler und helle Cover auf heller Fläche abhebt, und färbt den Hintergrund leicht ein, ohne seine Helligkeit zu ändern, sodass Text so gut lesbar bleibt wie zuvor. Beim Springen innerhalb eines Albums flackern Schatten und Tönung nicht mehr. Der Flatpak-Build bringt jetzt einen eigenen Ticketmaster-Schlüssel mit, sodass Konzerte ohne eigenen Schlüssel funktionieren.</p>
+      </description>
+    </release>
     <release version="0.1.376" date="2026-12-02" type="stable">
       <description>
         <p>The backdrop behind Now Playing is a real blur of the cover, a stalled radio start recovers instead of staying silent, pausing a CUE track as it starts no longer shows it as playing, and the place pill now returns to where you came from.</p>
