@@ -439,3 +439,113 @@ fn npp_21_a_stale_resolve_does_not_set_the_cast() {
 
     assert_eq!(cast, None, "an older generation's cover cast on the ground");
 }
+
+/// A "no artwork" answer that is still waiting on the loader's cache write when
+/// a newer track resolves belongs to a superseded generation. It must not
+/// neutralise the layers under the newer cover.
+///
+/// The write is held up on purpose: the index file it reads is swapped for a
+/// FIFO, which blocks the reader until a writer opens the other end.
+fn late_no_artwork_for_a_superseded_track(application_id: &str) -> (ResolvedCover, Vec<u8>) {
+    let resolved = resolved_red_cover(application_id);
+    let directory = resolved.directory.path().join("first");
+    std::fs::create_dir_all(&directory).expect("a directory for the first track");
+    let file = directory.join("first.mp3");
+    std::fs::write(&file, b"").expect("the first track's file");
+    let path = file.to_string_lossy().into_owned();
+    resolved.panel.set_loaded_track(Some(NowPlaying {
+        id: 9,
+        path: path.clone(),
+        ..loaded_track()
+    }));
+
+    // The first track's own request, once the loader has looked locally.
+    let mut own = None;
+    let asked = settle_until(DISPLAY_TEST_TIMEOUT, || {
+        while let Ok(request) = resolved.requests.try_recv() {
+            if request.track_path == path {
+                own = Some(request);
+            }
+        }
+        own.is_some()
+    });
+    assert!(asked, "the first track's cover request never arrived");
+
+    // Its resolution index exists by now; swap it for a FIFO.
+    let resolved_dir = reprise_core::cover::cache_dir().join("resolved");
+    let indexes: Vec<_> = std::fs::read_dir(&resolved_dir)
+        .expect("the resolution index directory")
+        .filter_map(Result::ok)
+        .map(|entry| entry.path())
+        .collect();
+    assert!(
+        !indexes.is_empty(),
+        "the first track left no resolution index"
+    );
+    for index in &indexes {
+        std::fs::remove_file(index).expect("the index is removed");
+        let made = std::process::Command::new("mkfifo")
+            .arg(index)
+            .status()
+            .expect("mkfifo runs");
+        assert!(made.success(), "mkfifo failed");
+    }
+
+    // Answer "no artwork" and let the loader reach its blocked cache write.
+    own.expect("the request")
+        .response
+        .try_send(DownloadOutcome::Unavailable)
+        .expect("the answer is delivered");
+    settle_until(std::time::Duration::from_millis(400), || false);
+
+    // A newer track resolves with the red cover while that write is stuck.
+    resolved.panel.set_loaded_track(Some(second_track()));
+    assert!(resolved.red_reached(), "the newer cover never arrived");
+    let red = shadow_bytes(&resolved.panel);
+
+    // Release the write: the superseded answer now completes.
+    for index in indexes {
+        std::thread::spawn(move || {
+            let _ = std::fs::OpenOptions::new().write(true).open(index);
+        });
+    }
+    settle_until(std::time::Duration::from_millis(800), || false);
+    (resolved, red)
+}
+
+#[test]
+#[ignore = "requires a display; run via xvfb-run"]
+fn npp_19_a_late_no_artwork_answer_does_not_neutralise_a_newer_shadow() {
+    let _main_context = crate::ui::test_main_context::lock_main_context();
+    gtk4::init().unwrap();
+    let (resolved, red) = late_no_artwork_for_a_superseded_track(
+        "io.github.marvinbaudach.Reprise.CoverLateNoneShadowTest",
+    );
+    let after = shadow_bytes(&resolved.panel);
+    set_appearance("default");
+    resolved.window.close();
+
+    assert!(
+        after == red,
+        "a superseded track's late answer neutralised the newer cover's shadow"
+    );
+}
+
+#[test]
+#[ignore = "requires a display; run via xvfb-run"]
+fn npp_21_a_late_no_artwork_answer_does_not_remove_a_newer_cast() {
+    let _main_context = crate::ui::test_main_context::lock_main_context();
+    gtk4::init().unwrap();
+    let _animations = AnimationsOff::new();
+    let (resolved, _) = late_no_artwork_for_a_superseded_track(
+        "io.github.marvinbaudach.Reprise.CoverLateNoneCastTest",
+    );
+    let cast = resolved.panel.widgets.tint.cast_over_plain();
+    set_appearance("default");
+    resolved.window.close();
+
+    assert!(
+        cast.is_some(),
+        "a superseded track's late answer removed the newer cover's cast"
+    );
+}

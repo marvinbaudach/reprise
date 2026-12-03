@@ -211,6 +211,7 @@ impl super::NowPlayingPanel {
         if let Some(track) = track {
             let layers = self.artwork_layers();
             let cover_widget = self.widgets.cover.clone();
+            let cover_generation = self.cover_generation.clone();
             self.cover_loader.load_into_now_playing(
                 &self.widgets.cover,
                 &track.path,
@@ -218,6 +219,12 @@ impl super::NowPlayingPanel {
                 generation,
                 &self.cover_generation,
                 move |resolved_path| {
+                    // The loader guards its answers by this same generation;
+                    // a track that has been replaced since must still never
+                    // reach the layers, whatever path it took to get here.
+                    if cover_generation.get() != generation {
+                        return;
+                    }
                     // `load_target` already set `cover_widget`'s paintable to
                     // the decoded texture before invoking this callback (same
                     // generation), so reuse it instead of decoding the
@@ -231,9 +238,8 @@ impl super::NowPlayingPanel {
                             .or_else(|| gtk4::gdk::Texture::from_filename(resolved_path).ok());
                         layers.set_cover(texture.as_ref(), generation, ArtworkStage::Primary);
                     } else {
-                        // The loader only reports a result for the generation
-                        // that asked, so this is the track's final outcome: it
-                        // has no artwork.
+                        // This is the current track's final outcome: it has
+                        // no artwork, so the layers go neutral.
                         layers.set_cover(None, generation, ArtworkStage::Primary);
                     }
                     on_cover_resolved(resolved_path);

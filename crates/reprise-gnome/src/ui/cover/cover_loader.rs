@@ -416,7 +416,12 @@ impl CoverLoader {
                         .await
                         .ok();
                     }
-                    on_resolved(None);
+                    // The write above was awaited: a newer request may have
+                    // replaced this one meanwhile, and a late answer for it
+                    // must not be reported.
+                    if current.get() == token {
+                        on_resolved(None);
+                    }
                     return;
                 };
                 cache_path = gio::spawn_blocking(move || {
