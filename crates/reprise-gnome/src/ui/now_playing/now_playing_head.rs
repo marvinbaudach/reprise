@@ -69,6 +69,17 @@ pub(super) fn build_head() -> HeadWidgets {
     let cover_overlay = gtk4::Overlay::new();
     cover_overlay.set_child(Some(shadow.widget()));
     cover_overlay.add_overlay(&cover_stack);
+    // The contour is a sibling above the artwork of both pages: an inset
+    // shadow on the cover itself would be painted under it (NPP-20).
+    let cover_edge = gtk4::Box::new(gtk4::Orientation::Vertical, 0);
+    cover_edge.add_css_class("reprise-now-playing-cover-edge");
+    cover_edge.set_can_target(false);
+    cover_edge.set_size_request(
+        tokens::NOW_PLAYING_COVER_SIZE,
+        tokens::NOW_PLAYING_COVER_SIZE,
+    );
+    cover_edge.set_accessible_role(gtk4::AccessibleRole::Presentation);
+    cover_overlay.add_overlay(&cover_edge);
 
     let title = gtk4::Label::builder()
         .xalign(0.5)

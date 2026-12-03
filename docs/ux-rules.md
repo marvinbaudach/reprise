@@ -3162,7 +3162,8 @@ the panel).
   the active tab. No panel header: closing runs via the app-header
   toggle, a retry belongs in the tab's error state. **No volume
   control** (P-1). The colour named here follows the appearance per
-  NPP-17; the strengths stay.
+  NPP-17; the strengths stay. The cover's shadow is NPP-19's, and "no
+  hairline" is superseded by NPP-20's contour.
 - **NPP-3** [active] [gtk] — Glow instead of full tint: a radial
   gradient of the effective accent color (`@accent_color`) sits in the upper third behind
   the cover and fades down into neutral panel-dark. The reason is
@@ -4806,6 +4807,16 @@ property is set and yet nothing happens.
   reacts to the music, and both are there in every state the cover is, the
   placeholder and external artwork included. This supersedes "variant 4b's
   static shadow" in AC-24.
+- **NPP-20** [active] [gtk] — **The panel cover keeps a contour that never
+  reacts.** One static pixel in two tones: the panel's foreground tone at
+  16 % on the cover's own outermost pixel, the panel's ground tone at 40 %
+  directly outside it. The tones swap with the appearance, so a near-black
+  cover keeps its outline on a dark panel and a white one on a light panel,
+  while a cover that already stands off its ground shows none. It is
+  painted by a sibling above the cover, because an inset shadow on the cover
+  itself lies under the artwork. It carries no colour of the cover and
+  answers no reading of the music. This supersedes "no hairline" in NPP-2
+  and "no seam" in AC-24: what was rejected there was a seam that moved.
 
 - **CONTRAST-2b** [active] [gtk] — No status overlay covers the track table;
   the filter row is the only counting in every view. The list therefore owns

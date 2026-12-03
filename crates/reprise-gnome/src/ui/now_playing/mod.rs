@@ -3,6 +3,8 @@ mod cover_bloom;
 mod cover_bloom_area;
 mod cover_cloud;
 mod cover_cloud_blob;
+#[cfg(test)]
+mod cover_edge_tests;
 mod cover_scrim;
 mod cover_shadow;
 pub(in crate::ui) mod now_playing_column;

@@ -296,6 +296,11 @@ pub(in crate::ui) const NOW_PLAYING_GLOW_ALPHA: &str = "0.15";
 /// Peak glow alpha in the light appearance. The dark twin is too luminous on
 /// the near-white sidebar, so light uses only a restrained accent bloom.
 pub(in crate::ui) const NOW_PLAYING_GLOW_LIGHT_ALPHA: &str = "0.05";
+/// The panel cover's contour, inside its edge: the panel's foreground tone
+/// (NPP-20). The foreground swaps with the appearance, so the alpha is shared.
+pub(in crate::ui) const NOW_PLAYING_COVER_EDGE_INNER_ALPHA: &str = "0.16";
+/// The contour directly outside the cover's edge: the panel's ground tone.
+pub(in crate::ui) const NOW_PLAYING_COVER_EDGE_OUTER_ALPHA: &str = "0.40";
 /// Segment-control height from the settled Now Playing panel specification.
 pub(in crate::ui) const NOW_PLAYING_SEGMENT_HEIGHT: i32 = 30;
 /// Outer segment-control radius from the settled panel specification.

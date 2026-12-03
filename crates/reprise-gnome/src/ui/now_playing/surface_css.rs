@@ -1,6 +1,7 @@
 //! CSS for the Now Playing panel shell.
 
 use crate::ui::style::tokens::{
+    NOW_PLAYING_COVER_EDGE_INNER_ALPHA, NOW_PLAYING_COVER_EDGE_OUTER_ALPHA,
     NOW_PLAYING_FOOTER_SIZE, NOW_PLAYING_HEAD_TOP, NOW_PLAYING_LIST_RULE_ABOVE,
     NOW_PLAYING_LIST_RULE_BELOW, NOW_PLAYING_LIST_RULE_RUN_OUT, NOW_PLAYING_PILL_BG_ALPHA,
     NOW_PLAYING_SEGMENT_INNER_RADIUS, NOW_PLAYING_SEGMENT_RADIUS, NOW_PLAYING_SUBTITLE_SIZE,
@@ -24,6 +25,10 @@ pub(super) fn css() -> String {
      .reprise-now-playing-cover {{ \
        border-radius: {RADIUS_SURFACE}; \
        box-shadow: 0 2px 6px @reprise_cover_shadow; }}\n\
+     .reprise-now-playing-cover-edge {{ \
+       border-radius: {RADIUS_SURFACE}; \
+       border: 1px solid alpha(@sidebar_fg_color, {NOW_PLAYING_COVER_EDGE_INNER_ALPHA}); \
+       box-shadow: 0 0 0 1px alpha(@sidebar_bg_color, {NOW_PLAYING_COVER_EDGE_OUTER_ALPHA}); }}\n\
      .reprise-now-playing-title {{ \
        color: @reprise_primary_fg_color; font-size: {NOW_PLAYING_TITLE_SIZE}; font-weight: 700; }}\n\
      .reprise-now-playing-artist {{ \
