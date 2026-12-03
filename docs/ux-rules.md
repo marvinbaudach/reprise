@@ -4796,9 +4796,11 @@ property is set and yet nothing happens.
 - **NPP-18** [active] [gtk] — Body text never lies over artwork. On any surface
   that places cover art near type, every reacting cover-derived layer ends
   above the text block and fades to zero before that boundary. The text remains
-  on the flat surface whose contrast is owned by the stylesheet. NPP-21's cast is the one cover-derived colour under the text: it does not
-  react and it holds the surface's luminance, so the contrast stays the
-  stylesheet's.
+  on the flat surface whose contrast is owned by the stylesheet. Of the
+  static layers, NPP-21's cast is the only cover-derived colour that lies flat
+  under all the text: it does not react and it holds the surface's luminance,
+  so the contrast stays the stylesheet's. NPP-19's shadow fades out under the
+  title at under 5 % alpha and only darkens.
 - **NPP-19** [active] [gtk] — **The panel cover's shadow is its own
   artwork.** The cover lies on one static shadow of two layers. The wide one
   is the cover itself: rasterized small, every pixel brought to the same low
@@ -4834,9 +4836,9 @@ property is set and yet nothing happens.
   change cross-fades it with the Ambient token and switches hard without
   animations (MOT-7). It rests with the backdrop, and the scrim under the
   clouds ends in the same ground. This supersedes "the base surface stays
-  neutral" in NPP-3, "panel surface remain standing" in NPP-13 for the cast
-  alone, and the last sentence of NPP-18. The accent glow of NPP-3 is
-  unchanged.
+  neutral" in NPP-3, and, for the cast alone, "panel surface remain standing"
+  in NPP-13 and "the flat surface whose contrast is owned by the stylesheet"
+  in NPP-18. The accent glow of NPP-3 is unchanged.
 
 - **CONTRAST-2b** [active] [gtk] — No status overlay covers the track table;
   the filter row is the only counting in every view. The list therefore owns
