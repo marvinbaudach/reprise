@@ -193,6 +193,7 @@ mod display {
         gtk4::init().unwrap();
         let (window, panel) = realized_panel("io.github.marvinbaudach.Reprise.GroundTintScrimTest");
         set_appearance("dark");
+        let plain = crate::ui::style::accent::sidebar_background_rgb();
         start_visuals(&panel);
         let cover = solid_cover([200, 30, 40]);
         panel
@@ -222,8 +223,7 @@ mod display {
             );
         }
         assert_ne!(
-            first_below,
-            crate::ui::style::accent::sidebar_background_rgb(),
+            first_below, plain,
             "the ground below the band carries no cast to match"
         );
     }
