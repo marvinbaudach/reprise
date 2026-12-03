@@ -62,6 +62,7 @@ fn render_cover_cloud_gallery_ppm() {
                     crate::ui::style::accent::is_dark(),
                     f64::from(width),
                     f64::from(band),
+                    [r, g, b],
                 );
                 drop(cr);
                 sheet_cr

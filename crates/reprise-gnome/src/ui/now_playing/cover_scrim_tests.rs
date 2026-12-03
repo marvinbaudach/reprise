@@ -67,21 +67,33 @@ fn ac_24_the_scrim_cache_reuses_only_the_same_theme_appearance_and_width() {
     let previous_theme = crate::ui::style::current_theme();
     crate::ui::style::set_theme(Theme::PerpetualRain);
     let cache = RefCell::new(None);
+    let ground = || crate::ui::style::accent::sidebar_background_rgb();
 
-    let first = cached_scrim(&cache, true, 300.0);
-    let same = cached_scrim(&cache, true, 300.0);
+    let first = cached_scrim(&cache, true, 300.0, ground());
+    let same = cached_scrim(&cache, true, 300.0, ground());
     assert_eq!(pattern_identity(&first.0), pattern_identity(&same.0));
     assert_eq!(pattern_identity(&first.1), pattern_identity(&same.1));
 
-    let light = cached_scrim(&cache, false, 300.0);
+    let light = cached_scrim(&cache, false, 300.0, ground());
     assert_ne!(pattern_identity(&same.0), pattern_identity(&light.0));
 
     crate::ui::style::set_theme(Theme::NightTerrain);
-    let themed = cached_scrim(&cache, false, 300.0);
+    let themed = cached_scrim(&cache, false, 300.0, ground());
     assert_ne!(pattern_identity(&light.0), pattern_identity(&themed.0));
 
-    let resized = cached_scrim(&cache, false, 301.0);
+    let resized = cached_scrim(&cache, false, 301.0, ground());
     assert_ne!(pattern_identity(&themed.1), pattern_identity(&resized.1));
+
+    // The ground the scrim ends in is part of the key: a tinted ground gets
+    // its own gradients, the same ground gets the cached ones.
+    let tinted_ground = [20, 30, 60];
+    let tinted = cached_scrim(&cache, false, 301.0, tinted_ground);
+    assert_ne!(pattern_identity(&resized.0), pattern_identity(&tinted.0));
+    let tinted_again = cached_scrim(&cache, false, 301.0, tinted_ground);
+    assert_eq!(
+        pattern_identity(&tinted.0),
+        pattern_identity(&tinted_again.0)
+    );
     crate::ui::style::set_theme(previous_theme);
 }
 

@@ -36,6 +36,7 @@ use super::cover_cloud_blob::{
 #[cfg(test)]
 use super::cover_cloud_blob::{MAX_ANCHOR_COVERAGE_DISTANCE, MIN_ANCHOR_SEPARATION};
 use super::cover_scrim::{self, ScrimCache};
+use super::panel_tint::PanelTint;
 use crate::ui::podcasts::source_image::ArtworkStage;
 use crate::ui::style::tokens;
 
@@ -288,6 +289,8 @@ struct Inner {
     last_drawn_pose: Cell<Option<([Drift; BLOBS_PER_LAYER], [Drift; BLOBS_PER_LAYER])>>,
     scrim: RefCell<Option<ScrimCache>>,
     pinned: Cell<bool>,
+    /// The ground the scrim ends in; the plain panel ground until one is set.
+    tint: RefCell<Option<Rc<PanelTint>>>,
 }
 
 #[derive(Clone)]
@@ -315,6 +318,7 @@ impl CoverCloud {
             last_drawn_pose: Cell::new(None),
             scrim: RefCell::new(None),
             pinned: Cell::new(true),
+            tint: RefCell::new(None),
         });
         area.set_draw_func({
             let inner = inner.clone();
@@ -446,6 +450,13 @@ impl CoverCloud {
         }
     }
 
+    /// Ends the scrim in the panel's cast ground rather than the plain one,
+    /// and redraws when that ground moves.
+    pub(super) fn set_tint(&self, tint: &Rc<PanelTint>) {
+        tint.watch(&self.area);
+        *self.inner.tint.borrow_mut() = Some(tint.clone());
+    }
+
     pub(super) fn set_pinned(&self, pinned: bool) {
         self.inner.pinned.set(pinned);
         self.area.set_visible(!pinned);
@@ -500,7 +511,11 @@ fn draw(cr: &cairo::Context, width: i32, height: i32, inner: &Inner) {
     let dark = crate::ui::style::accent::is_dark();
     let painted = paint_layers_only(cr, width, inner, dark);
     if painted {
-        cover_scrim::paint(cr, &inner.scrim, dark, width, band);
+        let tint = inner.tint.borrow().clone();
+        let ground = tint.map_or_else(crate::ui::style::accent::sidebar_background_rgb, |tint| {
+            tint.ground()
+        });
+        cover_scrim::paint(cr, &inner.scrim, dark, width, band, ground);
     }
     cr.restore().ok();
 }

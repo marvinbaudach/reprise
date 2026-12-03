@@ -21,7 +21,7 @@ pub(in crate::ui::style) fn from_linear(channel: f64) -> u8 {
 }
 
 /// WCAG relative luminance for an opaque sRGB color.
-pub(in crate::ui::style) fn relative_luminance(color: [u8; 3]) -> f64 {
+pub(in crate::ui) fn relative_luminance(color: [u8; 3]) -> f64 {
     0.2126 * to_linear(color[0]) + 0.7152 * to_linear(color[1]) + 0.0722 * to_linear(color[2])
 }
 
