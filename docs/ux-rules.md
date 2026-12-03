@@ -4806,12 +4806,12 @@ property is set and yet nothing happens.
   is the cover itself: rasterized small, every pixel brought to the same low
   lightness with its hue kept, blurred, and laid 12 px below the cover in
   the footprint of the former `0 12px 30px`. A cover therefore casts its own
-  colours, and a greyscale or near-black one casts the near-black shadow it
-  always had. The narrow one is a neutral contact shadow directly under the
-  edge. The wide layer is built once per cover from its pixels, never from a
-  colour extracted out of them (AC-24's palette finding). Neither layer
-  reacts to the music, and both are there in every state the cover is, the
-  placeholder and external artwork included. This supersedes "variant 4b's
+  colours, and a greyscale or near-black one casts a neutral dark shadow in
+  the same footprint. The narrow one is a neutral contact shadow directly
+  under the edge. The wide layer is built once per cover from its pixels,
+  never from a colour extracted out of them (AC-24's palette finding).
+  Neither layer reacts to the music, and both are there in every state the
+  cover is, the placeholder and external artwork included. This supersedes "variant 4b's
   static shadow" in AC-24.
 - **NPP-20** [active] [gtk] — **The panel cover keeps a contour that never
   reacts.** One static pixel in two tones: the panel's foreground tone at
