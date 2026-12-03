@@ -64,7 +64,11 @@ shared_view=crates/reprise-view/src
 # Quick Open's result model and the sleep timer's decisions moved into
 # `reprise-view::{quick_open,sleep_timer}` (GNOME UX wave 1): +334 lines.
 # The never-crash `cfg_attr` deny block at the crate root: +11 production lines.
-view_floor=2660
+# The Now Playing cover's shadow and ground cast moved their colour decisions
+# into `reprise-view::{shadow_tone,ground_tint}` — the shadow's tone per pixel
+# at a fixed OKLab lightness, and the ground's tint at the stylesheet ground's
+# own luminance, so the colour rule exists once for every frontend: +133 lines.
+view_floor=2659
 
 echo "== Frontend thinness =="
 
