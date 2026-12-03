@@ -498,6 +498,8 @@ crates/reprise-gnome/src/ui/notifications.rs	update notification link action rec
 crates/reprise-gnome/src/ui/notifications.rs	update notification view action received no string target
 crates/reprise-gnome/src/ui/now_playing/artist_portrait_worker.rs	artist portrait request failed
 crates/reprise-gnome/src/ui/now_playing/cover_bloom.rs	bloom: blurred cover surface was not readable
+crates/reprise-gnome/src/ui/now_playing/cover_shadow.rs	Could not build the artwork-coloured cover shadow; using neutral
+crates/reprise-gnome/src/ui/now_playing/cover_shadow.rs	Could not build the neutral cover shadow; drawing none
 crates/reprise-gnome/src/ui/now_playing/now_playing.rs	could not save now-playing panel visibility
 crates/reprise-gnome/src/ui/now_playing/up_next_panel.rs	could not load up-next panel duration window
 crates/reprise-gnome/src/ui/one_shot_task.rs	progress dropped: the receiver is gone

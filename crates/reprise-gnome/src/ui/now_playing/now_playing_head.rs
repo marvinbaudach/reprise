@@ -3,6 +3,7 @@ use gtk4::prelude::*;
 use super::cover_bloom;
 use super::cover_cloud;
 use super::cover_loader::CoverLoader;
+use super::cover_shadow::CoverShadow;
 use crate::ui::cover_lift::CoverLift;
 use crate::ui::style::tokens;
 
@@ -20,6 +21,7 @@ pub(super) struct HeadWidgets {
     pub(super) metadata: gtk4::Box,
     pub(super) bloom: cover_bloom::CoverBloom,
     pub(super) cloud: cover_cloud::CoverCloud,
+    pub(super) shadow: CoverShadow,
     pub(super) cover_stack: gtk4::Stack,
     pub(super) external_cover: gtk4::Box,
     pub(super) cover: gtk4::Image,
@@ -63,6 +65,21 @@ pub(super) fn build_head() -> HeadWidgets {
     cover_stack.add_named(cover_lift.widget(), Some("track"));
     cover_stack.add_named(&external_cover, Some("external"));
     cover_stack.set_visible_child_name("track");
+    let shadow = CoverShadow::new();
+    let cover_overlay = gtk4::Overlay::new();
+    cover_overlay.set_child(Some(shadow.widget()));
+    cover_overlay.add_overlay(&cover_stack);
+    // The contour is a sibling above the artwork of both pages: an inset
+    // shadow on the cover itself would be painted under it (NPP-20).
+    let cover_edge = gtk4::Box::new(gtk4::Orientation::Vertical, 0);
+    cover_edge.add_css_class("reprise-now-playing-cover-edge");
+    cover_edge.set_can_target(false);
+    cover_edge.set_size_request(
+        tokens::NOW_PLAYING_COVER_SIZE,
+        tokens::NOW_PLAYING_COVER_SIZE,
+    );
+    cover_edge.set_accessible_role(gtk4::AccessibleRole::Presentation);
+    cover_overlay.add_overlay(&cover_edge);
 
     let title = gtk4::Label::builder()
         .xalign(0.5)
@@ -106,7 +123,7 @@ pub(super) fn build_head() -> HeadWidgets {
     // Start alignment keeps the cover at the named head inset rather than
     // re-centering it when the title block leaves this box.
     head.set_valign(gtk4::Align::Start);
-    head.append(&cover_stack);
+    head.append(&cover_overlay);
 
     let glow = gtk4::Box::new(gtk4::Orientation::Vertical, 0);
     glow.add_css_class("reprise-now-playing-glow");
@@ -148,6 +165,7 @@ pub(super) fn build_head() -> HeadWidgets {
         metadata,
         bloom,
         cloud,
+        shadow,
         cover_stack,
         external_cover,
         cover,

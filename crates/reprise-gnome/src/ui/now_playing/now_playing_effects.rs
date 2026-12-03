@@ -12,13 +12,71 @@ use libadwaita as adw;
 use libadwaita::prelude::AnimationExt;
 use reprise_core::cover::ThumbnailSize;
 
+use crate::ui::now_playing::cover_bloom::CoverBloom;
+use crate::ui::now_playing::cover_cloud::CoverCloud;
 use crate::ui::now_playing::cover_loader::CoverLoader;
+use crate::ui::now_playing::cover_shadow::CoverShadow;
 use crate::ui::now_playing::panel_state::*;
+use crate::ui::now_playing::panel_tint::PanelTint;
 use crate::ui::playback::external_media::ExternalMedia;
 use crate::ui::podcasts::source_image::ArtworkStage;
 use crate::ui::style::tokens;
 
+/// Every layer that is made from the artwork: the backdrop, the clouds, the
+/// shadow and the ground's cast.
+#[derive(Clone)]
+struct ArtworkLayers {
+    bloom: CoverBloom,
+    cloud: CoverCloud,
+    shadow: CoverShadow,
+    tint: Rc<PanelTint>,
+}
+
+impl ArtworkLayers {
+    /// A load begins. The backdrop and the clouds let go of the outgoing cover
+    /// at once; the shadow and the cast do not, because the cover has not
+    /// changed yet. They hold the outgoing cover's state until the load ends in
+    /// [`Self::set_cover`], so a skip never shows a grey shadow or a plain
+    /// ground in between (NPP-19, NPP-21).
+    fn clear_for_load(&self, generation: u64, stage: ArtworkStage) {
+        self.bloom.set_cover(None, generation, stage);
+        self.cloud.set_cover(None, generation, stage);
+    }
+
+    /// The load's outcome: the new cover, or `None` for a cover that does not
+    /// exist (none found, the load failed, no track, no image). All four
+    /// layers take it, the shadow and the cast included.
+    fn set_cover(
+        &self,
+        texture: Option<&gtk4::gdk::Texture>,
+        generation: u64,
+        stage: ArtworkStage,
+    ) {
+        self.bloom.set_cover(texture, generation, stage);
+        self.cloud.set_cover(texture, generation, stage);
+        self.shadow.set_cover(texture);
+        self.tint.set_cover(texture);
+    }
+}
+
 impl super::NowPlayingPanel {
+    /// The outcome of a load that needs no waiting: there is no cover.
+    fn set_no_artwork(&self, generation: u64) {
+        self.artwork_layers()
+            .set_cover(None, generation, ArtworkStage::Primary);
+    }
+
+    /// The layers that take the artwork, in a handle the cover callbacks can
+    /// own.
+    fn artwork_layers(&self) -> ArtworkLayers {
+        ArtworkLayers {
+            bloom: self.widgets.bloom.clone(),
+            cloud: self.widgets.cloud.clone(),
+            shadow: self.widgets.shadow.clone(),
+            tint: self.widgets.tint.clone(),
+        }
+    }
+
     pub(super) fn render_track(&self) {
         self.render_track_with_cover_resolution(|_| {});
     }
@@ -84,16 +142,15 @@ impl super::NowPlayingPanel {
                 &reprise_core::modules::ARTWORK_MODULE,
             )
             .unwrap_or(false);
-            self.widgets
-                .bloom
-                .set_cover(None, generation, ArtworkStage::Primary);
-            self.widgets
-                .cloud
-                .set_cover(None, generation, ArtworkStage::Primary);
-            // The bloom and the clouds want the very texture the cover shows,
-            // so they observe that one load instead of starting a second one
-            // for the same URL — see `SourceImage::new_observed`. A podcast
-            // observes nothing: it keeps the cleared bloom above.
+            // External media starts without a cover on every layer, the shadow
+            // and the cast included. Only a library track holds its
+            // predecessor's: `SourceImage` reports no failure, so an image
+            // that never arrives could not end such a hold.
+            self.set_no_artwork(generation);
+            // The layers want the very texture the cover shows, so they
+            // observe that one load instead of starting a second one for the
+            // same URL — see `SourceImage::new_observed`. A podcast observes
+            // nothing: it keeps the cleared layers above.
             //
             // The observer is fed on every publish the chain makes, not just
             // the last one: a YouTube item legitimately publishes the
@@ -102,15 +159,12 @@ impl super::NowPlayingPanel {
             // on `(generation, stage)` precisely so the second publish still
             // lands instead of being mistaken for a repeat of the first.
             let observer = external.carries_music().then(|| {
-                let bloom = self.widgets.bloom.clone();
-                let cloud = self.widgets.cloud.clone();
+                let layers = self.artwork_layers();
                 let cover_generation = self.cover_generation.clone();
                 move |texture: &gtk4::gdk::Texture, stage: ArtworkStage| {
-                    if cover_generation.get() != generation {
-                        return;
+                    if cover_generation.get() == generation {
+                        layers.set_cover(Some(texture), generation, stage);
                     }
-                    bloom.set_cover(Some(texture), generation, stage);
-                    cloud.set_cover(Some(texture), generation, stage);
                 }
             });
             let source_image = crate::ui::podcasts::source_image::SourceImage::new_observed(
@@ -147,16 +201,12 @@ impl super::NowPlayingPanel {
         CoverLoader::set_placeholder(&self.widgets.cover);
         // A track's own cover is never staged: it is always the one and only
         // image for its generation, so it is always `Primary`.
-        self.widgets
-            .bloom
-            .set_cover(None, generation, ArtworkStage::Primary);
-        self.widgets
-            .cloud
-            .set_cover(None, generation, ArtworkStage::Primary);
+        self.artwork_layers()
+            .clear_for_load(generation, ArtworkStage::Primary);
         if let Some(track) = track {
-            let bloom = self.widgets.bloom.clone();
-            let cloud = self.widgets.cloud.clone();
+            let layers = self.artwork_layers();
             let cover_widget = self.widgets.cover.clone();
+            let cover_generation = self.cover_generation.clone();
             self.cover_loader.load_into_now_playing(
                 &self.widgets.cover,
                 &track.path,
@@ -164,6 +214,12 @@ impl super::NowPlayingPanel {
                 generation,
                 &self.cover_generation,
                 move |resolved_path| {
+                    // The loader guards its answers by this same generation;
+                    // a track that has been replaced since must still never
+                    // reach the layers, whatever path it took to get here.
+                    if cover_generation.get() != generation {
+                        return;
+                    }
                     // `load_target` already set `cover_widget`'s paintable to
                     // the decoded texture before invoking this callback (same
                     // generation), so reuse it instead of decoding the
@@ -175,16 +231,17 @@ impl super::NowPlayingPanel {
                             .paintable()
                             .and_downcast::<gtk4::gdk::Texture>()
                             .or_else(|| gtk4::gdk::Texture::from_filename(resolved_path).ok());
-                        bloom.set_cover(texture.as_ref(), generation, ArtworkStage::Primary);
-                        // Same texture, same generation: the clouds are cut
-                        // from the same blur the bloom lies on, only masked
-                        // into two fields. Nothing is decoded twice.
-                        cloud.set_cover(texture.as_ref(), generation, ArtworkStage::Primary);
+                        layers.set_cover(texture.as_ref(), generation, ArtworkStage::Primary);
+                    } else {
+                        // This is the current track's final outcome: it has
+                        // no artwork, so the layers go neutral.
+                        layers.set_cover(None, generation, ArtworkStage::Primary);
                     }
                     on_cover_resolved(resolved_path);
                 },
             );
         } else {
+            self.set_no_artwork(generation);
             on_cover_resolved(None);
         }
     }

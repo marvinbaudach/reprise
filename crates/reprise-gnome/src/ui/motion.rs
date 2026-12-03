@@ -43,10 +43,10 @@ pub(in crate::ui) const PODCAST_ARTWORK_CROSSFADE_MS: u32 = 200;
 
 pub(in crate::ui) const MICRO_EASING: adw::Easing = adw::Easing::EaseOutQuad;
 pub(in crate::ui) const STANDARD_EASING: adw::Easing = adw::Easing::EaseOutCubic;
-/// Retained without a Rust call site: accent changes ride whatever transition
-/// their consuming widgets already declare (MOT-1). `AMBIENT_MS` itself is
-/// still live — waveform build/crossfade and the plugin settle use it.
-#[cfg(test)]
+/// Accent changes ride whatever transition their consuming widgets already
+/// declare (MOT-1). The Now Playing ground's cast (NPP-21) is the Rust call
+/// site of the token; `AMBIENT_MS` is also used by the waveform build and
+/// crossfade and the plugin settle.
 pub(in crate::ui) const AMBIENT_EASING: adw::Easing = adw::Easing::EaseOutCubic;
 const STATS_DRIVER_EASING: adw::Easing = adw::Easing::Linear;
 const STATS_BEZIER_X1: f64 = 0.16;
@@ -76,7 +76,6 @@ pub(in crate::ui) const STANDARD: MotionToken = MotionToken {
     duration_ms: STANDARD_MS,
     easing: STANDARD_EASING,
 };
-#[cfg(test)]
 pub(in crate::ui) const AMBIENT: MotionToken = MotionToken {
     duration_ms: AMBIENT_MS,
     easing: AMBIENT_EASING,

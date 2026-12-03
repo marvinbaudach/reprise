@@ -103,6 +103,7 @@ impl NowPlayingPanel {
         let pinned = !self.song_visuals_active_for_media() || !self.widgets.column.is_visible();
         self.widgets.bloom.set_pinned(pinned);
         self.widgets.cloud.set_pinned(pinned);
+        self.widgets.tint.set_resting(pinned);
         if !pinned {
             self.widgets
                 .bloom

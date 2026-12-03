@@ -70,7 +70,7 @@ pub(super) fn external_radio_snapshot(
     }
 }
 
-pub(super) fn external_youtube_snapshot(
+pub(in crate::ui::now_playing) fn external_youtube_snapshot(
 ) -> crate::ui::playback::external_media::ExternalPlaybackSnapshot {
     let mut snapshot = external_episode_snapshot();
     snapshot.podcast_kind = Some(reprise_core::podcasts::PodcastKind::Youtube);

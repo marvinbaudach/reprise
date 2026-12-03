@@ -514,3 +514,59 @@ fn contrast_3_now_playing_head_band_roles_clear_aa_over_every_glow_extreme() {
         }
     }
 }
+
+#[test]
+fn npp_21_every_panel_role_keeps_its_minimum_on_a_tinted_ground() {
+    use super::color_math::{contrast_ratio, parse_hex_rgb};
+    use super::theme::Theme;
+    use reprise_view::colour::Rgb;
+    use reprise_view::ground_tint::{ground_tint, TINT_CHROMA_CAP};
+
+    // 8 x 8 x 8 means, corners included.
+    let means = (0..8_u8).flat_map(|r| {
+        (0..8_u8).flat_map(move |g| {
+            (0..8_u8).map(move |b| Rgb {
+                r: (u16::from(r) * 255 / 7) as u8,
+                g: (u16::from(g) * 255 / 7) as u8,
+                b: (u16::from(b) * 255 / 7) as u8,
+            })
+        })
+    });
+    let means = means.collect::<Vec<_>>();
+    assert_eq!(means.len(), 512);
+
+    for theme in Theme::all() {
+        for (appearance, is_dark, palette) in [
+            ("dark", true, theme.palette()),
+            ("light", false, theme.light_palette()),
+        ] {
+            let foreground = parse_hex_rgb(palette.fg).expect("palette fg is valid hex");
+            let ground = parse_hex_rgb(palette.sidebar_bg).expect("palette sidebar is valid hex");
+            for mean in &means {
+                let tinted = ground_tint(
+                    *mean,
+                    Rgb {
+                        r: ground[0],
+                        g: ground[1],
+                        b: ground[2],
+                    },
+                    TINT_CHROMA_CAP,
+                );
+                let surface = [tinted.r, tinted.g, tinted.b];
+                for row in &PANEL_ROLES {
+                    let css = (row.css)();
+                    let color = color_declaration(&css, row.selector);
+                    let rendered = rendered_foreground(color, foreground, surface, is_dark);
+                    let ratio = contrast_ratio(rendered, surface);
+                    assert!(
+                        ratio >= row.minimum,
+                        "{theme:?} {appearance}, mean {mean:?}: {} reaches only {ratio:.3}:1 \
+                         (minimum {:.1}:1)",
+                        row.selector,
+                        row.minimum
+                    );
+                }
+            }
+        }
+    }
+}

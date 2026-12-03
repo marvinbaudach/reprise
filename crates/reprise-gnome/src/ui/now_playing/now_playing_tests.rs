@@ -11,7 +11,7 @@ fn context_window(ids: &[i64]) -> Rc<dyn crate::ui::track_list::queue_sections::
     Rc::new(ids.to_vec())
 }
 
-pub(super) fn loaded_track() -> NowPlaying {
+pub(in crate::ui::now_playing) fn loaded_track() -> NowPlaying {
     NowPlaying {
         id: 7,
         title: "Loaded title".into(),
@@ -219,7 +219,7 @@ fn now_playing_css_defines_the_21a_stage_head_and_glow() {
     assert!(css.contains("radial-gradient"));
     assert!(css.contains("@reprise_now_playing_glow"));
     assert!(css.contains("border-left: 1px solid @reprise_hairline"));
-    assert!(css.contains("box-shadow: 0 12px 30px @reprise_cover_shadow"));
+    assert!(css.contains("box-shadow: 0 2px 6px @reprise_cover_shadow"));
     assert!(!css.contains("reprise_cover_edge"));
     assert!(css.contains(".reprise-now-playing-idle .reprise-now-playing-glow"));
     assert!(css.contains(".reprise-now-playing-head { padding: 50px 18px 0; }"));
@@ -677,7 +677,7 @@ pub(in crate::ui::now_playing) fn test_panel(
     test_panel_with_cover_loader(application_id, CoverLoader::new(cover_runtime))
 }
 
-fn test_panel_with_cover_loader(
+pub(in crate::ui::now_playing) fn test_panel_with_cover_loader(
     application_id: &str,
     cover_loader: Rc<CoverLoader>,
 ) -> (adw::ApplicationWindow, Rc<NowPlayingPanel>) {
