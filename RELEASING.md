@@ -352,15 +352,12 @@ meson compile -C target/meson-release
 unset REPRISE_TICKETMASTER_APIKEY
 ```
 
-For a GitHub Actions release build, create an Actions repository secret named
-exactly `REPRISE_TICKETMASTER_APIKEY` and pass it only to the build step:
-
-```yaml
-- name: Build release
-  env:
-    REPRISE_TICKETMASTER_APIKEY: ${{ secrets.REPRISE_TICKETMASTER_APIKEY }}
-  run: meson compile -C target/meson-release
-```
+For the GitHub Actions release build, the Actions repository secret is named
+exactly `REPRISE_TICKETMASTER_APIKEY`, and it travels the same route as the
+Last.fm and AcoustID keys: `release.yml` passes it to the Flatpak build step,
+and `scripts/inject-build-credentials.py` writes it into the checked-out
+manifest's `build-options.env`. A variable exported in the job alone never
+reaches the Flatpak build, because flatpak-builder has no `--env` option.
 
 Never print the variable or enable shell tracing around the build. Keeping a
 build credential out of the repository does not make it secret after
