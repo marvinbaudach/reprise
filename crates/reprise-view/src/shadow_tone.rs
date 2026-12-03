@@ -48,8 +48,7 @@ fn shadow_tone_linear(pixel: Rgb, lightness: f64) -> (f64, f64, f64) {
             upper = candidate;
         }
     }
-    let (r, g, b) = at(lower);
-    (r.clamp(0.0, 1.0), g.clamp(0.0, 1.0), b.clamp(0.0, 1.0))
+    at(lower)
 }
 
 fn displayable(r: f64, g: f64, b: f64) -> bool {
