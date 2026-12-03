@@ -2,7 +2,7 @@
 slug: now-playing-cover-design
 worktree: /home/marvin/Projects/reprise-now-playing-cover-design
 branch: feature/now-playing-cover-design
-phase: refactored
+phase: shipped
 codex_session:
 created: 2026-12-03
 ---
