@@ -11,7 +11,7 @@ fn context_window(ids: &[i64]) -> Rc<dyn crate::ui::track_list::queue_sections::
     Rc::new(ids.to_vec())
 }
 
-pub(super) fn loaded_track() -> NowPlaying {
+pub(in crate::ui::now_playing) fn loaded_track() -> NowPlaying {
     NowPlaying {
         id: 7,
         title: "Loaded title".into(),
@@ -677,7 +677,7 @@ pub(in crate::ui::now_playing) fn test_panel(
     test_panel_with_cover_loader(application_id, CoverLoader::new(cover_runtime))
 }
 
-fn test_panel_with_cover_loader(
+pub(in crate::ui::now_playing) fn test_panel_with_cover_loader(
     application_id: &str,
     cover_loader: Rc<CoverLoader>,
 ) -> (adw::ApplicationWindow, Rc<NowPlayingPanel>) {
