@@ -102,6 +102,8 @@ mod display {
         gtk4::init().unwrap();
         let (window, panel) = realized_panel("io.github.marvinbaudach.Reprise.GroundTintRedTest");
         set_appearance("dark");
+        // The dark ground, read while the pixels are rendered under it.
+        let plain_ground = crate::ui::style::accent::sidebar_background_rgb();
         start_visuals(&panel);
         let plain = list_ground(&window, &panel);
         panel
@@ -113,7 +115,7 @@ mod display {
         set_appearance("default");
         window.close();
 
-        assert_eq!(plain, crate::ui::style::accent::sidebar_background_rgb());
+        assert_eq!(plain, plain_ground);
         assert!(
             tinted[0] > tinted[1] && tinted[0] > tinted[2],
             "the ground under a red cover is not red: {tinted:?}"
@@ -132,6 +134,7 @@ mod display {
         gtk4::init().unwrap();
         let (window, panel) = realized_panel("io.github.marvinbaudach.Reprise.GroundTintGreyTest");
         set_appearance("dark");
+        let plain = crate::ui::style::accent::sidebar_background_rgb();
         start_visuals(&panel);
         panel
             .widgets
@@ -142,7 +145,7 @@ mod display {
         set_appearance("default");
         window.close();
 
-        assert_eq!(ground, crate::ui::style::accent::sidebar_background_rgb());
+        assert_eq!(ground, plain);
     }
 
     #[test]
@@ -152,6 +155,7 @@ mod display {
         gtk4::init().unwrap();
         let (window, panel) = realized_panel("io.github.marvinbaudach.Reprise.GroundTintRestTest");
         set_appearance("dark");
+        let plain = crate::ui::style::accent::sidebar_background_rgb();
         let settings = gtk4::Settings::default().unwrap();
         let animations_were_enabled = settings.is_gtk_enable_animations();
         settings.set_gtk_enable_animations(true);
@@ -171,7 +175,6 @@ mod display {
         set_appearance("default");
         window.close();
 
-        let plain = crate::ui::style::accent::sidebar_background_rgb();
         assert_ne!(live, plain);
         assert_ne!(leaving, plain, "the cast snapped away instead of fading");
         assert_eq!(resting, plain);
