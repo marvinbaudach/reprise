@@ -181,7 +181,9 @@ pub(super) struct CoverBloom {
 ///
 /// Built once per track. The data guard locks the surface for as long as it
 /// lives, so it is dropped before the texture leaves this function.
-fn texture_from_surface(surface: &mut cairo::ImageSurface) -> Option<gtk4::gdk::MemoryTexture> {
+pub(super) fn texture_from_surface(
+    surface: &mut cairo::ImageSurface,
+) -> Option<gtk4::gdk::MemoryTexture> {
     let width = surface.width();
     let height = surface.height();
     let stride = surface.stride() as usize;

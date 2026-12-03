@@ -28,7 +28,10 @@ fn blurred_surface_with_sigma(
     Some(surface)
 }
 
-fn rasterized_surface(texture: &gtk4::gdk::Texture, size: i32) -> Option<cairo::ImageSurface> {
+pub(in crate::ui) fn rasterized_surface(
+    texture: &gtk4::gdk::Texture,
+    size: i32,
+) -> Option<cairo::ImageSurface> {
     let snapshot = gtk4::Snapshot::new();
     let bounds = gtk4::graphene::Rect::new(0.0, 0.0, size as f32, size as f32);
     snapshot.append_texture(texture, &bounds);
@@ -41,7 +44,10 @@ fn rasterized_surface(texture: &gtk4::gdk::Texture, size: i32) -> Option<cairo::
     Some(surface)
 }
 
-fn blur_surface_in_place(surface: &mut cairo::ImageSurface, sigma: f32) -> Option<()> {
+pub(in crate::ui) fn blur_surface_in_place(
+    surface: &mut cairo::ImageSurface,
+    sigma: f32,
+) -> Option<()> {
     surface.flush();
     let width = usize::try_from(surface.width()).ok()?;
     let height = usize::try_from(surface.height()).ok()?;
@@ -79,7 +85,7 @@ fn blur_surface_in_place(surface: &mut cairo::ImageSurface, sigma: f32) -> Optio
 }
 
 #[cfg(test)]
-mod tests {
+pub(in crate::ui) mod tests {
     use gtk4::prelude::Cast;
 
     use super::*;
@@ -252,7 +258,7 @@ mod tests {
         cr.restore().expect("restore sheet context");
     }
 
-    fn write_ppm(mut surface: cairo::ImageSurface, path: &str) {
+    pub(in crate::ui) fn write_ppm(mut surface: cairo::ImageSurface, path: &str) {
         use std::io::Write;
 
         let width = surface.width() as usize;

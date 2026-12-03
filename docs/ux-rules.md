@@ -4794,6 +4794,18 @@ property is set and yet nothing happens.
   that places cover art near type, every reacting cover-derived layer ends
   above the text block and fades to zero before that boundary. The text remains
   on the flat surface whose contrast is owned by the stylesheet.
+- **NPP-19** [active] [gtk] — **The panel cover's shadow is its own
+  artwork.** The cover lies on one static shadow of two layers. The wide one
+  is the cover itself: rasterized small, every pixel brought to the same low
+  lightness with its hue kept, blurred, and laid 12 px below the cover in
+  the footprint of the former `0 12px 30px`. A cover therefore casts its own
+  colours, and a greyscale or near-black one casts the near-black shadow it
+  always had. The narrow one is a neutral contact shadow directly under the
+  edge. The wide layer is built once per cover from its pixels, never from a
+  colour extracted out of them (AC-24's palette finding). Neither layer
+  reacts to the music, and both are there in every state the cover is, the
+  placeholder and external artwork included. This supersedes "variant 4b's
+  static shadow" in AC-24.
 
 - **CONTRAST-2b** [active] [gtk] — No status overlay covers the track table;
   the filter row is the only counting in every view. The list therefore owns
@@ -5659,6 +5671,9 @@ STYLE-1).
   is not music (AC-26) — the second because a pinned backdrop runs no tick,
   and without it the paused breath would keep redrawing a widget nobody can
   see.
+  *Amended 2026-12-03: the panel cover's shadow is NPP-19 and its contour
+  NPP-20; "variant 4b's static shadow" and "no seam" above are superseded by
+  them. Unchanged: nothing on the panel cover reacts to the music.*
 
 - **AC-25** [replaced by AC-26]
 - **AC-26** [active] [core] [gtk] — **Song Visuals follow the music, not the source.**

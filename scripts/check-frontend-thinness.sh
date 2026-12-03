@@ -64,7 +64,7 @@ shared_view=crates/reprise-view/src
 # Quick Open's result model and the sleep timer's decisions moved into
 # `reprise-view::{quick_open,sleep_timer}` (GNOME UX wave 1): +334 lines.
 # The never-crash `cfg_attr` deny block at the crate root: +11 production lines.
-view_floor=2526
+view_floor=2569
 
 echo "== Frontend thinness =="
 

@@ -4,10 +4,13 @@ mod cover_bloom_area;
 mod cover_cloud;
 mod cover_cloud_blob;
 mod cover_scrim;
+mod cover_shadow;
 pub(in crate::ui) mod now_playing_column;
 mod now_playing_head;
 mod now_playing_light;
 mod panel_state;
+#[cfg(test)]
+mod render_probe;
 pub(in crate::ui) mod song_visualizer;
 #[path = "now_playing.rs"]
 mod surface;

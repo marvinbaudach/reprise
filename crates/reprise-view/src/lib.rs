@@ -47,6 +47,7 @@ pub mod queue;
 pub mod quick_open;
 pub mod search_chip;
 pub mod search_scope;
+pub mod shadow_tone;
 pub mod sleep_timer;
 pub mod spectral_colour;
 pub mod strings;

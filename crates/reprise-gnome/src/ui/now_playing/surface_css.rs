@@ -23,7 +23,7 @@ pub(super) fn css() -> String {
      .reprise-now-playing-metadata {{ padding: 0 18px 16px; }}\n\
      .reprise-now-playing-cover {{ \
        border-radius: {RADIUS_SURFACE}; \
-       box-shadow: 0 12px 30px @reprise_cover_shadow; }}\n\
+       box-shadow: 0 2px 6px @reprise_cover_shadow; }}\n\
      .reprise-now-playing-title {{ \
        color: @reprise_primary_fg_color; font-size: {NOW_PLAYING_TITLE_SIZE}; font-weight: 700; }}\n\
      .reprise-now-playing-artist {{ \

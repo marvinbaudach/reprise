@@ -9,6 +9,7 @@ use reprise_core::playback::{PlaybackState, SpectrumFrame};
 use super::cover_bloom;
 use super::cover_cloud;
 use super::cover_loader::CoverLoader;
+use super::cover_shadow::CoverShadow;
 use super::lyrics_strings;
 use super::now_playing_column::NowPlayingColumn;
 #[cfg(test)]
@@ -52,6 +53,7 @@ pub(super) struct PanelWidgets {
     pub(super) visualizer: SongVisualizer,
     pub(super) bloom: cover_bloom::CoverBloom,
     pub(super) cloud: cover_cloud::CoverCloud,
+    pub(super) shadow: CoverShadow,
     lyrics_page: adw::ViewStackPage,
     pub(super) visual_page: adw::ViewStackPage,
     cover_stack: gtk4::Stack,
@@ -104,6 +106,7 @@ fn build_widgets_for_session(
         metadata,
         bloom,
         cloud,
+        shadow,
         cover_stack,
         external_cover,
         cover,
@@ -254,6 +257,7 @@ fn build_widgets_for_session(
         visualizer,
         bloom,
         cloud,
+        shadow,
         lyrics_page,
         visual_page,
         cover_stack,

@@ -15,6 +15,7 @@ use reprise_core::cover::ThumbnailSize;
 use crate::ui::now_playing::cover_bloom::CoverBloom;
 use crate::ui::now_playing::cover_cloud::CoverCloud;
 use crate::ui::now_playing::cover_loader::CoverLoader;
+use crate::ui::now_playing::cover_shadow::CoverShadow;
 use crate::ui::now_playing::panel_state::*;
 use crate::ui::playback::external_media::ExternalMedia;
 use crate::ui::podcasts::source_image::ArtworkStage;
@@ -30,6 +31,7 @@ impl super::NowPlayingPanel {
         Self::set_artwork_layers_on(
             &self.widgets.bloom,
             &self.widgets.cloud,
+            &self.widgets.shadow,
             texture,
             generation,
             stage,
@@ -39,12 +41,14 @@ impl super::NowPlayingPanel {
     fn set_artwork_layers_on(
         bloom: &CoverBloom,
         cloud: &CoverCloud,
+        shadow: &CoverShadow,
         texture: Option<&gtk4::gdk::Texture>,
         generation: u64,
         stage: ArtworkStage,
     ) {
         bloom.set_cover(texture, generation, stage);
         cloud.set_cover(texture, generation, stage);
+        shadow.set_cover(texture);
     }
 
     pub(super) fn render_track(&self) {
@@ -127,12 +131,14 @@ impl super::NowPlayingPanel {
             let observer = external.carries_music().then(|| {
                 let bloom = self.widgets.bloom.clone();
                 let cloud = self.widgets.cloud.clone();
+                let shadow = self.widgets.shadow.clone();
                 let cover_generation = self.cover_generation.clone();
                 move |texture: &gtk4::gdk::Texture, stage: ArtworkStage| {
                     if cover_generation.get() == generation {
                         Self::set_artwork_layers_on(
                             &bloom,
                             &cloud,
+                            &shadow,
                             Some(texture),
                             generation,
                             stage,
@@ -178,6 +184,7 @@ impl super::NowPlayingPanel {
         if let Some(track) = track {
             let bloom = self.widgets.bloom.clone();
             let cloud = self.widgets.cloud.clone();
+            let shadow = self.widgets.shadow.clone();
             let cover_widget = self.widgets.cover.clone();
             self.cover_loader.load_into_now_playing(
                 &self.widgets.cover,
@@ -200,6 +207,7 @@ impl super::NowPlayingPanel {
                         Self::set_artwork_layers_on(
                             &bloom,
                             &cloud,
+                            &shadow,
                             texture.as_ref(),
                             generation,
                             ArtworkStage::Primary,
