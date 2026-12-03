@@ -15,6 +15,7 @@ use gtk4::prelude::*;
 use crate::ui::cover_download_worker::{CoverDownloadRuntime, DownloadOutcome, DownloadRequest};
 use crate::ui::now_playing::cover_loader::CoverLoader;
 use crate::ui::now_playing::render_probe::{set_appearance, settle, solid_cover, texture_bytes};
+use crate::ui::now_playing::surface::external_tests::external_youtube_snapshot;
 use crate::ui::now_playing::surface::tests::{loaded_track, test_panel_with_cover_loader};
 use crate::ui::player_controller::NowPlaying;
 use crate::ui::test_settle::{settle_until, DISPLAY_TEST_TIMEOUT};
@@ -548,4 +549,97 @@ fn npp_21_a_late_no_artwork_answer_does_not_remove_a_newer_cast() {
         cast.is_some(),
         "a superseded track's late answer removed the newer cover's cast"
     );
+}
+
+/// Seeds the artwork cache with a solid image, as a prior fetch would.
+fn cache_image(url: &str, colour: [u8; 3]) {
+    let bytes = solid_cover(colour).save_to_png_bytes().to_vec();
+    reprise_core::remote_image::resolve(
+        Some(url),
+        reprise_core::remote_image::CacheScope::Persistent,
+        true,
+        &mut |_| Ok(bytes.clone()),
+    );
+}
+
+/// Lets the panel's database load artwork, as a user who enabled it would.
+fn allow_artwork(panel: &super::surface::NowPlayingPanel) {
+    reprise_core::modules::set_enabled(&panel.conn, &reprise_core::modules::ARTWORK_MODULE, true)
+        .expect("the artwork module is enabled");
+}
+
+fn youtube_with_image(url: &str) -> crate::ui::playback::external_media::ExternalPlaybackSnapshot {
+    let mut snapshot = external_youtube_snapshot();
+    snapshot.art_url = Some(url.into());
+    snapshot
+}
+
+#[test]
+#[ignore = "requires a display; run via xvfb-run"]
+fn npp_19_external_media_starts_neutral_until_its_image_arrives() {
+    let _main_context = crate::ui::test_main_context::lock_main_context();
+    gtk4::init().unwrap();
+    let resolved = resolved_red_cover("io.github.marvinbaudach.Reprise.CoverExternalShadowTest");
+    let ResolvedCover {
+        window,
+        panel,
+        neutral,
+        ..
+    } = &resolved;
+    assert!(resolved.red_reached(), "the red cover never arrived");
+    let red = shadow_bytes(panel);
+
+    // Artwork is allowed, so an image is expected; this one never arrives, its
+    // address being no address at all.
+    allow_artwork(panel);
+    panel.set_external_snapshot(Some(youtube_with_image("not an image address")));
+    let without_image = shadow_bytes(panel);
+
+    let url = "https://images.test/npp-19-arrives.png";
+    cache_image(url, [30, 60, 210]);
+    panel.set_external_snapshot(Some(youtube_with_image(url)));
+    let arrived = settle_until(DISPLAY_TEST_TIMEOUT, || {
+        let shadow = shadow_bytes(panel);
+        shadow != *neutral && shadow != red
+    });
+    set_appearance("default");
+    window.close();
+
+    assert!(
+        without_image == *neutral,
+        "external media with no image kept the previous cover's shadow"
+    );
+    assert!(arrived, "the external image never reached the shadow");
+}
+
+#[test]
+#[ignore = "requires a display; run via xvfb-run"]
+fn npp_21_external_media_starts_with_no_cast_until_its_image_arrives() {
+    let _main_context = crate::ui::test_main_context::lock_main_context();
+    gtk4::init().unwrap();
+    let _animations = AnimationsOff::new();
+    let resolved = resolved_red_cover("io.github.marvinbaudach.Reprise.CoverExternalCastTest");
+    let ResolvedCover { window, panel, .. } = &resolved;
+    assert!(resolved.red_reached(), "the red cover never arrived");
+    let tint = panel.widgets.tint.clone();
+
+    allow_artwork(panel);
+    panel.set_external_snapshot(Some(youtube_with_image("not an image address")));
+    let without_image = tint.cast_over_plain();
+
+    let url = "https://images.test/npp-21-arrives.png";
+    cache_image(url, [30, 60, 210]);
+    panel.set_external_snapshot(Some(youtube_with_image(url)));
+    let arrived = settle_until(DISPLAY_TEST_TIMEOUT, || {
+        tint.cast_over_plain()
+            .is_some_and(|ground| ground[2] > ground[0])
+    });
+    set_appearance("default");
+    window.close();
+
+    assert_eq!(
+        without_image, None,
+        "external media with no image kept the previous cover's cast"
+    );
+    assert!(arrived, "the external image never reached the cast");
 }

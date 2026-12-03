@@ -142,20 +142,15 @@ impl super::NowPlayingPanel {
                 &reprise_core::modules::ARTWORK_MODULE,
             )
             .unwrap_or(false);
-            self.artwork_layers()
-                .clear_for_load(generation, ArtworkStage::Primary);
-            // The shadow and the cast hold the outgoing cover's state until a
-            // texture arrives; with no image to wait for, they end here.
-            let image_expected = external.carries_music()
-                && images_allowed
-                && (external.art_url.is_some() || external.fallback_art_url.is_some());
-            if !image_expected {
-                self.set_no_artwork(generation);
-            }
-            // The bloom and the clouds want the very texture the cover shows,
-            // so they observe that one load instead of starting a second one
-            // for the same URL — see `SourceImage::new_observed`. A podcast
-            // observes nothing: it keeps the cleared bloom above.
+            // External media starts without a cover on every layer, the shadow
+            // and the cast included. Only a library track holds its
+            // predecessor's: `SourceImage` reports no failure, so an image
+            // that never arrives could not end such a hold.
+            self.set_no_artwork(generation);
+            // The layers want the very texture the cover shows, so they
+            // observe that one load instead of starting a second one for the
+            // same URL — see `SourceImage::new_observed`. A podcast observes
+            // nothing: it keeps the cleared layers above.
             //
             // The observer is fed on every publish the chain makes, not just
             // the last one: a YouTube item legitimately publishes the

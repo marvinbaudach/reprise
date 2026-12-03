@@ -4811,10 +4811,11 @@ property is set and yet nothing happens.
   under the edge. The wide layer is built once per cover from its pixels,
   never from a colour extracted out of them (AC-24's palette finding).
   Neither layer reacts to the music, and both are there in every state the
-  cover is, the placeholder and external artwork included. While the next
-  cover loads, the shadow holds the outgoing cover's; it changes when the
-  cover does, and goes neutral only for a track that has no artwork. This
-  supersedes "variant 4b's static shadow" in AC-24.
+  cover is, the placeholder and external artwork included. On a track
+  change within the library the shadow holds the outgoing cover's while the
+  next cover loads, and goes neutral only for a track that has no artwork;
+  external media starts neutral until its image arrives. This supersedes
+  "variant 4b's static shadow" in AC-24.
 - **NPP-20** [active] [gtk] — **The panel cover keeps a contour that never
   reacts.** One static pixel in two tones: the panel's foreground tone at
   16 % on the cover's own outermost pixel, the panel's ground tone at 40 %
@@ -4837,10 +4838,11 @@ property is set and yet nothing happens.
   painted, never restyled: no stylesheet is reloaded for a track. A cover
   change cross-fades it with the Ambient token and switches hard without
   animations (MOT-7), straight from the old cast to the new one and never by
-  way of the plain ground. While the next cover loads, the cast holds the
-  outgoing cover's; it goes to none only for a track that has no artwork. It
-  rests with the backdrop, and the scrim under the clouds ends in the same
-  ground. This supersedes "the base surface stays
+  way of the plain ground. On a track change within the library the cast
+  holds the outgoing cover's while the next cover loads, and goes to none
+  only for a track that has no artwork; external media starts with none
+  until its image arrives. It rests with the backdrop, and the scrim under
+  the clouds ends in the same ground. This supersedes "the base surface stays
   neutral" in NPP-3, and, for the cast alone, "panel surface remain standing"
   in NPP-13 and "the flat surface whose contrast is owned by the stylesheet"
   in NPP-18. The accent glow of NPP-3 is unchanged.
