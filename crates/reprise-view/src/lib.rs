@@ -41,6 +41,7 @@ pub mod column_widths;
 pub mod columns;
 pub mod device_sync;
 pub mod filter_chip;
+pub mod ground_tint;
 pub mod lyrics;
 pub mod playlists;
 pub mod queue;

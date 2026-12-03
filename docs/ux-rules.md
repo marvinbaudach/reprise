@@ -3169,7 +3169,8 @@ the panel).
   the cover and fades down into neutral panel-dark. The reason is
   legibility — the base surface stays neutral so the lyrics contrast
   stays constant over the whole height. Idle shows no glow. Rendered as a gradient, never
-  live-blurred.
+  live-blurred. Since NPP-21 the base surface may carry the cover's cast; what
+  stays constant is its luminance, and with it the contrast this rule protects.
 - **NPP-4** [active] [gtk] — Tab memory only for the session (NAV-5); a
   restart lands on Up Next. Panel *visibility* continues to persist
   across restarts — tab and visibility are separate states.
@@ -4757,7 +4758,8 @@ property is set and yet nothing happens.
   of the list. The effective accent is independent of the cover and does
   not change with the track. Newly loaded synchronized lyrics start at line 0 and
   position it per LYR-4. Without animations, cover and content switch hard
-  (MOT-7).
+  (MOT-7). The one part of the panel surface that follows the cover is the
+  ground's cast (NPP-21).
 - **NPP-14** [active] [gtk] — The switcher carries the three built-in tabs
   **Up Next · Lyrics · Visuals**, in that order, as installed symbolic icons
   only at every panel width and never as painted text. Each icon retains its
@@ -4794,7 +4796,9 @@ property is set and yet nothing happens.
 - **NPP-18** [active] [gtk] — Body text never lies over artwork. On any surface
   that places cover art near type, every reacting cover-derived layer ends
   above the text block and fades to zero before that boundary. The text remains
-  on the flat surface whose contrast is owned by the stylesheet.
+  on the flat surface whose contrast is owned by the stylesheet. NPP-21's cast is the one cover-derived colour under the text: it does not
+  react and it holds the surface's luminance, so the contrast stays the
+  stylesheet's.
 - **NPP-19** [active] [gtk] — **The panel cover's shadow is its own
   artwork.** The cover lies on one static shadow of two layers. The wide one
   is the cover itself: rasterized small, every pixel brought to the same low
@@ -4817,6 +4821,22 @@ property is set and yet nothing happens.
   itself lies under the artwork. It carries no colour of the cover and
   answers no reading of the music. This supersedes "no hairline" in NPP-2
   and "no seam" in AC-24: what was rejected there was a seam that moved.
+- **NPP-21** [active] [gtk] — **The ground takes the cover's cast and keeps
+  its luminance.** While the backdrop is live (AC-24, AC-26), the whole
+  column's ground leans towards the mean colour of the cover: its hue, a
+  chroma capped at 0.035 (OKLab), and exactly the relative luminance of
+  `@sidebar_bg_color`. Contrast is a ratio of luminances, so every text role
+  of NPP-17 keeps its ratio under every cover; that is what "neutral"
+  protected in NPP-3. A cover without a cast — greyscale, near-black, or
+  colours that cancel — leaves the ground as the stylesheet paints it, and
+  the cast grows from zero, so no cover sits on a threshold. The cast is
+  painted, never restyled: no stylesheet is reloaded for a track. A cover
+  change cross-fades it with the Ambient token and switches hard without
+  animations (MOT-7). It rests with the backdrop, and the scrim under the
+  clouds ends in the same ground. This supersedes "the base surface stays
+  neutral" in NPP-3, "panel surface remain standing" in NPP-13 for the cast
+  alone, and the last sentence of NPP-18. The accent glow of NPP-3 is
+  unchanged.
 
 - **CONTRAST-2b** [active] [gtk] — No status overlay covers the track table;
   the filter row is the only counting in every view. The list therefore owns

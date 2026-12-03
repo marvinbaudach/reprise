@@ -16,6 +16,7 @@ use super::now_playing_column::NowPlayingColumn;
 use super::now_playing_column::PANEL_WIDTH;
 use super::now_playing_head;
 use super::panel_state::*;
+use super::panel_tint::{PanelTint, TintedStage};
 use super::song_visualizer::SongVisualizer;
 use super::strings;
 use super::up_next_panel::UpNextPanel;
@@ -54,6 +55,7 @@ pub(super) struct PanelWidgets {
     pub(super) bloom: cover_bloom::CoverBloom,
     pub(super) cloud: cover_cloud::CoverCloud,
     pub(super) shadow: CoverShadow,
+    pub(super) tint: Rc<PanelTint>,
     lyrics_page: adw::ViewStackPage,
     pub(super) visual_page: adw::ViewStackPage,
     cover_stack: gtk4::Stack,
@@ -221,7 +223,13 @@ fn build_widgets_for_session(
         });
     }
 
-    let stage = gtk4::Box::new(gtk4::Orientation::Vertical, 0);
+    // The stage paints the cover's cast over the stylesheet's ground, and the
+    // clouds' scrim ends in the same colour (NPP-21).
+    // The stage is registered first: it hosts the cross-fade, and it stays
+    // mapped when the clouds hide for rest.
+    let tint = PanelTint::new();
+    let stage = TintedStage::new(&tint).upcast::<gtk4::Box>();
+    cloud.set_tint(&tint);
     stage.add_css_class("reprise-now-playing-stage");
     stage.add_css_class("reprise-now-playing-idle");
     stage.set_vexpand(true);
@@ -258,6 +266,7 @@ fn build_widgets_for_session(
         bloom,
         cloud,
         shadow,
+        tint,
         lyrics_page,
         visual_page,
         cover_stack,

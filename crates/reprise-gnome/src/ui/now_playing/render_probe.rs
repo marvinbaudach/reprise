@@ -34,6 +34,9 @@ pub(super) fn realized_panel(
     std::rc::Rc<super::surface::NowPlayingPanel>,
 ) {
     crate::ui::style::install_css_string_for_test(&crate::ui::style::app_css_for_test());
+    // The theme provider too: without it `@sidebar_bg_color` is libadwaita's
+    // and not the palette ground the panel paints in the application.
+    crate::ui::style::install();
     let (window, panel) = super::surface::tests::test_panel(application_id);
     panel.widgets.column.set_visible(true);
     window.set_default_size(900, 800);

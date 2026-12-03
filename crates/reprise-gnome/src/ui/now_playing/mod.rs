@@ -11,6 +11,7 @@ pub(in crate::ui) mod now_playing_column;
 mod now_playing_head;
 mod now_playing_light;
 mod panel_state;
+mod panel_tint;
 #[cfg(test)]
 mod render_probe;
 pub(in crate::ui) mod song_visualizer;

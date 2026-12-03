@@ -39,6 +39,7 @@ struct ScrimCacheKey {
     theme: crate::ui::style::theme::Theme,
     dark: bool,
     width: f64,
+    ground: [u8; 3],
 }
 
 pub(super) struct ScrimCache {
@@ -55,11 +56,13 @@ pub(super) fn cached_scrim(
     cache: &RefCell<Option<ScrimCache>>,
     dark: bool,
     width: f64,
+    ground: [u8; 3],
 ) -> (cairo::LinearGradient, cairo::LinearGradient) {
     let key = ScrimCacheKey {
         theme: crate::ui::style::current_theme(),
         dark,
         width,
+        ground,
     };
     let mut cache = cache.borrow_mut();
     if scrim_cache_needs_rebuild(cache.as_ref().map(|cached| cached.key), key) {
@@ -67,15 +70,16 @@ pub(super) fn cached_scrim(
     }
     let cached = cache.get_or_insert_with(|| ScrimCache {
         key,
-        vertical: build_scrim(f64::from(tokens::NOW_PLAYING_ARTWORK_BAND)),
-        left: build_left_fade(width),
+        vertical: build_scrim(f64::from(tokens::NOW_PLAYING_ARTWORK_BAND), ground),
+        left: build_left_fade(width, ground),
     });
     (cached.vertical.clone(), cached.left.clone())
 }
 
-/// Builds the fade back to the panel in the current panel colour.
-pub(super) fn build_scrim(title_top: f64) -> cairo::LinearGradient {
-    let [r, g, b] = crate::ui::style::accent::sidebar_background_rgb();
+/// Builds the fade back to the panel, ending in `ground`: the panel colour as
+/// it is painted now, which may carry the cover's cast (NPP-21).
+pub(super) fn build_scrim(title_top: f64, ground: [u8; 3]) -> cairo::LinearGradient {
+    let [r, g, b] = ground;
     let (r, g, b) = (
         f64::from(r) / 255.0,
         f64::from(g) / 255.0,
@@ -89,8 +93,8 @@ pub(super) fn build_scrim(title_top: f64) -> cairo::LinearGradient {
     fade
 }
 
-fn build_left_fade(width: f64) -> cairo::LinearGradient {
-    let [r, g, b] = crate::ui::style::accent::sidebar_background_rgb();
+fn build_left_fade(width: f64, ground: [u8; 3]) -> cairo::LinearGradient {
+    let [r, g, b] = ground;
     let (r, g, b) = (
         f64::from(r) / 255.0,
         f64::from(g) / 255.0,
@@ -112,8 +116,9 @@ pub(super) fn paint(
     dark: bool,
     width: f64,
     band: f64,
+    ground: [u8; 3],
 ) {
-    let (vertical, left) = cached_scrim(cache, dark, width);
+    let (vertical, left) = cached_scrim(cache, dark, width, ground);
     paint_scrim(cr, width, band, &vertical);
     paint_scrim(cr, width, band, &left);
 }

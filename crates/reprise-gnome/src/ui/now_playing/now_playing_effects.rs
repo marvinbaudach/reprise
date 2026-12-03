@@ -17,9 +17,34 @@ use crate::ui::now_playing::cover_cloud::CoverCloud;
 use crate::ui::now_playing::cover_loader::CoverLoader;
 use crate::ui::now_playing::cover_shadow::CoverShadow;
 use crate::ui::now_playing::panel_state::*;
+use crate::ui::now_playing::panel_tint::PanelTint;
 use crate::ui::playback::external_media::ExternalMedia;
 use crate::ui::podcasts::source_image::ArtworkStage;
 use crate::ui::style::tokens;
+
+/// Every layer that is made from the artwork: the backdrop, the clouds, the
+/// shadow and the ground's cast.
+#[derive(Clone)]
+struct ArtworkLayers {
+    bloom: CoverBloom,
+    cloud: CoverCloud,
+    shadow: CoverShadow,
+    tint: Rc<PanelTint>,
+}
+
+impl ArtworkLayers {
+    fn set_cover(
+        &self,
+        texture: Option<&gtk4::gdk::Texture>,
+        generation: u64,
+        stage: ArtworkStage,
+    ) {
+        self.bloom.set_cover(texture, generation, stage);
+        self.cloud.set_cover(texture, generation, stage);
+        self.shadow.set_cover(texture);
+        self.tint.set_cover(texture);
+    }
+}
 
 impl super::NowPlayingPanel {
     fn set_artwork_layers(
@@ -28,27 +53,18 @@ impl super::NowPlayingPanel {
         generation: u64,
         stage: ArtworkStage,
     ) {
-        Self::set_artwork_layers_on(
-            &self.widgets.bloom,
-            &self.widgets.cloud,
-            &self.widgets.shadow,
-            texture,
-            generation,
-            stage,
-        );
+        self.artwork_layers().set_cover(texture, generation, stage);
     }
 
-    fn set_artwork_layers_on(
-        bloom: &CoverBloom,
-        cloud: &CoverCloud,
-        shadow: &CoverShadow,
-        texture: Option<&gtk4::gdk::Texture>,
-        generation: u64,
-        stage: ArtworkStage,
-    ) {
-        bloom.set_cover(texture, generation, stage);
-        cloud.set_cover(texture, generation, stage);
-        shadow.set_cover(texture);
+    /// The layers that take the artwork, in a handle the cover callbacks can
+    /// own.
+    fn artwork_layers(&self) -> ArtworkLayers {
+        ArtworkLayers {
+            bloom: self.widgets.bloom.clone(),
+            cloud: self.widgets.cloud.clone(),
+            shadow: self.widgets.shadow.clone(),
+            tint: self.widgets.tint.clone(),
+        }
     }
 
     pub(super) fn render_track(&self) {
@@ -129,20 +145,11 @@ impl super::NowPlayingPanel {
             // on `(generation, stage)` precisely so the second publish still
             // lands instead of being mistaken for a repeat of the first.
             let observer = external.carries_music().then(|| {
-                let bloom = self.widgets.bloom.clone();
-                let cloud = self.widgets.cloud.clone();
-                let shadow = self.widgets.shadow.clone();
+                let layers = self.artwork_layers();
                 let cover_generation = self.cover_generation.clone();
                 move |texture: &gtk4::gdk::Texture, stage: ArtworkStage| {
                     if cover_generation.get() == generation {
-                        Self::set_artwork_layers_on(
-                            &bloom,
-                            &cloud,
-                            &shadow,
-                            Some(texture),
-                            generation,
-                            stage,
-                        );
+                        layers.set_cover(Some(texture), generation, stage);
                     }
                 }
             });
@@ -182,9 +189,7 @@ impl super::NowPlayingPanel {
         // image for its generation, so it is always `Primary`.
         self.set_artwork_layers(None, generation, ArtworkStage::Primary);
         if let Some(track) = track {
-            let bloom = self.widgets.bloom.clone();
-            let cloud = self.widgets.cloud.clone();
-            let shadow = self.widgets.shadow.clone();
+            let layers = self.artwork_layers();
             let cover_widget = self.widgets.cover.clone();
             self.cover_loader.load_into_now_playing(
                 &self.widgets.cover,
@@ -204,14 +209,7 @@ impl super::NowPlayingPanel {
                             .paintable()
                             .and_downcast::<gtk4::gdk::Texture>()
                             .or_else(|| gtk4::gdk::Texture::from_filename(resolved_path).ok());
-                        Self::set_artwork_layers_on(
-                            &bloom,
-                            &cloud,
-                            &shadow,
-                            texture.as_ref(),
-                            generation,
-                            ArtworkStage::Primary,
-                        );
+                        layers.set_cover(texture.as_ref(), generation, ArtworkStage::Primary);
                     }
                     on_cover_resolved(resolved_path);
                 },
