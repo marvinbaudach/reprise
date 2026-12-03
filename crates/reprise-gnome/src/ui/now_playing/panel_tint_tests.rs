@@ -204,8 +204,13 @@ mod display {
         let arrived = settle_cast(&panel.widgets.tint, mean_of(&cover).unwrap());
         let rendered = render_widget(&window, &panel.widgets.stage);
         let band = crate::ui::style::tokens::NOW_PLAYING_ARTWORK_BAND;
-        let last_of_band = rendered.rgb_at(1, band - 1);
-        let first_below = rendered.rgb_at(1, band);
+        // Beyond the left fade, which is nearly opaque at the edge and would
+        // hide the vertical scrim's own end colour.
+        let fade_width = crate::ui::style::tokens::NOW_PLAYING_LEFT_FADE_SHARE
+            * f64::from(panel.widgets.cloud.widget().width());
+        let x = fade_width.ceil() as i32 + 2;
+        let last_of_band = rendered.rgb_at(x, band - 1);
+        let first_below = rendered.rgb_at(x, band);
         set_appearance("default");
         window.close();
 
