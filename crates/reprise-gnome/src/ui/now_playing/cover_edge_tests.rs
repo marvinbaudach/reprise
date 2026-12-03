@@ -1,10 +1,11 @@
 use gtk4::prelude::*;
 
 use crate::ui::now_playing::render_probe::{
-    paint_cover, paint_ground, realized_panel, render_widget, set_appearance, sheet_covers,
+    paint_cover, paint_ground, realized_panel, render_widget, set_appearance, settle, sheet_covers,
     sheet_path, solid_cover,
 };
-use crate::ui::style::color_math::relative_luminance;
+use crate::ui::style::color_math::{parse_hex_rgb, relative_luminance};
+use crate::ui::style::theme::Theme;
 
 /// The cover's outermost pixel on its top edge and a pixel 4 px inside it.
 fn ring_and_inside(
@@ -20,6 +21,53 @@ fn ring_and_inside(
     let x = (cover.x() + cover.width() / 2.0).round() as i32;
     let top = cover.y().round() as i32;
     (rendered.rgb_at(x, top), rendered.rgb_at(x, top + 4))
+}
+
+/// The contour's own box, found by its class: it is no field of the panel.
+fn edge_box(panel: &super::surface::NowPlayingPanel) -> gtk4::Widget {
+    let mut pending = vec![panel.widgets.stage.clone().upcast::<gtk4::Widget>()];
+    while let Some(widget) = pending.pop() {
+        if widget.has_css_class("reprise-now-playing-cover-edge") {
+            return widget;
+        }
+        let mut child = widget.first_child();
+        while let Some(next) = child {
+            child = next.next_sibling();
+            pending.push(next);
+        }
+    }
+    panic!("the cover has a contour box");
+}
+
+/// The pixel directly below the middle of the cover's bottom edge: the
+/// contour's outer ring, over the shadow.
+fn outside_bottom(
+    window: &libadwaita::ApplicationWindow,
+    panel: &super::surface::NowPlayingPanel,
+) -> [u8; 3] {
+    let widgets = &panel.widgets;
+    let cover = widgets
+        .cover
+        .compute_bounds(&widgets.stage)
+        .expect("the cover has bounds");
+    let rendered = render_widget(window, &widgets.stage);
+    let x = (cover.x() + cover.width() / 2.0).round() as i32;
+    let bottom = (cover.y() + cover.height()).round() as i32;
+    rendered.rgb_at(x, bottom)
+}
+
+/// The outer ring with the contour shown and with it hidden.
+fn outer_ring_with_and_without(
+    window: &libadwaita::ApplicationWindow,
+    panel: &super::surface::NowPlayingPanel,
+) -> ([u8; 3], [u8; 3]) {
+    let edge = edge_box(panel);
+    let shown = outside_bottom(window, panel);
+    edge.set_visible(false);
+    settle();
+    let hidden = outside_bottom(window, panel);
+    edge.set_visible(true);
+    (shown, hidden)
 }
 
 fn rule_body<'a>(css: &'a str, selector: &str) -> &'a str {
@@ -64,12 +112,26 @@ fn npp_20_a_black_cover_shows_a_light_contour_on_a_dark_panel() {
         .set_paintable(Some(&solid_cover([0, 0, 0])));
     set_appearance("dark");
     let (ring, inside) = ring_and_inside(&window, &panel);
+    let (shown, hidden) = outer_ring_with_and_without(&window, &panel);
     set_appearance("default");
     window.close();
 
     assert!(
         relative_luminance(ring) > relative_luminance(inside),
         "the outermost pixel {ring:?} is not lighter than {inside:?}"
+    );
+    // The panel's foreground at 16 % over the black cover pixel.
+    let foreground = parse_hex_rgb(Theme::DEFAULT.palette().fg).expect("palette foreground");
+    for (channel, tone) in ring.into_iter().zip(foreground) {
+        let expected = (f64::from(tone) * 0.16).round() as u8;
+        assert!(
+            channel.abs_diff(expected) <= 2,
+            "the outermost pixel {ring:?} is not the foreground {foreground:?} at 16 %"
+        );
+    }
+    assert!(
+        relative_luminance(shown) > relative_luminance(hidden),
+        "the outer ring {shown:?} is not lighter than the bare shadow {hidden:?}"
     );
 }
 
@@ -86,12 +148,17 @@ fn npp_20_a_white_cover_shows_a_dark_contour_on_a_light_panel() {
         .set_paintable(Some(&solid_cover([255, 255, 255])));
     set_appearance("light");
     let (ring, inside) = ring_and_inside(&window, &panel);
+    let (shown, hidden) = outer_ring_with_and_without(&window, &panel);
     set_appearance("default");
     window.close();
 
     assert!(
         relative_luminance(ring) < relative_luminance(inside),
         "the outermost pixel {ring:?} is not darker than {inside:?}"
+    );
+    assert!(
+        relative_luminance(shown) > relative_luminance(hidden),
+        "the outer ring {shown:?} is not lighter than the bare shadow {hidden:?}"
     );
 }
 
