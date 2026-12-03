@@ -76,6 +76,15 @@ mod display {
     const LIST_SAMPLE_X: i32 = 3;
     const LIST_SAMPLE_DEPTH: f32 = 60.0;
 
+    /// Waits until the cast has finished moving towards `mean`, which is when
+    /// the ground is the one `mean` names and no earlier. Without animations
+    /// that is at once.
+    fn settle_cast(tint: &PanelTint, mean: [f64; 3]) -> bool {
+        crate::ui::test_settle::settle_until(FADE_SETTLED, || {
+            same_mean(tint.to.get(), mean) && tint.progress.get() >= 1.0
+        })
+    }
+
     fn start_visuals(panel: &crate::ui::now_playing::surface::NowPlayingPanel) {
         panel.set_transient_visibility(true);
         panel.set_song_visuals_enabled(true);
@@ -106,15 +115,14 @@ mod display {
         let plain_ground = crate::ui::style::accent::sidebar_background_rgb();
         start_visuals(&panel);
         let plain = list_ground(&window, &panel);
-        panel
-            .widgets
-            .tint
-            .set_cover(Some(&solid_cover([200, 30, 40])));
-        crate::ui::test_settle::settle_for(FADE_SETTLED);
+        let cover = solid_cover([200, 30, 40]);
+        panel.widgets.tint.set_cover(Some(&cover));
+        let arrived = settle_cast(&panel.widgets.tint, mean_of(&cover).unwrap());
         let tinted = list_ground(&window, &panel);
         set_appearance("default");
         window.close();
 
+        assert!(arrived, "the cast never arrived");
         assert_eq!(plain, plain_ground);
         assert!(
             tinted[0] > tinted[1] && tinted[0] > tinted[2],
@@ -136,15 +144,14 @@ mod display {
         set_appearance("dark");
         let plain = crate::ui::style::accent::sidebar_background_rgb();
         start_visuals(&panel);
-        panel
-            .widgets
-            .tint
-            .set_cover(Some(&solid_cover([120, 120, 120])));
-        crate::ui::test_settle::settle_for(FADE_SETTLED);
+        let cover = solid_cover([120, 120, 120]);
+        panel.widgets.tint.set_cover(Some(&cover));
+        let arrived = settle_cast(&panel.widgets.tint, mean_of(&cover).unwrap());
         let ground = list_ground(&window, &panel);
         set_appearance("default");
         window.close();
 
+        assert!(arrived, "the cast never arrived");
         assert_eq!(ground, plain);
     }
 
@@ -160,21 +167,20 @@ mod display {
         let animations_were_enabled = settings.is_gtk_enable_animations();
         settings.set_gtk_enable_animations(true);
         start_visuals(&panel);
-        panel
-            .widgets
-            .tint
-            .set_cover(Some(&solid_cover([200, 30, 40])));
-        crate::ui::test_settle::settle_for(FADE_SETTLED);
+        let cover = solid_cover([200, 30, 40]);
+        panel.widgets.tint.set_cover(Some(&cover));
+        let arrived = settle_cast(&panel.widgets.tint, mean_of(&cover).unwrap());
         let live = list_ground(&window, &panel);
         panel.set_song_visuals_enabled(false);
         // The cast leaves by the same cross-fade it arrived by, not by a snap.
         let leaving = panel.widgets.tint.ground();
-        crate::ui::test_settle::settle_for(FADE_SETTLED);
+        let left = settle_cast(&panel.widgets.tint, NO_CAST);
         let resting = list_ground(&window, &panel);
         settings.set_gtk_enable_animations(animations_were_enabled);
         set_appearance("default");
         window.close();
 
+        assert!(arrived && left, "the cast never arrived or never left");
         assert_ne!(live, plain);
         assert_ne!(leaving, plain, "the cast snapped away instead of fading");
         assert_eq!(resting, plain);
@@ -195,7 +201,7 @@ mod display {
             .set_cover(Some(&cover), 1, ArtworkStage::Primary);
         panel.widgets.tint.set_cover(Some(&cover));
         panel.widgets.cloud.set_frame_time(1_000_000);
-        crate::ui::test_settle::settle_for(FADE_SETTLED);
+        let arrived = settle_cast(&panel.widgets.tint, mean_of(&cover).unwrap());
         let rendered = render_widget(&window, &panel.widgets.stage);
         let band = crate::ui::style::tokens::NOW_PLAYING_ARTWORK_BAND;
         let last_of_band = rendered.rgb_at(1, band - 1);
@@ -203,6 +209,7 @@ mod display {
         set_appearance("default");
         window.close();
 
+        assert!(arrived, "the cast never arrived");
         for (inside, below) in last_of_band.into_iter().zip(first_below) {
             assert!(
                 inside.abs_diff(below) <= 2,
@@ -232,12 +239,14 @@ mod display {
             .expect("the tab content has bounds");
         let y = (list.y() + LIST_SAMPLE_DEPTH).round() as i32;
         let before = render_widget(&window, &widgets.stage).rgb_at(0, y);
-        widgets.tint.set_cover(Some(&solid_cover([200, 30, 40])));
-        crate::ui::test_settle::settle_for(FADE_SETTLED);
+        let cover = solid_cover([200, 30, 40]);
+        widgets.tint.set_cover(Some(&cover));
+        let arrived = settle_cast(&widgets.tint, mean_of(&cover).unwrap());
         let after = render_widget(&window, &widgets.stage).rgb_at(0, y);
         set_appearance("default");
         window.close();
 
+        assert!(arrived, "the cast never arrived");
         assert_eq!(before, after, "the cast painted over the hairline");
     }
 
@@ -253,14 +262,24 @@ mod display {
         let animations_were_enabled = settings.is_gtk_enable_animations();
         let plain = crate::ui::style::accent::sidebar_background_rgb();
 
+        // Where the red cover's fade ends, from a tint with no host to fade
+        // in: it snaps.
+        let red = solid_cover([200, 30, 40]);
+        let reference = PanelTint::new();
+        reference.set_cover(Some(&red));
+        let target = reference.ground();
+
         settings.set_gtk_enable_animations(true);
-        panel
-            .widgets
-            .tint
-            .set_cover(Some(&solid_cover([200, 30, 40])));
+        panel.widgets.tint.set_cover(Some(&red));
         let at_start = panel.widgets.tint.ground();
-        crate::ui::test_settle::settle_for(FADE_SETTLED);
-        let arrived = panel.widgets.tint.ground();
+        // Partway: neither the old ground nor the new one. A one-frame snap
+        // never shows such a ground.
+        let moving = crate::ui::test_settle::settle_until(FADE_SETTLED, || {
+            let ground = panel.widgets.tint.ground();
+            ground != plain && ground != target
+        });
+        let arrived = settle_cast(&panel.widgets.tint, mean_of(&red).unwrap());
+        let arrived_ground = panel.widgets.tint.ground();
 
         settings.set_gtk_enable_animations(false);
         panel
@@ -274,7 +293,10 @@ mod display {
         window.close();
 
         assert_eq!(at_start, plain, "the fade starts from the old ground");
-        assert_ne!(arrived, plain);
+        assert!(moving, "the ground never showed a value between the two");
+        assert!(arrived, "the cast never arrived");
+        assert_ne!(target, plain);
+        assert_eq!(arrived_ground, target);
         assert!(
             hard[2] > hard[0],
             "without animations the blue cast is there at once: {hard:?}"
