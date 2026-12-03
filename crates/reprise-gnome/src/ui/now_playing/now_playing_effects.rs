@@ -33,6 +33,19 @@ struct ArtworkLayers {
 }
 
 impl ArtworkLayers {
+    /// A load begins. The backdrop and the clouds let go of the outgoing cover
+    /// at once; the shadow and the cast do not, because the cover has not
+    /// changed yet. They hold the outgoing cover's state until the load ends in
+    /// [`Self::set_cover`], so a skip never shows a grey shadow or a plain
+    /// ground in between (NPP-19, NPP-21).
+    fn clear_for_load(&self, generation: u64, stage: ArtworkStage) {
+        self.bloom.set_cover(None, generation, stage);
+        self.cloud.set_cover(None, generation, stage);
+    }
+
+    /// The load's outcome: the new cover, or `None` for a cover that does not
+    /// exist (none found, the load failed, no track, no image). All four
+    /// layers take it, the shadow and the cast included.
     fn set_cover(
         &self,
         texture: Option<&gtk4::gdk::Texture>,
@@ -47,13 +60,10 @@ impl ArtworkLayers {
 }
 
 impl super::NowPlayingPanel {
-    fn set_artwork_layers(
-        &self,
-        texture: Option<&gtk4::gdk::Texture>,
-        generation: u64,
-        stage: ArtworkStage,
-    ) {
-        self.artwork_layers().set_cover(texture, generation, stage);
+    /// The outcome of a load that needs no waiting: there is no cover.
+    fn set_no_artwork(&self, generation: u64) {
+        self.artwork_layers()
+            .set_cover(None, generation, ArtworkStage::Primary);
     }
 
     /// The layers that take the artwork, in a handle the cover callbacks can
@@ -132,7 +142,16 @@ impl super::NowPlayingPanel {
                 &reprise_core::modules::ARTWORK_MODULE,
             )
             .unwrap_or(false);
-            self.set_artwork_layers(None, generation, ArtworkStage::Primary);
+            self.artwork_layers()
+                .clear_for_load(generation, ArtworkStage::Primary);
+            // The shadow and the cast hold the outgoing cover's state until a
+            // texture arrives; with no image to wait for, they end here.
+            let image_expected = external.carries_music()
+                && images_allowed
+                && (external.art_url.is_some() || external.fallback_art_url.is_some());
+            if !image_expected {
+                self.set_no_artwork(generation);
+            }
             // The bloom and the clouds want the very texture the cover shows,
             // so they observe that one load instead of starting a second one
             // for the same URL — see `SourceImage::new_observed`. A podcast
@@ -187,7 +206,8 @@ impl super::NowPlayingPanel {
         CoverLoader::set_placeholder(&self.widgets.cover);
         // A track's own cover is never staged: it is always the one and only
         // image for its generation, so it is always `Primary`.
-        self.set_artwork_layers(None, generation, ArtworkStage::Primary);
+        self.artwork_layers()
+            .clear_for_load(generation, ArtworkStage::Primary);
         if let Some(track) = track {
             let layers = self.artwork_layers();
             let cover_widget = self.widgets.cover.clone();
@@ -210,11 +230,17 @@ impl super::NowPlayingPanel {
                             .and_downcast::<gtk4::gdk::Texture>()
                             .or_else(|| gtk4::gdk::Texture::from_filename(resolved_path).ok());
                         layers.set_cover(texture.as_ref(), generation, ArtworkStage::Primary);
+                    } else {
+                        // The loader only reports a result for the generation
+                        // that asked, so this is the track's final outcome: it
+                        // has no artwork.
+                        layers.set_cover(None, generation, ArtworkStage::Primary);
                     }
                     on_cover_resolved(resolved_path);
                 },
             );
         } else {
+            self.set_no_artwork(generation);
             on_cover_resolved(None);
         }
     }
