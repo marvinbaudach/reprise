@@ -13,6 +13,20 @@ pub(super) struct Rendered {
 }
 
 impl Rendered {
+    /// The bytes of the region `(x, y, width, height)`, cut to the render, to
+    /// compare two renders of the same place.
+    pub(super) fn region_bytes(&self, (x, y, width, height): (i32, i32, i32, i32)) -> Vec<u8> {
+        let (left, right) = (x.max(0), (x + width).min(self.width));
+        let (top, bottom) = (y.max(0), (y + height).min(self.height));
+        let mut bytes = Vec::new();
+        for row in top..bottom {
+            let start = row as usize * self.stride + left as usize * 4;
+            let end = row as usize * self.stride + right as usize * 4;
+            bytes.extend_from_slice(&self.pixels[start..end]);
+        }
+        bytes
+    }
+
     /// The rendered pixel as `[red, green, blue]`.
     pub(super) fn rgb_at(&self, x: i32, y: i32) -> [u8; 3] {
         assert!((0..self.width).contains(&x), "sample x {x} outside render");

@@ -1,7 +1,7 @@
 use super::*;
 use crate::ui::now_playing::render_probe::{
     paint_cover, paint_ground, paint_texture, realized_panel, render_widget, set_appearance,
-    sheet_covers, sheet_path, solid_cover, split_cover, texture_bytes,
+    settle, sheet_covers, sheet_path, solid_cover, split_cover, texture_bytes,
 };
 use crate::ui::style::color_math::relative_luminance;
 
@@ -75,10 +75,16 @@ fn npp_19_a_grey_cover_casts_a_neutral_shadow() {
     set_appearance("default");
     window.close();
 
+    // The allowance is the ground's own spread: a neutral shadow over a
+    // non-neutral ground inherits it.
     let spread = |colour: [u8; 3]| colour.iter().max().unwrap() - colour.iter().min().unwrap();
     assert!(
         spread(shadow) <= spread(ground).max(6),
         "the shadow under a grey cover is tinted: {shadow:?} on {ground:?}"
+    );
+    assert!(
+        relative_luminance(shadow) < relative_luminance(ground),
+        "the grey cover casts no shadow: {shadow:?} on {ground:?}"
     );
 }
 
@@ -102,6 +108,35 @@ fn npp_19_the_placeholder_keeps_a_shadow() {
     );
 }
 
+/// The pixel 20 px under the cover, the ground beside it, and the bytes of the
+/// region the shadow's texture covers, from a render of the stage.
+fn shadow_region(
+    window: &libadwaita::ApplicationWindow,
+    panel: &super::super::surface::NowPlayingPanel,
+) -> ([u8; 3], [u8; 3], Vec<u8>) {
+    let widgets = &panel.widgets;
+    let area = widgets
+        .shadow
+        .widget()
+        .compute_bounds(&widgets.stage)
+        .expect("the shadow has bounds");
+    let (x, y, width, height) = shadow_rect(area.width(), area.height());
+    let rendered = render_widget(window, &widgets.stage);
+    let region = (
+        (area.x() + x).floor() as i32,
+        (area.y() + y).floor() as i32,
+        width.ceil() as i32,
+        height.ceil() as i32,
+    );
+    let below = (area.y() + area.height() + 20.0).round() as i32;
+    let middle = (area.x() + area.width() / 2.0).round() as i32;
+    (
+        rendered.rgb_at(middle, below),
+        rendered.rgb_at(4, below),
+        rendered.region_bytes(region),
+    )
+}
+
 #[test]
 #[ignore = "requires a display; run via xvfb-run"]
 fn npp_19_the_shadow_never_follows_the_music() {
@@ -121,6 +156,14 @@ fn npp_19_the_shadow_never_follows_the_music() {
     let shadow = &panel.widgets.shadow;
     let before = texture_bytes(&shadow.texture_for_test().expect("a shadow texture"));
     let opacity_before = shadow.widget().opacity();
+    // The shadow widget's own render is clipped to its 184 px allocation, and
+    // the texture lies mostly outside it. So the stage is rendered, with the
+    // bloom and the clouds hidden because they legitimately react to the
+    // music, and the region the shadow's texture covers is compared.
+    panel.widgets.bloom.widget().set_visible(false);
+    panel.widgets.cloud.widget().set_visible(false);
+    settle();
+    let drawn_before = shadow_region(&window, &panel);
     for frame in 1..=40_i64 {
         panel
             .swell_pressure
@@ -129,10 +172,22 @@ fn npp_19_the_shadow_never_follows_the_music() {
     }
     let after = texture_bytes(&shadow.texture_for_test().expect("a shadow texture"));
     let opacity_after = shadow.widget().opacity();
+    settle();
+    let drawn_after = shadow_region(&window, &panel);
     window.close();
 
     assert_eq!(before, after, "the shadow texture changed with the music");
     assert_eq!(opacity_before, opacity_after);
+    let (below, ground, _) = &drawn_before;
+    assert!(
+        relative_luminance(*below) < relative_luminance(*ground),
+        "the render lacks the part of the shadow outside the widget: {below:?} on {ground:?}"
+    );
+    // Not `assert_eq!`: a failure would print two megabytes of pixels.
+    assert!(
+        drawn_before.2 == drawn_after.2,
+        "the drawn shadow changed with the music"
+    );
 }
 
 /// The wide layer is built from the cover's own pixels: two halves cast two
