@@ -12,6 +12,8 @@ use libadwaita as adw;
 use libadwaita::prelude::AnimationExt;
 use reprise_core::cover::ThumbnailSize;
 
+use crate::ui::now_playing::cover_bloom::CoverBloom;
+use crate::ui::now_playing::cover_cloud::CoverCloud;
 use crate::ui::now_playing::cover_loader::CoverLoader;
 use crate::ui::now_playing::panel_state::*;
 use crate::ui::playback::external_media::ExternalMedia;
@@ -19,6 +21,32 @@ use crate::ui::podcasts::source_image::ArtworkStage;
 use crate::ui::style::tokens;
 
 impl super::NowPlayingPanel {
+    fn set_artwork_layers(
+        &self,
+        texture: Option<&gtk4::gdk::Texture>,
+        generation: u64,
+        stage: ArtworkStage,
+    ) {
+        Self::set_artwork_layers_on(
+            &self.widgets.bloom,
+            &self.widgets.cloud,
+            texture,
+            generation,
+            stage,
+        );
+    }
+
+    fn set_artwork_layers_on(
+        bloom: &CoverBloom,
+        cloud: &CoverCloud,
+        texture: Option<&gtk4::gdk::Texture>,
+        generation: u64,
+        stage: ArtworkStage,
+    ) {
+        bloom.set_cover(texture, generation, stage);
+        cloud.set_cover(texture, generation, stage);
+    }
+
     pub(super) fn render_track(&self) {
         self.render_track_with_cover_resolution(|_| {});
     }
@@ -84,12 +112,7 @@ impl super::NowPlayingPanel {
                 &reprise_core::modules::ARTWORK_MODULE,
             )
             .unwrap_or(false);
-            self.widgets
-                .bloom
-                .set_cover(None, generation, ArtworkStage::Primary);
-            self.widgets
-                .cloud
-                .set_cover(None, generation, ArtworkStage::Primary);
+            self.set_artwork_layers(None, generation, ArtworkStage::Primary);
             // The bloom and the clouds want the very texture the cover shows,
             // so they observe that one load instead of starting a second one
             // for the same URL — see `SourceImage::new_observed`. A podcast
@@ -106,11 +129,15 @@ impl super::NowPlayingPanel {
                 let cloud = self.widgets.cloud.clone();
                 let cover_generation = self.cover_generation.clone();
                 move |texture: &gtk4::gdk::Texture, stage: ArtworkStage| {
-                    if cover_generation.get() != generation {
-                        return;
+                    if cover_generation.get() == generation {
+                        Self::set_artwork_layers_on(
+                            &bloom,
+                            &cloud,
+                            Some(texture),
+                            generation,
+                            stage,
+                        );
                     }
-                    bloom.set_cover(Some(texture), generation, stage);
-                    cloud.set_cover(Some(texture), generation, stage);
                 }
             });
             let source_image = crate::ui::podcasts::source_image::SourceImage::new_observed(
@@ -147,12 +174,7 @@ impl super::NowPlayingPanel {
         CoverLoader::set_placeholder(&self.widgets.cover);
         // A track's own cover is never staged: it is always the one and only
         // image for its generation, so it is always `Primary`.
-        self.widgets
-            .bloom
-            .set_cover(None, generation, ArtworkStage::Primary);
-        self.widgets
-            .cloud
-            .set_cover(None, generation, ArtworkStage::Primary);
+        self.set_artwork_layers(None, generation, ArtworkStage::Primary);
         if let Some(track) = track {
             let bloom = self.widgets.bloom.clone();
             let cloud = self.widgets.cloud.clone();
@@ -175,11 +197,13 @@ impl super::NowPlayingPanel {
                             .paintable()
                             .and_downcast::<gtk4::gdk::Texture>()
                             .or_else(|| gtk4::gdk::Texture::from_filename(resolved_path).ok());
-                        bloom.set_cover(texture.as_ref(), generation, ArtworkStage::Primary);
-                        // Same texture, same generation: the clouds are cut
-                        // from the same blur the bloom lies on, only masked
-                        // into two fields. Nothing is decoded twice.
-                        cloud.set_cover(texture.as_ref(), generation, ArtworkStage::Primary);
+                        Self::set_artwork_layers_on(
+                            &bloom,
+                            &cloud,
+                            texture.as_ref(),
+                            generation,
+                            ArtworkStage::Primary,
+                        );
                     }
                     on_cover_resolved(resolved_path);
                 },
