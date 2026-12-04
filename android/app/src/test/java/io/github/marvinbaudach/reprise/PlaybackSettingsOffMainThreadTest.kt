@@ -11,7 +11,6 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import java.util.concurrent.CountDownLatch
-import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicReference
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -47,6 +46,8 @@ class PlaybackSettingsOffMainThreadTest {
 
     @After
     fun releaseTheService() {
+        // A failed assertion must not leave the parked setter on its lane thread.
+        application.gaplessGate?.countDown()
         application.releaseService()
     }
 
@@ -189,7 +190,9 @@ internal class PlaybackSettingsThreadsApplication : ConfigurationTestApplication
             },
             setGaplessEnabled = { enabled ->
                 gaplessThread.set(Thread.currentThread())
-                gaplessGate?.await(WAIT_MS, TimeUnit.MILLISECONDS)
+                // No timeout: a deadline counted from before the rotation races the
+                // two seconds the old activity's teardown holds the main thread.
+                gaplessGate?.await()
                 stored = stored.copy(gaplessEnabled = enabled)
                 // What the real setter does once the library has stored a write.
                 playbackSettingsChanges().announce()

@@ -32,6 +32,9 @@ class LibraryPlaybackSettingsLaneTest {
         state
     }
     private val answers = LinkedBlockingQueue<Result<PlaybackSettingsUiState>>()
+
+    // Released in @After as well, so a failed assertion never leaves a parked lane thread.
+    private val release = CountDownLatch(1)
     private val settings = PlaybackSettingsUiState(
         equalizerEnabled = false,
         gaplessEnabled = true,
@@ -40,6 +43,7 @@ class LibraryPlaybackSettingsLaneTest {
 
     @After
     fun stop() {
+        release.countDown()
         libraryWrites.shutdown()
         readScope.cancel()
     }
@@ -47,11 +51,10 @@ class LibraryPlaybackSettingsLaneTest {
     @Test(timeout = 15_000)
     fun aReadAnswersWhileTheWriteLaneIsParkedBehindAScan() {
         val parked = CountDownLatch(1)
-        val release = CountDownLatch(1)
         libraryWrites.submitUnanswered(
             work = {
                 parked.countDown()
-                release.await(WAIT_SECONDS * 2, TimeUnit.SECONDS)
+                release.await()
             },
             onFailure = {},
         )

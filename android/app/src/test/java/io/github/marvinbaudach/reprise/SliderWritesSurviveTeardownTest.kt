@@ -34,8 +34,12 @@ class SliderWritesSurviveTeardownTest {
     )
     private val persisted = Collections.synchronizedList(mutableListOf<Int>())
 
+    // Released in @After as well, so a failed assertion never leaves a parked lane thread.
+    private val release = CountDownLatch(1)
+
     @After
     fun stop() {
+        release.countDown()
         libraryWrites.shutdown()
         readScope.cancel()
     }
@@ -43,10 +47,9 @@ class SliderWritesSurviveTeardownTest {
     @Test(timeout = 15_000)
     fun theLastTickLandsWhenTheLaneIsShutDownWhileAnEarlierWriteIsParked() {
         val parked = CountDownLatch(1)
-        val release = CountDownLatch(1)
         host.saveLatest(CURVE) {
             parked.countDown()
-            release.await(WAIT_SECONDS * 2, TimeUnit.SECONDS)
+            release.await()
             persisted += 1
             settings(1)
         }
