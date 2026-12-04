@@ -473,20 +473,6 @@ jobs:
           printf 'y\n' | "${ANDROID_HOME:?}/cmdline-tools/latest/bin/sdkmanager" \
             --install "platforms;android-37.1"
 
-      # Restore only: the release APK build never writes this cache. Caches
-      # that dev saved are readable by pull requests into dev, not by a push to main.
-      - name: Cache Gradle downloads
-        uses: actions/cache/restore@v6
-        with:
-          path: |
-            ~/.gradle/caches
-            ~/.gradle/wrapper
-          key: >-
-            android-gradle-${{ runner.os }}-${{ hashFiles('android/**/*.gradle.kts',
-            'android/gradle/wrapper/gradle-wrapper.properties') }}
-          restore-keys: |
-            android-gradle-${{ runner.os }}-
-
       # A cold cache makes Gradle fetch its plugins, which flakes (#1451). This
       # retries that fetch and logs what each plugin repository answered.
       - name: Resolve the Gradle plugins
