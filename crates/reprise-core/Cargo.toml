@@ -80,9 +80,6 @@ libc = "0.2"
 [dev-dependencies]
 tempfile = "3"
 rusqlite = { version = "0.43", features = ["trace", "hooks"] }
-# #1385 run 2 removes this: only the two `pinned_1385_*` crash-report tests still
-# build their input with chrono, so the pinned test bodies stay byte-identical.
-chrono = { version = "0.4", default-features = false }
 
 [lints]
 workspace = true

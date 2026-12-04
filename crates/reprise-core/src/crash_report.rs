@@ -179,16 +179,6 @@ mod tests {
 
     const TIME: &str = "2026-11-01T10:00:00Z";
 
-    /// The pinned tests build their instant with chrono; this hands it to the
-    /// code under test unchanged. #1385 run 2 removes it with the chrono
-    /// dev-dependency.
-    fn timestamp_text(at: chrono::DateTime<chrono::Utc>) -> String {
-        let nanos = i32::try_from(at.timestamp_subsec_nanos()).unwrap_or_default();
-        super::timestamp_text(
-            crate::time::Timestamp::new(at.timestamp(), nanos).unwrap_or_default(),
-        )
-    }
-
     fn report(
         payload: &PanicPayload,
         location: Option<(&str, u32, u32)>,
@@ -312,7 +302,7 @@ mod tests {
     #[test]
     fn pinned_1385_the_timestamp_text_is_rfc3339_with_a_numeric_utc_offset() {
         let text = |seconds, nanos| {
-            timestamp_text(chrono::DateTime::from_timestamp(seconds, nanos).unwrap_or_default())
+            super::timestamp_text(crate::time::Timestamp::new(seconds, nanos).unwrap_or_default())
         };
 
         assert_eq!(text(1_793_527_200, 0), "2026-11-01T10:00:00+00:00");
@@ -343,10 +333,10 @@ mod tests {
     /// whether the file exists, so there is no parse to keep.
     #[test]
     fn pinned_1385_the_marker_carries_the_timestamp_text_verbatim() {
-        let at = chrono::DateTime::from_timestamp(1_793_527_200, 5_000_000).unwrap_or_default();
+        let at = crate::time::Timestamp::new(1_793_527_200, 5_000_000).unwrap_or_default();
 
         assert_eq!(
-            marker_contents("0.1.9", 92, &timestamp_text(at)),
+            marker_contents("0.1.9", 92, &super::timestamp_text(at)),
             "version: 0.1.9\nschema: 92\nstarted: 2026-11-01T10:00:00.005+00:00\n"
         );
     }
