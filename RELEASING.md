@@ -152,9 +152,7 @@ under the gates and `scripts/check-audit-list.sh` keeps equal to this paragraph:
 unmaintained-crate warning `RUSTSEC-2026-0374` (`basic-toml`, through `askama`),
 accepted temporarily until #1300 is resolved, the unsoundness
 warnings `RUSTSEC-2026-0574` through `RUSTSEC-2026-0582` (`heapless` 0.8.0, through
-`flacenc` in `reprise-stems`), accepted temporarily until #1376, and the
-unmaintained-crate warning `RUSTSEC-2026-0543` (`chrono`, a direct dependency of
-`reprise-core` and `reprise-cli`), accepted temporarily until #1385. Any additional
+`flacenc` in `reprise-stems`), accepted temporarily until #1376. Any additional
 advisory is a release blocker. The AppStream check
 allows exactly two documented informational conditions: the pedantic
 `cid-contains-uppercase-letter` note for `io.github.marvinbaudach.Reprise`,
