@@ -546,8 +546,15 @@ internal fun ArtworkCover(
     )
 }
 
+/**
+ * Two reads at once for the rows on screen: after a cold start every one of
+ * them waits on a document provider, and the second thread halves that wait.
+ * `MusicLibrary.trackArtwork` holds no library lock beyond cloning the tree
+ * handle, publishes thumbnails through unique temporary files, and already runs
+ * concurrently from the full-size lane, so no further serialisation is needed.
+ */
 @OptIn(ExperimentalCoroutinesApi::class)
-private fun artworkListLane(): CoroutineDispatcher = Dispatchers.IO.limitedParallelism(1)
+private fun artworkListLane(): CoroutineDispatcher = Dispatchers.IO.limitedParallelism(2)
 
 @OptIn(ExperimentalCoroutinesApi::class)
 private fun artworkFullSizeLane(): CoroutineDispatcher = Dispatchers.IO.limitedParallelism(1)
