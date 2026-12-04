@@ -194,6 +194,49 @@ class MainActivitySettingsNavigationTest {
         assertTrue(surfaceState().settingsVisible)
     }
 
+    /**
+     * A second system back while the page is still sliding out is one press too
+     * many for the page and not a request to leave the settings: the route is
+     * already the overview, but the overview is not yet what the user sees. It
+     * is swallowed, and the first press after the slide has ended closes.
+     */
+    @Test
+    fun aSecondSystemBackDuringThePageSlideOutDoesNotCloseTheSettings() {
+        var forwardedBackPresses = 0
+        compose.runOnUiThread {
+            compose.activity.onBackPressedDispatcher.addCallback(
+                object : OnBackPressedCallback(true) {
+                    override fun handleOnBackPressed() {
+                        forwardedBackPresses++
+                    }
+                },
+            )
+        }
+        openSettings()
+        compose.onNodeWithContentDescription("Open Audio").performClick()
+        compose.onNodeWithTag("settings-page-audio").assertIsDisplayed()
+
+        compose.mainClock.autoAdvance = false
+        compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
+        compose.mainClock.advanceTimeByFrame()
+        compose.mainClock.advanceTimeBy(TAP_DELAY_MS)
+        compose.onNodeWithTag("settings-page-audio").assertExists()
+        compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
+        compose.mainClock.advanceTimeBy(2L * SETTINGS_PAGE_SLIDE_MS)
+
+        assertTrue("the second press must not close the settings", surfaceState().settingsVisible)
+        compose.onAllNodesWithTag("settings-overview-row").assertCountEquals(4)
+        compose.onAllNodesWithTag("settings-page-audio").assertCountEquals(0)
+        assertEquals("and it is not passed on underneath either", 0, forwardedBackPresses)
+
+        compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
+        compose.mainClock.advanceTimeByFrame()
+        compose.mainClock.advanceTimeBy(2L * SETTINGS_PAGE_SLIDE_MS)
+
+        assertFalse("a press once the slide has ended closes", surfaceState().settingsVisible)
+        assertEquals(0, forwardedBackPresses)
+    }
+
     /** Two quick presses of the page's back arrow leave one level, not two. */
     @Test
     fun aSecondTapOnTheBackArrowDuringTheSlideOutDoesNotLeaveTheSettings() {
