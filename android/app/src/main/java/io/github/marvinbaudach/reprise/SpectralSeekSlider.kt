@@ -19,7 +19,9 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.unit.IntSize
 
@@ -69,7 +71,17 @@ internal fun SpectralSeekSlider(
                     onSeekBounds(it.boundsInRoot())
                     onSeekSize(it.size)
                 }
-                .testTag("now-playing-seek"),
+                .testTag("now-playing-seek")
+                // The range info a slider carries says a percentage, which is
+                // not what the visible clock says. Say the clock instead.
+                .semantics {
+                    contentDescription = "Seek"
+                    stateDescription = if (durationMs > 0) {
+                        "${formatDuration(displayed)} of ${formatDuration(durationMs)}"
+                    } else {
+                        formatDuration(displayed)
+                    }
+                },
             onValueChange = { value: Float -> surfaceState.dragTo(trackId, value.toLong()) },
             onValueChangeFinished = {
                 surfaceState.releaseScrub(trackId)?.let { released ->
