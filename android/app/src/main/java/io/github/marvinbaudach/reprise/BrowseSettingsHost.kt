@@ -6,6 +6,7 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicReference
@@ -33,8 +34,16 @@ import uniffi.reprise_android_ffi.AndroidReplayGainMode
 @Stable
 internal class PlaybackSettingsHost(
     private val lane: PlaybackSettingsLane = InlinePlaybackSettingsLane,
+    initial: PlaybackSettingsUiState? = null,
+    private val onAnswer: (PlaybackSettingsUiState) -> Unit = {},
 ) {
-    var state by mutableStateOf<PlaybackSettingsUiState?>(null)
+    /**
+     * What was last read or written, or null while nothing has answered. It is
+     * seeded from [initial], the answer the previous screen had, so a screen
+     * built again by a rotation does not start from nothing; [onAnswer] is told
+     * of every answer that succeeded, to hand it on.
+     */
+    var state by mutableStateOf(initial)
         private set
 
     /**
@@ -64,13 +73,30 @@ internal class PlaybackSettingsHost(
     /**
      * Replaces the settings with what [read] answers. [verb] names the attempt in
      * the message a failure leaves behind ("Could not load playback settings").
+     * A read made [ahead] of need, while no screen is waiting for it, leaves
+     * nothing behind when it fails: nobody asked, and a failure shown for it
+     * would be an error the user never provoked.
      */
-    fun replace(verb: String, read: () -> PlaybackSettingsUiState) {
+    fun replace(verb: String, ahead: Boolean = false, read: () -> PlaybackSettingsUiState) {
         val overlapsAWrite = outstandingWrites > 0
         val submittedAfter = writesSubmitted
         lane.run(afterWrite = false, work = read) { outcome ->
-            if (!overlapsAWrite && writesSubmitted == submittedAfter) show(verb, outcome)
+            if (overlapsAWrite || writesSubmitted != submittedAfter) return@run
+            if (ahead && outcome.isFailure) return@run
+            show(verb, outcome)
         }
+    }
+
+    /**
+     * Drops the error an earlier visit left behind, for the settings opening
+     * again: until the read made on opening answers, the screen would show red
+     * text about something the user has since left. Only the message goes, so
+     * [failedSettled] is untouched, and an error that arrives afterwards, from
+     * a read or a write made while the screen is open, is shown as ever.
+     */
+    fun forgetError() {
+        val current = state ?: return
+        if (current.error != null) state = current.copy(error = null)
     }
 
     /** Persists a change; [write] answers with the settings as stored afterwards. */
@@ -118,7 +144,10 @@ internal class PlaybackSettingsHost(
 
     private fun show(verb: String, outcome: Result<PlaybackSettingsUiState>) {
         outcome
-            .onSuccess { settings -> state = settings }
+            .onSuccess { settings ->
+                state = settings
+                onAnswer(settings.copy(error = null))
+            }
             .onFailure { error ->
                 state = failed(
                     "Could not $verb playback settings: ${error.message ?: "unknown error"}",
@@ -129,8 +158,7 @@ internal class PlaybackSettingsHost(
 
     // A failure has to leave a *state* behind, never null: null renders
     // nothing at all, and there is no previous state to fall back on the first
-    // time round — or after a rotation, which throws this one away and restores
-    // `settingsVisible` without it.
+    // time round, when nothing has answered yet.
     private fun failed(message: String): PlaybackSettingsUiState = state?.copy(error = message)
         ?: PlaybackSettingsUiState(
             equalizerEnabled = false,
@@ -142,6 +170,25 @@ internal class PlaybackSettingsHost(
     private companion object {
         const val SAVE = "save"
     }
+}
+
+/**
+ * The host of this screen, started from what the last one knew. The
+ * [MobileSurfaceViewModel] outlives a rotation and the host does not, so
+ * keeping the last answer there is what lets a settings screen restored open
+ * show its menu at once instead of the waiting screen. Only the answer is kept:
+ * the host's lane belongs to the activity that is going away.
+ */
+@Composable
+internal fun rememberPlaybackSettingsHost(
+    lane: PlaybackSettingsLane,
+    surfaceState: MobileSurfaceViewModel,
+): PlaybackSettingsHost = remember(lane) {
+    PlaybackSettingsHost(
+        lane = lane,
+        initial = surfaceState.lastPlaybackSettings,
+        onAnswer = { settings -> surfaceState.lastPlaybackSettings = settings },
+    )
 }
 
 /** What the equalizer curve's writes share, so a burst of them conflates. */

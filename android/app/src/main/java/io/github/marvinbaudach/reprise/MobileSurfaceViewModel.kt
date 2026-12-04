@@ -156,6 +156,12 @@ internal class MobileSurfaceViewModel(
         private set
     var settingsVisible by mutableStateOf(false)
         private set
+
+    /**
+     * The playback settings as last read, without any error. Not Compose state:
+     * nothing draws from it, it only seeds the next settings host.
+     */
+    var lastPlaybackSettings: PlaybackSettingsUiState? = null
     var dockMode by mutableStateOf(false)
         private set
     var dockOfferVisible by mutableStateOf(false)

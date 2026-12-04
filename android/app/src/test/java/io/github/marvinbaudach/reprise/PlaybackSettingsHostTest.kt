@@ -251,6 +251,74 @@ class PlaybackSettingsHostTest {
         assertEquals(false, inline.state?.gaplessEnabled)
     }
 
+    @Test
+    fun aReadAheadOfNeedThatFailsLeavesNothingBehind() {
+        host.replace("refresh", ahead = true) { error("not ready") }
+
+        lane.finishNext()
+
+        assertNull(host.state)
+    }
+
+    @Test
+    fun aReadAheadOfNeedThatFailsKeepsWhatWasShown() {
+        host.replace("load") { settings(gapless = false) }
+        lane.finishNext()
+        host.replace("refresh", ahead = true) { error("not ready") }
+
+        lane.finishNext()
+
+        assertEquals(false, host.state?.gaplessEnabled)
+        assertNull(host.state?.error)
+    }
+
+    @Test
+    fun aReadAheadOfNeedThatSucceedsIsShown() {
+        host.replace("refresh", ahead = true) { settings(gapless = false) }
+
+        lane.finishNext()
+
+        assertEquals(false, host.state?.gaplessEnabled)
+    }
+
+    @Test
+    fun aHostStartsFromWhatTheLastOneKnewAndHandsOnEveryAnswerWithoutItsError() {
+        val handedOn = mutableListOf<PlaybackSettingsUiState>()
+        val next = PlaybackSettingsHost(lane, initial = settings(gapless = false)) { handedOn += it }
+
+        assertEquals(false, next.state?.gaplessEnabled)
+        next.replace("load") { settings(gapless = true) }
+        lane.finishNext()
+        next.save { error("disk full") }
+        lane.finishNext()
+
+        assertTrue(next.state?.error != null)
+        assertEquals("a failure is not an answer to hand on", listOf(true), handedOn.map { it.gaplessEnabled })
+        assertNull(handedOn.single().error)
+    }
+
+    @Test
+    fun forgettingTheErrorKeepsTheSettingsAndTheFailedCount() {
+        host.replace("load") { settings(gapless = false) }
+        lane.finishNext()
+        host.save { error("disk full") }
+        lane.finishNext()
+        val failures = host.failedSettled
+
+        host.forgetError()
+
+        assertNull(host.state?.error)
+        assertEquals(false, host.state?.gaplessEnabled)
+        assertEquals(failures, host.failedSettled)
+    }
+
+    @Test
+    fun forgettingTheErrorBeforeAnythingAnsweredLeavesNoState() {
+        host.forgetError()
+
+        assertNull(host.state)
+    }
+
     private companion object {
         const val BURST = 50
         val CURVE = Any()
