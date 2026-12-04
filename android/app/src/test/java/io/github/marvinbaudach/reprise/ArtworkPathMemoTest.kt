@@ -1,5 +1,6 @@
 package io.github.marvinbaudach.reprise
 
+import java.io.DataOutputStream
 import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -156,6 +157,83 @@ class ArtworkPathMemoTest {
 
         assertTrue(second.recall(key(URI_A, LIST)) is ArtworkPathRecall.Unknown)
         assertTrue(second.recall(key(URI_B, LIST)) is ArtworkPathRecall.Unknown)
+        assertFalse(file.exists())
+    }
+
+    @Test
+    fun a_file_of_another_format_version_is_ignored_and_deleted() {
+        val file = memoFile()
+        file.parentFile?.mkdirs()
+        // The layout of the first release: the old magic, then the entry count.
+        DataOutputStream(file.outputStream()).use { output ->
+            output.writeInt(0x52414D31)
+            output.writeInt(1)
+            output.writeUTF(LIST.name)
+            output.writeUTF(URI_A)
+            output.writeUTF(PATH_A)
+        }
+        existing += PATH_A
+        val memo = memo(file)
+
+        assertTrue(memo.recall(key(URI_A, LIST)) is ArtworkPathRecall.Unknown)
+
+        assertFalse(file.exists())
+        assertEquals(1, warnings.size)
+    }
+
+    @Test
+    fun the_current_version_with_a_foreign_number_is_refused_too() {
+        val file = memoFile()
+        file.parentFile?.mkdirs()
+        val first = memo(file)
+        remember(first, URI_A, LIST, PATH_A)
+        first.flush()
+        val bytes = file.readBytes()
+        // The version is the second int: bump its last byte.
+        bytes[7] = (bytes[7] + 1).toByte()
+        file.writeBytes(bytes)
+
+        assertTrue(memo(file).recall(key(URI_A, LIST)) is ArtworkPathRecall.Unknown)
+        assertFalse(file.exists())
+    }
+
+    @Test
+    fun a_forget_that_lands_while_the_file_is_being_written_is_not_undone_by_the_publish() {
+        val file = memoFile()
+        lateinit var memo: ArtworkPathMemo
+        var removeWhileWriting: () -> Unit = {}
+        memo = ArtworkPathMemo(
+            file = file,
+            schedule = { /* tests flush explicitly */ },
+            thumbnailExists = { path -> path in existing },
+            warn = { message, _ -> warnings += message },
+            beforePublish = { removeWhileWriting() },
+        )
+        remember(memo, URI_A, LIST, PATH_A)
+        removeWhileWriting = { memo.forgetTrack(URI_A) }
+
+        memo.flush()
+
+        assertFalse("the snapshot must not bring a forgotten path back", file.exists())
+        assertTrue(memo(file).recall(key(URI_A, LIST)) is ArtworkPathRecall.Unknown)
+        assertTrue(memo.recall(key(URI_A, LIST)) is ArtworkPathRecall.Unknown)
+    }
+
+    @Test
+    fun a_clear_that_lands_while_the_file_is_being_written_is_not_undone_either() {
+        val file = memoFile()
+        lateinit var memo: ArtworkPathMemo
+        memo = ArtworkPathMemo(
+            file = file,
+            schedule = { /* tests flush explicitly */ },
+            thumbnailExists = { path -> path in existing },
+            warn = { message, _ -> warnings += message },
+            beforePublish = { memo.clear() },
+        )
+        remember(memo, URI_A, LIST, PATH_A)
+
+        memo.flush()
+
         assertFalse(file.exists())
     }
 

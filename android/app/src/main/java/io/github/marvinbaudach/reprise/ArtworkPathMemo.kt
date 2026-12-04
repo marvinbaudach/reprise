@@ -21,8 +21,18 @@ internal const val REMEMBERED_ARTWORK_PATHS = 512
 /** Quiet period after the last change before the memo file is rewritten. */
 private const val PERSIST_DEBOUNCE_MS = 2_000L
 
-/** "RAM1": the file starts with it, so a foreign or truncated file is refused. */
-private const val MEMO_FILE_MAGIC = 0x52414D31
+/** "RAM": the file starts with it, so a foreign or truncated file is refused. */
+private const val MEMO_FILE_MAGIC = 0x52414D
+
+/**
+ * The version of what the file means. A remembered path is a thumbnail the core
+ * wrote under a name made of the cover's content hash and its pixel size, so
+ * BUMP THIS whenever a thumbnail size (`AndroidArtworkSize.thumbnail_size`) or
+ * the naming of a thumbnail changes: a file of another version is refused and
+ * deleted, where an unchanged number would hand out paths that no longer mean
+ * the size they are asked for.
+ */
+private const val MEMO_FORMAT_VERSION = 2
 
 internal data class ArtworkPathKey(
     val trackUri: String,
@@ -69,6 +79,8 @@ internal class ArtworkPathMemo(
     private val schedule: (() -> Unit) -> Unit = ::scheduleOnMemoWriter,
     private val thumbnailExists: (String) -> Boolean = { path -> File(path).isFile },
     private val warn: (String, Throwable) -> Unit = { message, error -> Log.w(TAG, message, error) },
+    /** A test seam: runs once the file is written to a temporary name, outside the lock. */
+    private val beforePublish: () -> Unit = {},
 ) {
     private val paths =
         object : LinkedHashMap<ArtworkPathKey, String?>(64, 0.75f, true) {
@@ -79,6 +91,9 @@ internal class ArtworkPathMemo(
     private val restored = LinkedHashMap<ArtworkPathKey, String>()
     private var restoredLoaded = file == null
     private var generation = 0
+
+    /** Counts what was removed from memory; a write that started earlier must not undo it. */
+    private var removals = 0
     private var persistScheduled = false
 
     @Synchronized
@@ -111,6 +126,7 @@ internal class ArtworkPathMemo(
         paths.keys.removeAll { it.trackUri == trackUri }
         restored.keys.removeAll { it.trackUri == trackUri }
         generation++
+        removals++
         file?.delete()
         schedulePersist()
     }
@@ -129,26 +145,36 @@ internal class ArtworkPathMemo(
         restored.clear()
         restoredLoaded = true
         generation++
+        removals++
         file?.delete()
         schedulePersist()
     }
 
-    /** Writes the file now. The debounce runs this; tests and shutdown may too. */
+    /**
+     * Writes the file now. The debounce runs this; tests and shutdown may too.
+     *
+     * The snapshot is taken under the lock but written outside it, so a [clear]
+     * or [forgetTrack] can land in between. The file is moved into place only if
+     * nothing was removed since the snapshot; otherwise the removal already
+     * deleted the old file and scheduled the next write, and publishing this
+     * snapshot would bring the removed paths back.
+     */
     fun flush() {
         val target = file ?: return
-        val snapshot = synchronized(this) {
+        val (snapshot, snapshotRemovals) = synchronized(this) {
             persistScheduled = false
             loadRestoredOnce()
             val live = paths.entries.mapNotNull { (key, path) -> path?.let { key to it } }
-            (restored.entries.map { it.key to it.value } + live)
+            val entries = (restored.entries.map { it.key to it.value } + live)
                 .distinctBy { it.first }
                 .takeLast(REMEMBERED_ARTWORK_PATHS)
+            entries to removals
         }
         try {
             if (snapshot.isEmpty()) {
-                target.delete()
+                synchronized(this) { if (removals == snapshotRemovals) target.delete() }
             } else {
-                write(target, snapshot)
+                write(target, snapshot, snapshotRemovals)
             }
         } catch (error: Exception) {
             warn("Could not save the artwork memo", error)
@@ -169,6 +195,8 @@ internal class ArtworkPathMemo(
         try {
             DataInputStream(source.inputStream().buffered()).use { input ->
                 require(input.readInt() == MEMO_FILE_MAGIC) { "not an artwork memo" }
+                val version = input.readInt()
+                require(version == MEMO_FORMAT_VERSION) { "artwork memo format $version" }
                 val count = input.readInt()
                 require(count in 0..REMEMBERED_ARTWORK_PATHS) { "implausible entry count $count" }
                 repeat(count) {
@@ -184,12 +212,17 @@ internal class ArtworkPathMemo(
         }
     }
 
-    private fun write(target: File, entries: List<Pair<ArtworkPathKey, String>>) {
+    private fun write(
+        target: File,
+        entries: List<Pair<ArtworkPathKey, String>>,
+        snapshotRemovals: Int,
+    ) {
         target.parentFile?.mkdirs()
         val temp = File(target.parentFile, "${target.name}.tmp")
         try {
             DataOutputStream(temp.outputStream().buffered()).use { output ->
                 output.writeInt(MEMO_FILE_MAGIC)
+                output.writeInt(MEMO_FORMAT_VERSION)
                 output.writeInt(entries.size)
                 entries.forEach { (key, path) ->
                     output.writeUTF(key.size.name)
@@ -197,7 +230,12 @@ internal class ArtworkPathMemo(
                     output.writeUTF(path)
                 }
             }
-            check(temp.renameTo(target)) { "could not move the memo into place" }
+            beforePublish()
+            synchronized(this) {
+                if (removals == snapshotRemovals) {
+                    check(temp.renameTo(target)) { "could not move the memo into place" }
+                }
+            }
         } finally {
             temp.delete()
         }
