@@ -45,6 +45,7 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import uniffi.reprise_android_ffi.AndroidArtworkSize
 import uniffi.reprise_android_ffi.AndroidPlaybackState
@@ -188,7 +189,7 @@ private fun AlbumLoadingPage(album: LibraryAlbum, closeAlbum: () -> Unit) {
 }
 
 @Composable
-private fun AlbumDetailHeader(
+internal fun AlbumDetailHeader(
     album: LibraryAlbum,
     closeAlbum: () -> Unit,
     below: @Composable ColumnScope.() -> Unit = {},
@@ -209,7 +210,7 @@ private fun AlbumDetailHeader(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .clickable(onClick = closeAlbum)
+                .clickable(role = Role.Button, onClick = closeAlbum)
                 .padding(horizontal = 16.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {

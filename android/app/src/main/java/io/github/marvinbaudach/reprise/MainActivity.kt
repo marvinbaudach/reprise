@@ -46,9 +46,7 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import uniffi.reprise_android_ffi.AndroidColorScheme
-import uniffi.reprise_android_ffi.AndroidEqualizerPoint
 import uniffi.reprise_android_ffi.AndroidEqualizerPreset
-import uniffi.reprise_android_ffi.AndroidReplayGainMode
 import uniffi.reprise_android_ffi.AndroidStoredLibraryDestination
 import uniffi.reprise_android_ffi.ScanProgressListener
 import uniffi.reprise_android_ffi.ScanProgressUpdate
@@ -68,7 +66,14 @@ class MainActivity : ComponentActivity() {
         sharedMusicLibrary()
     }
     private var usesProductionSurface = false
-    private val equalizerPresets by lazy(::equalizerPresetUi)
+    private val playbackSettings by lazy {
+        PlaybackSettingsAccess(
+            store = AndroidPlaybackSettingsStore(library),
+            presets = equalizerPresetUi(),
+            settingsChanged = playbackSettingsChanges()::announce,
+            equalizerSnapshot = { boundService.value?.equalizerSnapshot() },
+        )
+    }
     private val sessionPort by lazy {
         AndroidLibrarySessionPort(
             resolver = contentResolver,
@@ -237,6 +242,11 @@ class MainActivity : ComponentActivity() {
             productionSurface().also { surfaceState.startArtistPhotoBackfillUnlessStopped() }
         }
         collectPlaybackServiceState()
+        val playbackSettingsLane = LibraryPlaybackSettingsLane(
+            libraryWrites,
+            lifecycleScope,
+            surface.presentPlaybackSettings,
+        )
         setContent {
             var themeSelection by remember { mutableStateOf(surface.initialTheme) }
             val darkPalette = themeSelection.usesDarkPalette(isSystemInDarkTheme())
@@ -283,6 +293,7 @@ class MainActivity : ComponentActivity() {
                             LocalTrackAnalysis provides surface.trackAnalysis,
                             LocalAmbientMotionController provides ambientMotion,
                             LocalVisualizerPreference provides visualizerPreference,
+                            LocalPlaybackSettingsLane provides playbackSettingsLane,
                             LocalVisualSceneEngineFactory provides visualSceneEngineFactory.value,
                             LocalLibraryPerformanceObserver provides surface.libraryPerformanceObserver,
                         ) {
@@ -402,12 +413,15 @@ class MainActivity : ComponentActivity() {
             },
             loadTrack = ::loadTrack,
             playTracks = ::playTracks,
-            loadPlaybackSettings = ::loadPlaybackSettings,
-            setEqualizerEnabled = ::setEqualizerEnabled,
-            replaceEqualizerCurve = ::replaceEqualizerCurve,
-            setGaplessEnabled = ::setGaplessEnabled,
-            setVolumeKeySkipGestureEnabled = ::setVolumeKeySkipGestureEnabled,
-            setReplayGainMode = ::setReplayGainMode,
+            loadPlaybackSettings = { playbackSettings.load() },
+            setEqualizerEnabled = { enabled -> playbackSettings.setEqualizerEnabled(enabled) },
+            replaceEqualizerCurve = { points -> playbackSettings.replaceEqualizerCurve(points) },
+            setGaplessEnabled = { enabled -> playbackSettings.setGaplessEnabled(enabled) },
+            setVolumeKeySkipGestureEnabled = { enabled ->
+                playbackSettings.setVolumeKeySkipGestureEnabled(enabled)
+            },
+            setReplayGainMode = { mode -> playbackSettings.setReplayGainMode(mode) },
+            presentPlaybackSettings = { state -> playbackSettings.present(state) },
             selectTheme = { current, palette -> themeController.select(current, palette) },
             animationsEnabled = ValueAnimator::areAnimatorsEnabled,
             observeAmbientScheduling = {},
@@ -677,46 +691,6 @@ class MainActivity : ComponentActivity() {
             message?.let { Log.w(TAG, it) }
             report(message)
         }
-    }
-
-    private fun loadPlaybackSettings(): PlaybackSettingsUiState {
-        val stored = library.playbackSettings()
-        val snapshot = boundService.value?.equalizerSnapshot()
-        return playbackSettingsUiState(stored, snapshot, equalizerPresets)
-    }
-
-    private fun setEqualizerEnabled(enabled: Boolean): PlaybackSettingsUiState {
-        library.setEqualizerEnabled(enabled)
-        boundService.value?.reloadPlaybackSettings()
-        return loadPlaybackSettings()
-    }
-
-    private fun replaceEqualizerCurve(
-        points: List<EqualizerCurvePoint>,
-    ): PlaybackSettingsUiState {
-        library.replaceEqualizerCurve(
-            points.map { point -> AndroidEqualizerPoint(point.frequencyHz, point.gainDb) },
-        )
-        boundService.value?.reloadPlaybackSettings()
-        return loadPlaybackSettings()
-    }
-
-    private fun setGaplessEnabled(enabled: Boolean): PlaybackSettingsUiState {
-        library.setGaplessEnabled(enabled)
-        boundService.value?.reloadPlaybackSettings()
-        return loadPlaybackSettings()
-    }
-
-    private fun setReplayGainMode(mode: AndroidReplayGainMode): PlaybackSettingsUiState {
-        library.setReplayGainMode(mode)
-        boundService.value?.reloadPlaybackSettings()
-        return loadPlaybackSettings()
-    }
-
-    private fun setVolumeKeySkipGestureEnabled(enabled: Boolean): PlaybackSettingsUiState {
-        library.setVolumeKeySkipGestureEnabled(enabled)
-        boundService.value?.reloadPlaybackSettings()
-        return loadPlaybackSettings()
     }
 
     private fun runPlaybackCommand(

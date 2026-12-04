@@ -335,11 +335,11 @@ internal class Media3PlaybackPort(
         eventBridge = null
     }
 
-    /** The item for [request], with its playable URI read by [playbackUri] so a colon in a local path stays a path. */
     /** What the player is playing now, as the port asked for it. */
     private fun currentRequest(): PlaybackRequest? =
         player.currentMediaItem?.localConfiguration?.tag as? PlaybackRequest
 
+    /** The item for [request], with its playable URI read by [playbackUri] so a colon in a local path stays a path. */
     private fun itemFor(request: PlaybackRequest): MediaItem {
         val item = items.build(request)
         return item.buildUpon().setUri(playbackUri(request.key.uri)).build()
