@@ -26,6 +26,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -414,6 +415,7 @@ internal fun BrowseScreen(
     // hidden prefetch remains outside `loadedTabs` and is fetched when selected.
     // A visible failure gets one immediate re-attempt; a second failure leaves
     // the error standing without restarting this effect again.
+    val resources = LocalResources.current
     val pendingTab = (listOf(selectedTab) + BrowseTab.entries)
         .firstOrNull { it != BrowseTab.QUEUE && it !in loadedTabs }
     // `selectedTab` is a key as well as a component of `pendingTab`: selecting a
@@ -455,7 +457,7 @@ internal fun BrowseScreen(
             if (error is CancellationException) throw error
             if (visible) {
                 surface.setBrowseError(
-                    error.browseDetail("load ${pendingTab.label.lowercase()}"),
+                    error.browseDetail("load ${resources.getString(pendingTab.labelRes).lowercase()}"),
                     BrowseErrorOrigin.Tab(pendingTab),
                 )
             }
@@ -528,8 +530,10 @@ internal fun BrowseScreen(
         selectedAlbum,
         selectedArtist,
         visibleArtists,
+        resources,
     ) {
         browseSummary(
+            resources = resources,
             shownTab = shownTab,
             loadedTabs = loadedTabs,
             selectedTab = selectedTab,

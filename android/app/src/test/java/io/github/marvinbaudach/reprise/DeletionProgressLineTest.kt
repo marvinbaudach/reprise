@@ -24,6 +24,10 @@ class DeletionProgressLineTest {
 
     private val surface = MobileSurfaceViewModel()
 
+    private companion object {
+        const val STILL_RUNNING_TEXT = "Still deleting…"
+    }
+
     private fun show() = compose.setContent {
         MaterialTheme { DeletionMessageLine(surface) }
     }
@@ -39,7 +43,7 @@ class DeletionProgressLineTest {
         compose.waitForIdle()
 
         compose.onNodeWithText("Deleting 40 tracks…").assertDoesNotExist()
-        compose.onNodeWithText(DELETION_STILL_RUNNING_TEXT).assertIsDisplayed()
+        compose.onNodeWithText(STILL_RUNNING_TEXT).assertIsDisplayed()
     }
 
     @Test
@@ -52,7 +56,7 @@ class DeletionProgressLineTest {
         run.finish("40 tracks deleted")
         compose.waitForIdle()
 
-        compose.onNodeWithText(DELETION_STILL_RUNNING_TEXT).assertDoesNotExist()
+        compose.onNodeWithText(STILL_RUNNING_TEXT).assertDoesNotExist()
         compose.onNodeWithText("40 tracks deleted").assertIsDisplayed()
     }
 

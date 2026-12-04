@@ -55,7 +55,7 @@ fun pausedPlaybackOffersPlayOnTheSurface() {
         error = null,
     ).toUiState()
 
-    assertEquals("Play", state.playPauseLabel)
+    assertEquals(R.string.player_play, state.playPauseLabelRes)
 }
 
 @Test
@@ -74,7 +74,7 @@ fun bufferingPlaybackOffersOnePauseSymbolAndLabel() {
     ).toUiState()
 
     assertEquals("pause", state.playPauseSymbol)
-    assertEquals("Pause", state.playPauseLabel)
+    assertEquals(R.string.player_pause, state.playPauseLabelRes)
 }
 
 @Test

@@ -15,6 +15,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import java.util.Locale
 
@@ -35,9 +36,16 @@ internal fun SleepTimerControl(timer: SleepTimerUiState) {
                 MaterialSymbol(
                     name = "bedtime",
                     contentDescription = if (timer.active) {
-                        "Sleep timer, $runningLabel${if (timer.remainingSeconds != null) " remaining" else ""}"
+                        stringResource(
+                            if (timer.remainingSeconds != null) {
+                                R.string.sleep_timer_active_remaining
+                            } else {
+                                R.string.sleep_timer_active
+                            },
+                            runningLabel,
+                        )
                     } else {
-                        "Set sleep timer"
+                        stringResource(R.string.sleep_timer_set)
                     },
                 )
                 if (timer.active) Text(runningLabel)
@@ -46,7 +54,7 @@ internal fun SleepTimerControl(timer: SleepTimerUiState) {
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             SleepTimerController.TIMER_MINUTES.forEach { minutes ->
                 DropdownMenuItem(
-                    text = { Text("$minutes minutes") },
+                    text = { Text(stringResource(R.string.sleep_timer_minutes, minutes.toString())) },
                     onClick = {
                         expanded = false
                         controls.startSleepTimer(SleepTimerSelection.Minutes(minutes))
@@ -54,7 +62,7 @@ internal fun SleepTimerControl(timer: SleepTimerUiState) {
                 )
             }
             DropdownMenuItem(
-                text = { Text("End of track") },
+                text = { Text(stringResource(R.string.sleep_timer_end_of_track)) },
                 onClick = {
                     expanded = false
                     controls.startSleepTimer(SleepTimerSelection.EndOfTrack)
@@ -62,7 +70,7 @@ internal fun SleepTimerControl(timer: SleepTimerUiState) {
             )
             if (timer.active) {
                 DropdownMenuItem(
-                    text = { Text("Cancel timer") },
+                    text = { Text(stringResource(R.string.sleep_timer_cancel)) },
                     onClick = {
                         expanded = false
                         controls.cancelSleepTimer()
@@ -73,11 +81,12 @@ internal fun SleepTimerControl(timer: SleepTimerUiState) {
     }
 }
 
+@Composable
 private fun SleepTimerUiState.runningLabel(): String = when (selection) {
     is SleepTimerSelection.Minutes -> {
         val seconds = remainingSeconds ?: 0
         String.format(Locale.ROOT, "%d:%02d", seconds / 60, seconds % 60)
     }
-    SleepTimerSelection.EndOfTrack -> "end of track"
+    SleepTimerSelection.EndOfTrack -> stringResource(R.string.sleep_timer_running_end_of_track)
     null -> ""
 }

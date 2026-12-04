@@ -9,15 +9,17 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.github.marvinbaudach.reprise.BuildConfig
+import io.github.marvinbaudach.reprise.R
 
 @Composable
 internal fun AboutSettingsPage(back: () -> Unit) {
     Column(modifier = Modifier.fillMaxSize()) {
         SettingsTopAppBar(
-            title = "About Reprise",
-            backContentDescription = "Back to Settings",
+            title = stringResource(R.string.settings_about_title),
+            backContentDescription = stringResource(R.string.settings_back_to_settings),
             back = back,
         )
         LazyColumn(
@@ -25,29 +27,29 @@ internal fun AboutSettingsPage(back: () -> Unit) {
                 .fillMaxSize()
                 .padding(horizontal = 16.dp),
         ) {
-            item { SettingsSectionTitle("Versions") }
+            item { SettingsSectionTitle(stringResource(R.string.settings_about_versions)) }
             item {
                 AboutValue(
-                    label = "Reprise Mobile",
+                    label = stringResource(R.string.settings_about_mobile),
                     value = "${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})",
                 )
             }
             item {
                 AboutValue(
-                    label = "Reprise core",
+                    label = stringResource(R.string.settings_about_core),
                     value = BuildConfig.REPRISE_CORE_VERSION,
                 )
             }
-            item { SettingsSectionTitle("Licence") }
+            item { SettingsSectionTitle(stringResource(R.string.settings_about_licence)) }
             item {
                 AboutValue(
-                    label = "Mobile frontend",
+                    label = stringResource(R.string.settings_about_frontend),
                     value = BuildConfig.REPRISE_MOBILE_LICENSE,
                 )
             }
             item {
                 AboutValue(
-                    label = "Reprise core",
+                    label = stringResource(R.string.settings_about_core),
                     value = BuildConfig.REPRISE_CORE_LICENSE,
                 )
             }

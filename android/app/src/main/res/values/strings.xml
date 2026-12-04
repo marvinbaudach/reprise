@@ -5,4 +5,14 @@
         <item quantity="one">%d play</item>
         <item quantity="other">%d plays</item>
     </plurals>
+
+    <!-- Strings shared by several screens. -->
+    <string name="common_back">Back</string>
+    <string name="common_cancel">Cancel</string>
+    <string name="common_continue">Continue</string>
+    <string name="common_dismiss">Dismiss</string>
+    <string name="common_loading">Loading…</string>
+    <string name="common_more_actions">More actions</string>
+    <string name="common_unknown_error">unknown error</string>
+    <string name="track_unknown_artist">Unknown artist</string>
 </resources>

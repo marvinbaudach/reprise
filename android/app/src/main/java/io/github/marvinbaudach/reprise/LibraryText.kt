@@ -1,5 +1,7 @@
 package io.github.marvinbaudach.reprise
 
+import android.content.res.Resources
+import androidx.annotation.StringRes
 import java.util.Locale
 
 /**
@@ -10,23 +12,47 @@ import java.util.Locale
  * mini player and the Now Playing sheet as well.
  */
 
-internal fun LibraryTrack.details(): String =
+internal fun LibraryTrack.details(resources: Resources): String =
     listOf(artist, album).filter(String::isNotBlank).joinToString(" • ").ifBlank {
-        "Unknown artist"
+        resources.getString(R.string.track_unknown_artist)
     }
 
-internal fun LibraryAlbum.details(): String = buildList {
-    add(artist.ifBlank { "Unknown artist" })
+internal fun LibraryAlbum.details(resources: Resources): String = buildList {
+    add(artist.ifBlank { resources.getString(R.string.track_unknown_artist) })
     year?.let { add(it.toString()) }
-    add(countLabel(trackCount, "track", "tracks"))
+    add(resources.countLabel(CountNoun.TRACKS, trackCount))
 }.joinToString(" • ")
 
-internal fun LibraryArtist.details(): String =
-    "${countLabel(albumCount, "album", "albums")} • " +
-        countLabel(trackCount, "track", "tracks")
+internal fun LibraryArtist.details(resources: Resources): String =
+    "${resources.countLabel(CountNoun.ALBUMS, albumCount)} • " +
+        resources.countLabel(CountNoun.TRACKS, trackCount)
 
-internal fun countLabel(count: Long, singular: String, plural: String): String =
-    "$count ${if (count == 1L) singular else plural}"
+/**
+ * A counted noun as two format strings, each taking the count as `%1$s`.
+ *
+ * The singular is chosen here, for exactly one, and not by a `<plurals>`
+ * resource: those pick their quantity by the device locale's rules, so French
+ * would say "0 title" and Russian "21 title" over the English text. The number
+ * is passed as text for the same reason, so a locale's own digits cannot
+ * replace the ASCII ones. A real translation can move to `<plurals>` together
+ * with these helpers.
+ */
+internal class CountNoun(@StringRes val singular: Int, @StringRes val plural: Int) {
+    companion object {
+        val ALBUMS = CountNoun(R.string.library_albums_one, R.string.library_albums_other)
+        val ARTISTS = CountNoun(R.string.library_artists_one, R.string.library_artists_other)
+        val TITLES = CountNoun(R.string.library_titles_one, R.string.library_titles_other)
+        val TRACKS = CountNoun(R.string.library_tracks_one, R.string.library_tracks_other)
+        val UPCOMING_TRACKS =
+            CountNoun(R.string.queue_upcoming_tracks_one, R.string.queue_upcoming_tracks_other)
+        val TRACKS_QUEUED =
+            CountNoun(R.string.menu_tracks_queued_one, R.string.menu_tracks_queued_other)
+    }
+}
+
+/** "N noun", with the singular for exactly one and the plural otherwise. */
+internal fun Resources.countLabel(noun: CountNoun, count: Long): String =
+    getString(if (count == 1L) noun.singular else noun.plural, count.toString())
 
 /**
  * Formats a duration as `m:ss`, or `h:mm:ss` once the hour mark is reached.

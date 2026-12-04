@@ -26,6 +26,7 @@ import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.IntSize
@@ -117,17 +118,23 @@ internal fun SceneTransport(
     ) {
         FlatSceneButton(
             symbol = "shuffle",
-            description = if (playback.shuffled) "Turn shuffle off" else "Turn shuffle on",
+            description = stringResource(
+                if (playback.shuffled) R.string.player_shuffle_off else R.string.player_shuffle_on,
+            ),
             active = playback.shuffled,
             tag = "now-playing-shuffle",
             onClick = { controls.setShuffle(!playback.shuffled) },
         )
-        FlatSceneButton("skip_previous", "Previous track", onClick = onPrevious)
+        FlatSceneButton(
+            "skip_previous",
+            stringResource(R.string.player_previous_track),
+            onClick = onPrevious,
+        )
         ScenePauseButton(playback, cueRevision, animationsEnabled, controls::togglePause)
-        FlatSceneButton("skip_next", "Next track", onClick = onNext)
+        FlatSceneButton("skip_next", stringResource(R.string.player_next_track), onClick = onNext)
         FlatSceneButton(
             symbol = if (playback.repeat == AndroidRepeatMode.ONE) "repeat_one" else "repeat",
-            description = "Repeat ${playback.repeat.name.lowercase()}",
+            description = stringResource(repeatDescriptionRes(playback.repeat)),
             active = playback.repeat != AndroidRepeatMode.OFF,
             tag = "now-playing-repeat",
             onClick = { controls.setRepeat(cycleRepeatMode(playback.repeat)) },
@@ -191,7 +198,7 @@ private fun ScenePauseButton(
         ) {
             MaterialSymbol(
                 name = playback.playPauseSymbol,
-                contentDescription = playback.playPauseLabel,
+                contentDescription = stringResource(playback.playPauseLabelRes),
                 tint = NowPlayingOnBackdrop,
                 sizeSp = 40,
             )

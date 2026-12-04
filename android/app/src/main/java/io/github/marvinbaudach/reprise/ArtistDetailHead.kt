@@ -25,6 +25,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsPropertyKey
 import androidx.compose.ui.semantics.SemanticsPropertyReceiver
@@ -108,7 +109,7 @@ internal fun ArtistDetailTitleRow(
                     .padding(horizontal = 16.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                MaterialSymbol("arrow_back", "Back to artists")
+                MaterialSymbol("arrow_back", stringResource(R.string.artist_back))
                 Text(artist.name, style = MaterialTheme.typography.titleLarge)
             }
             if (withMenu) {
@@ -117,7 +118,7 @@ internal fun ArtistDetailTitleRow(
                         onClick = { contextMenu.expanded = true },
                         modifier = Modifier.testTag("artist-detail-overflow"),
                     ) {
-                        MaterialSymbol("more_vert", "More actions")
+                        MaterialSymbol("more_vert", stringResource(R.string.common_more_actions))
                     }
                     TrackContextMenu(anchor = contextMenu, target = artistMenuTarget(artist))
                 }
@@ -190,7 +191,7 @@ private fun ArtistPlayButton(
     val artistTrackIds = LocalArtistTrackIds.current
     val controls = LocalPlaybackControls.current
     ListPlayButton(
-        description = "Play ${artist.name}",
+        description = stringResource(R.string.browse_play_named, artist.name),
         enabled = !resolving,
         modifier = Modifier.testTag("artist-detail-play"),
         onClick = {

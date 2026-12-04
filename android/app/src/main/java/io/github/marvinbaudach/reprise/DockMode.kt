@@ -25,6 +25,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -93,7 +94,7 @@ internal fun DockModeSurface(
                         onClick = surfaceState::exitDockMode,
                         modifier = Modifier.size(48.dp),
                     ) {
-                        MaterialSymbol("close", "Exit dock mode", sizeSp = 30)
+                        MaterialSymbol("close", stringResource(R.string.dock_exit), sizeSp = 30)
                     }
                 }
                 Text(
@@ -108,7 +109,7 @@ internal fun DockModeSurface(
                     modifier = Modifier.testTag("dock-title"),
                 )
                 Text(
-                    text = track.artist.ifBlank { "Unknown artist" },
+                    text = track.artist.ifBlank { stringResource(R.string.track_unknown_artist) },
                     style = TextStyle(fontSize = 22.sp, lineHeight = 28.sp),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
@@ -154,18 +155,28 @@ private fun DockTransport(
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        DockTransportButton("skip_previous", "Previous track", DOCK_SKIP_DP, "dock-previous") {
+        DockTransportButton(
+            "skip_previous",
+            stringResource(R.string.player_previous_track),
+            DOCK_SKIP_DP,
+            "dock-previous",
+        ) {
             controls.previousInQueueOrder()
         }
         DockTransportButton(
             symbol = playback.playPauseSymbol,
-            description = playback.playPauseLabel,
+            description = stringResource(playback.playPauseLabelRes),
             size = DOCK_PLAY_DP,
             tag = "dock-play",
             primary = true,
             onClick = controls::togglePause,
         )
-        DockTransportButton("skip_next", "Next track", DOCK_SKIP_DP, "dock-next") {
+        DockTransportButton(
+            "skip_next",
+            stringResource(R.string.player_next_track),
+            DOCK_SKIP_DP,
+            "dock-next",
+        ) {
             controls.next()
         }
         FavouriteHeartButton(

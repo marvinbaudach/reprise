@@ -40,6 +40,11 @@ class TrackContextMenuTest {
 
     private val harness = DeletionHarness()
 
+    private companion object {
+        const val MOVE_UP_LABEL = "Move up"
+        const val MOVE_DOWN_LABEL = "Move down"
+    }
+
     @Test
     fun longPressingATitleRowCanEnqueueItWithoutStartingPlayback() {
         val controls = RecordingContextMenuControls()
@@ -214,12 +219,12 @@ class TrackContextMenuTest {
             }
         }
 
-        assertEquals(listOf(QUEUE_MOVE_DOWN_LABEL), reorderActionLabels(41))
-        assertEquals(listOf(QUEUE_MOVE_UP_LABEL), reorderActionLabels(42))
-        compose.onAllNodesWithText(QUEUE_MOVE_UP_LABEL).assertCountEquals(0)
-        compose.onAllNodesWithText(QUEUE_MOVE_DOWN_LABEL).assertCountEquals(0)
+        assertEquals(listOf(MOVE_DOWN_LABEL), reorderActionLabels(41))
+        assertEquals(listOf(MOVE_UP_LABEL), reorderActionLabels(42))
+        compose.onAllNodesWithText(MOVE_UP_LABEL).assertCountEquals(0)
+        compose.onAllNodesWithText(MOVE_DOWN_LABEL).assertCountEquals(0)
 
-        assertTrue(invokeReorderAction(41, QUEUE_MOVE_DOWN_LABEL))
+        assertTrue(invokeReorderAction(41, MOVE_DOWN_LABEL))
         compose.waitForIdle()
 
         assertEquals(listOf(Triple(0, 41L, 1)), controls.moved)

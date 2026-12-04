@@ -50,6 +50,8 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -350,6 +352,9 @@ private fun LibraryTrackRow(
         )
     }
     val dragged = queueDrag?.isDragging(queuePosition) == true
+    // TalkBack's label for the row's non-drag reorder, upwards and downwards.
+    val moveUpLabel = stringResource(R.string.queue_move_up)
+    val moveDownLabel = stringResource(R.string.queue_move_down)
     val shiftRows = if (offsetsHold) queueDrag?.neighbourShiftRows(queuePosition) ?: 0 else 0
     // One envelope for the whole lift, read by both the transform and the
     // colour: two animations of the same thing would drift apart.
@@ -413,6 +418,8 @@ private fun LibraryTrackRow(
                     trackId = track.id,
                     position = queuePosition,
                     rowCount = queueRowCount,
+                    moveUpLabel = moveUpLabel,
+                    moveDownLabel = moveDownLabel,
                 ),
             color = if (queueDrag == null) {
                 restingColor
@@ -449,7 +456,7 @@ private fun LibraryTrackRow(
                             overflow = TextOverflow.Ellipsis,
                         )
                         val subtitleText = when (subtitle) {
-                            TrackRowSubtitle.ARTIST_AND_ALBUM -> track.details()
+                            TrackRowSubtitle.ARTIST_AND_ALBUM -> track.details(LocalResources.current)
                             TrackRowSubtitle.ALBUM_ONLY -> track.album.ifBlank { null }
                         }
                         if (subtitleText != null) {
@@ -625,10 +632,6 @@ private fun queueRowColor(
     )
 }
 
-/** TalkBack's label for the row's non-drag reorder, upwards and downwards. */
-internal const val QUEUE_MOVE_UP_LABEL = "Move up"
-internal const val QUEUE_MOVE_DOWN_LABEL = "Move down"
-
 /**
  * The reorder a finger cannot make.
  *
@@ -648,6 +651,8 @@ private fun Modifier.queueReorderActions(
     trackId: Long,
     position: Int,
     rowCount: Int,
+    moveUpLabel: String,
+    moveDownLabel: String,
 ): Modifier {
     if (actions == null) {
         return this
@@ -655,7 +660,7 @@ private fun Modifier.queueReorderActions(
     val moves = buildList {
         if (position > 0) {
             add(
-                CustomAccessibilityAction(QUEUE_MOVE_UP_LABEL) {
+                CustomAccessibilityAction(moveUpLabel) {
                     actions.move(position, trackId, position - 1)
                     true
                 },
@@ -663,7 +668,7 @@ private fun Modifier.queueReorderActions(
         }
         if (position + 1 < rowCount) {
             add(
-                CustomAccessibilityAction(QUEUE_MOVE_DOWN_LABEL) {
+                CustomAccessibilityAction(moveDownLabel) {
                     actions.move(position, trackId, position + 1)
                     true
                 },
@@ -738,7 +743,7 @@ private fun QueueDragHandle(
             },
         contentAlignment = Alignment.Center,
     ) {
-        MaterialSymbol("drag_handle", "Reorder ${track.title}")
+        MaterialSymbol("drag_handle", stringResource(R.string.queue_reorder, track.title))
     }
 }
 
@@ -746,7 +751,7 @@ private fun QueueDragHandle(
 @Composable
 internal fun LoadingWindowRow() {
     Text(
-        text = "Loading…",
+        text = stringResource(R.string.common_loading),
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier.padding(16.dp),
     )
