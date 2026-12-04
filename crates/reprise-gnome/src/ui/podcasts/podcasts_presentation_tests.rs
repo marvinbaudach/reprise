@@ -55,26 +55,25 @@ fn pod_9_presentation_formats_date_length_source_and_status() {
 /// the third copy of that rule in the app. One pattern now, year always.
 #[test]
 fn style_11_episode_date_is_the_system_pattern() {
+    let zone = reprise_core::time::system_zone();
     let pattern = DatePattern::from_platform("%d.%m.%Y");
     let today = reprise_core::time::date(2026, 8, 20).unwrap_or(reprise_core::time::Date::MIN);
-    let current_year = 1_786_795_200;
-    let prior_year = 1_755_259_200;
+    let current_year = reprise_core::time::local_unix_at(
+        &zone,
+        reprise_core::time::DateTime::new(2026, 8, 15, 12, 0, 0, 0).expect("valid local test date"),
+    )
+    .expect("local noon exists");
+    let prior_year = reprise_core::time::local_unix_at(
+        &zone,
+        reprise_core::time::DateTime::new(2025, 8, 15, 12, 0, 0, 0).expect("valid local test date"),
+    )
+    .expect("local noon exists");
     assert_eq!(
-        relative_date_with(
-            Some(current_year),
-            today,
-            &pattern,
-            &reprise_core::time::system_zone()
-        ),
+        relative_date_with(Some(current_year), today, &pattern, &zone),
         "15.08.2026"
     );
     assert_eq!(
-        relative_date_with(
-            Some(prior_year),
-            today,
-            &pattern,
-            &reprise_core::time::system_zone()
-        ),
+        relative_date_with(Some(prior_year), today, &pattern, &zone),
         "15.08.2025"
     );
 }

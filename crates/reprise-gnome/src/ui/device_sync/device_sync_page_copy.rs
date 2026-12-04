@@ -64,10 +64,10 @@ pub(super) fn device_last_sync_copy(device: &DeviceView) -> String {
             return super::device_sync_strings::undated_device_inventory(size);
         }
     }
-    let last_sync = device.last_sync.map(|timestamp| {
-        local_datetime_at(&system_zone(), timestamp.as_second())
-            .map_or_else(|| "Unavailable".to_string(), format_local_date_time)
-    });
+    let zone = system_zone();
+    let last_sync = device
+        .last_sync
+        .map(|timestamp| format_local_date_time(zone.to_datetime(timestamp)));
     render_joined(&projection::device_last_sync_copy(
         &device.sync_phase,
         last_sync,
