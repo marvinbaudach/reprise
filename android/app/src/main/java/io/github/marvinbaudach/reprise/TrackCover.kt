@@ -311,9 +311,15 @@ internal class TrackArtwork(
     }
 
     /**
-     * Everything that can be answered without the network. Null means exactly
-     * one thing: a track request that may download found nothing locally, and
-     * [resolveDownloaded] is what is left.
+     * Everything that can be answered without the network. This itself returns
+     * null in exactly one case: a track request that may download found nothing
+     * locally, and [resolveDownloaded] is what is left.
+     *
+     * What [loadVisual] and [prefetch] see is that, *or* the null of
+     * [visualOrFallback], which answers null when the read threw and the
+     * placeholder could not be drawn either. A request that may download then
+     * downloads — the one thing left to try — and any other request is answered
+     * with null, which the surface shows as the plain placeholder.
      */
     private fun resolveLocal(request: ArtworkRequest, albumGeneration: Long): ArtworkVisual? {
         cache.artwork(request)?.takeIf { cached -> cached.answers(request) }?.let { return it }
