@@ -255,8 +255,11 @@ impl OnDeviceSection {
 
     pub(super) fn update(&self, device: &DeviceView) {
         self.updating.set(true);
-        let (verification, _detail, can_scan) =
-            verification_copy(&device.contents_state, device.last_sync, chrono::Utc::now());
+        let (verification, _detail, can_scan) = verification_copy(
+            &device.contents_state,
+            device.last_sync,
+            reprise_core::time::now(),
+        );
         self.verification_title.set_label(&verification);
         self.legacy_notice
             .set_title(&device_sync_strings::legacy_media_notice(

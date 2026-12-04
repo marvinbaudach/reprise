@@ -7,10 +7,10 @@
 //! the GTK-owned `DeviceView`, formats local time, and renders
 //! [`reprise_view::strings::Message`] values through gettext.
 
-use chrono::{Datelike, TimeZone, Timelike};
 use reprise_core::device_sync::{
     MirrorBlocker, SyncChangeSummary, SyncPageWarning, SyncPlaylistRow, TransferProfile,
 };
+use reprise_core::time::{local_datetime_at, system_zone};
 use reprise_view::device_sync as projection;
 use reprise_view::strings::Message;
 
@@ -45,11 +45,9 @@ pub(super) fn profile_label(profile: TransferProfile) -> &'static str {
 pub(super) fn playlist_subtitle(row: &SyncPlaylistRow) -> String {
     let last_sync = match row.last_synced_at {
         None => projection::VerifiedSyncTime::Never,
-        Some(last_synced_at) => chrono::Local
-            .timestamp_opt(last_synced_at, 0)
-            .single()
+        Some(last_synced_at) => local_datetime_at(&system_zone(), last_synced_at)
             .map_or(projection::VerifiedSyncTime::Unavailable, |timestamp| {
-                projection::VerifiedSyncTime::Formatted(format_local_date_time(&timestamp))
+                projection::VerifiedSyncTime::Formatted(format_local_date_time(timestamp))
             }),
     };
     render_joined(&projection::playlist_subtitle(row, last_sync))
@@ -66,9 +64,10 @@ pub(super) fn device_last_sync_copy(device: &DeviceView) -> String {
             return super::device_sync_strings::undated_device_inventory(size);
         }
     }
-    let last_sync = device
-        .last_sync
-        .map(|timestamp| format_local_date_time(&timestamp.with_timezone(&chrono::Local)));
+    let last_sync = device.last_sync.map(|timestamp| {
+        local_datetime_at(&system_zone(), timestamp.as_second())
+            .map_or_else(|| "Unavailable".to_string(), format_local_date_time)
+    });
     render_joined(&projection::device_last_sync_copy(
         &device.sync_phase,
         last_sync,
@@ -78,12 +77,12 @@ pub(super) fn device_last_sync_copy(device: &DeviceView) -> String {
     ))
 }
 
-pub(super) fn format_local_date_time(timestamp: &chrono::DateTime<chrono::Local>) -> String {
+pub(super) fn format_local_date_time(timestamp: reprise_core::time::DateTime) -> String {
     let format = crate::ui::date_format::current();
     let date = format.date.render(
-        Some(timestamp.year()),
-        Some(timestamp.month()),
-        Some(timestamp.day()),
+        Some(i32::from(timestamp.year())),
+        u32::try_from(timestamp.month()).ok(),
+        u32::try_from(timestamp.day()).ok(),
     );
     let time = format
         .clock

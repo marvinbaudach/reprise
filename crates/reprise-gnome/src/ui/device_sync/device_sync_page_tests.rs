@@ -1,13 +1,13 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
-use chrono::TimeZone;
 use reprise_core::device_sync::{
     DeviceSelection, DeviceSettings, DeviceStorageAccess, DeviceStorageProjection,
     DeviceStorageSnapshot, MirrorBlocker, Mp3Quality, SelectionSource, StorageComposition,
     StorageKnowledge, StorageProjectionState, SyncChangeSummary, SyncPageControls, SyncPageState,
     SyncPageWarning, SyncPlaylistRow, TransferProfile,
 };
+use reprise_core::time::{local_datetime_at, system_zone, Timestamp};
 
 use super::*;
 use crate::ui::device_sync::device_sync_runtime::{DeviceView, PlannedSyncPhase, SyncFailure};
@@ -310,15 +310,13 @@ fn mtp_12_playlist_copy_reports_its_last_verified_sync_time() {
     );
 
     playlist.last_synced_at = Some(1_753_612_496);
-    let local = chrono::Local
-        .timestamp_opt(1_753_612_496, 0)
-        .single()
-        .unwrap();
+    let local = local_datetime_at(&system_zone(), 1_753_612_496)
+        .unwrap_or(reprise_core::time::DateTime::MIN);
     assert_eq!(
         playlist_subtitle(&playlist),
         format!(
             "Smart snapshot · 3 entries · 2 unique tracks · 32.0 KiB · Last synced {}",
-            format_local_date_time(&local)
+            format_local_date_time(local)
         )
     );
 }
@@ -410,7 +408,7 @@ fn mtp_10_verification_summary_claims_only_post_sync_readback() {
     assert_eq!(verification_summary(&device), "Verifying device contents…");
 
     device.sync_phase = PlannedSyncPhase::Idle;
-    device.last_sync = Some(chrono::Utc::now());
+    device.last_sync = Some(reprise_core::time::now());
     device.verified_managed_track_count = Some(2);
     assert_eq!(
         verification_summary(&device),
@@ -442,19 +440,12 @@ fn mtp_14_device_header_reports_the_last_device_sync_without_claiming_one() {
     let mut device = device();
     assert_eq!(device_last_sync_copy(&device), "Never synchronized");
 
-    device.last_sync = Some(
-        chrono::Utc
-            .timestamp_opt(1_753_612_496, 0)
-            .single()
-            .unwrap(),
-    );
-    let local = chrono::Local
-        .timestamp_opt(1_753_612_496, 0)
-        .single()
-        .unwrap();
+    device.last_sync = Some(Timestamp::from_second(1_753_612_496).unwrap_or_default());
+    let local = local_datetime_at(&system_zone(), 1_753_612_496)
+        .unwrap_or(reprise_core::time::DateTime::MIN);
     assert_eq!(
         device_last_sync_copy(&device),
-        format!("Last synced {}", format_local_date_time(&local))
+        format!("Last synced {}", format_local_date_time(local))
     );
 }
 
@@ -463,24 +454,17 @@ fn mtp_50_remembered_page_names_the_last_verified_size_without_a_live_diff() {
     let mut device = device();
     device.connected = false;
     device.session_state = reprise_core::device_sync::DeviceSessionState::Remembered;
-    device.last_sync = Some(
-        chrono::Utc
-            .timestamp_opt(1_753_612_496, 0)
-            .single()
-            .unwrap(),
-    );
+    device.last_sync = Some(Timestamp::from_second(1_753_612_496).unwrap_or_default());
     device.size_on_device_bytes = Some(2_400_000_000);
     device.verified_managed_track_count = Some(2);
 
-    let local = chrono::Local
-        .timestamp_opt(1_753_612_496, 0)
-        .single()
-        .unwrap();
+    let local = local_datetime_at(&system_zone(), 1_753_612_496)
+        .unwrap_or(reprise_core::time::DateTime::MIN);
     assert_eq!(
         device_last_sync_copy(&device),
         format!(
             "Last synced {} · 2.2 GiB on device when last verified",
-            format_local_date_time(&local)
+            format_local_date_time(local)
         )
     );
 }
@@ -490,12 +474,7 @@ fn remembered_header_does_not_date_inventory_that_changed_after_verification() {
     let mut device = device();
     device.connected = false;
     device.session_state = reprise_core::device_sync::DeviceSessionState::Remembered;
-    device.last_sync = Some(
-        chrono::Utc
-            .timestamp_opt(1_753_612_496, 0)
-            .single()
-            .unwrap(),
-    );
+    device.last_sync = Some(Timestamp::from_second(1_753_612_496).unwrap_or_default());
     device.size_on_device_bytes = Some(200);
     device.verified_managed_track_count = None;
 
@@ -506,10 +485,8 @@ fn remembered_header_does_not_date_inventory_that_changed_after_verification() {
         "200 B in the saved device inventory · Verification time unavailable for these counts"
     );
     assert!(!copy.contains(&format_local_date_time(
-        &chrono::Local
-            .timestamp_opt(1_753_612_496, 0)
-            .single()
-            .unwrap()
+        local_datetime_at(&system_zone(), 1_753_612_496)
+            .unwrap_or(reprise_core::time::DateTime::MIN)
     )));
 }
 

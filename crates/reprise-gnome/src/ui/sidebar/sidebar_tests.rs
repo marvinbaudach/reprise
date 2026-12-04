@@ -571,7 +571,7 @@ fn smart_playlist_rows_badge_their_live_track_count() {
     // empty rule set, so it matches every present track — the badge must read 5.
     let _smart_id = {
         let conn = &shared.conn;
-        let now = chrono::Utc::now().timestamp();
+        let now = reprise_core::time::now_unix();
         for id in 1..=5i64 {
             crate::test_db::connection(conn)
                 .execute(

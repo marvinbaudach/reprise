@@ -1,6 +1,6 @@
 use super::*;
-use chrono::TimeZone;
 use reprise_core::device_sync::SyncStep;
+use reprise_core::time::{shift_days, Timestamp};
 
 #[test]
 fn step_glyph_uses_one_sync_vocabulary() {
@@ -80,21 +80,18 @@ fn mtp_22_deletions_only_balance_never_claims_zero_bytes_to_copy() {
 
 #[test]
 fn relative_time_buckets_minutes_hours_and_days() {
-    let now = chrono::Utc.with_ymd_and_hms(2026, 7, 28, 12, 0, 0).unwrap();
+    let now = Timestamp::from_second(1_753_723_200).unwrap_or_default();
     assert_eq!(
-        relative_time(now, now - chrono::Duration::seconds(10)),
+        relative_time(now, now - std::time::Duration::from_secs(10)),
         "just now"
     );
     assert_eq!(
-        relative_time(now, now - chrono::Duration::minutes(12)),
+        relative_time(now, now - std::time::Duration::from_secs(12 * 60)),
         "12 min ago"
     );
     assert_eq!(
-        relative_time(now, now - chrono::Duration::hours(3)),
+        relative_time(now, now - std::time::Duration::from_secs(3 * 60 * 60)),
         "3 h ago"
     );
-    assert_eq!(
-        relative_time(now, now - chrono::Duration::days(2)),
-        "2 d ago"
-    );
+    assert_eq!(relative_time(now, shift_days(now, -2)), "2 d ago");
 }

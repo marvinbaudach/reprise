@@ -167,7 +167,10 @@ fn mtp_50_remembered_card_is_dimmed_has_no_diff_and_exposes_local_memory_actions
     let mut device = view(PlannedSyncPhase::Idle);
     device.connected = false;
     device.session_state = reprise_core::device_sync::DeviceSessionState::Remembered;
-    device.last_sync = Some(chrono::Utc::now() - chrono::Duration::days(3));
+    device.last_sync = Some(reprise_core::time::shift_days(
+        reprise_core::time::now(),
+        -3,
+    ));
     device.target_reading = MusicReading::Diff(diff(14, 2_600_000_000, 3, 148 * 1_024 * 1_024));
 
     assert_eq!(card_subtitle(&device), "Not connected · synced 3 days ago");
@@ -199,7 +202,10 @@ fn mtp_29_deletions_only_idle_card_reads_frees_not_zero_bytes() {
 fn mtp_29_up_to_date_idle_card_names_when_it_last_synced() {
     let mut device = view(PlannedSyncPhase::Idle);
     device.contents_state = DeviceContentsState::Verified;
-    device.last_sync = Some(chrono::Utc::now() - chrono::Duration::minutes(12));
+    device.last_sync = Some(
+        reprise_core::time::Timestamp::from_second(reprise_core::time::now_unix() - 12 * 60)
+            .unwrap_or_default(),
+    );
 
     assert_eq!(card_subtitle(&device), "Up to date · synced 12 min ago");
 }

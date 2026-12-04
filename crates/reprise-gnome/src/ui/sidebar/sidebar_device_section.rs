@@ -349,7 +349,10 @@ mod tests {
         let mut device = view(PlannedSyncPhase::Idle);
         device.contents_state =
             reprise_core::device_sync::device_view::DeviceContentsState::Verified;
-        device.last_sync = Some(chrono::Utc::now() - chrono::Duration::minutes(12));
+        device.last_sync = Some(
+            reprise_core::time::Timestamp::from_second(reprise_core::time::now_unix() - 12 * 60)
+                .unwrap_or_default(),
+        );
         let section = super::present_device_section_for_test(&device);
         let viewport = gtk4::ScrolledWindow::builder()
             .width_request(150)

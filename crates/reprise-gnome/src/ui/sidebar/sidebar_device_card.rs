@@ -4,7 +4,6 @@ use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::rc::Rc;
 
-use chrono::Utc;
 use gtk4::prelude::*;
 use reprise_core::device_sync::device_view::DeviceContentsState;
 
@@ -500,7 +499,7 @@ fn card_title(device: &DeviceView) -> String {
 }
 
 fn card_subtitle(device: &DeviceView) -> String {
-    sidebar_device_card_text::card_subtitle(device, Utc::now())
+    sidebar_device_card_text::card_subtitle(device, reprise_core::time::now())
 }
 
 #[cfg(test)]

@@ -254,7 +254,7 @@ impl DeviceSyncRuntime {
                     RefreshPurpose::VerifySync(sources)
                         if inspection_error.is_none() && planning_error.is_none() =>
                     {
-                        let verified_at = chrono::Utc::now();
+                        let verified_at = reprise_core::time::now();
                         let rememberable = runtime
                             .device_states
                             .borrow()
@@ -274,7 +274,7 @@ impl DeviceSyncRuntime {
                                 &runtime.conn,
                                 &id,
                                 sources,
-                                verified_at.timestamp(),
+                                verified_at.as_second(),
                             ) {
                                 playlist_timestamp_error = Some(format!(
                                     "could not record verified playlist synchronization: {error}"
@@ -283,7 +283,7 @@ impl DeviceSyncRuntime {
                             } else if let Err(error) = record_device_verification(
                                 &runtime.conn,
                                 &id,
-                                verified_at.timestamp(),
+                                verified_at.as_second(),
                                 size_on_device,
                             ) {
                                 playlist_timestamp_error = Some(format!(
@@ -314,7 +314,7 @@ impl DeviceSyncRuntime {
                             if let Some(verified_at) = verified_at {
                                 for row in &mut device.page.playlists {
                                     if sources.contains(&row.source) {
-                                        row.last_synced_at = Some(verified_at.timestamp());
+                                        row.last_synced_at = Some(verified_at.as_second());
                                     }
                                 }
                                 device.last_sync = Some(verified_at);

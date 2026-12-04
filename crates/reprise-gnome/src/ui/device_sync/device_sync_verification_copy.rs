@@ -1,4 +1,5 @@
 use reprise_core::device_sync::device_view::DeviceContentsState;
+use reprise_core::time::Timestamp;
 
 use super::device_sync_strings;
 
@@ -6,8 +7,8 @@ use super::device_sync_strings;
 /// Pure so the exact copy remains unit-tested without a display.
 pub(super) fn verification_copy(
     state: &DeviceContentsState,
-    last_verified_at: Option<chrono::DateTime<chrono::Utc>>,
-    now: chrono::DateTime<chrono::Utc>,
+    last_verified_at: Option<Timestamp>,
+    now: Timestamp,
 ) -> (String, String, bool) {
     match state {
         DeviceContentsState::NeverVerified => (
@@ -28,10 +29,7 @@ pub(super) fn verification_copy(
             (title, String::new(), true)
         }
         DeviceContentsState::VerifiedEarlier(verified_at) => (
-            device_sync_strings::verified_ago(
-                now,
-                crate::ui::chrono_bridge::chrono_instant(*verified_at),
-            ),
+            device_sync_strings::verified_ago(now, *verified_at),
             String::new(),
             false,
         ),
@@ -49,7 +47,7 @@ mod tests {
 
     #[test]
     fn mtp_26_verification_copy_names_all_five_states_and_gates_the_scan_action() {
-        let now = chrono::DateTime::from_timestamp(1_785_183_239, 0).unwrap();
+        let now = Timestamp::from_second(1_785_183_239).unwrap_or_default();
         let (title, _, can_scan) =
             verification_copy(&DeviceContentsState::NeverVerified, None, now);
         assert_eq!(title, "Device contents never verified");
@@ -58,11 +56,9 @@ mod tests {
         let (_, _, can_scan) = verification_copy(&DeviceContentsState::Verifying, None, now);
         assert!(!can_scan);
 
-        let verified_earlier = now - chrono::Duration::days(1);
+        let verified_earlier = reprise_core::time::shift_days(now, -1);
         let (title, detail, can_scan) = verification_copy(
-            &DeviceContentsState::VerifiedEarlier(crate::ui::chrono_bridge::core_instant(
-                verified_earlier,
-            )),
+            &DeviceContentsState::VerifiedEarlier(verified_earlier),
             Some(verified_earlier),
             now,
         );
@@ -72,7 +68,7 @@ mod tests {
 
         let (title, detail, can_scan) = verification_copy(
             &DeviceContentsState::Verified,
-            Some(now - chrono::Duration::minutes(2)),
+            Some(now - std::time::Duration::from_secs(120)),
             now,
         );
         assert_eq!(title, "verified 2 min ago");

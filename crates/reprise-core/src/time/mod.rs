@@ -19,6 +19,7 @@ pub use format::{
     crash_stamp, date_key, local_file_stamp, month_key, rfc3339_stamp, run_log_stamp,
 };
 pub use jiff::civil::Date;
+pub use jiff::civil::DateTime;
 pub use jiff::tz::TimeZone;
 pub use jiff::Timestamp;
 pub use parse::{
