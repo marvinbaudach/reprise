@@ -46,7 +46,9 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -115,6 +117,7 @@ internal fun NowPlayingSheet(
     val haptics = rememberQueueHaptics()
     val latestCurrentIndex by rememberUpdatedState(currentIndex)
     val latestDraggingTrack by rememberUpdatedState(draggingTrack)
+    val resources = LocalResources.current
     var seekMarker by remember { mutableStateOf<String?>(null) }
     var seekMarkerRevision by remember { mutableIntStateOf(0) }
     var backProgress by remember { mutableFloatStateOf(0f) }
@@ -323,7 +326,9 @@ internal fun NowPlayingSheet(
                 onDoubleTap = { leftHalf ->
                     val delta = if (leftHalf) -10_000L else 10_000L
                     controls.seekTo((playback.positionMs + delta).coerceIn(0L, playback.durationMs))
-                    seekMarker = if (leftHalf) "−10 s" else "+10 s"
+                    seekMarker = resources.getString(
+                        if (leftHalf) R.string.player_seek_back_marker else R.string.player_seek_forward_marker,
+                    )
                     seekMarkerRevision += 1
                 },
                 onTap = { position ->
@@ -542,7 +547,7 @@ private fun WideShortNowPlayingContent(
                         overflow = TextOverflow.Ellipsis,
                     )
                     Text(
-                        text = track.artist.ifBlank { "Unknown artist" },
+                        text = track.artist.ifBlank { stringResource(R.string.track_unknown_artist) },
                         style = TextStyle(
                             fontSize = metrics.artistSizeSp.sp,
                             lineHeight = metrics.artistLineHeightSp.sp,
@@ -625,17 +630,19 @@ private fun PlaybackActions(
         if (!wideShort) {
             ModeButton(
                 symbol = "shuffle",
-                description = if (playback.shuffled) "Turn shuffle off" else "Turn shuffle on",
+                description = stringResource(
+                    if (playback.shuffled) R.string.player_shuffle_off else R.string.player_shuffle_on,
+                ),
                 active = playback.shuffled,
                 onClick = { controls.setShuffle(!playback.shuffled) },
             )
         }
         IconButton(onClick = onPrevious, modifier = Modifier.size(48.dp)) {
-            MaterialSymbol("skip_previous", "Previous track", sizeSp = 30)
+            MaterialSymbol("skip_previous", stringResource(R.string.player_previous_track), sizeSp = 30)
         }
         if (wideShort) {
             IconButton(onClick = onNext, modifier = Modifier.size(48.dp)) {
-                MaterialSymbol("skip_next", "Next track", sizeSp = 30)
+                MaterialSymbol("skip_next", stringResource(R.string.player_next_track), sizeSp = 30)
             }
         }
         IconButton(
@@ -650,26 +657,28 @@ private fun PlaybackActions(
         ) {
             MaterialSymbol(
                 name = playback.playPauseSymbol,
-                contentDescription = playback.playPauseLabel,
+                contentDescription = stringResource(playback.playPauseLabelRes),
                 tint = MaterialTheme.colorScheme.onPrimary,
                 sizeSp = 40,
             )
         }
         if (!wideShort) {
             IconButton(onClick = onNext, modifier = Modifier.size(48.dp)) {
-                MaterialSymbol("skip_next", "Next track", sizeSp = 30)
+                MaterialSymbol("skip_next", stringResource(R.string.player_next_track), sizeSp = 30)
             }
         } else {
             ModeButton(
                 symbol = "shuffle",
-                description = if (playback.shuffled) "Turn shuffle off" else "Turn shuffle on",
+                description = stringResource(
+                    if (playback.shuffled) R.string.player_shuffle_off else R.string.player_shuffle_on,
+                ),
                 active = playback.shuffled,
                 onClick = { controls.setShuffle(!playback.shuffled) },
             )
         }
         ModeButton(
             symbol = if (playback.repeat == AndroidRepeatMode.ONE) "repeat_one" else "repeat",
-            description = "Repeat ${playback.repeat.name.lowercase()}",
+            description = stringResource(repeatDescriptionRes(playback.repeat)),
             active = playback.repeat != AndroidRepeatMode.OFF,
             onClick = { controls.setRepeat(cycleRepeatMode(playback.repeat)) },
         )

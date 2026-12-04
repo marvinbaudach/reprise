@@ -15,6 +15,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import uniffi.reprise_android_ffi.AndroidArtworkSize
 import uniffi.reprise_android_ffi.AndroidPlaybackState
@@ -420,7 +421,10 @@ fun theCountNamesTheWholeLibraryNotTheLoadedWindow() {
         hasMore = true,
     )
 
-    assertEquals("1824 titles", window.totalCountLabel("title", "titles"))
+    assertEquals(
+        "1824 titles",
+        window.totalCountLabel(RuntimeEnvironment.getApplication().resources, CountNoun.TITLES),
+    )
 }
 
 @Test
@@ -490,8 +494,9 @@ fun browseSearchesDelegateLiteralTextAndWindowToTheirPortMethods() {
 
 @Test
 fun emptyBrowseMessagesNameTheFilteredDestination() {
-    assertEquals("No matching titles.", BrowseTab.TITLES.emptyMessage("slow"))
-    assertEquals("No matching artists.", BrowseTab.ARTISTS.emptyMessage("slow"))
+    val application = RuntimeEnvironment.getApplication()
+    assertEquals("No matching titles.", application.getString(BrowseTab.TITLES.emptyMessageRes("slow")))
+    assertEquals("No matching artists.", application.getString(BrowseTab.ARTISTS.emptyMessageRes("slow")))
 }
 
 @Test

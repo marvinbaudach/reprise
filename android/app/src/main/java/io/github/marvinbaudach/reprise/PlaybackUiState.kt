@@ -1,5 +1,6 @@
 package io.github.marvinbaudach.reprise
 
+import androidx.annotation.StringRes
 import androidx.compose.runtime.Immutable
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
@@ -118,11 +119,11 @@ internal val PlaybackUiState.playPauseSymbol: String
 internal val LibraryPlayback.playPauseSymbol: String
     get() = if (playPauseShowsPause) "pause" else "play_arrow"
 
-internal val PlaybackUiState.playPauseLabel: String
-    get() = if (playPauseShowsPause) "Pause" else "Play"
+internal val PlaybackUiState.playPauseLabelRes: Int
+    @StringRes get() = if (playPauseShowsPause) R.string.player_pause else R.string.player_play
 
-internal val LibraryPlayback.playPauseLabel: String
-    get() = if (playPauseShowsPause) "Pause" else "Play"
+internal val LibraryPlayback.playPauseLabelRes: Int
+    @StringRes get() = if (playPauseShowsPause) R.string.player_pause else R.string.player_play
 
 /** Playback intent used only by continuously animated visual presentation. */
 internal val PlaybackUiState.visualizerActive: Boolean

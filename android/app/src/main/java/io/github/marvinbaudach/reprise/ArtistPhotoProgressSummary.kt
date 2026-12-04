@@ -1,12 +1,25 @@
 package io.github.marvinbaudach.reprise
 
-internal fun artistPhotoProgressSummarySuffix(progress: ArtistPhotoProgress?): String =
+import android.content.res.Resources
+
+internal fun artistPhotoProgressSummarySuffix(
+    resources: Resources,
+    progress: ArtistPhotoProgress?,
+): String =
     when (progress?.phase) {
         null -> ""
-        ArtistPhotoProgressPhase.PREPARING -> " · Preparing artwork"
-        ArtistPhotoProgressPhase.RUNNING -> " · Artwork ${progress.done}/${progress.total}"
+        ArtistPhotoProgressPhase.PREPARING -> resources.getString(R.string.artist_photo_summary_preparing)
+        ArtistPhotoProgressPhase.RUNNING -> resources.getString(
+            R.string.artist_photo_summary_running,
+            progress.done.toString(),
+            progress.total.toString(),
+        )
         ArtistPhotoProgressPhase.PAUSED -> ""
         ArtistPhotoProgressPhase.COMPLETE -> {
-            if (progress.failed > 0L) " · ${progress.failed} without a photo" else ""
+            if (progress.failed > 0L) {
+                resources.getString(R.string.artist_photo_summary_failed, progress.failed.toString())
+            } else {
+                ""
+            }
         }
     }

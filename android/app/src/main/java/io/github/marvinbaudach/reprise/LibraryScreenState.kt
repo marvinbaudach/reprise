@@ -1,5 +1,7 @@
 package io.github.marvinbaudach.reprise
 
+import android.content.res.Resources
+
 private const val LIBRARY_WINDOW_SIZE = 200L
 
 internal data class LibraryWindowRange(
@@ -74,8 +76,8 @@ internal fun firstLibraryWindow() = LibraryWindowRange(offset = 0, limit = LIBRA
  * The window's count as the person reads it: the whole library, never the rows paged in
  * so far. "200 of 727" reads as a filter that left 527 titles out.
  */
-internal fun LibraryWindow<*>.totalCountLabel(singular: String, plural: String): String =
-    countLabel(total, singular, plural)
+internal fun LibraryWindow<*>.totalCountLabel(resources: Resources, noun: CountNoun): String =
+    resources.countLabel(noun, total)
 
 internal sealed interface LibraryScreenState {
     data class NoFolder(val message: String? = null) : LibraryScreenState

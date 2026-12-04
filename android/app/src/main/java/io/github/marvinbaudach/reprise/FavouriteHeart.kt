@@ -13,6 +13,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
@@ -34,7 +35,12 @@ internal fun FavouriteHeartButton(
     val setFavourite = LocalPlaybackControls.current::setFavourite
     val favourite = surfaceState.ratingOf(track) == 5
     var failure by remember(track.id) { mutableStateOf<TransientMessage?>(null) }
-    val description = if (favourite) "Remove from favourites" else "Add to favourites"
+    val description = stringResource(
+        if (favourite) R.string.track_favourite_remove else R.string.track_favourite_add,
+    )
+    val stateText = stringResource(
+        if (favourite) R.string.track_favourite_state_on else R.string.track_favourite_state_off,
+    )
     Column {
         IconButton(
             enabled = enabled,
@@ -54,7 +60,7 @@ internal fun FavouriteHeartButton(
                 .size(sizeDp.dp)
                 .testTag(tag)
                 .semantics {
-                    stateDescription = if (favourite) "Favourite" else "Not a favourite"
+                    stateDescription = stateText
                 },
         ) {
             FavouriteHeartIcon(

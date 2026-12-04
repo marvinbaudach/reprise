@@ -1,5 +1,6 @@
 package io.github.marvinbaudach.reprise
 
+import androidx.annotation.StringRes
 import uniffi.reprise_android_ffi.AndroidRepeatMode
 
 internal data class NowPlayingMetrics(
@@ -59,6 +60,13 @@ internal fun remainingLabel(
     playerDurationMs: Long,
     trackDurationMs: Long,
 ): String = formatRemaining(positionMs, playerDurationMs.takeIf { it > 0 } ?: trackDurationMs)
+
+@StringRes
+internal fun repeatDescriptionRes(mode: AndroidRepeatMode): Int = when (mode) {
+    AndroidRepeatMode.OFF -> R.string.player_repeat_off
+    AndroidRepeatMode.ALL -> R.string.player_repeat_all
+    AndroidRepeatMode.ONE -> R.string.player_repeat_one
+}
 
 internal fun cycleRepeatMode(mode: AndroidRepeatMode): AndroidRepeatMode = when (mode) {
     AndroidRepeatMode.OFF -> AndroidRepeatMode.ALL

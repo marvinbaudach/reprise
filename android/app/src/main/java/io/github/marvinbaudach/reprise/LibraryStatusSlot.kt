@@ -25,6 +25,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -122,6 +123,7 @@ private fun LibraryErrorPill(message: String, dismiss: () -> Unit) {
     ) {
         LibraryStatusPill(testTag = "library-status-error") {
             Row(verticalAlignment = Alignment.CenterVertically) {
+                val dismissLabel = stringResource(R.string.common_dismiss)
                 Text(
                     text = message,
                     color = MaterialTheme.colorScheme.error,
@@ -131,7 +133,7 @@ private fun LibraryErrorPill(message: String, dismiss: () -> Unit) {
                 )
                 IconButton(
                     onClick = dismiss,
-                    modifier = Modifier.size(32.dp).semantics { contentDescription = "Dismiss" },
+                    modifier = Modifier.size(32.dp).semantics { contentDescription = dismissLabel },
                 ) {
                     MaterialSymbol("close", "")
                 }

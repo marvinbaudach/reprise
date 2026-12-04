@@ -24,6 +24,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
@@ -50,8 +51,11 @@ private fun Context.undoWindow(): Long =
     undoWindowFor(getSystemService(AccessibilityManager::class.java))
 
 /** What the snackbar shows, and which offer it answers for. */
-private class UndoVisuals(val token: Long, override val message: String) : SnackbarVisuals {
-    override val actionLabel: String = UNDO_ACTION_LABEL
+private class UndoVisuals(
+    val token: Long,
+    override val message: String,
+    override val actionLabel: String,
+) : SnackbarVisuals {
     override val withDismissAction: Boolean = false
     // Indefinite on purpose: the offer's own timer ends it, and a restarted
     // effect (a new offer, or none) cancels the call, which dismisses it.
@@ -102,9 +106,10 @@ internal fun BoxScope.UndoSnackbarHost(deletions: PendingDeletions, bottomCleara
         onDispose { lifecycle.removeObserver(observer) }
     }
     val offer = offers.current
+    val undoLabel = stringResource(R.string.undo_action)
     LaunchedEffect(offer?.token) {
         if (offer == null) return@LaunchedEffect
-        hostState.showSnackbar(UndoVisuals(offer.token, offer.message))
+        hostState.showSnackbar(UndoVisuals(offer.token, offer.message, undoLabel))
     }
     val navigationBars = WindowInsets.navigationBars
     SnackbarHost(
@@ -131,7 +136,7 @@ internal fun BoxScope.UndoSnackbarHost(deletions: PendingDeletions, bottomCleara
                         data.dismiss()
                     },
                 ) {
-                    Text(UNDO_ACTION_LABEL, color = SnackbarDefaults.actionColor)
+                    Text(undoLabel, color = SnackbarDefaults.actionColor)
                 }
             },
         ) {

@@ -1,6 +1,7 @@
 package io.github.marvinbaudach.reprise
 
 import androidx.activity.compose.BackHandler
+import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -43,8 +44,10 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import uniffi.reprise_android_ffi.AndroidArtworkSize
@@ -55,14 +58,15 @@ private const val ARTIST_PLAY_AREA_SEED_DP = 48
 private const val ARTIST_HEAD_SEED_DP =
     ARTIST_PLAY_AREA_SEED_DP + ARTIST_PORTRAIT_DIAMETER_DP + ARTIST_PORTRAIT_BOTTOM_GAP_DP
 
-internal fun BrowseTab.emptyMessage(searchText: String): String = if (searchText.isNotBlank()) {
-    "No matching ${label.lowercase()}."
+@StringRes
+internal fun BrowseTab.emptyMessageRes(searchText: String): Int = if (searchText.isNotBlank()) {
+    noMatchRes
 } else {
     when (this) {
-        BrowseTab.TITLES -> "No tracks found in this folder."
-        BrowseTab.ARTISTS -> "No artists found in this folder."
+        BrowseTab.TITLES -> R.string.browse_empty_titles
+        BrowseTab.ARTISTS -> R.string.browse_empty_artists
         // Unreachable in practice — the queue page speaks for itself.
-        BrowseTab.QUEUE -> "The queue is exhausted."
+        BrowseTab.QUEUE -> R.string.queue_exhausted
     }
 }
 
@@ -80,7 +84,7 @@ internal fun TitlesTab(
     Column(modifier = Modifier.fillMaxSize()) {
         if (tracks.rows.isEmpty()) {
             Text(
-                text = BrowseTab.TITLES.emptyMessage(searchText),
+                text = stringResource(BrowseTab.TITLES.emptyMessageRes(searchText)),
                 modifier = Modifier.padding(16.dp),
             )
         } else {
@@ -117,7 +121,7 @@ internal fun LibrarySearchField(
         onValueChange = search,
         label = {
             Text(
-                "Search ${tab.label.lowercase()}",
+                stringResource(tab.searchLabelRes),
             )
         },
         leadingIcon = { MaterialSymbol("search", "") },
@@ -125,11 +129,9 @@ internal fun LibrarySearchField(
             IconButton(onClick = { if (searchText.isEmpty()) close() else search("") }) {
                 MaterialSymbol(
                     name = if (searchText.isEmpty()) "close" else "clear",
-                    contentDescription = if (searchText.isEmpty()) {
-                        "Close search"
-                    } else {
-                        "Clear search"
-                    },
+                    contentDescription = stringResource(
+                        if (searchText.isEmpty()) R.string.browse_search_close else R.string.browse_search_clear,
+                    ),
                 )
             }
         },
@@ -155,10 +157,13 @@ internal fun AlbumDetailPage(
     Column(modifier = Modifier.fillMaxSize()) {
         AlbumDetailHeader(selectedAlbum.album, closeAlbum) {
             if (selectedAlbum.tracks.rows.isEmpty()) {
-                Text("No tracks in this album.", modifier = Modifier.padding(16.dp))
+                Text(
+                    stringResource(R.string.browse_empty_album),
+                    modifier = Modifier.padding(16.dp),
+                )
             } else {
                 ListPlayButton(
-                    description = "Play ${selectedAlbum.album.title}",
+                    description = stringResource(R.string.browse_play_named, selectedAlbum.album.title),
                     modifier = Modifier.testTag("album-detail-play"),
                     onClick = { play(0) },
                 )
@@ -218,7 +223,7 @@ internal fun AlbumDetailHeader(
                 .padding(horizontal = 16.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            MaterialSymbol("arrow_back", "Back")
+            MaterialSymbol("arrow_back", stringResource(R.string.common_back))
             ArtworkCover(
                 artwork,
                 size = 40,
@@ -314,7 +319,10 @@ internal fun ArtistsTab(
         val hasOtherTitles = selectedArtist.untaggedTracks.rows.isNotEmpty()
         if (!hasAlbums && !hasOtherTitles) {
             ArtistDetailTitleRow(selectedArtist.artist, closeArtist, scrolled = false) {
-                Text("No tracks by this artist.", modifier = Modifier.padding(16.dp))
+                Text(
+                    stringResource(R.string.browse_empty_artist_tracks),
+                    modifier = Modifier.padding(16.dp),
+                )
             }
             return
         }
@@ -337,7 +345,10 @@ internal fun ArtistsTab(
     }
 
     if (artists.rows.isEmpty()) {
-        Text(BrowseTab.ARTISTS.emptyMessage(searchText), modifier = Modifier.padding(16.dp))
+        Text(
+            stringResource(BrowseTab.ARTISTS.emptyMessageRes(searchText)),
+            modifier = Modifier.padding(16.dp),
+        )
         return
     }
     Column(modifier = Modifier.fillMaxSize()) {
@@ -488,7 +499,7 @@ private fun ArtistDetailSectionsKeyed(
                 )
             }
             if (albums.rows.isNotEmpty()) {
-                item(key = "artist-albums-heading") { SectionHeading("Albums") }
+                item(key = "artist-albums-heading") { SectionHeading(stringResource(R.string.browse_section_albums)) }
                 items(
                     albums.rows,
                     key = { album -> "artist-album-${album.identity()}" },
@@ -501,7 +512,7 @@ private fun ArtistDetailSectionsKeyed(
                 }
             }
             if (untaggedTracks.rows.isNotEmpty()) {
-                item(key = "artist-tracks-heading") { SectionHeading("Other titles") }
+                item(key = "artist-tracks-heading") { SectionHeading(stringResource(R.string.browse_section_other_titles)) }
                 items(
                     trackContent,
                     key = { content ->
@@ -567,7 +578,7 @@ internal fun ListPlayButton(
             .then(modifier),
     ) {
         MaterialSymbol("play_arrow", description)
-        Text("Play")
+        Text(stringResource(R.string.player_play))
     }
 }
 
@@ -636,7 +647,7 @@ private fun AlbumRow(
         Box {
             ListItem(
                 headlineContent = { Text(album.title) },
-                supportingContent = { Text(album.details()) },
+                supportingContent = { Text(album.details(LocalResources.current)) },
                 leadingContent = {
                     TrackCover(
                         trackUri = album.representativeUri,
@@ -731,7 +742,7 @@ private fun ArtistRow(artist: LibraryArtist, openArtist: (LibraryArtist) -> Unit
         Box {
             ListItem(
                 headlineContent = { Text(artist.name) },
-                supportingContent = { Text(artist.details()) },
+                supportingContent = { Text(artist.details(LocalResources.current)) },
                 leadingContent = { ArtistAvatar(visual, sizeDp = 40) },
                 modifier = Modifier
                     .fillMaxWidth()

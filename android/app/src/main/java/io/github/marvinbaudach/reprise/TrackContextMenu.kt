@@ -30,7 +30,9 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CancellationException
@@ -158,14 +160,14 @@ internal fun TrackContextMenu(
         offset = anchor.touchOffset,
     ) {
         DropdownMenuItem(
-            text = { Text("Play now") },
+            text = { Text(stringResource(R.string.menu_play_now)) },
             onClick = {
                 anchor.expanded = false
                 target.actions.play(target.position, target.trackId)
             },
         )
         DropdownMenuItem(
-            text = { Text("Remove from queue") },
+            text = { Text(stringResource(R.string.menu_remove_from_queue)) },
             onClick = {
                 anchor.expanded = false
                 removeFromQueue(target, controls, pendingDeletions)
@@ -206,6 +208,7 @@ internal fun TrackContextMenu(
     target: LibraryTrackMenuTarget,
 ) {
     val controls = LocalPlaybackControls.current
+    val resources = LocalResources.current
     // The screen's line when there is one: this row may be gone when a
     // deletion answers or a lookup is cancelled.
     val screenMessages = LocalDeletionMessages.current
@@ -237,9 +240,7 @@ internal fun TrackContextMenu(
         } catch (cancelled: CancellationException) {
             // The row's line leaves with it, so only the screen can explain
             // why its unfinished action disappeared.
-            screenMessages?.say(
-                "The list changed before the tracks of ${target.label} were found. Nothing was done.",
-            )
+            screenMessages?.say(resources.getString(R.string.menu_list_changed, target.label))
             throw cancelled
         }
         return outcome
@@ -266,13 +267,16 @@ internal fun TrackContextMenu(
         val text = outcome.fold(
             onSuccess = { count ->
                 if (count == 0u) {
-                    "No tracks were queued."
+                    resources.getString(R.string.menu_no_tracks_queued)
                 } else {
-                    "$count ${if (count == 1u) "track" else "tracks"} queued"
+                    resources.countLabel(CountNoun.TRACKS_QUEUED, count.toLong())
                 }
             },
             onFailure = { error ->
-                "Could not edit the queue: ${error.message ?: "unknown error"}"
+                resources.getString(
+                    R.string.queue_edit_failed,
+                    error.message ?: resources.getString(R.string.common_unknown_error),
+                )
             },
         )
         anchor.say(text)
@@ -285,7 +289,7 @@ internal fun TrackContextMenu(
         offset = anchor.touchOffset,
     ) {
         DropdownMenuItem(
-            text = { Text("Play") },
+            text = { Text(stringResource(R.string.player_play)) },
             enabled = !resolving,
             onClick = {
                 anchor.expanded = false
@@ -293,7 +297,7 @@ internal fun TrackContextMenu(
             },
         )
         DropdownMenuItem(
-            text = { Text("Play next") },
+            text = { Text(stringResource(R.string.menu_play_next)) },
             enabled = !resolving,
             onClick = {
                 anchor.expanded = false
@@ -303,7 +307,7 @@ internal fun TrackContextMenu(
             },
         )
         DropdownMenuItem(
-            text = { Text("Add to queue") },
+            text = { Text(stringResource(R.string.menu_add_to_queue)) },
             enabled = !resolving,
             onClick = {
                 anchor.expanded = false
@@ -314,7 +318,7 @@ internal fun TrackContextMenu(
         )
         HorizontalDivider()
         DropdownMenuItem(
-            text = { Text("Delete from device…") },
+            text = { Text(stringResource(R.string.menu_delete_from_device)) },
             enabled = !resolving,
             onClick = {
                 anchor.expanded = false
@@ -368,11 +372,11 @@ internal fun NowPlayingTrackContextMenu(track: LibraryTrack) {
                 onClick = { expanded = true },
                 modifier = Modifier.size(48.dp).testTag("now-playing-overflow"),
             ) {
-                MaterialSymbol("more_vert", "More actions")
+                MaterialSymbol("more_vert", stringResource(R.string.common_more_actions))
             }
             DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
                 DropdownMenuItem(
-                    text = { Text("Delete from device…") },
+                    text = { Text(stringResource(R.string.menu_delete_from_device)) },
                     onClick = {
                         expanded = false
                         // The one id is already in hand: nothing to resolve.

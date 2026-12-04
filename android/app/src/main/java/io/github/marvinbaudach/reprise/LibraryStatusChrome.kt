@@ -8,6 +8,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
@@ -21,10 +22,14 @@ internal fun LibraryArtworkSummaryActions(
     openSettings: () -> Unit,
     surfaceState: MobileSurfaceViewModel,
 ) {
+    val resources = LocalResources.current
     LibrarySummaryActions(
         tab = tab,
         summary = {
-            summary() + artistPhotoProgressSummarySuffix(surfaceState.visibleArtistPhotoProgress)
+            summary() + artistPhotoProgressSummarySuffix(
+                resources,
+                surfaceState.visibleArtistPhotoProgress,
+            )
         },
         searching = searching,
         toggleSearch = toggleSearch,

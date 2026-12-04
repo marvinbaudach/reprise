@@ -54,6 +54,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.style.TextAlign
@@ -112,7 +113,7 @@ internal fun LibrarySummaryActions(
                 onClick = toggleSearch,
                 modifier = Modifier.size(48.dp).testTag("library-summary-search"),
             ) {
-                MaterialSymbol("search", "Search library")
+                MaterialSymbol("search", stringResource(R.string.library_search))
             }
         }
         Box {
@@ -120,14 +121,14 @@ internal fun LibrarySummaryActions(
                 onClick = { menuExpanded = true },
                 modifier = Modifier.size(48.dp).testTag("library-summary-overflow"),
             ) {
-                MaterialSymbol("more_vert", "Library actions")
+                MaterialSymbol("more_vert", stringResource(R.string.library_actions))
             }
             DropdownMenu(
                 expanded = menuExpanded,
                 onDismissRequest = { menuExpanded = false },
             ) {
                 DropdownMenuItem(
-                    text = { Text("Rescan") },
+                    text = { Text(stringResource(R.string.library_rescan)) },
                     leadingIcon = { MaterialSymbol("refresh", "") },
                     onClick = {
                         menuExpanded = false
@@ -135,7 +136,7 @@ internal fun LibrarySummaryActions(
                     },
                 )
                 DropdownMenuItem(
-                    text = { Text("Settings") },
+                    text = { Text(stringResource(R.string.library_settings)) },
                     leadingIcon = { MaterialSymbol("settings", "") },
                     onClick = {
                         menuExpanded = false
@@ -147,7 +148,7 @@ internal fun LibrarySummaryActions(
                     artworkProgress?.phase == ArtistPhotoProgressPhase.RUNNING
                 ) {
                     DropdownMenuItem(
-                        text = { Text("Stop artwork download") },
+                        text = { Text(stringResource(R.string.library_stop_artwork_download)) },
                         leadingIcon = { MaterialSymbol("stop", "") },
                         onClick = {
                             menuExpanded = false
@@ -230,8 +231,8 @@ internal fun LibraryBottomFrame(
                 NavigationBarItem(
                     selected = destination == shownTab(),
                     onClick = { selectTab(destination) },
-                    icon = { MaterialSymbol(destination.symbol, destination.label) },
-                    label = { Text(destination.label) },
+                    icon = { MaterialSymbol(destination.symbol, stringResource(destination.labelRes)) },
+                    label = { Text(stringResource(destination.labelRes)) },
                     modifier = Modifier.testTag("library-destination-${destination.name}"),
                 )
             }
@@ -279,8 +280,8 @@ internal fun LibraryNavigationRail(
             NavigationRailItem(
                 selected = destination == shownTab(),
                 onClick = { selectTab(destination) },
-                icon = { MaterialSymbol(destination.symbol, destination.label) },
-                label = { Text(destination.label) },
+                icon = { MaterialSymbol(destination.symbol, stringResource(destination.labelRes)) },
+                label = { Text(stringResource(destination.labelRes)) },
                 modifier = Modifier.testTag("library-destination-${destination.name}"),
             )
         }
@@ -328,7 +329,10 @@ private fun MiniPlayer(
             // announces. A content description would: it wins over the merged
             // descendants, and the one thing a screen-reader user needs here is
             // which track is playing.
-            .clickable(onClickLabel = "Open Now Playing", onClick = openNowPlaying),
+            .clickable(
+                onClickLabel = stringResource(R.string.library_open_now_playing),
+                onClick = openNowPlaying,
+            ),
         color = MaterialTheme.colorScheme.surfaceContainer,
         shape = MaterialTheme.shapes.large,
     ) {
@@ -361,7 +365,7 @@ private fun MiniPlayer(
                         overflow = TextOverflow.Ellipsis,
                     )
                     Text(
-                        text = track.artist.ifBlank { "Unknown artist" },
+                        text = track.artist.ifBlank { stringResource(R.string.track_unknown_artist) },
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         textAlign = TextAlign.Center,
@@ -373,7 +377,7 @@ private fun MiniPlayer(
                     }
                 }
                 IconButton(onClick = controls::previous, modifier = Modifier.size(48.dp)) {
-                    MaterialSymbol("skip_previous", "Previous track")
+                    MaterialSymbol("skip_previous", stringResource(R.string.player_previous_track))
                 }
                 IconButton(
                     onClick = controls::togglePause,
@@ -384,13 +388,13 @@ private fun MiniPlayer(
                 ) {
                     MaterialSymbol(
                         name = playback.playPauseSymbol,
-                        contentDescription = playback.playPauseLabel,
+                        contentDescription = stringResource(playback.playPauseLabelRes),
                         tint = MaterialTheme.colorScheme.onPrimary,
                         sizeSp = 30,
                     )
                 }
                 IconButton(onClick = controls::next, modifier = Modifier.size(48.dp)) {
-                    MaterialSymbol("skip_next", "Next track")
+                    MaterialSymbol("skip_next", stringResource(R.string.player_next_track))
                 }
             }
             Box(
@@ -428,7 +432,7 @@ internal fun CoverPlaceholder(
     ) {
         MaterialSymbol(
             name = "music_note",
-            contentDescription = if (decorative) "" else "No artwork",
+            contentDescription = if (decorative) "" else stringResource(R.string.cover_no_artwork),
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
             sizeSp = 28,
         )
