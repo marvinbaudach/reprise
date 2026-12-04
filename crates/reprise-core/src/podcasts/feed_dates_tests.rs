@@ -58,6 +58,18 @@ fn pinned_1385_rfc2822_with_a_wrong_weekday_is_unknown() {
     assert_eq!(parse_published_at("Mon, 22 Jul 2026 10:00:00 +0000"), None);
 }
 
+#[test]
+fn rfc2822_refuses_non_chrono_zones_and_invalid_numeric_offsets() {
+    for text in [
+        "Wed, 22 Jul 2026 10:00:00 CEST",
+        "Wed, 22 Jul 2026 10:00:00 CET",
+        "Wed, 22 Jul 2026 10:00:00 UTC",
+        "Wed, 22 Jul 2026 10:00:00 +2400",
+    ] {
+        assert_eq!(parse_published_at(text), None, "{text:?}");
+    }
+}
+
 /// Pinned for #1385: a feed that carries RFC 3339 (Atom, YouTube) falls back
 /// to that parser, and what that parser refuses stays unknown.
 #[test]

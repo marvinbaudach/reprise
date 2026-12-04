@@ -100,6 +100,12 @@ fn rfc3339_wants_seconds_and_a_colon_in_a_numeric_zone() {
 }
 
 #[test]
+fn rfc3339_rejects_offsets_outside_the_chrono_range() {
+    assert_eq!(parse_rfc3339("2026-07-22T10:00:00+24:00"), None);
+    assert!(parse_rfc3339("2026-07-22T10:00:00+23:59").is_some());
+}
+
+#[test]
 fn rfc3339_cuts_a_fraction_longer_than_nanoseconds() {
     let long = parse_rfc3339("2026-08-04T04:00:00.123456789123Z").unwrap();
 

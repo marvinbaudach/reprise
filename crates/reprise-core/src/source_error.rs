@@ -714,4 +714,21 @@ mod tests {
             Some(Duration::ZERO)
         );
     }
+
+    #[test]
+    fn retry_after_refuses_non_chrono_zones_and_invalid_numeric_offsets() {
+        let now = std::time::UNIX_EPOCH + Duration::from_secs(1_700_000_000);
+        for text in [
+            "Tue, 14 Nov 2023 22:13:25 CEST",
+            "Tue, 14 Nov 2023 22:13:25 CET",
+            "Tue, 14 Nov 2023 22:13:25 UTC",
+            "Tue, 14 Nov 2023 22:13:25 +2400",
+        ] {
+            assert_eq!(
+                super::parse_retry_after_at(Some(text), now),
+                None,
+                "{text:?}"
+            );
+        }
+    }
 }

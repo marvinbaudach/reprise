@@ -46,12 +46,13 @@ pub fn parse_partial_date(value: &str) -> Option<Date> {
 
 /// yt-dlp's `upload_date`, `YYYYMMDD`, as UTC midnight. Like the reader this
 /// replaced, it takes the first four digits as the year and then up to two
-/// each for month and day (`2026073` is 3 July 2026), and skips whitespace
-/// before the year.
+/// each for month and day (`2026073` is 3 July 2026), and skips leading
+/// whitespace before each numeric field, as the previous parser did.
 #[must_use]
 pub fn parse_compact_date_utc(value: &str) -> Option<Timestamp> {
-    let mut rest = value.trim_start();
+    let mut rest = value;
     let mut field = |max_digits: usize| {
+        rest = rest.trim_start();
         let len = rest
             .bytes()
             .take(max_digits)
@@ -80,9 +81,66 @@ pub fn parse_rfc2822(value: &str) -> Option<Timestamp> {
     if value.ends_with(char::is_whitespace) {
         return None;
     }
-    DateTimeParser::new()
-        .parse_timestamp(value.trim_start())
-        .ok()
+    let trimmed = value.trim_start();
+    let fields = trimmed.split_whitespace().collect::<Vec<_>>();
+    let comment_start = fields.iter().position(|field| field.starts_with('('));
+    let zone_index = comment_start.unwrap_or(fields.len()).checked_sub(1)?;
+    let zone = fields[zone_index];
+    if zone.as_bytes().first().is_some_and(u8::is_ascii_alphabetic) && !is_chrono_named_zone(zone) {
+        return None;
+    }
+    if zone.starts_with(['+', '-']) {
+        let digits = zone.trim_start_matches(['+', '-']).as_bytes();
+        if digits.len() == 4 && digits.iter().all(u8::is_ascii_digit) {
+            let hour = u16::from(digits[0] - b'0') * 10 + u16::from(digits[1] - b'0');
+            let minute = u16::from(digits[2] - b'0') * 10 + u16::from(digits[3] - b'0');
+            if hour > 23 || minute > 59 {
+                return None;
+            }
+        }
+    }
+    DateTimeParser::new().parse_timestamp(trimmed).ok()
+}
+
+fn is_chrono_named_zone(zone: &str) -> bool {
+    matches!(
+        zone.to_ascii_lowercase().as_str(),
+        "gmt"
+            | "ut"
+            | "z"
+            | "est"
+            | "edt"
+            | "cst"
+            | "cdt"
+            | "mst"
+            | "mdt"
+            | "pst"
+            | "pdt"
+            | "a"
+            | "b"
+            | "c"
+            | "d"
+            | "e"
+            | "f"
+            | "g"
+            | "h"
+            | "i"
+            | "k"
+            | "l"
+            | "m"
+            | "n"
+            | "o"
+            | "p"
+            | "q"
+            | "r"
+            | "s"
+            | "t"
+            | "u"
+            | "v"
+            | "w"
+            | "x"
+            | "y"
+    )
 }
 
 /// An RFC 3339 stamp such as `2026-07-22T10:00:00Z`. The separator may be `T`,
@@ -132,6 +190,8 @@ fn zone_is_rfc3339(zone: &str) -> bool {
         && bytes[3] == b':'
         && bytes[1..3].iter().all(u8::is_ascii_digit)
         && bytes[4..6].iter().all(u8::is_ascii_digit)
+        && (u16::from(bytes[1] - b'0') * 10 + u16::from(bytes[2] - b'0')) <= 23
+        && (u16::from(bytes[4] - b'0') * 10 + u16::from(bytes[5] - b'0')) <= 59
 }
 
 fn date_from(year: u32, month: u32, day: u32) -> Option<Date> {

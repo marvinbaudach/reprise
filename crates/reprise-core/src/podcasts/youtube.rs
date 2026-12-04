@@ -379,4 +379,13 @@ mod tests {
         }
         assert_eq!(upload_date_timestamp(None), None);
     }
+
+    #[test]
+    fn compact_date_trims_each_field_but_not_the_end() {
+        assert_eq!(
+            upload_date_timestamp(Some("2026 07 30")),
+            Some(1_785_369_600)
+        );
+        assert_eq!(upload_date_timestamp(Some("20260730 ")), None);
+    }
 }
