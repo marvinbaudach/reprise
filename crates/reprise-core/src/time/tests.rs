@@ -49,6 +49,13 @@ fn local_file_stamp_is_fixed_width_for_modern_and_pre_millennium_dates() {
 }
 
 #[test]
+fn local_file_stamp_falls_back_when_the_year_cannot_fit_four_digits() {
+    let zone = fixed_offset(-1);
+
+    assert_eq!(local_file_stamp(&zone, Timestamp::MIN), "19700101-000000");
+}
+
+#[test]
 fn minutes_between_truncates_toward_zero_and_keeps_its_sign() {
     let start = Timestamp::UNIX_EPOCH;
 
