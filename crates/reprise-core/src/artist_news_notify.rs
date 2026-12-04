@@ -1,6 +1,6 @@
 //! Release-date notification selection, independent of clocks and frontends.
 
-use chrono::NaiveDate;
+use crate::time::Date;
 
 use crate::artist_news::{NewsKind, StoredRelease};
 use crate::artist_news_parsing::{parse_partial_date, release_kind};
@@ -59,7 +59,7 @@ pub fn set_notification_preference(
 pub fn released_today_candidates(
     db: &crate::db::Db,
     run_started_at: i64,
-    today: NaiveDate,
+    today: Date,
 ) -> Result<Vec<StoredRelease>, rusqlite::Error> {
     Ok(
         crate::artist_news_query::release_notification_candidates(db, run_started_at, today)?
@@ -78,7 +78,7 @@ pub fn mark_release_notified(
     crate::artist_news_query::mark_release_notified_at(db, release_group_mbid, notified_at)
 }
 
-fn release_reaches_today(release: &StoredRelease, today: NaiveDate) -> bool {
+fn release_reaches_today(release: &StoredRelease, today: Date) -> bool {
     let Some(release_date) = parse_partial_date(&release.first_release_date) else {
         return false;
     };
@@ -89,7 +89,7 @@ fn release_reaches_today(release: &StoredRelease, today: NaiveDate) -> bool {
     // release day and New on the following date. Evaluating that boundary's
     // successor proves this exact row is the transition into New, while the
     // explicit equality above keeps older rows out of today's notification.
-    let Some(after_release_day) = today.succ_opt() else {
+    let Some(after_release_day) = today.tomorrow().ok() else {
         return false;
     };
     release_kind(
@@ -102,15 +102,15 @@ fn release_reaches_today(release: &StoredRelease, today: NaiveDate) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use chrono::NaiveDate;
+    use crate::time::Date;
 
     use super::{
         mark_release_notified, notification_preference, released_today_candidates,
         set_notification_preference, UpdateNotifications,
     };
 
-    fn today() -> NaiveDate {
-        NaiveDate::from_ymd_opt(2026, 8, 14).unwrap()
+    fn today() -> Date {
+        crate::time::ymd(2026, 8, 14)
     }
 
     fn insert_release(db: &crate::db::Db, mbid: &str, fetched_at: i64) {

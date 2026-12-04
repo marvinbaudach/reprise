@@ -125,12 +125,19 @@ fn run_tick(
             row_widgets_allocated = row_widgets.allocated,
             "track-list row loss confirmed; writing diagnostic dump"
         );
-        let now = chrono::Local::now();
+        let at = reprise_core::time::now();
+        let zone = reprise_core::time::system_zone();
         let directory = diagnostics_directory();
         match write_dump_file(
             &directory,
-            &now.format("%Y%m%d-%H%M%S").to_string(),
-            &capture_dump(shared, n_items, row_widgets, &stack_page, now.to_rfc3339()),
+            &reprise_core::time::local_file_stamp(&zone, at),
+            &capture_dump(
+                shared,
+                n_items,
+                row_widgets,
+                &stack_page,
+                reprise_core::time::rfc3339_stamp(&zone, at),
+            ),
         ) {
             Ok(path) => {
                 *dump_path = Some(path);

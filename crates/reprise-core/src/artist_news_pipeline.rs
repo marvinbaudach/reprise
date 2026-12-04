@@ -3,7 +3,7 @@
 //! under the project's 800-line rule; re-exported from there so existing
 //! callers keep using `artist_news::{refresh, RefreshReport, NewsError}`.
 
-use chrono::NaiveDate;
+use crate::time::Date;
 use rusqlite::{Connection, OptionalExtension};
 
 use crate::artist_news::{normalize, AlbumNews};
@@ -101,7 +101,7 @@ impl NewsError {
 
 pub fn refresh(
     db: &crate::db::Db,
-    today: NaiveDate,
+    today: Date,
     scope: FetchScope,
     force: bool,
 ) -> Result<RefreshReport, NewsError> {
@@ -110,7 +110,7 @@ pub fn refresh(
 
 pub fn refresh_with_progress<P>(
     db: &crate::db::Db,
-    today: NaiveDate,
+    today: Date,
     scope: FetchScope,
     force: bool,
     mut on_progress: P,
@@ -118,8 +118,8 @@ pub fn refresh_with_progress<P>(
 where
     P: FnMut(RefreshProgress),
 {
-    let started_at = chrono::Utc::now().timestamp();
-    let mut completion_time = || chrono::Utc::now().timestamp();
+    let started_at = crate::time::now_unix();
+    let mut completion_time = || crate::time::now_unix();
     refresh_with_progress_at(
         db,
         today,
@@ -137,7 +137,7 @@ where
 #[cfg(test)]
 pub(crate) fn refresh_with<F>(
     db: &crate::db::Db,
-    today: NaiveDate,
+    today: Date,
     now: i64,
     scope: FetchScope,
     force: bool,
@@ -164,7 +164,7 @@ where
 
 pub(crate) fn refresh_with_progress_at<F, P, C>(
     db: &crate::db::Db,
-    today: NaiveDate,
+    today: Date,
     now: i64,
     scope: FetchScope,
     force: bool,
@@ -365,7 +365,7 @@ struct FetchedDiscography {
 
 fn fetch_release_discography<F>(
     artist_mbid: &str,
-    today: NaiveDate,
+    today: Date,
     fetch: &mut F,
 ) -> Result<FetchedDiscography, SourceError>
 where

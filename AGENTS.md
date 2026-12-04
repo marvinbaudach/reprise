@@ -118,8 +118,6 @@ exactly its ids (`scripts/check-audit-list.sh` fails when they differ):
 - `RUSTSEC-2026-0374` — `basic-toml`, via askama. Temporary until #1300 is resolved.
 - `RUSTSEC-2026-0574` through `RUSTSEC-2026-0582` — `heapless` 0.8.0, unsound, via flacenc in
   reprise-stems, temporary until #1376.
-- `RUSTSEC-2026-0543` — `chrono` 0.4.45, unmaintained, a direct dependency of `reprise-core` and
-  `reprise-cli`, temporary until #1385.
 
 Any advisory not on this list is a stop.
 

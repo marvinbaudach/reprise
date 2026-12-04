@@ -76,7 +76,7 @@ impl PlayerController {
                 session.published_at,
             )
         };
-        let now = chrono::Utc::now().timestamp();
+        let now = reprise_core::time::now_unix();
         if let Err(error) = reprise_core::podcasts::store::mark_played(&self.conn, episode_id, now)
         {
             tracing::error!(%error, episode_id, "could not mark podcast played");
@@ -130,7 +130,7 @@ impl PlayerController {
             };
             super::external_media::session_id(&session.media)
         };
-        let now = chrono::Utc::now().timestamp();
+        let now = reprise_core::time::now_unix();
         if let Err(error) = reprise_core::podcasts::store::mark_played(&self.conn, episode_id, now)
         {
             tracing::error!(%error, episode_id, "could not mark queued podcast played");

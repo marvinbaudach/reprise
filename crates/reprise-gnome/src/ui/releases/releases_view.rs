@@ -4,7 +4,6 @@ use std::cell::{Cell, RefCell};
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
-use chrono::Local;
 use gtk4::glib;
 use gtk4::prelude::*;
 use libadwaita as adw;
@@ -324,7 +323,10 @@ impl ReleasesView {
         let previous = self.shared.fetch_failure.borrow().clone();
         update_failure_for_connectivity(&mut self.shared.fetch_failure.borrow_mut(), value);
         if self.shared.fetch_failure.borrow().as_ref() != previous.as_ref() {
-            *self.shared.failure_occurred_at.borrow_mut() = chrono::Utc::now().to_rfc3339();
+            *self.shared.failure_occurred_at.borrow_mut() = reprise_core::time::rfc3339_stamp(
+                &reprise_core::time::UTC,
+                reprise_core::time::now(),
+            );
         }
         apply_row_connectivity(&self.shared);
         if let Err(error) = render_cache(&self.shared) {
@@ -350,7 +352,7 @@ fn releases_matching(rows: Vec<HistoryEntry>, query: &str) -> Vec<HistoryEntry> 
 }
 
 pub(super) fn render_cache(shared: &Rc<Shared>) -> Result<(), rusqlite::Error> {
-    let today = Local::now().date_naive();
+    let today = reprise_core::time::local_today();
     let filter = shared.filter_bar.filter();
     let query = shared.filter_bar.query();
     // FIL-1d: the query narrows what the facets already returned, matching
@@ -440,7 +442,7 @@ fn activate_position(shared: &Rc<Shared>, position: u32) {
     else {
         return;
     };
-    match releases_row_action(&entry, Local::now().date_naive()) {
+    match releases_row_action(&entry, reprise_core::time::local_today()) {
         ReleasesRowAction::Restore => set_hidden(shared, &entry.release_group_mbid, false),
         ReleasesRowAction::OpenAnnouncement(url) => {
             external_link::launch(&url, "release announcement", Some(&shared.on_launch_error));
@@ -597,7 +599,7 @@ fn fetch_from_database(
     {
         return Ok(artist_news::RefreshReport::default());
     }
-    let today = Local::now().date_naive();
+    let today = reprise_core::time::local_today();
     let scope = artist_news::configured_fetch_scope(&conn)
         .map_err(|error| artist_news::NewsError::Database(error.to_string()))?;
     artist_news::refresh_with_progress(&conn, today, scope, true, on_progress)
@@ -615,7 +617,8 @@ fn finish_fetch(shared: &Rc<Shared>, failure: Option<SourceError>) {
     shared.loaded_this_visit.set(failure.is_none());
     shared.fetch_failure.replace(failure);
     if shared.fetch_failure.borrow().is_some() {
-        *shared.failure_occurred_at.borrow_mut() = chrono::Utc::now().to_rfc3339();
+        *shared.failure_occurred_at.borrow_mut() =
+            reprise_core::time::rfc3339_stamp(&reprise_core::time::UTC, reprise_core::time::now());
     }
     if let Err(error) = render_cache(shared) {
         apply_footer(shared, current_footer_state(shared, None));

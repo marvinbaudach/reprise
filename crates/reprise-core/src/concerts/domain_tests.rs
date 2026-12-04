@@ -1,4 +1,3 @@
-use chrono::NaiveDate;
 use rusqlite::params;
 
 use super::{
@@ -334,7 +333,7 @@ fn query_filters_distance_country_horizon_and_similar_rows() {
     insert_event(&conn, 2, "2026-08-02", "CH", Some(47.38), true);
     insert_event(&conn, 3, "2027-01-01", "DE", Some(52.52), false);
     insert_event(&conn, 4, "2026-08-03", "DE", None, false);
-    let today = NaiveDate::from_ymd_opt(2026, 7, 25).unwrap();
+    let today = crate::time::ymd(2026, 7, 25);
     let filter = ConcertFilter {
         radius_km: Some(100.0),
         country: Some("DE".into()),
@@ -362,7 +361,7 @@ fn conc_2_radius_does_not_filter_or_reduce_the_count_without_a_location() {
     let conn = conn();
     insert_event(&conn, 1, "2026-08-01", "DE", Some(48.14), false);
     insert_event(&conn, 2, "2026-08-02", "CH", Some(47.38), false);
-    let today = NaiveDate::from_ymd_opt(2026, 7, 25).unwrap();
+    let today = crate::time::ymd(2026, 7, 25);
     let filter = ConcertFilter {
         radius_km: Some(0.01),
         ..ConcertFilter::default()
@@ -390,7 +389,7 @@ fn seen_cycle_marks_only_the_current_filter_scope() {
     let conn = conn();
     insert_event(&conn, 1, "2026-08-01", "DE", Some(48.14), false);
     insert_event(&conn, 2, "2026-08-02", "CH", Some(47.38), false);
-    let today = NaiveDate::from_ymd_opt(2026, 7, 25).unwrap();
+    let today = crate::time::ymd(2026, 7, 25);
     let mut filter = ConcertFilter {
         country: Some("DE".into()),
         ..ConcertFilter::default()
@@ -423,7 +422,7 @@ fn mark_event_seen_stamps_only_the_requested_event() {
             false,
         );
     }
-    let today = NaiveDate::from_ymd_opt(2026, 7, 25).unwrap();
+    let today = crate::time::ymd(2026, 7, 25);
     let filter = ConcertFilter::default();
 
     assert_eq!(mark_event_seen(&conn, 2, 500).unwrap(), 1);
@@ -451,7 +450,7 @@ fn query_events_reads_persisted_availability_after_reopening_the_database() {
         &reopened,
         &ConcertFilter::default(),
         None,
-        NaiveDate::from_ymd_opt(2026, 7, 25).unwrap(),
+        crate::time::ymd(2026, 7, 25),
     )
     .unwrap();
     assert_eq!(rows[0].availability, TicketAvailability::OffSale);
@@ -471,13 +470,7 @@ fn scope_query_keeps_each_filtered_events_seen_stamp() {
         ..ConcertFilter::default()
     };
 
-    let rows = query_scope_with_seen(
-        &conn,
-        &filter,
-        None,
-        NaiveDate::from_ymd_opt(2026, 7, 25).unwrap(),
-    )
-    .unwrap();
+    let rows = query_scope_with_seen(&conn, &filter, None, crate::time::ymd(2026, 7, 25)).unwrap();
 
     assert_eq!(
         rows.iter()

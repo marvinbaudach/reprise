@@ -128,7 +128,7 @@ impl PodcastsView {
         if let Err(error) = podcasts::store::tombstone_subscription(
             &self.conn,
             subscription_id,
-            chrono::Utc::now().timestamp(),
+            reprise_core::time::now_unix(),
         ) {
             self.show_error(&error.to_string());
             return;
@@ -195,7 +195,7 @@ impl PodcastsView {
         if let Err(error) = podcasts::store::tombstone_episode(
             &self.conn,
             episode_id,
-            chrono::Utc::now().timestamp(),
+            reprise_core::time::now_unix(),
         ) {
             self.show_error(&error.to_string());
             return;

@@ -1,4 +1,3 @@
-use chrono::Datelike;
 use reprise_core::library::stats_period::StatsPeriod;
 use reprise_core::library::stats_snapshot;
 
@@ -96,9 +95,9 @@ fn card_and_snapshot_with(
     tx.commit().unwrap();
     let snapshot = stats_snapshot::compute(
         &conn,
-        StatsPeriod::YearToDate(chrono::Local::now().year()),
+        StatsPeriod::YearToDate(i32::from(reprise_core::time::local_today().year())),
         now,
-        &chrono::Local,
+        &reprise_core::time::system_zone(),
     )
     .unwrap();
     let loader = CoverLoader::new(crate::ui::cover_download_worker::setup_for_test());

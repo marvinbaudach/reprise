@@ -5,7 +5,7 @@ use std::sync::{
 };
 use std::time::Duration;
 
-use chrono::NaiveDate;
+use crate::time::Date;
 use rusqlite::{params, Connection, OptionalExtension};
 
 use super::candidates::{self, ArtistCandidate, MAX_ARTISTS_PER_RUN};
@@ -43,7 +43,7 @@ impl CancellationToken {
 pub fn refresh(
     db: &crate::db::Db,
     providers: &[Box<dyn EventProvider>],
-    today: NaiveDate,
+    today: Date,
     now: i64,
     force: bool,
 ) -> Result<RefreshSummary, ConcertError> {
@@ -61,7 +61,7 @@ pub fn refresh(
 pub fn refresh_cancellable(
     db: &crate::db::Db,
     providers: &[Box<dyn EventProvider>],
-    today: NaiveDate,
+    today: Date,
     now: i64,
     force: bool,
     cancelled: &CancellationToken,
@@ -72,7 +72,7 @@ pub fn refresh_cancellable(
 pub fn refresh_cancellable_with_progress(
     db: &crate::db::Db,
     providers: &[Box<dyn EventProvider>],
-    today: NaiveDate,
+    today: Date,
     now: i64,
     force: bool,
     cancelled: &CancellationToken,
@@ -97,7 +97,7 @@ pub fn refresh_cancellable_with_progress(
 pub(crate) fn refresh_with_similar_fetch(
     db: &crate::db::Db,
     providers: &[Box<dyn EventProvider>],
-    today: NaiveDate,
+    today: Date,
     now: i64,
     force: bool,
     similar_fetch: &dyn SimilarFetch,
@@ -121,7 +121,7 @@ pub(crate) fn refresh_with_similar_fetch(
 fn refresh_cancellable_in(
     conn: &Connection,
     providers: &[Box<dyn EventProvider>],
-    today: NaiveDate,
+    today: Date,
     now: i64,
     force: bool,
     cancelled: &CancellationToken,
@@ -148,7 +148,7 @@ struct RefreshControl<'a> {
 fn refresh_with_similar_fetch_cancellable(
     conn: &Connection,
     providers: &[Box<dyn EventProvider>],
-    today: NaiveDate,
+    today: Date,
     now: i64,
     force: bool,
     similar: (&dyn SimilarFetch, Option<&str>),
@@ -270,7 +270,7 @@ fn refresh_with_similar_fetch_cancellable(
             }
             Err(AttemptFailure::Cancelled) => return Ok(summary),
         };
-        let today_key = today.format("%Y-%m-%d").to_string();
+        let today_key = crate::time::date_key(today);
         let events = merge(
             artist.key,
             events
@@ -430,7 +430,7 @@ fn reconcile_artist(
     artist: &LedgerArtist<'_>,
     identity: &ResolvedIdentity<'_>,
     events: &[ProviderEvent],
-    today: NaiveDate,
+    today: Date,
     now: i64,
 ) -> Result<usize, rusqlite::Error> {
     // IMMEDIATE: each listing's stored owner is read before the upsert, so the write lock comes
@@ -515,10 +515,9 @@ fn reconcile_artist(
          WHERE artist_key = ?1 AND date_key >= ?2",
     )?;
     let existing = statement
-        .query_map(
-            params![artist.key, today.format("%Y-%m-%d").to_string()],
-            |row| row.get::<_, String>(0),
-        )?
+        .query_map(params![artist.key, crate::time::date_key(today)], |row| {
+            row.get::<_, String>(0)
+        })?
         .collect::<Result<Vec<_>, _>>()?;
     drop(statement);
     for key in existing {
@@ -561,13 +560,10 @@ fn stored_provider_owned_listing_wins(
     }))
 }
 
-pub(crate) fn delete_past_events(
-    conn: &Connection,
-    today: NaiveDate,
-) -> Result<usize, rusqlite::Error> {
+pub(crate) fn delete_past_events(conn: &Connection, today: Date) -> Result<usize, rusqlite::Error> {
     conn.execute(
         "DELETE FROM concert_events WHERE date_key < ?1",
-        [today.format("%Y-%m-%d").to_string()],
+        [crate::time::date_key(today)],
     )
 }
 
@@ -578,3 +574,7 @@ mod reconcile_tests;
 #[cfg(test)]
 #[path = "provider_fallback_tests.rs"]
 mod provider_fallback_tests;
+
+#[cfg(test)]
+#[path = "date_key_tests.rs"]
+mod date_key_tests;

@@ -4,10 +4,10 @@
 //! result says* from *how the dialog behaves*, and keeps both files inside the
 //! file-size gate.
 
-use chrono::{DateTime, Datelike, Local, Utc};
 use gtk4::prelude::*;
 use reprise_core::podcasts::discovery::Candidate;
 use reprise_core::podcasts::{self, PodcastKind};
+use reprise_core::time::{local_date_at, system_zone};
 
 use crate::ui::search_highlight::{self, HighlightPalette};
 use crate::ui::strings;
@@ -46,11 +46,10 @@ pub(super) fn last_episode_segment(last_episode: Option<i64>, now: i64) -> Optio
     let last_episode = last_episode?;
     let days = last_episode_age_days(last_episode, now);
     if days >= LAST_EPISODE_ABSOLUTE_AFTER_DAYS {
-        let date = DateTime::<Utc>::from_timestamp(last_episode, 0)?;
-        let date = date.with_timezone(&Local).date_naive();
+        let date = local_date_at(&system_zone(), last_episode)?;
         let date = crate::ui::date_format::current().date.render(
-            Some(date.year()),
-            Some(date.month()),
+            Some(i32::from(date.year())),
+            u32::try_from(date.month()).ok(),
             None,
         );
         return Some(strings::podcast_last_episode_on(&date));
@@ -153,7 +152,7 @@ pub(super) fn rss_candidate(row: podcasts::itunes::SearchResult) -> Candidate {
     let subtitle = rss_subtitle(
         row.author.as_deref(),
         row.last_episode,
-        Utc::now().timestamp(),
+        reprise_core::time::now_unix(),
     );
     Candidate {
         kind: PodcastKind::Rss,
@@ -199,7 +198,6 @@ pub(super) fn clear(parent: &gtk4::Box) {
 
 #[cfg(test)]
 mod tests {
-    use chrono::{TimeZone, Utc};
 
     use super::*;
 
@@ -209,10 +207,7 @@ mod tests {
 
     #[test]
     fn src_18_the_freshness_scale_walks_its_boundaries() {
-        let now = Utc
-            .with_ymd_and_hms(2026, 8, 15, 12, 0, 0)
-            .unwrap()
-            .timestamp();
+        let now = 1_786_795_200;
         let cases = [
             (-2, "New today"),
             (0, "New today"),
@@ -238,13 +233,11 @@ mod tests {
             );
         }
         let published_at = now - 365 * 86_400;
-        let date = DateTime::<Utc>::from_timestamp(published_at, 0)
-            .unwrap()
-            .with_timezone(&Local)
-            .date_naive();
+        let date =
+            local_date_at(&system_zone(), published_at).unwrap_or(reprise_core::time::Date::MIN);
         let date = crate::ui::date_format::current().date.render(
-            Some(date.year()),
-            Some(date.month()),
+            Some(i32::from(date.year())),
+            u32::try_from(date.month()).ok(),
             None,
         );
         assert_eq!(
@@ -255,10 +248,7 @@ mod tests {
 
     #[test]
     fn src_18_a_row_without_a_date_or_an_author_leaves_no_separator_behind() {
-        let now = Utc
-            .with_ymd_and_hms(2026, 8, 15, 12, 0, 0)
-            .unwrap()
-            .timestamp();
+        let now = 1_786_795_200;
         let four_days_ago = now - 4 * 86_400;
 
         assert_eq!(
@@ -275,10 +265,7 @@ mod tests {
 
     #[test]
     fn src_20_search_keeps_fresh_then_dormant_apple_relevance_order() {
-        let now = Utc
-            .with_ymd_and_hms(2026, 8, 15, 12, 0, 0)
-            .unwrap()
-            .timestamp();
+        let now = 1_786_795_200;
         let mut rows = podcasts::itunes::parse_results(
             r#"{"results":[
               {"collectionName":"Dormant A","feedUrl":"https://e.test/dormant-a","releaseDate":"2025-08-15T12:00:00Z"},

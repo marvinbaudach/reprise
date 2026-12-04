@@ -41,7 +41,7 @@ pub(crate) fn list_concerts(path: &Path) -> Result<ConcertsResource, DataError> 
         &db,
         &filter,
         location.as_ref(),
-        chrono::Local::now().date_naive(),
+        reprise_core::time::local_today(),
     )
     .map_err(DataError::Db)?
     .into_iter()

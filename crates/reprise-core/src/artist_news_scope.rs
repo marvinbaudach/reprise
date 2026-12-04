@@ -1,11 +1,11 @@
 //! Persisted scope values shared by the Releases table, badge, and popover.
 
-use chrono::{Months, NaiveDate};
 use std::collections::HashMap;
 
 use crate::artist_news::normalize;
 use crate::artist_news_parsing::parse_partial_date;
 use crate::artist_news_query::LibraryPresence;
+use crate::time::Date;
 
 pub const RELEASES_FILTER_TYPE_KEY: &str = "releases.filter.type";
 pub const RELEASES_FILTER_WINDOW_KEY: &str = "releases.filter.window";
@@ -30,14 +30,14 @@ impl ReleaseWindow {
         }
     }
 
-    pub fn cutoff(self, today: NaiveDate) -> Option<NaiveDate> {
+    pub fn cutoff(self, today: Date) -> Option<Date> {
         let months = match self {
             Self::OneYear => 12,
             Self::FiveYears => 60,
             Self::TenYears => 120,
             Self::All => return None,
         };
-        today.checked_sub_months(Months::new(months))
+        crate::time::add_months(today, -months)
     }
 
     pub(crate) fn parse(value: &str) -> Option<Self> {
@@ -170,7 +170,7 @@ pub fn counts_as_owned(
     first_release_date: &str,
     track_count: Option<i64>,
     local_track_count: i64,
-    today: NaiveDate,
+    today: Date,
 ) -> bool {
     if parse_partial_date(first_release_date).is_some_and(|date| date > today) {
         return false;

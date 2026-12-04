@@ -2,7 +2,6 @@ use std::cell::{Cell, RefCell};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
-use chrono::NaiveDate;
 use rusqlite::params;
 
 use super::similar::{SimilarArtist, SimilarFetch};
@@ -62,7 +61,7 @@ fn reconcile_updates_ticket_availability_for_an_existing_event() {
     refresh(
         &conn,
         &[Box::new(first)],
-        NaiveDate::from_ymd_opt(2026, 7, 25).unwrap(),
+        crate::time::ymd(2026, 7, 25),
         1_000,
         false,
     )
@@ -81,7 +80,7 @@ fn reconcile_updates_ticket_availability_for_an_existing_event() {
     refresh(
         &conn,
         &[Box::new(second)],
-        NaiveDate::from_ymd_opt(2026, 7, 25).unwrap(),
+        crate::time::ymd(2026, 7, 25),
         1_001,
         true,
     )
@@ -91,7 +90,7 @@ fn reconcile_updates_ticket_availability_for_an_existing_event() {
         &conn,
         &super::ConcertFilter::default(),
         None,
-        NaiveDate::from_ymd_opt(2026, 7, 25).unwrap(),
+        crate::time::ymd(2026, 7, 25),
     )
     .unwrap();
     assert_eq!(rows[0].availability, TicketAvailability::OffSale);
@@ -237,7 +236,7 @@ fn fallback_uses_ticketmaster_only_after_bandsintown_unmatched() {
     let summary = refresh(
         &conn,
         &providers,
-        NaiveDate::from_ymd_opt(2026, 7, 25).unwrap(),
+        crate::time::ymd(2026, 7, 25),
         1_000,
         false,
     )
@@ -270,7 +269,7 @@ fn festival_event_keeps_each_artist_at_the_same_place_and_time() {
     refresh(
         &conn,
         &[Box::new(provider)],
-        NaiveDate::from_ymd_opt(2026, 7, 25).unwrap(),
+        crate::time::ymd(2026, 7, 25),
         1_000,
         false,
     )
@@ -315,7 +314,7 @@ fn similar_candidates_share_the_pipeline_and_persist_the_seed_caption() {
     let summary = super::pipeline::refresh_with_similar_fetch(
         &conn,
         &[Box::new(provider)],
-        NaiveDate::from_ymd_opt(2026, 7, 25).unwrap(),
+        crate::time::ymd(2026, 7, 25),
         1_000,
         false,
         &fetch,
@@ -379,7 +378,7 @@ fn similar_candidates_share_the_pipeline_and_persist_the_seed_caption() {
             },
             vec![event("Zenith")],
         ))],
-        NaiveDate::from_ymd_opt(2026, 7, 25).unwrap(),
+        crate::time::ymd(2026, 7, 25),
         2_000,
         true,
         &fetch,
@@ -430,7 +429,7 @@ fn library_candidates_take_the_shared_thirty_artist_budget_first() {
     let summary = super::pipeline::refresh_with_similar_fetch(
         &conn,
         &[Box::new(provider)],
-        NaiveDate::from_ymd_opt(2026, 7, 25).unwrap(),
+        crate::time::ymd(2026, 7, 25),
         1_000,
         false,
         &fetch,
@@ -485,7 +484,7 @@ fn fixture_backed_providers_run_end_to_end_without_network() {
         refresh(
             &conn,
             &providers,
-            NaiveDate::from_ymd_opt(2026, 7, 25).unwrap(),
+            crate::time::ymd(2026, 7, 25),
             1_000,
             false,
         )
@@ -511,7 +510,7 @@ fn reconcile_removes_cancelled_events_and_preserves_seen_state() {
     refresh(
         &conn,
         &[Box::new(first)],
-        NaiveDate::from_ymd_opt(2026, 7, 25).unwrap(),
+        crate::time::ymd(2026, 7, 25),
         1_000,
         false,
     )
@@ -533,7 +532,7 @@ fn reconcile_removes_cancelled_events_and_preserves_seen_state() {
     refresh(
         &conn,
         &[Box::new(second)],
-        NaiveDate::from_ymd_opt(2026, 7, 25).unwrap(),
+        crate::time::ymd(2026, 7, 25),
         1_000 + 60 * 60,
         false,
     )
@@ -558,7 +557,7 @@ fn fresh_negative_resolution_blocks_even_a_forced_refresh() {
     refresh(
         &conn,
         &[Box::new(provider)],
-        NaiveDate::from_ymd_opt(2026, 7, 25).unwrap(),
+        crate::time::ymd(2026, 7, 25),
         1_000,
         false,
     )
@@ -574,7 +573,7 @@ fn fresh_negative_resolution_blocks_even_a_forced_refresh() {
     let summary = refresh(
         &conn,
         &[Box::new(provider)],
-        NaiveDate::from_ymd_opt(2026, 7, 25).unwrap(),
+        crate::time::ymd(2026, 7, 25),
         1_001,
         true,
     )
@@ -598,7 +597,7 @@ fn failed_refresh_preserves_cached_events_and_events_found() {
     refresh(
         &conn,
         &[Box::new(first)],
-        NaiveDate::from_ymd_opt(2026, 7, 25).unwrap(),
+        crate::time::ymd(2026, 7, 25),
         1_000,
         false,
     )
@@ -607,7 +606,7 @@ fn failed_refresh_preserves_cached_events_and_events_found() {
     let summary = refresh(
         &conn,
         &[Box::new(FailingEventsProvider)],
-        NaiveDate::from_ymd_opt(2026, 7, 25).unwrap(),
+        crate::time::ymd(2026, 7, 25),
         1_000 + 60 * 60,
         false,
     )
@@ -637,7 +636,7 @@ fn net_3d_concert_classification_never_forwards_the_raw_payload() {
     let summary = refresh(
         &conn,
         &[Box::new(HttpFailureProvider(599))],
-        NaiveDate::from_ymd_opt(2026, 7, 25).unwrap(),
+        crate::time::ymd(2026, 7, 25),
         1_000,
         true,
     )
@@ -669,13 +668,7 @@ fn cleanup_removes_past_events_and_missing_credentials_is_typed() {
         )
         .unwrap();
     seed_play(&conn, "Artist", 1_000);
-    let result = refresh(
-        &conn,
-        &[],
-        NaiveDate::from_ymd_opt(2026, 7, 25).unwrap(),
-        1_000,
-        false,
-    );
+    let result = refresh(&conn, &[], crate::time::ymd(2026, 7, 25), 1_000, false);
     assert!(matches!(result, Err(ConcertError::MissingCredentials)));
     let count: i64 = conn
         .conn()
@@ -712,7 +705,7 @@ fn cancellation_after_first_artist_stops_further_provider_calls() {
     let summary = refresh_cancellable(
         &conn,
         &[Box::new(provider)],
-        NaiveDate::from_ymd_opt(2026, 7, 25).unwrap(),
+        crate::time::ymd(2026, 7, 25),
         1_000,
         false,
         &cancelled,
@@ -744,7 +737,7 @@ fn refresh_progress_reports_the_candidate_denominator_and_completion() {
     refresh_cancellable_with_progress(
         &conn,
         &[Box::new(provider)],
-        NaiveDate::from_ymd_opt(2026, 7, 25).unwrap(),
+        crate::time::ymd(2026, 7, 25),
         1_000,
         false,
         &CancellationToken::default(),

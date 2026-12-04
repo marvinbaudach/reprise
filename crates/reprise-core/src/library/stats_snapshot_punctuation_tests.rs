@@ -1,4 +1,4 @@
-use chrono::Utc;
+use crate::time::UTC as Utc;
 
 use super::*;
 

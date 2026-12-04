@@ -6,6 +6,7 @@ use std::rc::Rc;
 
 use gtk4::prelude::*;
 use libadwaita as adw;
+use reprise_core::time::Timestamp;
 
 use super::device_sync_runtime::{
     DeviceSyncRuntime, DeviceSyncState, DeviceView, PlannedSyncPhase,
@@ -16,7 +17,7 @@ struct PreviousDevice {
     name: String,
     syncing: bool,
     progress: Option<(u32, u32)>,
-    last_sync: Option<chrono::DateTime<chrono::Utc>>,
+    last_sync: Option<Timestamp>,
 }
 
 pub(in crate::ui) fn install(

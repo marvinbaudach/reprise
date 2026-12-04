@@ -1,6 +1,5 @@
 //! Read-only Concerts cache listing.
 
-use chrono::Local;
 use reprise_core::concerts::{self, ConcertFilter, ConcertRow};
 use reprise_core::db::Db;
 use serde_json::{json, Value};
@@ -25,8 +24,12 @@ fn list(db: &Db, all: bool, limit: Option<usize>, json_output: bool) -> Result<(
         concerts::config::persisted_filter(db)?
     };
     let location = concerts::config::location(db)?;
-    let mut events =
-        concerts::query_events(db, &filter, location.as_ref(), Local::now().date_naive())?;
+    let mut events = concerts::query_events(
+        db,
+        &filter,
+        location.as_ref(),
+        reprise_core::time::local_today(),
+    )?;
     let none_upcoming = events.is_empty();
     if let Some(limit) = limit {
         events.truncate(limit);

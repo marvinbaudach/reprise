@@ -1,4 +1,4 @@
-use chrono::{TimeZone, Utc};
+use crate::time::UTC as Utc;
 use rusqlite::params;
 
 use super::compute;
@@ -77,11 +77,7 @@ fn insert_track(conn: &crate::db::Db, id: i64, title: &str, artist: &str, genre:
 }
 
 fn insert_event(conn: &crate::db::Db, track_id: i64, minute: i64) {
-    let played_at = Utc
-        .with_ymd_and_hms(2026, 3, track_id as u32, 12, minute as u32, 0)
-        .single()
-        .unwrap()
-        .timestamp();
+    let played_at = crate::time::utc_unix(2026, 3, track_id as i8, 12, minute as i8, 0);
     conn.conn()
         .execute(
             "INSERT INTO listen_events (track_id, played_at, ms_played) VALUES (?1, ?2, 100000)",

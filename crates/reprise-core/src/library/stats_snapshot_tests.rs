@@ -1,4 +1,4 @@
-use chrono::{FixedOffset, NaiveDate, TimeZone, Utc};
+use crate::time::UTC as Utc;
 use rusqlite::params;
 
 use super::{compute, ribbon_points, RibbonPoint, SortBy};
@@ -234,14 +234,14 @@ fn stats_12_best_week_is_zone_aware() {
     insert_event(&conn, 1, timestamp(2026, 3, 1, 21, 30), 100_000);
     insert_event(&conn, 1, timestamp(2026, 3, 1, 22, 30), 200_000);
     insert_event(&conn, 1, timestamp(2026, 3, 3, 12, 0), 300_000);
-    let zone = FixedOffset::east_opt(7_200).unwrap();
+    let zone = crate::time::TimeZone::fixed(jiff::tz::offset(2));
 
     let snapshot = compute(&conn, StatsPeriod::Year(2026), NOW_2026_07_19, &zone).unwrap();
 
     assert_eq!(
         snapshot.best_week,
         Some(super::BestWeek {
-            start: NaiveDate::from_ymd_opt(2026, 3, 2).unwrap(),
+            start: crate::time::ymd(2026, 3, 2),
             total_ms: 500_000,
         })
     );
@@ -734,8 +734,12 @@ fn tag_rows(conn: &crate::db::Db) -> Vec<(String, String, String, Option<String>
 }
 
 fn timestamp(year: i32, month: u32, day: u32, hour: u32, minute: u32) -> i64 {
-    Utc.with_ymd_and_hms(year, month, day, hour, minute, 0)
-        .single()
-        .unwrap()
-        .timestamp()
+    crate::time::utc_unix(
+        year as i16,
+        month as i8,
+        day as i8,
+        hour as i8,
+        minute as i8,
+        0,
+    )
 }

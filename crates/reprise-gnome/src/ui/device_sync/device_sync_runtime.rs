@@ -22,6 +22,7 @@ use reprise_core::device_sync::{
     DeviceStorageSnapshot, ManagedDeviceFile, MirrorPlan, MusicDiff, MusicReading, SelectionSource,
     StorageId, SyncPageState, SyncTarget,
 };
+use reprise_core::time::Timestamp;
 use reprise_platform_linux::device_sync::{CopyOutcome, DeviceDescriptor, DeviceMonitor};
 use reprise_platform_linux::device_transfer::{TranscodeProfile, TranscodeRequest, TranscodedFile};
 
@@ -72,7 +73,7 @@ pub(super) struct DeviceState {
     planned_cancel: Option<Arc<AtomicBool>>,
     active_initiator: Option<planned::SyncInitiator>,
     resume_initiator: Option<planned::SyncInitiator>,
-    last_sync: Option<chrono::DateTime<chrono::Utc>>,
+    last_sync: Option<Timestamp>,
     verified_managed_track_count: Option<usize>,
     last_verified_size_bytes: Option<u64>,
     size_on_device_bytes: Option<u64>,
@@ -143,7 +144,7 @@ impl DeviceState {
         state.sync_phase = PlannedSyncPhase::Idle;
         state.last_sync = memory
             .last_verified_at
-            .and_then(|timestamp| chrono::DateTime::from_timestamp(timestamp, 0));
+            .and_then(|timestamp| Timestamp::from_second(timestamp).ok());
         state.last_verified_size_bytes = memory.size_on_device_bytes;
         state
     }

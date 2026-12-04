@@ -6,7 +6,7 @@
 
 use std::cmp::Ordering;
 
-use chrono::NaiveDate;
+use crate::time::Date;
 use rusqlite::Connection;
 
 use crate::artist_news::{normalize, parse_partial_date, LibraryPresence};
@@ -86,7 +86,7 @@ pub fn persisted_releases_filter(db: &crate::db::Db) -> Result<ReleasesFilter, r
     })
 }
 
-pub fn release_status(entry: &HistoryEntry, today: NaiveDate) -> ReleaseStatus {
+pub fn release_status(entry: &HistoryEntry, today: Date) -> ReleaseStatus {
     if entry.presence == LibraryPresence::Complete {
         return ReleaseStatus::InLibrary;
     }
@@ -102,7 +102,7 @@ pub fn release_status(entry: &HistoryEntry, today: NaiveDate) -> ReleaseStatus {
 pub fn filter_rows(
     rows: Vec<HistoryEntry>,
     filter: &ReleasesFilter,
-    today: NaiveDate,
+    today: Date,
 ) -> Vec<HistoryEntry> {
     let cutoff = filter.window.cutoff(today);
     let rows = rows
@@ -222,7 +222,7 @@ fn compare_release_dates(
 pub fn query_releases_view(
     db: &crate::db::Db,
     filter: &ReleasesFilter,
-    today: NaiveDate,
+    today: Date,
 ) -> Result<Vec<HistoryEntry>, rusqlite::Error> {
     Ok(query_releases_view_scope(db, filter, today)?.rows)
 }
@@ -230,7 +230,7 @@ pub fn query_releases_view(
 pub fn query_releases_view_scope(
     db: &crate::db::Db,
     filter: &ReleasesFilter,
-    today: NaiveDate,
+    today: Date,
 ) -> Result<ReleasesViewResult, rusqlite::Error> {
     let conn = db.conn();
     query_releases_view_scope_in(conn, filter, today)
@@ -239,7 +239,7 @@ pub fn query_releases_view_scope(
 fn query_releases_view_scope_in(
     conn: &Connection,
     filter: &ReleasesFilter,
-    today: NaiveDate,
+    today: Date,
 ) -> Result<ReleasesViewResult, rusqlite::Error> {
     let artists = current_library_artist_keys(conn)?;
     let rows = query_history_in(conn, today)?
@@ -283,7 +283,7 @@ fn current_library_artist_keys(
 pub fn count_releases_view(
     db: &crate::db::Db,
     filter: &ReleasesFilter,
-    today: NaiveDate,
+    today: Date,
 ) -> Result<i64, rusqlite::Error> {
     let conn = db.conn();
     Ok(query_releases_view_scope_in(conn, filter, today)?

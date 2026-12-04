@@ -219,7 +219,7 @@ impl DeviceSyncPage {
                 self.dashboard.connection.set_label(
                     &reprise_core::device_sync::remembered_device_status(
                         device.last_sync,
-                        chrono::Utc::now(),
+                        reprise_core::time::now(),
                     ),
                 );
                 self.dashboard.connection.add_css_class("dim-label");

@@ -138,15 +138,8 @@ pub fn updates_new_count(count: usize) -> String {
 }
 
 pub fn news_timestamp_date(timestamp: i64) -> String {
-    chrono::DateTime::from_timestamp(timestamp, 0).map_or_else(
-        || text(N_!("unknown date")),
-        |value| {
-            value
-                .with_timezone(&chrono::Local)
-                .format("%Y-%m-%d")
-                .to_string()
-        },
-    )
+    reprise_core::time::local_date_at(&reprise_core::time::system_zone(), timestamp)
+        .map_or_else(|| text(N_!("unknown date")), reprise_core::time::date_key)
 }
 pub const COVER_DOWNLOAD_CHECKING: &str = N_!("Checking missing album covers…");
 pub const COVER_DOWNLOAD_COMPLETE: &str = N_!("Cover check complete");

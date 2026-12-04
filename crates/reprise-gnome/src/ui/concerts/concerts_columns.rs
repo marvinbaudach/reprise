@@ -1,6 +1,5 @@
 use std::rc::Rc;
 
-use chrono::Local;
 use gtk4::prelude::*;
 use reprise_core::concerts::ConcertRow;
 use reprise_view::columns::{ColumnKey, ConcertColumn};
@@ -284,7 +283,7 @@ pub(super) fn append_columns(
             query: None,
             css_class: None,
         },
-        |row| format_event_date(&row.date_key, Local::now().date_naive()),
+        |row| format_event_date(&row.date_key, reprise_core::time::local_today()),
         |_| None,
     );
     artist_column(view, query);

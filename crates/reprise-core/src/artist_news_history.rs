@@ -4,8 +4,9 @@
 
 use std::cmp::Ordering;
 
-use chrono::{NaiveDate, TimeZone};
 use rusqlite::Connection;
+
+use crate::time::Date;
 
 /// 6 months, approximated as flat 30-day months so the constant is a plain
 /// number instead of a calendar-walking calculation. Both this age limit and
@@ -102,7 +103,7 @@ impl HistoryEntry {
 /// from `compare_stored_releases` rather than a raw string compare.
 pub fn query_history(
     db: &crate::db::Db,
-    today: NaiveDate,
+    today: Date,
 ) -> Result<Vec<HistoryEntry>, rusqlite::Error> {
     let conn = db.conn();
     query_history_in(conn, today)
@@ -110,7 +111,7 @@ pub fn query_history(
 
 pub(crate) fn query_history_in(
     conn: &Connection,
-    today: NaiveDate,
+    today: Date,
 ) -> Result<Vec<HistoryEntry>, rusqlite::Error> {
     Ok(query_complete_history_in(conn, today)?
         .into_iter()
@@ -136,7 +137,7 @@ pub(crate) fn query_history_in(
 /// applying the current Releases UI filters.
 pub fn query_complete_history(
     db: &crate::db::Db,
-    today: NaiveDate,
+    today: Date,
 ) -> Result<Vec<ReleaseHistoryRecord>, crate::CoreError> {
     let conn = db.conn();
     Ok(query_complete_history_in(conn, today)?)
@@ -144,7 +145,7 @@ pub fn query_complete_history(
 
 fn query_complete_history_in(
     conn: &Connection,
-    today: NaiveDate,
+    today: Date,
 ) -> Result<Vec<ReleaseHistoryRecord>, rusqlite::Error> {
     let mut statement = conn.prepare(
         "SELECT release_group_mbid, artist_name, artist_mbid, title,
@@ -218,11 +219,8 @@ fn query_complete_history_in(
 /// way `refresh_with`'s caller derives `today` for the fetch window. Shared
 /// by `enforce_retention` and its tests so both reason about the exact same
 /// calendar date for a given `now`.
-fn local_today(now: i64) -> NaiveDate {
-    chrono::Local
-        .timestamp_opt(now, 0)
-        .single()
-        .map_or_else(|| chrono::Utc::now().date_naive(), |dt| dt.date_naive())
+fn local_today(now: i64) -> Date {
+    crate::time::today_in(&crate::time::system_zone(), now)
 }
 
 /// Hard-deletes transient legacy rows that are beyond retention, protecting
@@ -236,7 +234,7 @@ pub fn enforce_retention(db: &crate::db::Db, now: i64) -> Result<(), rusqlite::E
     let conn = db.conn();
     let today = local_today(now);
     let cutoff = now - HISTORY_RETENTION_SECONDS;
-    let window_start = today - chrono::Duration::days(FETCH_WINDOW_PROTECTION_DAYS);
+    let window_start = crate::time::add_days(today, -FETCH_WINDOW_PROTECTION_DAYS);
 
     let mut statement = conn.prepare(
         "SELECT release_group_mbid, first_seen, first_release_date, release_type
@@ -302,7 +300,7 @@ pub fn enforce_retention(db: &crate::db::Db, now: i64) -> Result<(), rusqlite::E
 /// future" since any future date is >= `window_start`), OR the date could
 /// not be parsed at all — an incomplete/garbage date is protected
 /// conservatively rather than risk deleting a live release.
-fn is_protected_by_fetch_window(first_release_date: &str, window_start: NaiveDate) -> bool {
+fn is_protected_by_fetch_window(first_release_date: &str, window_start: Date) -> bool {
     match crate::artist_news::parse_partial_date(first_release_date) {
         Some(date) => date >= window_start,
         None => true,
@@ -371,7 +369,7 @@ mod tests {
 
         restore_release(&conn, "one").unwrap();
 
-        let today = NaiveDate::from_ymd_opt(2026, 7, 21).unwrap();
+        let today = crate::time::ymd(2026, 7, 21);
         let entries = query_history(&conn, today).unwrap();
         let one = entries
             .iter()
@@ -554,12 +552,8 @@ mod tests {
         let now = 1_752_000_000_i64;
         let today = local_today(now);
         let ancient_first_seen = now - HISTORY_RETENTION_SECONDS - 1;
-        let inside_window = (today - chrono::Duration::days(89))
-            .format("%Y-%m-%d")
-            .to_string();
-        let outside_window = (today - chrono::Duration::days(91))
-            .format("%Y-%m-%d")
-            .to_string();
+        let inside_window = crate::time::date_key(crate::time::add_days(today, -89));
+        let outside_window = crate::time::date_key(crate::time::add_days(today, -91));
         insert_history_row(
             &conn,
             "inside-window",
@@ -594,9 +588,7 @@ mod tests {
         let now = 1_752_000_000_i64;
         let today = local_today(now);
         let ancient_first_seen = now - HISTORY_RETENTION_SECONDS - 1;
-        let future_date = (today + chrono::Duration::days(200))
-            .format("%Y-%m-%d")
-            .to_string();
+        let future_date = crate::time::date_key(crate::time::add_days(today, 200));
         insert_history_row(&conn, "future", ancient_first_seen, &future_date, "Legacy");
         insert_history_row(
             &conn,

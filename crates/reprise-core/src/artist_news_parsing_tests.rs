@@ -3,7 +3,7 @@
 //! of `artist_news_tests.rs` purely to keep both files under the project's
 //! 800-line rule — a pure move, not a rewrite.
 
-use chrono::NaiveDate;
+use crate::time::Date;
 
 use crate::artist_news::{
     artist_search_url, parse_artist_mbid, parse_release_group_page, parse_release_groups,
@@ -18,8 +18,8 @@ const RELEASES: &str = r#"{"release-groups":[
   {"id":"2","title":"Recent EP","first-release-date":"2026-06","primary-type":"EP","secondary-types":[]}
 ]}"#;
 
-fn date() -> NaiveDate {
-    NaiveDate::from_ymd_opt(2026, 7, 13).unwrap()
+fn date() -> Date {
+    crate::time::ymd(2026, 7, 13)
 }
 
 #[test]
@@ -398,4 +398,41 @@ fn nr_24_released_singles_become_catalog_rows() {
             ("Old Single", NewsKind::Catalog),
         ]
     );
+}
+
+/// Pinned for #1385: MusicBrainz dates are `YYYY`, `YYYY-MM` or `YYYY-MM-DD`;
+/// a missing month or day reads as the first, and anything else is unknown.
+#[test]
+fn pinned_1385_partial_dates_fill_a_missing_month_and_day_with_the_first() {
+    for (text, expected) in [
+        ("2026", Some("2026-01-01")),
+        ("2026-07", Some("2026-07-01")),
+        ("2026-07-04", Some("2026-07-04")),
+        ("2026-12-31", Some("2026-12-31")),
+        ("2024-02-29", Some("2024-02-29")),
+        ("1999", Some("1999-01-01")),
+        ("0001-01-01", Some("0001-01-01")),
+        ("2025-02-29", None),
+        ("2026-02-30", None),
+        ("2026-13", None),
+        ("2026-00", None),
+        ("2026-07-00", None),
+        ("2026-07-32", None),
+        ("2026-7-4", None),
+        ("2026-07-4", None),
+        ("2026-7", None),
+        ("2026/07/04", None),
+        ("20260704", None),
+        ("26", None),
+        ("abcd", None),
+        ("", None),
+        (" 2026", None),
+        ("2026-07-04T", None),
+    ] {
+        assert_eq!(
+            crate::artist_news_parsing::parse_partial_date(text).map(|date| date.to_string()),
+            expected.map(str::to_owned),
+            "{text:?}"
+        );
+    }
 }

@@ -162,7 +162,7 @@ fn remembered_rows_verification_and_preview_render_without_live_measurement_clai
     assert!(surface.playlist_card.rows.borrow().is_empty());
     assert!(surface.root_text().contains("0 unique tracks"));
 
-    let verified_at = chrono::Utc::now() - chrono::Duration::days(1);
+    let verified_at = reprise_core::time::shift_days(reprise_core::time::now(), -1);
     let mut remembered = empty.clone();
     remembered.last_sync = Some(verified_at);
     remembered.contents_state =

@@ -2,9 +2,9 @@ use super::*;
 
 use std::time::Duration;
 
-use chrono::Utc;
 use reprise_core::library::stats_period::StatsPeriod;
 use reprise_core::library::stats_snapshot::{self, StatsSnapshot};
+use reprise_core::time::UTC as Utc;
 
 use crate::ui::cover_loader::CoverLoader;
 use crate::ui::stats::stats_artist_image::StatsArtistImage;

@@ -53,9 +53,13 @@ fn style_11_the_concerts_view_renders_the_pinned_pattern() {
     // has to stay ahead of the real clock — a pinned calendar date renders
     // nothing at all once that day passes, and the assert below would then
     // blame the date pattern for an empty table.
-    let event_date = chrono::Local::now().date_naive() + chrono::Duration::days(30);
-    let date_key = event_date.format("%Y-%m-%d").to_string();
-    let expected_label = event_date.format("%d.%m.%Y").to_string();
+    let event_date = reprise_core::time::add_days(reprise_core::time::local_today(), 30);
+    let date_key = reprise_core::time::date_key(event_date);
+    let expected_label = reprise_core::format::DatePattern::from_platform("%d.%m.%Y").render(
+        Some(i32::from(event_date.year())),
+        u32::try_from(event_date.month()).ok(),
+        u32::try_from(event_date.day()).ok(),
+    );
     let concerts_db = Rc::new(crate::test_db::open().unwrap());
     crate::test_db::connection(&concerts_db)
         .execute(

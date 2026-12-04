@@ -3,9 +3,9 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
-use chrono::NaiveDate;
 use gtk4::prelude::*;
 use reprise_core::concerts::{ConcertRow, TicketAvailability};
+use reprise_core::time::Date;
 
 use super::feed_row;
 use super::release_cover::LazyReleaseCover;
@@ -38,7 +38,7 @@ fn source_name(row: &ConcertRow) -> &str {
 
 pub(super) fn delta_presentations(
     rows: &[ConcertRow],
-    today: NaiveDate,
+    today: Date,
 ) -> Vec<ConcertDeltaPresentation> {
     rows.iter()
         .map(|row| {
@@ -182,7 +182,7 @@ impl ConcertsSection {
         total: usize,
         unseen: bool,
         rows: &[ConcertRow],
-        today: NaiveDate,
+        today: Date,
         cached_portraits: bool,
     ) {
         self.root.set_visible(concerts_section_visible(enabled));
@@ -275,7 +275,7 @@ mod tests {
 
     #[test]
     fn non_web_provider_urls_leave_the_delta_row_without_a_ticket_target() {
-        let today = NaiveDate::from_ymd_opt(2026, 7, 25).unwrap();
+        let today = reprise_core::time::date(2026, 7, 25).unwrap();
         let mut hostile = row(1, "2026-08-01");
         hostile.ticket_url = Some("javascript:alert(1)".into());
         hostile.event_url = Some("file:///etc/passwd".into());
@@ -291,7 +291,7 @@ mod tests {
 
     #[test]
     fn concert_fields_and_target_follow_the_shared_row_contract() {
-        let today = NaiveDate::from_ymd_opt(2026, 7, 25).unwrap();
+        let today = reprise_core::time::date(2026, 7, 25).unwrap();
         let mut event = row(1, "2026-08-01");
         event.is_similar = true;
         event.similar_to = Some("Seed".into());
@@ -319,7 +319,7 @@ mod tests {
 
     #[test]
     fn nr_39_the_feed_tags_only_the_exception() {
-        let today = NaiveDate::from_ymd_opt(2026, 7, 25).unwrap();
+        let today = reprise_core::time::date(2026, 7, 25).unwrap();
         let mut on_sale = row(1, "2026-08-01");
         on_sale.availability = TicketAvailability::OnSale;
         let mut off_sale = row(2, "2026-08-01");

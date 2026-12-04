@@ -71,7 +71,7 @@ pub(super) fn subscribe(
             },
             auto_download,
         },
-        chrono::Utc::now().timestamp(),
+        reprise_core::time::now_unix(),
         future_only_baseline,
     )?)
 }

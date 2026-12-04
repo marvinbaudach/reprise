@@ -1,12 +1,10 @@
 use super::device_sync_strings::{
     formatted, text, DAYS_AGO, HOURS_AGO, JUST_NOW, MINUTES_AGO, VERIFIED_AGO,
 };
+use reprise_core::time::{minutes_between, Timestamp};
 
-pub fn relative_time(
-    now: chrono::DateTime<chrono::Utc>,
-    then: chrono::DateTime<chrono::Utc>,
-) -> String {
-    let minutes = now.signed_duration_since(then).num_minutes().max(0);
+pub fn relative_time(now: Timestamp, then: Timestamp) -> String {
+    let minutes = minutes_between(then, now).max(0);
     if minutes < 1 {
         text(JUST_NOW)
     } else if minutes < 60 {
@@ -18,10 +16,7 @@ pub fn relative_time(
     }
 }
 
-pub fn verified_ago(
-    now: chrono::DateTime<chrono::Utc>,
-    verified_at: chrono::DateTime<chrono::Utc>,
-) -> String {
+pub fn verified_ago(now: Timestamp, verified_at: Timestamp) -> String {
     let time = relative_time(now, verified_at);
     formatted(VERIFIED_AGO, &[("time", &time)])
 }

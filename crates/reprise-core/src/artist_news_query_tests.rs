@@ -3,7 +3,7 @@
 //! keep both files under the project's 800-line rule — a pure move, not a
 //! rewrite.
 
-use chrono::NaiveDate;
+use crate::time::Date;
 
 use crate::artist_news::{
     count_releases_view, delta_candidates, hidden_release_count, mark_releases_seen,
@@ -13,8 +13,8 @@ use crate::artist_news::{
 use crate::artist_news_query::query_releases_in;
 use crate::library::settings::set_setting;
 
-fn date() -> NaiveDate {
-    NaiveDate::from_ymd_opt(2026, 7, 13).unwrap()
+fn date() -> Date {
+    crate::time::ymd(2026, 7, 13)
 }
 
 fn migrated_conn() -> crate::db::Db {

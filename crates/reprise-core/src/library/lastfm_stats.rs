@@ -337,9 +337,7 @@ fn parse_weekly_chart_list(body: &str) -> Result<Vec<MonthlyListens>, RemoteStat
 
 /// Converts a unix timestamp to a `YYYY-MM` string (UTC).
 fn unix_to_year_month(ts: i64) -> String {
-    use chrono::{TimeZone, Utc};
-    let dt = Utc.timestamp_opt(ts, 0).single().unwrap_or_default();
-    format!("{}", dt.format("%Y-%m"))
+    crate::time::month_key(ts)
 }
 
 #[cfg(test)]
@@ -452,5 +450,37 @@ mod tests {
     fn client_rejects_empty_api_key() {
         let result = LfmStatsClient::new("  ");
         assert!(result.is_err());
+    }
+
+    /// Pinned for #1385: the month key is the UTC month, so the last second
+    /// of a month and the first second of the next fall on either side.
+    #[test]
+    fn pinned_1385_the_month_key_follows_utc_at_every_month_boundary() {
+        for (unix, key) in [
+            (1_769_903_999, "2026-01"), // 2026-01-31 23:59:59 UTC
+            (1_769_904_000, "2026-02"), // 2026-02-01 00:00:00 UTC
+            (1_798_761_599, "2026-12"), // 2026-12-31 23:59:59 UTC
+            (1_798_761_600, "2027-01"), // 2027-01-01 00:00:00 UTC
+            (1_709_251_199, "2024-02"), // 2024-02-29 23:59:59 UTC, a leap day
+            (1_709_251_200, "2024-03"), // 2024-03-01 00:00:00 UTC
+        ] {
+            assert_eq!(unix_to_year_month(unix), key, "unix {unix}");
+        }
+    }
+
+    /// Pinned for #1385: single-digit months are zero padded, and the epoch
+    /// and the second before it are still ordinary months.
+    #[test]
+    fn pinned_1385_the_month_key_is_zero_padded_around_the_epoch() {
+        assert_eq!(unix_to_year_month(0), "1970-01");
+        assert_eq!(unix_to_year_month(-1), "1969-12");
+    }
+
+    /// Pinned for #1385: a timestamp outside the calendar silently becomes
+    /// the epoch month instead of failing.
+    #[test]
+    fn pinned_1385_an_out_of_calendar_timestamp_becomes_the_epoch_month() {
+        assert_eq!(unix_to_year_month(i64::MAX), "1970-01");
+        assert_eq!(unix_to_year_month(i64::MIN), "1970-01");
     }
 }

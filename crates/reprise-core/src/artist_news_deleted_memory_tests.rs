@@ -1,6 +1,6 @@
 //! Catalog-sync and announcement coherence for deliberate deletion memory.
 
-use chrono::NaiveDate;
+use crate::time::Date;
 
 use crate::artist_news::{
     delta_candidates, refresh_with, refresh_with_progress_at, unseen_release_count, FetchScope,
@@ -13,8 +13,8 @@ const DELETED_RELEASE: &str = r#"{"release-groups":[
   {"id":"deleted","title":"Deleted Album","first-release-date":"2026-08-01","primary-type":"Album","secondary-types":[]}
 ]}"#;
 
-fn date() -> NaiveDate {
-    NaiveDate::from_ymd_opt(2026, 7, 13).unwrap()
+fn date() -> Date {
+    crate::time::ymd(2026, 7, 13)
 }
 
 fn database_with_deletion_memory() -> crate::db::Db {

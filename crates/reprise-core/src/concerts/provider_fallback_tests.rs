@@ -3,7 +3,6 @@ use std::sync::{
     Arc,
 };
 
-use chrono::NaiveDate;
 use rusqlite::params;
 
 use super::{refresh, ArtistRef, EventProvider};
@@ -98,7 +97,7 @@ fn ticketmaster_resolves_after_bandsintown_returns_http_403() {
     let summary = refresh(
         &database,
         &[Box::new(bandsintown), Box::new(ticketmaster)],
-        NaiveDate::from_ymd_opt(2026, 7, 25).unwrap(),
+        crate::time::ymd(2026, 7, 25),
         1_000,
         false,
     )
@@ -133,7 +132,7 @@ fn all_provider_errors_record_a_failure_and_keep_the_first_error() {
     let summary = refresh(
         &database,
         &providers,
-        NaiveDate::from_ymd_opt(2026, 7, 25).unwrap(),
+        crate::time::ymd(2026, 7, 25),
         1_000,
         false,
     )
@@ -169,7 +168,7 @@ fn all_unmatched_providers_store_an_unmatched_resolution() {
     let summary = refresh(
         &database,
         &providers,
-        NaiveDate::from_ymd_opt(2026, 7, 25).unwrap(),
+        crate::time::ymd(2026, 7, 25),
         1_000,
         false,
     )
@@ -200,7 +199,7 @@ fn provider_error_followed_by_unmatched_records_a_failure() {
     let summary = refresh(
         &database,
         &providers,
-        NaiveDate::from_ymd_opt(2026, 7, 25).unwrap(),
+        crate::time::ymd(2026, 7, 25),
         1_000,
         false,
     )
@@ -238,7 +237,7 @@ fn quiet_period_aborts_without_asking_the_next_provider() {
     let result = refresh(
         &database,
         &providers,
-        NaiveDate::from_ymd_opt(2026, 7, 25).unwrap(),
+        crate::time::ymd(2026, 7, 25),
         1_000,
         false,
     );
