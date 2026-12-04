@@ -65,6 +65,8 @@ pub struct M3uExportEntry {
 /// existence check — see the module doc's `## Parsing decisions` section).
 pub fn parse_m3u(content: &str) -> Vec<M3uEntry> {
     content
+        .strip_prefix('\u{feff}')
+        .unwrap_or(content)
         .lines()
         .map(str::trim)
         .filter(|line| !line.is_empty() && !line.starts_with('#'))
@@ -84,10 +86,31 @@ pub fn serialize_m3u(entries: &[M3uExportEntry]) -> String {
     for entry in entries {
         out.push_str(&format!(
             "#EXTINF:{},{}\n{}\n",
-            entry.duration_secs, entry.display, entry.path
+            entry.duration_secs,
+            single_line(&entry.display),
+            entry.path
         ));
     }
     out
+}
+
+/// Replaces control characters (newlines included) with spaces and collapses
+/// whitespace, so a display name can never split its `#EXTINF` line and be
+/// read back as a path. Mirrors `device_sync::m3u::render_named_playlist`.
+fn single_line(display: &str) -> String {
+    display
+        .chars()
+        .map(|character| {
+            if character.is_control() {
+                ' '
+            } else {
+                character
+            }
+        })
+        .collect::<String>()
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ")
 }
 
 #[cfg(test)]
@@ -205,6 +228,31 @@ mod tests {
     fn parse_empty_content_returns_no_entries() {
         assert_eq!(parse_m3u(""), Vec::new());
         assert_eq!(parse_m3u("#EXTM3U\n"), Vec::new());
+    }
+
+    #[test]
+    fn parse_ignores_a_leading_utf8_bom() {
+        let entries = parse_m3u("\u{feff}#EXTM3U\n/a.flac\n");
+        assert_eq!(
+            entries,
+            vec![M3uEntry {
+                path: "/a.flac".to_string()
+            }]
+        );
+    }
+
+    #[test]
+    fn serialize_flattens_newlines_in_the_display_name() {
+        let entries = vec![M3uExportEntry {
+            path: "/a.flac".to_string(),
+            duration_secs: 1,
+            display: "A - T\n/etc/passwd\r\tX".to_string(),
+        }];
+        let out = serialize_m3u(&entries);
+        assert_eq!(out.matches("#EXTINF").count(), 1);
+        assert!(out.contains("#EXTINF:1,A - T /etc/passwd X\n"));
+        let paths: Vec<String> = parse_m3u(&out).into_iter().map(|e| e.path).collect();
+        assert_eq!(paths, vec!["/a.flac"]);
     }
 
     #[test]

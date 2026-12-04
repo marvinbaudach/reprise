@@ -42,3 +42,16 @@ fn malformed_timestamps_are_ignored_without_losing_valid_lines() {
 
     assert_eq!(lines, vec![TimedLine::new(2_100, "valid")]);
 }
+
+#[test]
+fn a_utf8_bom_does_not_swallow_the_first_line() {
+    let lines = parse_lrc("\u{feff}[00:01.00] first\n[00:02.00] second\n");
+
+    assert_eq!(
+        lines,
+        vec![
+            TimedLine::new(1_000, "first"),
+            TimedLine::new(2_000, "second")
+        ]
+    );
+}
