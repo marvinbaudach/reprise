@@ -144,6 +144,26 @@ class TrackArtworkRevalidationTest {
     }
 
     @Test
+    fun two_sizes_of_one_changed_track_are_evicted_once() {
+        val first = world.process()
+        first.resolveOnce(COVER_URI_A)
+        first.resolveOnce(COVER_URI_A, AndroidArtworkSize.NOW_PLAYING)
+        first.memo.flush()
+        world.providerPath[COVER_URI_A] = COVER_PATH_NEW
+        val second = world.process()
+        val readsBefore = world.reads.get()
+
+        second.load(COVER_URI_A)
+        second.load(COVER_URI_A, AndroidArtworkSize.NOW_PLAYING)
+        second.drain()
+
+        // The first check found the change and dropped the other size's entry; the
+        // second check has nothing left to compare and must not read or evict again.
+        assertEquals("one round of eviction, one bump", 1L, second.artwork.coverRevision(COVER_URI_A))
+        assertEquals("only the first size is read", readsBefore + 1, world.reads.get())
+    }
+
+    @Test
     fun a_scan_inside_a_process_owes_each_shown_cover_one_check() {
         world.providerPath[COVER_URI_B] = COVER_PATH_B
         val process = world.process()

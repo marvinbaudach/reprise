@@ -192,16 +192,18 @@ internal class ArtworkPathMemo(
     }
 
     /**
-     * Takes [path] out of memory so that the next lookup resolves it again. A
-     * no-op when the key has moved on to another path in the meantime. Does not
+     * Takes [path] out of memory so that the next lookup resolves it again, and
+     * says whether it did: false when the key has moved on to another path (or
+     * was dropped) in the meantime, in which case nothing was touched. Does not
      * refuse answers in flight for other keys.
      */
     @Synchronized
-    fun forgetPath(key: ArtworkPathKey, path: String) {
-        if (paths[key]?.path != path) return
+    fun forgetPath(key: ArtworkPathKey, path: String): Boolean {
+        if (paths[key]?.path != path) return false
         paths.remove(key)
         removals++
         schedulePersist()
+        return true
     }
 
     /**

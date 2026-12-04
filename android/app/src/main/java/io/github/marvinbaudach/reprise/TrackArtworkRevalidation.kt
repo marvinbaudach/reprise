@@ -99,7 +99,10 @@ internal class ArtworkRevalidator(
 
     private fun revalidate(key: ArtworkPathKey, servedPath: String) {
         val memo = memo() ?: return
-        memo.forgetPath(key, servedPath)
+        // Another size of this track may have found the change first and dropped
+        // this entry with the rest: its answer is the news, there is nothing left
+        // here to compare, read or evict.
+        if (!memo.forgetPath(key, servedPath)) return
         val fresh = resolve(key.trackUri, key.size)
         if (fresh == servedPath) return
         memo.forgetOtherSizes(key)

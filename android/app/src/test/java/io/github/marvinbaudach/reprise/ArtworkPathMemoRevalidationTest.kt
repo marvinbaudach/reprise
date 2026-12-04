@@ -167,10 +167,11 @@ class ArtworkPathMemoRevalidationTest {
         val memo = memo(file)
         remember(memo, URI_A, PATH_A)
 
-        memo.forgetPath(key(URI_A), PATH_B)
+        assertFalse(memo.forgetPath(key(URI_A), PATH_B))
         assertEquals("another path is none of its business", ArtworkPathRecall.Known(PATH_A), memo.recall(key(URI_A)))
 
-        memo.forgetPath(key(URI_A), PATH_A)
+        assertTrue("it was the remembered path", memo.forgetPath(key(URI_A), PATH_A))
+        assertFalse("and now it is gone", memo.forgetPath(key(URI_A), PATH_A))
         memo.flush()
 
         assertTrue(memo.recall(key(URI_A)) is ArtworkPathRecall.Unknown)
