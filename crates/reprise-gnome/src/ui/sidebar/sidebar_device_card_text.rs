@@ -11,9 +11,9 @@
 //! card's four exact leading sentences, kept as plain functions so the
 //! wording is unit-tested independently of any widget callback.
 
-use chrono::{DateTime, Utc};
 use reprise_core::device_sync::device_view::DeviceContentsState;
 use reprise_core::device_sync::{DeviceSessionState, SyncBalance};
+use reprise_core::time::Timestamp;
 
 use crate::ui::device_sync::device_sync_runtime::{DeviceView, PlannedSyncPhase, SyncStep};
 use crate::ui::device_sync::device_sync_strings;
@@ -132,8 +132,8 @@ pub(super) fn css() -> String {
 pub(super) fn leading_sentence(
     contents: &DeviceContentsState,
     balance: &SyncBalance,
-    last_sync: Option<DateTime<Utc>>,
-    now: DateTime<Utc>,
+    last_sync: Option<Timestamp>,
+    now: Timestamp,
 ) -> String {
     if !matches!(contents, DeviceContentsState::Verified) {
         return "Tap to scan device contents".to_string();
@@ -161,10 +161,7 @@ pub(super) fn tooltip_text(balance: &SyncBalance) -> String {
 }
 
 #[must_use]
-pub(super) fn remembered_sentence(
-    last_verified: Option<DateTime<Utc>>,
-    now: DateTime<Utc>,
-) -> String {
+pub(super) fn remembered_sentence(last_verified: Option<Timestamp>, now: Timestamp) -> String {
     reprise_core::device_sync::remembered_device_status(last_verified, now)
 }
 
@@ -172,7 +169,7 @@ pub(super) fn remembered_sentence(
 /// non-ellipsized words on a placeholder. Once known, the figure remains the
 /// prefix so the activity that follows stays consistent across phases.
 #[must_use]
-pub(super) fn card_subtitle(device: &DeviceView, now: DateTime<Utc>) -> String {
+pub(super) fn card_subtitle(device: &DeviceView, now: Timestamp) -> String {
     if device.session_state == DeviceSessionState::Remembered {
         return remembered_sentence(device.last_sync, now);
     }
@@ -288,7 +285,7 @@ mod tests {
     use super::*;
     use crate::ui::device_sync::device_sync_runtime::PlannedSyncPhase;
     use crate::ui::sidebar::sidebar_device_card::tests::view;
-    use chrono::TimeZone;
+    use reprise_core::time::Timestamp;
 
     fn balance(
         files_to_copy: usize,
@@ -305,8 +302,8 @@ mod tests {
         }
     }
 
-    fn now() -> DateTime<Utc> {
-        Utc.with_ymd_and_hms(2026, 7, 28, 12, 0, 0).unwrap()
+    fn now() -> Timestamp {
+        Timestamp::from_second(1_753_723_200).unwrap_or_default()
     }
 
     #[test]
@@ -334,7 +331,7 @@ mod tests {
     #[test]
     fn mtp_29_up_to_date_names_how_long_ago_it_last_synced() {
         let idle = SyncBalance::default();
-        let last_sync = now() - chrono::Duration::minutes(12);
+        let last_sync = now() - std::time::Duration::from_secs(12 * 60);
 
         assert_eq!(
             leading_sentence(
@@ -387,7 +384,7 @@ mod tests {
 
     #[test]
     fn mtp_50_remembered_devices_name_only_connection_history_and_never_a_diff() {
-        let last_verified = now() - chrono::Duration::days(3);
+        let last_verified = reprise_core::time::shift_days(now(), -3);
         assert_eq!(
             remembered_sentence(Some(last_verified), now()),
             "Not connected · synced 3 days ago"
@@ -405,7 +402,7 @@ mod tests {
 
     #[test]
     fn mtp_29_prior_verification_is_not_presented_as_a_current_connected_scan() {
-        let last_verified = now() - chrono::Duration::days(3);
+        let last_verified = reprise_core::time::shift_days(now(), -3);
         assert_eq!(
             leading_sentence(
                 &DeviceContentsState::VerifiedEarlier(last_verified),

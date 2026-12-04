@@ -24,7 +24,7 @@ pub(super) fn maybe_background_refresh(shared: &Rc<Shared>) {
     let latest = concerts::latest_fetch_at(&shared.conn).ok().flatten();
     let due = concerts::refresh_due(
         latest,
-        chrono::Utc::now().timestamp(),
+        reprise_core::time::now_unix(),
         shared.runtime.jitter_seconds(),
     );
     if request_allowed(shared.runtime.enabled.get(), shared.fetching.get(), due) {
@@ -125,7 +125,8 @@ fn finish_fetch(shared: &Rc<Shared>, failure: Option<ConcertFailure>) {
     }
     shared.fetch_failure.replace(failure);
     if shared.fetch_failure.borrow().is_some() {
-        *shared.failure_occurred_at.borrow_mut() = chrono::Utc::now().to_rfc3339();
+        *shared.failure_occurred_at.borrow_mut() =
+            reprise_core::time::rfc3339_stamp(&reprise_core::time::UTC, reprise_core::time::now());
     }
     if let Err(error) = render_cache(shared) {
         tracing::warn!(%error, "could not reload Concerts after fetch");

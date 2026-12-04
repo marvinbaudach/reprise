@@ -170,6 +170,11 @@ fn compact_episode_row_has_no_play_button_and_stays_within_height_budget() {
             },
             &mut widgets,
             &EpisodeRenderContext {
+                today: reprise_core::time::today_in(
+                    &reprise_core::time::system_zone(),
+                    reprise_core::time::now_unix(),
+                ),
+                zone: reprise_core::time::system_zone(),
                 mark: None,
                 download_state: &DownloadState::NotDownloaded,
                 images_allowed: false,
@@ -302,6 +307,11 @@ fn acc_1_every_point_of_a_grouped_episode_row_reaches_the_context_menu() {
         },
         &mut widgets,
         &EpisodeRenderContext {
+            today: reprise_core::time::today_in(
+                &reprise_core::time::system_zone(),
+                reprise_core::time::now_unix(),
+            ),
+            zone: reprise_core::time::system_zone(),
             mark: None,
             download_state: &DownloadState::NotDownloaded,
             images_allowed: false,

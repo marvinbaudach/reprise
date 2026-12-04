@@ -55,7 +55,7 @@ fn refresh_failing_with(
 #[test]
 fn net_7e_a_stale_portrait_whose_refresh_is_rejected_is_not_asked_again_for_a_day() {
     let dir = tempfile::tempdir().unwrap();
-    let now = chrono::Utc::now().timestamp();
+    let now = crate::time::now_unix();
     let stale = backdated_portrait(dir.path(), now);
     assert!(cache::verdict(dir.path(), "Band", now).needs_fetch());
 
@@ -82,7 +82,7 @@ fn net_7e_a_stale_portrait_whose_refresh_is_rejected_is_not_asked_again_for_a_da
 #[test]
 fn net_7e_a_stale_portrait_whose_refresh_hits_the_network_is_asked_again_next_start() {
     let dir = tempfile::tempdir().unwrap();
-    let now = chrono::Utc::now().timestamp();
+    let now = crate::time::now_unix();
     let stale = backdated_portrait(dir.path(), now);
 
     let outcome = refresh_failing_with(dir.path(), now, FetchError::Transport).unwrap();

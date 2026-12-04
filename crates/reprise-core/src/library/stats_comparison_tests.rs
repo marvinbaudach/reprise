@@ -1,4 +1,4 @@
-use chrono::{TimeZone, Utc};
+use crate::time::UTC as Utc;
 use rusqlite::params;
 
 use super::{compute, ComparisonDirection, ComparisonFactor, ComparisonPresentation};
@@ -118,8 +118,5 @@ fn insert_event(conn: &crate::db::Db, played_at: i64, ms_played: i64) {
 }
 
 fn timestamp(year: i32, month: u32, day: u32) -> i64 {
-    Utc.with_ymd_and_hms(year, month, day, 12, 0, 0)
-        .single()
-        .unwrap()
-        .timestamp()
+    crate::time::utc_unix(year as i16, month as i8, day as i8, 12, 0, 0)
 }

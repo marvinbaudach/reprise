@@ -1,7 +1,5 @@
 //! Progress-contract tests for the New Releases refresh pipeline.
 
-use chrono::NaiveDate;
-
 use crate::artist_news::{refresh_with_progress_at, FetchScope, RefreshHooks, RefreshProgress};
 
 #[test]
@@ -38,7 +36,7 @@ fn nr_41_a_failed_artist_is_due_again_at_the_next_check() {
         let mut completion_time = || 1_000_001;
         refresh_with_progress_at(
             db,
-            NaiveDate::from_ymd_opt(2026, 7, 13).unwrap(),
+            crate::time::ymd(2026, 7, 13),
             1_000_000,
             FetchScope::TopArtists,
             false,
@@ -100,7 +98,7 @@ fn nr_41_a_partially_failed_check_still_advances_the_checked_timestamp() {
 
     let report = refresh_with_progress_at(
         &db,
-        NaiveDate::from_ymd_opt(2026, 7, 13).unwrap(),
+        crate::time::ymd(2026, 7, 13),
         1_000_000,
         FetchScope::TopArtists,
         true,
@@ -151,7 +149,7 @@ fn nr_37_refresh_reports_determinate_progress_for_every_queued_artist() {
 
     let report = refresh_with_progress_at(
         &db,
-        NaiveDate::from_ymd_opt(2026, 7, 13).unwrap(),
+        crate::time::ymd(2026, 7, 13),
         1_000_000,
         FetchScope::TopArtists,
         true,
@@ -200,7 +198,7 @@ fn nr_37_successful_empty_refresh_still_records_its_completion_time() {
 
     let report = refresh_with_progress_at(
         &db,
-        NaiveDate::from_ymd_opt(2026, 7, 13).unwrap(),
+        crate::time::ymd(2026, 7, 13),
         1_000_000,
         FetchScope::TopArtists,
         true,
@@ -252,7 +250,7 @@ fn nr_37_failed_refresh_preserves_the_previous_successful_age() {
 
     let report = refresh_with_progress_at(
         &db,
-        NaiveDate::from_ymd_opt(2026, 7, 13).unwrap(),
+        crate::time::ymd(2026, 7, 13),
         1_000,
         FetchScope::TopArtists,
         true,

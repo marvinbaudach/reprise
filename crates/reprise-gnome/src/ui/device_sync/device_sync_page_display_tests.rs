@@ -575,7 +575,7 @@ fn remembered_verification_replaces_never_verified_without_enabling_check_again(
         .contains("Device contents never verified"));
     assert!(!surface.on_device.check_button_is_sensitive());
 
-    let verified_at = chrono::Utc::now() - chrono::Duration::days(1);
+    let verified_at = reprise_core::time::shift_days(reprise_core::time::now(), -1);
     remembered.last_sync = Some(verified_at);
     remembered.contents_state =
         reprise_core::device_sync::device_view::DeviceContentsState::VerifiedEarlier(verified_at);
@@ -764,7 +764,8 @@ fn npp_1_a_talkative_device_hero_stays_inside_the_page_clamp() {
     let mut device = device();
     device.name = "Marvin's Pixel 8 Pro".into();
     device.memory_status = Some("This device can be used now but cannot be remembered".into());
-    device.last_sync = Some(chrono::Utc.with_ymd_and_hms(2026, 8, 7, 11, 49, 0).unwrap());
+    device.last_sync =
+        Some(reprise_core::time::Timestamp::from_second(1_786_103_340).unwrap_or_default());
     device.verified_managed_track_count = Some(214);
     device.managed_track_count = 214;
 

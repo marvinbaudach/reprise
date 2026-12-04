@@ -152,7 +152,9 @@ fn agent_device(device: DeviceView) -> AgentDeviceSyncDevice {
     AgentDeviceSyncDevice {
         name: device.name,
         connected: device.connected,
-        last_synced_at: device.last_sync.map(|last_sync| last_sync.timestamp()),
+        last_synced_at: device
+            .last_sync
+            .map(reprise_core::time::Timestamp::as_second),
         managed_tracks: device.managed_track_count,
         profile: device.settings.profile,
         playlists: page

@@ -1,7 +1,5 @@
 use std::sync::{Arc, Mutex};
 
-use chrono::{DateTime, Utc};
-
 use reprise_core::diagnostics::{
     templates_for_file, DiagnosticEvent, DiagnosticLevel, DiagnosticLog, LogTemplate,
 };
@@ -162,13 +160,11 @@ fn an_invariant_with_a_constant_part_files_its_words_in_the_table() {
 }
 
 // The seconds are the UTC ones whatever zone the machine is in, so the report
-// carries no UTC offset. The function takes a `DateTime<Utc>`: a local time
+// carries no UTC offset. The function takes a core timestamp: a local time
 // cannot be passed to it.
 #[test]
 fn the_last_warnings_seconds_are_those_of_the_utc_day() {
-    let at = DateTime::parse_from_rfc3339("2026-11-23T23:59:58+02:00")
-        .unwrap()
-        .with_timezone(&Utc);
+    let at = reprise_core::time::parse_rfc3339("2026-11-23T23:59:58+02:00").unwrap_or_default();
 
     assert_eq!(
         super::seconds_since_midnight_utc(at),

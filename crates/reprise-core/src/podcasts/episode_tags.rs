@@ -78,12 +78,10 @@ impl EpisodeTagError {
 #[must_use]
 pub fn episode_date(published_at: Option<i64>, first_seen_at: i64) -> String {
     let timestamp = published_at.unwrap_or(first_seen_at);
-    chrono::DateTime::<chrono::Utc>::from_timestamp(timestamp, 0)
-        .or_else(|| chrono::DateTime::<chrono::Utc>::from_timestamp(first_seen_at, 0))
-        .map_or_else(
-            || "0000-00-00".to_owned(),
-            |date| date.format("%Y-%m-%d").to_string(),
-        )
+    let utc_date = |seconds| crate::time::local_date_at(&crate::time::UTC, seconds);
+    utc_date(timestamp)
+        .or_else(|| utc_date(first_seen_at))
+        .map_or_else(|| "0000-00-00".to_owned(), crate::time::date_key)
 }
 
 /// Writes Title/Album/Artist/Album Artist/Date into `path`, preserving every

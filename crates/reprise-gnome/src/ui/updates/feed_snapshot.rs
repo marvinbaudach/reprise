@@ -1,9 +1,9 @@
 //! Cache-only snapshots consumed while rendering the Updates popover.
 
-use chrono::NaiveDate;
 use reprise_core::artist_news::StoredRelease;
 use reprise_core::concerts::{ConcertFilter, ConcertRow};
 use reprise_core::db::Db;
+use reprise_core::time::Date;
 use reprise_core::updates::{delta_batch, DeltaBatch};
 
 pub(super) const RELEASES_DELTA_CAP: usize = 5;
@@ -28,7 +28,7 @@ pub(super) fn unseen_release_ids(candidates: &[StoredRelease]) -> Vec<String> {
         .collect()
 }
 
-pub(super) fn releases(db: &Db, enabled: bool, today: NaiveDate) -> ReleasesSnapshot {
+pub(super) fn releases(db: &Db, enabled: bool, today: Date) -> ReleasesSnapshot {
     let candidates = if enabled {
         reprise_core::artist_news::delta_candidates(db, today).unwrap_or_else(|error| {
             tracing::warn!(%error, "could not query New Releases delta candidates");
@@ -42,7 +42,7 @@ pub(super) fn releases(db: &Db, enabled: bool, today: NaiveDate) -> ReleasesSnap
     ReleasesSnapshot { delta, unseen_ids }
 }
 
-pub(super) fn concerts(db: &Db, enabled: bool, today: NaiveDate) -> ConcertsSnapshot {
+pub(super) fn concerts(db: &Db, enabled: bool, today: Date) -> ConcertsSnapshot {
     let credentials = reprise_core::concerts::config::credentials(db)
         .is_ok_and(|credentials| !credentials.is_empty());
     let filter = reprise_core::concerts::config::persisted_filter(db).unwrap_or_default();

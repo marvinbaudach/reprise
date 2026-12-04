@@ -77,6 +77,6 @@ fn decision_inputs(db: &Db, db_path: &Path) -> ScopeStatus {
             refresh_hours: config.refresh_hours,
             jitter_seconds: jitter,
         },
-        chrono::Utc::now().timestamp(),
+        reprise_core::time::now_unix(),
     )
 }

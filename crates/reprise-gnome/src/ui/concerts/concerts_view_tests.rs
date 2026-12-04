@@ -394,9 +394,10 @@ fn conc_2_location_availability_hides_distance_without_overwriting_user_choice()
 const SEEDED_EVENT_DAYS_AHEAD: i64 = 7;
 
 fn seeded_event_date() -> String {
-    (chrono::Local::now().date_naive() + chrono::Duration::days(SEEDED_EVENT_DAYS_AHEAD))
-        .format("%Y-%m-%d")
-        .to_string()
+    reprise_core::time::date_key(reprise_core::time::add_days(
+        reprise_core::time::local_today(),
+        SEEDED_EVENT_DAYS_AHEAD,
+    ))
 }
 
 fn insert_event(conn: &Db, id: i64, artist: &str) {
@@ -599,7 +600,7 @@ fn reopening_a_fresh_cache_reports_checked_instead_of_loaded() {
             "INSERT INTO concert_artists (
                artist_key, artist_name, last_attempt_at
              ) VALUES ('artist', 'Artist', ?1)",
-            [chrono::Utc::now().timestamp()],
+            [reprise_core::time::now_unix()],
         )
         .unwrap();
     let runtime = ConcertsRuntime::setup(&conn);

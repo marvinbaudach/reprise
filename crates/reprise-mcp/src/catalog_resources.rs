@@ -207,7 +207,7 @@ pub fn releases(path: &Path) -> Result<ReleasesResource, DataError> {
     data::require_read(&db)?;
     let releases = reprise_core::artist_news_history::query_complete_history(
         &db,
-        chrono::Local::now().date_naive(),
+        reprise_core::time::local_today(),
     )
     .map_err(DataError::Db)?
     .into_iter()

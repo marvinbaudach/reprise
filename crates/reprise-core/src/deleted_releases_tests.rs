@@ -1,7 +1,7 @@
-use chrono::NaiveDate;
+use crate::time::Date;
 
-fn today() -> NaiveDate {
-    NaiveDate::from_ymd_opt(2026, 8, 11).unwrap()
+fn today() -> Date {
+    crate::time::ymd(2026, 8, 11)
 }
 
 fn insert_release(db: &crate::db::Db, mbid: &str, title: &str, release_type: &str) {

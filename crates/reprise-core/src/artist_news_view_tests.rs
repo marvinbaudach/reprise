@@ -1,4 +1,4 @@
-use chrono::NaiveDate;
+use crate::time::Date;
 
 use crate::artist_news::{
     filter_release_rows, persisted_releases_filter, query_releases_view, query_releases_view_scope,
@@ -8,8 +8,8 @@ use crate::artist_news::{
 use crate::artist_news_history::HistoryEntry;
 use crate::library::settings::{set_bool, set_setting};
 
-fn today() -> NaiveDate {
-    NaiveDate::from_ymd_opt(2026, 7, 25).unwrap()
+fn today() -> Date {
+    crate::time::ymd(2026, 7, 25)
 }
 
 fn entry(

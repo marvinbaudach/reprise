@@ -32,7 +32,7 @@ pub(in crate::ui) fn rebuild(shared: &Rc<Shared>, force_select: Option<ViewSourc
         reason,
         "sidebar refresh #{refresh_number} ({reason})"
     );
-    let today = chrono::Local::now().date_naive();
+    let today = reprise_core::time::local_today();
 
     let (
         music_count,
@@ -434,7 +434,7 @@ pub(in crate::ui) const fn doctor_issue_visible(pending_count: u32) -> bool {
 /// Starts the expensive Releases projection away from GTK's main thread.
 /// In-memory databases cannot be reopened by a worker, so display tests use
 /// the same query synchronously; production databases are always file-backed.
-fn request_releases_count(shared: &Rc<Shared>, today: chrono::NaiveDate) -> Option<i64> {
+fn request_releases_count(shared: &Rc<Shared>, today: reprise_core::time::Date) -> Option<i64> {
     let generation = shared.releases_count_generation.get() + 1;
     shared.releases_count_generation.set(generation);
 

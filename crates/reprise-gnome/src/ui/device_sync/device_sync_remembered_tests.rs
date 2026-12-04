@@ -201,7 +201,7 @@ fn mtp_50_runtime_lists_active_then_remembered_without_a_diff_and_supports_local
             remembered.session_state,
             reprise_core::device_sync::DeviceSessionState::Remembered
         );
-        assert_eq!(remembered.last_sync.unwrap().timestamp(), 1_753_612_496);
+        assert_eq!(remembered.last_sync.unwrap().as_second(), 1_753_612_496);
         assert_eq!(remembered.size_on_device_bytes, Some(2_400_000_000));
         assert_eq!(
             remembered.verified_managed_track_count, None,

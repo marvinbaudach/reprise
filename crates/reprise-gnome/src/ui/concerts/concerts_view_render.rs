@@ -2,7 +2,6 @@
 
 use std::rc::Rc;
 
-use chrono::Local;
 use gtk4::prelude::*;
 use reprise_core::concerts::{self, ConcertFilter};
 use reprise_core::connectivity::Connectivity;
@@ -22,7 +21,7 @@ pub(super) const STATUS_PAGE: &str = "status";
 pub(super) const FAILURE_PAGE: &str = "failure";
 
 pub(super) fn render_cache(shared: &Rc<Shared>) -> Result<(), rusqlite::Error> {
-    let today = Local::now().date_naive();
+    let today = reprise_core::time::local_today();
     let conn = &shared.conn;
     let filter = shared.filter_bar.filter();
     let app_location = reprise_core::location::app_location(conn)?;

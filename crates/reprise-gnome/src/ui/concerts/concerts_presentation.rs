@@ -1,6 +1,6 @@
-use chrono::NaiveDate;
 use reprise_core::concerts::ConcertRow;
 use reprise_core::format::DatePattern;
+use reprise_core::time::Date;
 use reprise_view::columns::{ColumnKey, ConcertColumn};
 use std::cmp::Ordering;
 
@@ -32,7 +32,7 @@ pub(super) fn sort_key_for_id(id: Option<&str>) -> Option<ConcertSortKey> {
     }
 }
 
-pub(in crate::ui) fn format_event_date(date_key: &str, _today: NaiveDate) -> String {
+pub(in crate::ui) fn format_event_date(date_key: &str, _today: Date) -> String {
     format_event_date_with(date_key, &crate::ui::date_format::current().date)
 }
 
@@ -80,8 +80,8 @@ impl ConcertSortKey {
     fn compare(self, left: &ConcertRow, right: &ConcertRow, direction: SortDirection) -> Ordering {
         match self {
             ConcertSortKey::Date => sort::compare_optional(
-                NaiveDate::parse_from_str(&left.date_key, "%Y-%m-%d").ok(),
-                NaiveDate::parse_from_str(&right.date_key, "%Y-%m-%d").ok(),
+                reprise_core::time::parse_date_key(&left.date_key),
+                reprise_core::time::parse_date_key(&right.date_key),
                 direction,
             ),
             ConcertSortKey::Distance => {
@@ -121,8 +121,8 @@ fn present(value: &str) -> Option<&str> {
 /// make equal-name rows jump twice when the direction changes.
 fn date_tiebreak(left: &ConcertRow, right: &ConcertRow) -> Ordering {
     sort::compare_optional(
-        NaiveDate::parse_from_str(&left.date_key, "%Y-%m-%d").ok(),
-        NaiveDate::parse_from_str(&right.date_key, "%Y-%m-%d").ok(),
+        reprise_core::time::parse_date_key(&left.date_key),
+        reprise_core::time::parse_date_key(&right.date_key),
         SortDirection::Ascending,
     )
 }

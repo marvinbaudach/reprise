@@ -13,9 +13,6 @@ ignore = [
   "RUSTSEC-2024-0436",
   # basic-toml, unmaintained, via askama. Until #1300.
   "RUSTSEC-2026-0374",
-  # chrono 0.4.45, unmaintained, direct dependency of reprise-core and
-  # reprise-cli. Until #1385.
-  "RUSTSEC-2026-0543",
   # heapless 0.8.0, unsound, via flacenc in reprise-stems. Until #1376.
   "RUSTSEC-2026-0574",
   "RUSTSEC-2026-0575",

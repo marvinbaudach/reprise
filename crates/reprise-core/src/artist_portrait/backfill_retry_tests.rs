@@ -21,11 +21,9 @@ fn net_7e_a_fresh_retry_marker_skips_the_artist_and_an_expired_one_does_not() {
     cache::write_retry(cache.path(), "Rejected artist");
     let marker = cache::retry_marker_path(cache.path(), "Rejected artist");
 
-    assert!(
-        pending_artists(&db, cache.path(), chrono::Utc::now().timestamp())
-            .unwrap()
-            .is_empty()
-    );
+    assert!(pending_artists(&db, cache.path(), crate::time::now_unix())
+        .unwrap()
+        .is_empty());
 
     File::options()
         .write(true)
@@ -34,12 +32,12 @@ fn net_7e_a_fresh_retry_marker_skips_the_artist_and_an_expired_one_does_not() {
         .set_times(FileTimes::new().set_modified(
             UNIX_EPOCH
                 + Duration::from_secs(
-                    (chrono::Utc::now().timestamp() - cache::RETRY_TTL_SECONDS - 2) as u64,
+                    (crate::time::now_unix() - cache::RETRY_TTL_SECONDS - 2) as u64,
                 ),
         ))
         .unwrap();
     assert_eq!(
-        pending_artists(&db, cache.path(), chrono::Utc::now().timestamp()).unwrap(),
+        pending_artists(&db, cache.path(), crate::time::now_unix()).unwrap(),
         vec!["Rejected artist"]
     );
 }
@@ -57,6 +55,6 @@ fn net_7e_positive_and_negative_results_remove_retry_markers_and_pruning_removes
     assert!(!cache::retry_marker_path(cache.path(), "Here").exists());
 
     cache::write_retry(cache.path(), "Gone");
-    pending_artists(&db, cache.path(), chrono::Utc::now().timestamp()).unwrap();
+    pending_artists(&db, cache.path(), crate::time::now_unix()).unwrap();
     assert!(!cache::retry_marker_path(cache.path(), "Gone").exists());
 }

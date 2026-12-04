@@ -1,4 +1,3 @@
-use chrono::NaiveDate;
 use serde_json::Value;
 
 use super::{
@@ -111,7 +110,7 @@ pub(crate) fn parse_events(body: &str) -> Result<Vec<ProviderEvent>, ProviderErr
 
 fn parse_event(value: &Value) -> Option<ProviderEvent> {
     let date_key = non_empty(value.pointer("/dates/start/localDate")?)?;
-    NaiveDate::parse_from_str(date_key, "%Y-%m-%d").ok()?;
+    crate::time::parse_date_key(date_key)?;
     let local_time = value
         .pointer("/dates/start/localTime")
         .and_then(non_empty)

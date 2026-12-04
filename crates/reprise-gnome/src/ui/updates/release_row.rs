@@ -4,8 +4,8 @@
 
 use std::rc::Rc;
 
-use chrono::NaiveDate;
 use gtk4::prelude::*;
+use reprise_core::time::Date;
 
 use reprise_core::artist_news::StoredRelease;
 
@@ -33,37 +33,27 @@ pub(in crate::ui) enum PrimaryAction {
     OpenAnnouncement(String),
 }
 
-/// `reprise_core::artist_news::parse_partial_date` is `pub(crate)` to that
-/// crate, and reprise-gnome is a different crate — so this mirrors its
-/// year / year-month / full-date fallback rather than reaching for it.
-/// Kept local to this module because the core date parser is crate-private.
-pub(in crate::ui) fn parse_release_date(value: &str) -> Option<NaiveDate> {
-    match value.len() {
-        10 => NaiveDate::parse_from_str(value, "%Y-%m-%d").ok(),
-        7 => NaiveDate::parse_from_str(&format!("{value}-01"), "%Y-%m-%d").ok(),
-        4 => NaiveDate::parse_from_str(&format!("{value}-01-01"), "%Y-%m-%d").ok(),
-        _ => None,
-    }
+/// A MusicBrainz release date at whatever precision it carries (year,
+/// year-month or full date); a missing month or day reads as the first.
+pub(in crate::ui) fn parse_release_date(value: &str) -> Option<Date> {
+    reprise_core::time::parse_partial_date(value)
 }
 
 fn meta_line(artist: &str, release_type: &str, formatted_date: &str) -> String {
     strings::updates_release_meta(artist, release_type, formatted_date)
 }
 
-pub(in crate::ui) fn chip_presentation(
-    release: &StoredRelease,
-    today: NaiveDate,
-) -> ChipPresentation {
+pub(in crate::ui) fn chip_presentation(release: &StoredRelease, today: Date) -> ChipPresentation {
     if let Some(date) = parse_release_date(&release.first_release_date) {
         if date > today {
-            let days_until = (date - today).num_days();
+            let days_until = reprise_core::time::days_between(today, date);
             return ChipPresentation::Upcoming(strings::new_releases_days_until(days_until));
         }
     }
     ChipPresentation::Released
 }
 
-pub(in crate::ui) fn primary_action(release: &StoredRelease, _today: NaiveDate) -> PrimaryAction {
+pub(in crate::ui) fn primary_action(release: &StoredRelease, _today: Date) -> PrimaryAction {
     PrimaryAction::OpenAnnouncement(reprise_core::artist_news_links::announce_url_or_fallback(
         release.announce_url.as_deref(),
         &release.release_group_mbid,
@@ -96,7 +86,7 @@ fn release_source(url: &str) -> String {
 /// length.
 pub(in crate::ui) fn build(
     release: &StoredRelease,
-    today: NaiveDate,
+    today: Date,
     on_hide: &Rc<dyn Fn(&str)>,
     _on_show_album: &OnShowAlbum,
     close_popover: &Rc<dyn Fn()>,
@@ -211,8 +201,8 @@ mod tests {
         }
     }
 
-    fn today() -> NaiveDate {
-        NaiveDate::from_ymd_opt(2026, 7, 21).unwrap()
+    fn today() -> Date {
+        reprise_core::time::date(2026, 7, 21).unwrap()
     }
 
     /// STYLE-11: the popover used to drop the year inside the current year

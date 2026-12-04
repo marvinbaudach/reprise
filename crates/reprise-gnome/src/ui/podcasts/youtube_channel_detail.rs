@@ -4,7 +4,6 @@ use std::cell::{Cell, RefCell};
 use std::collections::{BTreeMap, BTreeSet};
 use std::rc::Rc;
 
-use chrono::Local;
 use gtk4::gio;
 use gtk4::glib::variant::ToVariant;
 use gtk4::prelude::*;
@@ -21,7 +20,9 @@ use super::podcasts_episode_files::EpisodePaths;
 use super::podcasts_groups::{self, DownloadRowWidgets};
 use super::podcasts_groups::{SelectionRowWidgets, SELECTED_ROW_CLASS};
 use super::podcasts_playback::EpisodeMark;
-use super::podcasts_presentation::{duration, relative_date, source_header, RenderedSourceGroup};
+use super::podcasts_presentation::{
+    duration, relative_date_in, source_header, RenderedSourceGroup,
+};
 use super::podcasts_row_interaction::{
     episode_thumbnail, install_row_interaction, SELECT_CHANNEL_ROW_ACTION,
 };
@@ -429,12 +430,16 @@ impl YoutubeChannelDetail {
         // taking them out of the selection — `retain_selected` above prunes
         // against this same full list, and `CTX-13` follows the selection.
         let paths = Rc::new(EpisodePaths::from_row_refs(&rendered.group.episodes));
+        let zone = reprise_core::time::system_zone();
+        let today = reprise_core::time::today_in(&zone, reprise_core::time::now_unix());
         for episode in &projected.group.episodes {
             self.content.append(&self.build_episode_row(
                 episode,
                 &paths,
                 &mut widgets,
                 &mut selection_widgets,
+                today,
+                &zone,
             ));
         }
         self.download_widgets.replace(widgets);
@@ -608,6 +613,8 @@ impl YoutubeChannelDetail {
         paths: &Rc<EpisodePaths>,
         widgets: &mut BTreeMap<i64, DownloadRowWidgets>,
         selection_widgets: &mut BTreeMap<i64, SelectionRowWidgets>,
+        today: reprise_core::time::Date,
+        zone: &reprise_core::time::TimeZone,
     ) -> gtk4::Widget {
         let row = gtk4::Box::new(gtk4::Orientation::Horizontal, 8);
         row.add_css_class("reprise-podcast-episode-row");
@@ -690,7 +697,7 @@ impl YoutubeChannelDetail {
         title_row.append(&marker);
         title_row.append(&title);
         copy.append(&title_row);
-        let date = relative_date(episode.published_at, Local::now().date_naive());
+        let date = relative_date_in(episode.published_at, today, zone);
         let duration = duration(episode.duration_secs);
         let detail = gtk4::Box::new(gtk4::Orientation::Horizontal, 6);
         let subtitle = gtk4::Label::new(Some(&crate::ui::source_row::detail_line([

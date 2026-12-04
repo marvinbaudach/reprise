@@ -2,7 +2,7 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 use crate::db::Db;
 use crate::format::DatePattern;
-use chrono::{Datelike, NaiveDate, TimeZone, Weekday};
+use crate::time::{date, days_between, local_datetime_at, monday_of, Date, TimeZone};
 
 use super::group_key::KeyResolver;
 use super::stats_period::{
@@ -96,7 +96,7 @@ pub struct GenreSection {
 
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct BestWeek {
-    pub start: NaiveDate,
+    pub start: Date,
     pub total_ms: i64,
 }
 
@@ -160,11 +160,11 @@ impl StatsSnapshot {
 }
 
 /// Computes one owned, side-effect-free snapshot from the selected period.
-pub fn compute<Tz: TimeZone>(
+pub fn compute(
     db: &Db,
     period: StatsPeriod,
     now_unix: i64,
-    tz: &Tz,
+    tz: &TimeZone,
 ) -> Result<StatsSnapshot, rusqlite::Error> {
     compute_with_pattern(
         db,
@@ -175,11 +175,11 @@ pub fn compute<Tz: TimeZone>(
     )
 }
 
-pub fn compute_with_pattern<Tz: TimeZone>(
+pub fn compute_with_pattern(
     db: &Db,
     period: StatsPeriod,
     now_unix: i64,
-    tz: &Tz,
+    tz: &TimeZone,
     pattern: &DatePattern,
 ) -> Result<StatsSnapshot, rusqlite::Error> {
     let conn = db.conn();
@@ -236,10 +236,8 @@ pub fn compute_with_pattern<Tz: TimeZone>(
     let elapsed_days = elapsed_days(tz, &range).max(1);
     let pace_projection_ms = match period {
         StatsPeriod::YearToDate(year)
-            if tz
-                .timestamp_opt(now_unix, 0)
-                .earliest()
-                .is_some_and(|now| now.year() == year) =>
+            if local_datetime_at(tz, now_unix)
+                .is_some_and(|now| i32::from(now.date().year()) == year) =>
         {
             days_in_year(year).map(|days| (total_ms / elapsed_days).saturating_mul(days))
         }
@@ -278,9 +276,9 @@ pub fn compute_with_pattern<Tz: TimeZone>(
 /// not read off the ribbon: that series is bucketed by
 /// [`apply_activity_granularity`] and is only weekly for some periods, so the
 /// same figure would silently change meaning with the selected range.
-fn this_week_ms<Tz: TimeZone>(
-    weekly_totals: &BTreeMap<NaiveDate, i64>,
-    tz: &Tz,
+fn this_week_ms(
+    weekly_totals: &BTreeMap<Date, i64>,
+    tz: &TimeZone,
     now_unix: i64,
     range: &PeriodRange,
 ) -> Option<i64> {
@@ -291,7 +289,7 @@ fn this_week_ms<Tz: TimeZone>(
     Some(weekly_totals.get(&current).copied().unwrap_or_default())
 }
 
-fn best_week(weekly_totals: &BTreeMap<NaiveDate, i64>) -> Option<BestWeek> {
+fn best_week(weekly_totals: &BTreeMap<Date, i64>) -> Option<BestWeek> {
     weekly_totals
         .iter()
         .max_by(|(left_start, left_ms), (right_start, right_ms)| {
@@ -307,12 +305,12 @@ fn best_week(weekly_totals: &BTreeMap<NaiveDate, i64>) -> Option<BestWeek> {
 
 struct ActivitySummary {
     total_ms: i64,
-    active_days: BTreeSet<NaiveDate>,
-    weekly_totals: BTreeMap<NaiveDate, i64>,
+    active_days: BTreeSet<Date>,
+    weekly_totals: BTreeMap<Date, i64>,
 }
 
 impl ActivitySummary {
-    fn from_rows<Tz: TimeZone>(rows: &[super::stats_screen::ListenRow], tz: &Tz) -> Self {
+    fn from_rows(rows: &[super::stats_screen::ListenRow], tz: &TimeZone) -> Self {
         let mut summary = Self {
             total_ms: 0,
             active_days: BTreeSet::new(),
@@ -324,7 +322,7 @@ impl ActivitySummary {
                 continue;
             };
             summary.active_days.insert(day);
-            let start = day.week(Weekday::Mon).first_day();
+            let start = monday_of(day);
             *summary.weekly_totals.entry(start).or_default() += row.ms;
         }
         summary
@@ -515,20 +513,20 @@ fn sort_tracks(tracks: &mut [TopTrack], sort_by: SortBy) {
     });
 }
 
-fn elapsed_days<Tz: TimeZone>(tz: &Tz, range: &PeriodRange) -> i64 {
+fn elapsed_days(tz: &TimeZone, range: &PeriodRange) -> i64 {
     let Some((start, _)) = local_parts(tz, range.start_unix) else {
         return 0;
     };
     let Some((end, _)) = local_parts(tz, range.end_unix.saturating_sub(1)) else {
         return 0;
     };
-    (end - start).num_days().saturating_add(1)
+    days_between(start, end).saturating_add(1)
 }
 
 fn days_in_year(year: i32) -> Option<i64> {
-    let start = NaiveDate::from_ymd_opt(year, 1, 1)?;
-    let end = NaiveDate::from_ymd_opt(year.checked_add(1)?, 1, 1)?;
-    Some((end - start).num_days())
+    let start = date(year, 1, 1)?;
+    let end = date(year.checked_add(1)?, 1, 1)?;
+    Some(days_between(start, end))
 }
 
 fn percent(value: i64, total: i64) -> i64 {

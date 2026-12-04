@@ -3,10 +3,10 @@
 use std::cmp::Ordering;
 use std::collections::BTreeMap;
 
-use chrono::{DateTime, Datelike, Local, NaiveDate, Utc};
 use reprise_core::format::DatePattern;
 use reprise_core::podcasts::download_state::DownloadState;
 use reprise_core::podcasts::{EpisodeRow, EpisodeStatus, PodcastKind, SourceGroup};
+use reprise_core::time::{local_date_at, Date, TimeZone};
 use reprise_view::search_scope;
 
 use crate::ui::enumerated::enumerated;
@@ -223,27 +223,39 @@ pub(super) fn rendered_source_groups(
         .collect()
 }
 
-pub(super) fn relative_date(timestamp: Option<i64>, today: NaiveDate) -> String {
-    relative_date_with(timestamp, today, &crate::ui::date_format::current().date)
+#[cfg(test)]
+pub(super) fn relative_date(timestamp: Option<i64>, today: Date) -> String {
+    relative_date_in(timestamp, today, &reprise_core::time::system_zone())
+}
+
+pub(super) fn relative_date_in(timestamp: Option<i64>, today: Date, zone: &TimeZone) -> String {
+    relative_date_with(
+        timestamp,
+        today,
+        &crate::ui::date_format::current().date,
+        zone,
+    )
 }
 
 pub(super) fn relative_date_with(
     timestamp: Option<i64>,
-    today: NaiveDate,
+    today: Date,
     pattern: &DatePattern,
+    zone: &TimeZone,
 ) -> String {
-    let Some(date) = timestamp
-        .and_then(|value| DateTime::<Utc>::from_timestamp(value, 0))
-        .map(|value| value.with_timezone(&Local).date_naive())
-    else {
+    let Some(date) = timestamp.and_then(|value| local_date_at(zone, value)) else {
         return String::new();
     };
     if date == today {
         strings::text(strings::PODCAST_TODAY)
-    } else if date.succ_opt() == Some(today) {
+    } else if reprise_core::time::add_days(date, 1) == today {
         strings::text(strings::PODCAST_YESTERDAY)
     } else {
-        pattern.render(Some(date.year()), Some(date.month()), Some(date.day()))
+        pattern.render(
+            Some(i32::from(date.year())),
+            u32::try_from(date.month()).ok(),
+            u32::try_from(date.day()).ok(),
+        )
     }
 }
 

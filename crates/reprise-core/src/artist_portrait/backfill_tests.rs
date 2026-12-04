@@ -133,7 +133,7 @@ fn pending_artists_prunes_cache_entries_for_artists_absent_from_the_library() {
     cache::write_negative(cache_dir.path(), "Renamed");
     let renamed = cache::negative_marker_path(cache_dir.path(), "Renamed");
 
-    let _ = pending_artists(&db, cache_dir.path(), chrono::Utc::now().timestamp()).unwrap();
+    let _ = pending_artists(&db, cache_dir.path(), crate::time::now_unix()).unwrap();
 
     assert!(retained.exists());
     assert!(!removed.exists());
@@ -164,7 +164,7 @@ fn a_completed_run_leaves_no_work_or_second_request() {
         no_wait(),
     ));
     wait_for_completion(&backfill);
-    let second = pending_artists(&db, cache_dir.path(), chrono::Utc::now().timestamp()).unwrap();
+    let second = pending_artists(&db, cache_dir.path(), crate::time::now_unix()).unwrap();
     assert!(second.is_empty());
     assert!(backfill.start_prepared(
         second,

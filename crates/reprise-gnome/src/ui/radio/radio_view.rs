@@ -589,7 +589,7 @@ fn show_radio_failure(shared: &Rc<Shared>, kind: SourceErrorKind, technical_caus
         &presentation,
         "",
         &error,
-        &chrono::Utc::now().to_rfc3339(),
+        &reprise_core::time::rfc3339_stamp(&reprise_core::time::UTC, reprise_core::time::now()),
         move |action| {
             let Some(shared) = weak.upgrade() else {
                 return;

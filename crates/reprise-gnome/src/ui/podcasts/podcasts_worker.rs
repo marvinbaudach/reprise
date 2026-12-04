@@ -397,7 +397,7 @@ fn process_request(
                         conn,
                         &podcasts::pipeline::HttpFeedFetcher,
                         &ytdlp,
-                        chrono::Utc::now().timestamp(),
+                        reprise_core::time::now_unix(),
                         podcasts::refresh::RefreshRequest {
                             policy: *policy,
                             kind: *kind,
@@ -422,7 +422,7 @@ fn process_request(
                         &ytdlp,
                         *subscription_id,
                         *end,
-                        chrono::Utc::now().timestamp(),
+                        reprise_core::time::now_unix(),
                     )
                     .map(|_| PodcastsWorkerResult::LoadedMore {
                         subscription_id: *subscription_id,
@@ -452,7 +452,7 @@ fn process_request(
                 conn,
                 &podcasts::pipeline::HttpFeedFetcher,
                 &ytdlp,
-                chrono::Utc::now().timestamp(),
+                reprise_core::time::now_unix(),
                 *subscription_id,
                 abort,
                 &mut |progress| {

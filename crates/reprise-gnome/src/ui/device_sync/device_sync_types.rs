@@ -185,7 +185,7 @@ pub struct DeviceView {
     pub settings: DeviceSettings,
     pub sync_phase: PlannedSyncPhase,
     pub sync_error: Option<SyncFailure>,
-    pub last_sync: Option<chrono::DateTime<chrono::Utc>>,
+    pub last_sync: Option<reprise_core::time::Timestamp>,
     pub verified_managed_track_count: Option<usize>,
     /// Last verified total across Reprise-owned target folders. For a
     /// remembered device this is history, not a live storage reading.

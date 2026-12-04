@@ -3,9 +3,9 @@
 use std::cell::Cell;
 use std::rc::Rc;
 
-use chrono::{DateTime, Datelike, Local, Timelike};
 use gtk4::glib;
 use gtk4::prelude::*;
+use reprise_core::time::{local_date_at, local_datetime_at, TimeZone, Timestamp};
 
 use crate::ui::scan::scan_progress::{PulseGeneration, PULSE_INTERVAL};
 use crate::ui::strings;
@@ -55,14 +55,16 @@ pub(in crate::ui) struct FeedFooterPresentation {
 
 pub(in crate::ui) fn presentation(
     state: FeedFooterState,
-    now: DateTime<Local>,
+    zone: &TimeZone,
+    now: Timestamp,
 ) -> FeedFooterPresentation {
-    presentation_with_copy(state, now, strings::concerts_feed_footer_copy())
+    presentation_with_copy(state, zone, now, strings::concerts_feed_footer_copy())
 }
 
 pub(in crate::ui) fn presentation_with_copy(
     state: FeedFooterState,
-    now: DateTime<Local>,
+    zone: &TimeZone,
+    now: Timestamp,
     copy: FeedFooterCopy,
 ) -> FeedFooterPresentation {
     let stable = |text: String| FeedFooterPresentation {
@@ -81,8 +83,12 @@ pub(in crate::ui) fn presentation_with_copy(
     };
 
     match state {
-        FeedFooterState::Loaded { at } => stable(strings::feed_loaded_at(&format_time(at, now))),
-        FeedFooterState::Cached { at } => stable(strings::feed_checked_at(&format_time(at, now))),
+        FeedFooterState::Loaded { at } => {
+            stable(strings::feed_loaded_at(&format_time(zone, at, now)))
+        }
+        FeedFooterState::Cached { at } => {
+            stable(strings::feed_checked_at(&format_time(zone, at, now)))
+        }
         FeedFooterState::Fetching { checked, total } => FeedFooterPresentation {
             text: strings::text(copy.updating),
             dot: FeedFooterDot::Dimmed,
@@ -95,10 +101,10 @@ pub(in crate::ui) fn presentation_with_copy(
             visible: true,
         },
         FeedFooterState::Failed { latest } => {
-            unavailable((copy.failed)(&format_time(latest, now)), true)
+            unavailable((copy.failed)(&format_time(zone, latest, now)), true)
         }
         FeedFooterState::Offline { latest } => {
-            unavailable((copy.offline)(&format_time(latest, now)), true)
+            unavailable((copy.offline)(&format_time(zone, latest, now)), true)
         }
         FeedFooterState::NeverFetched => unavailable(strings::text(strings::FEED_NOT_LOADED), true),
         FeedFooterState::NoCredentials => unavailable(strings::text(copy.no_credentials), false),
@@ -113,23 +119,21 @@ pub(in crate::ui) fn presentation_with_copy(
     }
 }
 
-fn format_time(timestamp: i64, now: DateTime<Local>) -> String {
-    let Some(value) =
-        DateTime::from_timestamp(timestamp, 0).map(|value| value.with_timezone(&Local))
-    else {
+fn format_time(zone: &TimeZone, timestamp: i64, now: Timestamp) -> String {
+    let Some(value) = local_datetime_at(zone, timestamp) else {
         return crate::ui::date_format::current()
             .date
             .render(Some(1970), Some(1), Some(1));
     };
-    if value.date_naive() == now.date_naive() {
+    if Some(value.date()) == local_date_at(zone, now.as_second()) {
         crate::ui::date_format::current()
             .clock
             .render(i64::from(value.hour()), i64::from(value.minute()))
     } else {
         crate::ui::date_format::current().date.render(
-            Some(value.year()),
-            Some(value.month()),
-            Some(value.day()),
+            Some(i32::from(value.year())),
+            u32::try_from(value.month()).ok(),
+            u32::try_from(value.day()).ok(),
         )
     }
 }
@@ -205,11 +209,20 @@ impl FeedFooter {
     }
 
     pub(in crate::ui) fn apply(&self, state: FeedFooterState) {
-        self.apply_presentation(&presentation(state, Local::now()));
+        self.apply_presentation(&presentation(
+            state,
+            &reprise_core::time::system_zone(),
+            reprise_core::time::now(),
+        ));
     }
 
     pub(in crate::ui) fn apply_with_copy(&self, state: FeedFooterState, copy: FeedFooterCopy) {
-        self.apply_presentation(&presentation_with_copy(state, Local::now(), copy));
+        self.apply_presentation(&presentation_with_copy(
+            state,
+            &reprise_core::time::system_zone(),
+            reprise_core::time::now(),
+            copy,
+        ));
     }
 
     #[cfg(test)]
@@ -310,15 +323,17 @@ pub(in crate::ui) fn css() -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use chrono::TimeZone;
+    fn zone() -> TimeZone {
+        reprise_core::time::system_zone()
+    }
 
-    fn now() -> DateTime<Local> {
-        Local.with_ymd_and_hms(2026, 8, 14, 15, 0, 0).unwrap()
+    fn now() -> Timestamp {
+        reprise_core::time::now()
     }
 
     #[test]
     fn conc_15_the_footer_never_claims_up_to_date_while_fetching() {
-        let at = now().timestamp() - 28 * 60;
+        let at = now().as_second() - 28 * 60;
         let cases = [
             (FeedFooterState::Loaded { at }, true, true, false),
             (FeedFooterState::Cached { at }, true, true, false),
@@ -339,18 +354,19 @@ mod tests {
             (FeedFooterState::ModuleOff, false, false, false),
         ];
         for (state, up_to_date, reload, progress) in cases {
-            let result = presentation(state, now());
+            let result = presentation(state, &zone(), now());
             assert_eq!(result.text.starts_with("Up to date"), up_to_date);
             assert_eq!(result.reload_visible, reload);
             assert_eq!(result.progress.is_some(), progress);
         }
-        assert!(!presentation(FeedFooterState::ModuleOff, now()).visible);
+        assert!(!presentation(FeedFooterState::ModuleOff, &zone(), now()).visible);
         assert_eq!(
             presentation(
                 FeedFooterState::Fetching {
                     checked: 1,
                     total: 4,
                 },
+                &zone(),
                 now(),
             )
             .progress,
@@ -362,6 +378,7 @@ mod tests {
                     checked: 0,
                     total: 0,
                 },
+                &zone(),
                 now(),
             )
             .progress,
@@ -377,7 +394,7 @@ mod tests {
         crate::ui::style::install_css_string_for_test(&css());
         let footer = FeedFooter::new();
         footer.apply(FeedFooterState::Loaded {
-            at: chrono::Utc::now().timestamp(),
+            at: reprise_core::time::now_unix(),
         });
         let window = gtk4::Window::builder()
             .default_width(500)
@@ -408,6 +425,7 @@ mod tests {
                 checked: 0,
                 total: 0,
             },
+            &zone(),
             now(),
         ));
         let first_ticks = wait_for_pulse_ticks(&footer, 2);
@@ -416,6 +434,7 @@ mod tests {
                 checked: 0,
                 total: 0,
             },
+            &zone(),
             now(),
         ));
         assert_eq!(
@@ -430,6 +449,7 @@ mod tests {
                 checked: 1,
                 total: 2,
             },
+            &zone(),
             now(),
         ));
         let stopped_ticks = footer.pulse_tick_count();
@@ -440,9 +460,10 @@ mod tests {
                 checked: 0,
                 total: 0,
             },
+            &zone(),
             now(),
         ));
-        footer.apply_presentation(&presentation(FeedFooterState::NeverFetched, now()));
+        footer.apply_presentation(&presentation(FeedFooterState::NeverFetched, &zone(), now()));
         let stopped_ticks = footer.pulse_tick_count();
         assert_pulse_ticks_stay(&footer, stopped_ticks);
 
@@ -452,6 +473,7 @@ mod tests {
                 checked: 0,
                 total: 0,
             },
+            &zone(),
             now(),
         ));
         assert_pulse_ticks_stay(&footer, 0);
@@ -461,6 +483,7 @@ mod tests {
                 checked: 0,
                 total: 0,
             },
+            &zone(),
             now(),
         ));
         wait_for_pulse_ticks(&footer, 2);

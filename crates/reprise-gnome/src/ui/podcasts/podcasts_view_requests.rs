@@ -379,7 +379,7 @@ impl PodcastsView {
             &subscriptions,
             Some(self.kind),
             RefreshWindow::Seconds(TAB_OPEN_STALE_SECONDS),
-            chrono::Utc::now().timestamp(),
+            reprise_core::time::now_unix(),
         );
         if !tab_open_refresh_allowed(
             network_allowed,

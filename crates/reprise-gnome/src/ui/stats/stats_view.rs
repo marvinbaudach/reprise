@@ -4,7 +4,6 @@ use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use chrono::Datelike;
 use gtk4::glib;
 use gtk4::prelude::*;
 use libadwaita as adw;
@@ -276,17 +275,18 @@ impl StatsView {
 
     pub(in crate::ui) fn wire_year_selector(&self, conn: &Rc<Db>) {
         *self.connection.borrow_mut() = Some(conn.clone());
-        let now_year = chrono::Local::now().year();
+        let now_year = i32::from(reprise_core::time::local_today().year());
         let periods = {
             let conn = &conn;
-            StatsPeriod::available(conn, now_year, &chrono::Local).unwrap_or_else(|error| {
-                tracing::error!(%error, "failed to read available My Stats periods");
-                vec![
-                    StatsPeriod::YearToDate(now_year),
-                    StatsPeriod::AllTime,
-                    StatsPeriod::Last30Days,
-                ]
-            })
+            StatsPeriod::available(conn, now_year, &reprise_core::time::system_zone())
+                .unwrap_or_else(|error| {
+                    tracing::error!(%error, "failed to read available My Stats periods");
+                    vec![
+                        StatsPeriod::YearToDate(now_year),
+                        StatsPeriod::AllTime,
+                        StatsPeriod::Last30Days,
+                    ]
+                })
         };
         let labels = periods
             .iter()
@@ -339,7 +339,9 @@ impl StatsView {
             .borrow()
             .get(self.period_dropdown.selected() as usize)
             .copied()
-            .unwrap_or_else(|| StatsPeriod::YearToDate(chrono::Local::now().year()));
+            .unwrap_or_else(|| {
+                StatsPeriod::YearToDate(i32::from(reprise_core::time::local_today().year()))
+            });
         refresh_parts(
             conn,
             period,
@@ -490,7 +492,7 @@ fn refresh_parts(
             conn,
             period,
             now_unix,
-            &chrono::Local,
+            &reprise_core::time::system_zone(),
             &crate::ui::date_format::current().date,
         )
     };
