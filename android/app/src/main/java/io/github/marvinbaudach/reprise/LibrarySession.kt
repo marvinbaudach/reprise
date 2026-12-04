@@ -8,12 +8,6 @@ import kotlinx.coroutines.flow.update
 import uniffi.reprise_android_ffi.AndroidArtworkSize
 import uniffi.reprise_android_ffi.AndroidPortraitCredit
 
-/**
- * How many resolved cover paths one session remembers. Large enough that
- * scrolling back through a loaded window never asks twice, small enough that
- * the map stays a rounding error next to the rows it describes.
- */
-private const val REMEMBERED_ARTWORK_PATHS = 512
 private const val REMEMBERED_PORTRAIT_CREDITS = 64
 private const val COUNT_ONLY_WINDOW_SIZE = 1L
 internal const val AUTOMATIC_SCAN_INTERVAL_MS = 5 * 60 * 1_000L
@@ -72,6 +66,12 @@ internal interface LibrarySessionPort {
 
     fun artworkFor(trackUri: String, size: AndroidArtworkSize): String?
 
+    /**
+     * The process-wide memo of resolved cover paths, or null for a session that
+     * keeps its own in memory only (previews, tests).
+     */
+    fun artworkMemo(): ArtworkPathMemo? = null
+
     /** Fetches an album cover on demand (decision 9). No fake implements
      * this unless it has to — a plain miss is the harmless default. */
     fun artworkFetched(trackUri: String, size: AndroidArtworkSize): String? = null
@@ -87,11 +87,6 @@ internal interface LibrarySessionPort {
     fun setFavourite(trackId: Long, favourite: Boolean)
 }
 
-private data class ArtworkCacheKey(
-    val trackUri: String,
-    val size: AndroidArtworkSize,
-)
-
 internal class LibrarySession(
     private val port: LibrarySessionPort,
     private val startPortraitPrefetch: () -> Unit = {},
@@ -102,21 +97,13 @@ internal class LibrarySession(
     private val portraitCredits =
         MutableStateFlow<Map<String, AndroidPortraitCredit?>>(emptyMap())
 
-    private val artworkPaths =
-        object : LinkedHashMap<ArtworkCacheKey, String?>(64, 0.75f, true) {
-        override fun removeEldestEntry(
-            eldest: MutableMap.MutableEntry<ArtworkCacheKey, String?>,
-        ): Boolean =
-            size > REMEMBERED_ARTWORK_PATHS
-    }
-
     /**
-     * Bumped whenever [artworkPaths] is dropped. Resolving happens outside the
-     * monitor, so a cover that was already in flight when a rescan cleared the
-     * map would otherwise write its now-stale answer back into the fresh one.
-     * Guarded by the [artworkPaths] monitor like the map itself.
+     * Resolved cover paths. The port may hand over a process-wide memo that
+     * also survives restarts; without one this session keeps its own in memory.
+     * Every invalidation below goes through it, so the restored paths are
+     * treated exactly like the in-memory ones.
      */
-    private var artworkGeneration = 0
+    private val artworkPaths = port.artworkMemo() ?: ArtworkPathMemo()
 
     fun restore(selectedTab: BrowseTab = BrowseTab.TITLES): LibraryScreenState {
         val treeUri = port.rememberedTreeUri() ?: return LibraryScreenState.NoFolder()
@@ -136,14 +123,14 @@ internal class LibrarySession(
     ): LibraryScreenState = synchronized(scanMonitor) {
         port.persistTreePermission(treeUri)
         port.rememberTreeUri(treeUri)
-        scanTree(treeUri, report)
+        scanTree(treeUri, report, newTree = true)
     }
 
     fun rescan(report: (LibraryScreenState.Scanning) -> Unit): LibraryScreenState =
         synchronized(scanMonitor) {
             val treeUri = port.rememberedTreeUri()
                 ?: return@synchronized LibraryScreenState.NoFolder()
-            scanTree(treeUri, report)
+            scanTree(treeUri, report, newTree = false)
         }
 
     /** Refreshes a configured library without replacing it with the scan screen. */
@@ -162,7 +149,7 @@ internal class LibrarySession(
             // retried on every Activity resume.
             port.rememberScanCompletedAtMs(now)
         }
-        clearArtworkPaths()
+        artworkPaths.markAllUnverified()
         val state = browseState()
         startPortraitPrefetch()
         state
@@ -271,27 +258,21 @@ internal class LibrarySession(
      * Resolving reads the file's tags through the document provider, which is
      * far too expensive to repeat every time a row scrolls back into view.
      *
-     * The monitor covers the map accesses only, never the resolve itself: a tag
-     * read plus thumbnail generation is slow enough that holding it would make
-     * [rescan] wait for a cover it is about to throw away.
+     * The memo's monitor covers its map accesses only, never the resolve
+     * itself: a tag read plus thumbnail generation is slow enough that holding
+     * it would make [rescan] wait for a cover it is about to throw away.
      */
     fun artworkFor(
         trackUri: String,
         size: AndroidArtworkSize = AndroidArtworkSize.LIST,
     ): String? {
-        val key = ArtworkCacheKey(trackUri, size)
-        val startedInGeneration = synchronized(artworkPaths) {
-            if (artworkPaths.containsKey(key)) {
-                return artworkPaths[key]
-            }
-            artworkGeneration
+        val key = ArtworkPathKey(trackUri, size)
+        val ticket = when (val recalled = artworkPaths.recall(key)) {
+            is ArtworkPathRecall.Known -> return recalled.path
+            is ArtworkPathRecall.Unknown -> recalled.ticket
         }
         val path = port.artworkFor(trackUri, size)
-        synchronized(artworkPaths) {
-            if (artworkGeneration == startedInGeneration) {
-                artworkPaths[key] = path
-            }
-        }
+        artworkPaths.remember(key, path, ticket)
         return path
     }
 
@@ -299,8 +280,7 @@ internal class LibrarySession(
      * Fetches an album cover on demand and, on success, drops this track's
      * memo entries so the next [artworkFor] resolves it instead of the
      * placeholder path it remembered before the fetch. The generation bump
-     * — the same one [clearArtworkPaths] uses — matters as much as the
-     * removal: a call to [artworkFor] already in flight for this track
+     * matters as much as the removal: a call to [artworkFor] already in flight for this track
      * still writes back after this returns, and without it that write would
      * restore the stale `null` it started with.
      */
@@ -309,12 +289,7 @@ internal class LibrarySession(
         size: AndroidArtworkSize = AndroidArtworkSize.NOW_PLAYING,
     ): String? {
         val path = port.artworkFetched(trackUri, size)
-        if (path != null) {
-            synchronized(artworkPaths) {
-                artworkPaths.keys.removeAll { it.trackUri == trackUri }
-                artworkGeneration++
-            }
-        }
+        if (path != null) artworkPaths.forgetTrack(trackUri)
         return path
     }
 
@@ -324,10 +299,7 @@ internal class LibrarySession(
      * already being resolved from restoring its stale answer afterwards.
      */
     fun forgetArtworkMisses() {
-        synchronized(artworkPaths) {
-            artworkPaths.entries.removeAll { (_, path) -> path == null }
-            artworkGeneration++
-        }
+        artworkPaths.forgetMisses()
     }
 
     fun artistPortraitCached(name: String, size: AndroidArtworkSize): String? =
@@ -365,9 +337,15 @@ internal class LibrarySession(
         }
     }
 
+    /**
+     * A scan of the remembered tree keeps what the cover memo knows, marked as
+     * owed a re-check; choosing another tree drops it, because that tree's URIs
+     * are not the old one's.
+     */
     private fun scanTree(
         treeUri: String,
         report: (LibraryScreenState.Scanning) -> Unit,
+        newTree: Boolean,
     ): LibraryScreenState {
         if (!port.isTreeReadable(treeUri)) {
             return LibraryScreenState.TreeUnreadable
@@ -377,17 +355,10 @@ internal class LibrarySession(
         port.scan(report)
         port.rememberScanCompletedAtMs(nowMillis())
         // The files behind those paths may have just changed underneath us.
-        clearArtworkPaths()
+        if (newTree) artworkPaths.clear() else artworkPaths.markAllUnverified()
         val state = browseState()
         startPortraitPrefetch()
         return state
-    }
-
-    private fun clearArtworkPaths() {
-        synchronized(artworkPaths) {
-            artworkPaths.clear()
-            artworkGeneration++
-        }
     }
 
     private fun browseState(

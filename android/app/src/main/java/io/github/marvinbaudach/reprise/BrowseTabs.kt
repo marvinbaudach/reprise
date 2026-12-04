@@ -195,10 +195,14 @@ internal fun AlbumDetailHeader(
     below: @Composable ColumnScope.() -> Unit = {},
 ) {
     // ARTIST_DETAIL, not LIST, despite the 40 dp slot below: `TrackArtwork`
-    // picks the coroutine lane from `size` before `allowFetch` is even
-    // read (`TrackCover.kt`'s `loadVisual`/`prefetch`), and only
-    // ARTIST_DETAIL/NOW_PLAYING route to the full-size lane a fetch is
-    // allowed to occupy (decision 9: "never on the list lane").
+    // picks the lane of the *local* read from `size` (`TrackCover.kt`'s
+    // `laneFor`). LIST goes to the lane the visible rows' reads share, so a
+    // header cover asked for at LIST would queue behind them and delay them;
+    // ARTIST_DETAIL and NOW_PLAYING use the single full-size lane. The download
+    // itself is on neither: a track request that may download (`allowFetch`)
+    // and found nothing locally hands its network half to the dedicated fetch
+    // lane (`downloadInBackground`), so the wait on the network never blocks a
+    // local read (decision 9: "never on the list lane").
     val artwork = rememberTrackArtworkVisual(
         album.representativeUri,
         AndroidArtworkSize.ARTIST_DETAIL,

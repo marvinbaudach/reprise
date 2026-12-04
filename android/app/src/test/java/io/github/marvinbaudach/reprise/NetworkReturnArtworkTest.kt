@@ -84,6 +84,10 @@ class NetworkReturnArtworkTest {
             cache = ArtworkCache(),
             dispatcher = lanes.list,
             fullSizeDispatcher = lanes.fullSize,
+            // These tests pin refresh behaviour, not lane isolation; one manual
+            // queue keeps their hand-driven choreography (TrackArtworkFetchLaneTest
+            // pins the separate fetch lane).
+            fetchDispatcher = lanes.fullSize,
             onMainThread = { work -> work() },
         )
         val monitor = NetworkReturnMonitor(
@@ -166,6 +170,10 @@ class NetworkReturnArtworkTest {
             cache = ArtworkCache(),
             dispatcher = lanes.list,
             fullSizeDispatcher = lanes.fullSize,
+            // These tests pin refresh behaviour, not lane isolation; one manual
+            // queue keeps their hand-driven choreography (TrackArtworkFetchLaneTest
+            // pins the separate fetch lane).
+            fetchDispatcher = lanes.fullSize,
             onMainThread = { work -> work() },
         )
         var mini: ArtworkVisual? = null
@@ -229,6 +237,10 @@ class NetworkReturnArtworkTest {
             fallback = { _, _, _ -> bitmap(Color.MAGENTA) },
             cache = ArtworkCache(),
             fullSizeDispatcher = lanes.fullSize,
+            // These tests pin refresh behaviour, not lane isolation; one manual
+            // queue keeps their hand-driven choreography (TrackArtworkFetchLaneTest
+            // pins the separate fetch lane).
+            fetchDispatcher = lanes.fullSize,
             onMainThread = { work -> work() },
         )
         var nowPlaying: ArtworkVisual? = null
