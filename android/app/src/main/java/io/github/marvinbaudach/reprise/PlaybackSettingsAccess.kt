@@ -1,0 +1,109 @@
+package io.github.marvinbaudach.reprise
+
+import uniffi.reprise_android_ffi.AndroidEqualizerPoint
+import uniffi.reprise_android_ffi.AndroidEqualizerSnapshot
+import uniffi.reprise_android_ffi.AndroidPlaybackSettings
+import uniffi.reprise_android_ffi.AndroidReplayGainMode
+import uniffi.reprise_android_ffi.MusicLibrary
+
+/** The stored playback settings; every call touches the shared library. */
+internal interface PlaybackSettingsStore {
+    fun read(): AndroidPlaybackSettings
+
+    fun setEqualizerEnabled(enabled: Boolean)
+
+    fun replaceEqualizerCurve(points: List<AndroidEqualizerPoint>)
+
+    fun setGaplessEnabled(enabled: Boolean)
+
+    fun setReplayGainMode(mode: AndroidReplayGainMode)
+
+    fun setVolumeKeySkipGestureEnabled(enabled: Boolean)
+}
+
+internal class AndroidPlaybackSettingsStore(
+    private val library: MusicLibrary,
+) : PlaybackSettingsStore {
+    override fun read(): AndroidPlaybackSettings {
+        requireOffMainThread(WHAT)
+        return library.playbackSettings()
+    }
+
+    override fun setEqualizerEnabled(enabled: Boolean) {
+        requireOffMainThread(WHAT)
+        library.setEqualizerEnabled(enabled)
+    }
+
+    override fun replaceEqualizerCurve(points: List<AndroidEqualizerPoint>) {
+        requireOffMainThread(WHAT)
+        library.replaceEqualizerCurve(points)
+    }
+
+    override fun setGaplessEnabled(enabled: Boolean) {
+        requireOffMainThread(WHAT)
+        library.setGaplessEnabled(enabled)
+    }
+
+    override fun setReplayGainMode(mode: AndroidReplayGainMode) {
+        requireOffMainThread(WHAT)
+        library.setReplayGainMode(mode)
+    }
+
+    override fun setVolumeKeySkipGestureEnabled(enabled: Boolean) {
+        requireOffMainThread(WHAT)
+        library.setVolumeKeySkipGestureEnabled(enabled)
+    }
+
+    private companion object {
+        const val WHAT = "Playback settings"
+    }
+}
+
+/**
+ * The production half of the playback settings, in two parts with different
+ * homes.
+ *
+ * [load] and the setters touch only the library and run on the library lane.
+ * [present] runs on the main thread afterwards: telling the service to reload
+ * notifies Media3 listeners, and the device equalizer answers from the
+ * player's thread, which would otherwise make the lane wait for the main
+ * thread — the one thing teardown cannot allow it to do.
+ */
+internal class PlaybackSettingsAccess(
+    private val store: PlaybackSettingsStore,
+    private val presets: List<EqualizerPresetUi>,
+    private val reloadService: () -> Unit,
+    private val equalizerSnapshot: () -> AndroidEqualizerSnapshot?,
+) {
+    fun load(): PlaybackSettingsUiState = playbackSettingsUiState(store.read(), null, presets)
+
+    fun setEqualizerEnabled(enabled: Boolean): PlaybackSettingsUiState =
+        written { store.setEqualizerEnabled(enabled) }
+
+    fun replaceEqualizerCurve(points: List<EqualizerCurvePoint>): PlaybackSettingsUiState =
+        written {
+            store.replaceEqualizerCurve(
+                points.map { point -> AndroidEqualizerPoint(point.frequencyHz, point.gainDb) },
+            )
+        }
+
+    fun setGaplessEnabled(enabled: Boolean): PlaybackSettingsUiState =
+        written { store.setGaplessEnabled(enabled) }
+
+    fun setReplayGainMode(mode: AndroidReplayGainMode): PlaybackSettingsUiState =
+        written { store.setReplayGainMode(mode) }
+
+    fun setVolumeKeySkipGestureEnabled(enabled: Boolean): PlaybackSettingsUiState =
+        written { store.setVolumeKeySkipGestureEnabled(enabled) }
+
+    /** Main thread only: applies a written change, then adds the device's bands. */
+    fun present(state: PlaybackSettingsUiState, afterWrite: Boolean): PlaybackSettingsUiState {
+        if (afterWrite) reloadService()
+        return state.withEqualizerSnapshot(equalizerSnapshot())
+    }
+
+    private fun written(write: () -> Unit): PlaybackSettingsUiState {
+        write()
+        return load()
+    }
+}
