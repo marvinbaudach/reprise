@@ -112,7 +112,9 @@ internal fun PlaybackSettingsScreen(
     var confirmEdit by rememberSaveable { mutableStateOf(false) }
     var editing by rememberSaveable { mutableStateOf(false) }
     var bandsExpanded by rememberSaveable { mutableStateOf(false) }
-    var bands by remember(state.equalizerBands, state.error) {
+    // Keyed on the bands alone: an error published while a band is dragged must
+    // not throw the draft away, because a newer write is pending for it.
+    var bands by remember(state.equalizerBands) {
         mutableStateOf(state.equalizerBands)
     }
 
