@@ -101,7 +101,7 @@ internal class LibrarySession(
      * Resolved cover paths. The port may hand over a process-wide memo that
      * also survives restarts; without one this session keeps its own in memory.
      * Every invalidation below goes through it, so the restored paths are
-     * dropped exactly when the in-memory ones are.
+     * treated exactly like the in-memory ones.
      */
     private val artworkPaths = port.artworkMemo() ?: ArtworkPathMemo()
 
@@ -123,14 +123,14 @@ internal class LibrarySession(
     ): LibraryScreenState = synchronized(scanMonitor) {
         port.persistTreePermission(treeUri)
         port.rememberTreeUri(treeUri)
-        scanTree(treeUri, report)
+        scanTree(treeUri, report, newTree = true)
     }
 
     fun rescan(report: (LibraryScreenState.Scanning) -> Unit): LibraryScreenState =
         synchronized(scanMonitor) {
             val treeUri = port.rememberedTreeUri()
                 ?: return@synchronized LibraryScreenState.NoFolder()
-            scanTree(treeUri, report)
+            scanTree(treeUri, report, newTree = false)
         }
 
     /** Refreshes a configured library without replacing it with the scan screen. */
@@ -149,7 +149,7 @@ internal class LibrarySession(
             // retried on every Activity resume.
             port.rememberScanCompletedAtMs(now)
         }
-        clearArtworkPaths()
+        artworkPaths.markAllUnverified()
         val state = browseState()
         startPortraitPrefetch()
         state
@@ -267,12 +267,12 @@ internal class LibrarySession(
         size: AndroidArtworkSize = AndroidArtworkSize.LIST,
     ): String? {
         val key = ArtworkPathKey(trackUri, size)
-        val startedInGeneration = when (val recalled = artworkPaths.recall(key)) {
+        val ticket = when (val recalled = artworkPaths.recall(key)) {
             is ArtworkPathRecall.Known -> return recalled.path
-            is ArtworkPathRecall.Unknown -> recalled.generation
+            is ArtworkPathRecall.Unknown -> recalled.ticket
         }
         val path = port.artworkFor(trackUri, size)
-        artworkPaths.remember(key, path, startedInGeneration)
+        artworkPaths.remember(key, path, ticket)
         return path
     }
 
@@ -280,8 +280,7 @@ internal class LibrarySession(
      * Fetches an album cover on demand and, on success, drops this track's
      * memo entries so the next [artworkFor] resolves it instead of the
      * placeholder path it remembered before the fetch. The generation bump
-     * — the same one [clearArtworkPaths] uses — matters as much as the
-     * removal: a call to [artworkFor] already in flight for this track
+     * matters as much as the removal: a call to [artworkFor] already in flight for this track
      * still writes back after this returns, and without it that write would
      * restore the stale `null` it started with.
      */
@@ -338,9 +337,15 @@ internal class LibrarySession(
         }
     }
 
+    /**
+     * A scan of the remembered tree keeps what the cover memo knows, marked as
+     * owed a re-check; choosing another tree drops it, because that tree's URIs
+     * are not the old one's.
+     */
     private fun scanTree(
         treeUri: String,
         report: (LibraryScreenState.Scanning) -> Unit,
+        newTree: Boolean,
     ): LibraryScreenState {
         if (!port.isTreeReadable(treeUri)) {
             return LibraryScreenState.TreeUnreadable
@@ -350,14 +355,10 @@ internal class LibrarySession(
         port.scan(report)
         port.rememberScanCompletedAtMs(nowMillis())
         // The files behind those paths may have just changed underneath us.
-        clearArtworkPaths()
+        if (newTree) artworkPaths.clear() else artworkPaths.markAllUnverified()
         val state = browseState()
         startPortraitPrefetch()
         return state
-    }
-
-    private fun clearArtworkPaths() {
-        artworkPaths.clear()
     }
 
     private fun browseState(

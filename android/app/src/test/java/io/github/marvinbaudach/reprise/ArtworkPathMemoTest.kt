@@ -120,7 +120,7 @@ class ArtworkPathMemoTest {
     @Test
     fun an_answer_that_was_in_flight_across_an_invalidation_is_not_remembered() {
         val memo = memo(memoFile())
-        val started = (memo.recall(key(URI_A, LIST)) as ArtworkPathRecall.Unknown).generation
+        val started = (memo.recall(key(URI_A, LIST)) as ArtworkPathRecall.Unknown).ticket
 
         memo.clear()
         memo.remember(key(URI_A, LIST), PATH_A, started)
@@ -290,7 +290,7 @@ class ArtworkPathMemoTest {
     private fun remember(memo: ArtworkPathMemo, uri: String, size: AndroidArtworkSize, path: String?) {
         val key = key(uri, size)
         val started = when (val recalled = memo.recall(key)) {
-            is ArtworkPathRecall.Unknown -> recalled.generation
+            is ArtworkPathRecall.Unknown -> recalled.ticket
             is ArtworkPathRecall.Known -> error("already remembered")
         }
         if (path != null) existing += path

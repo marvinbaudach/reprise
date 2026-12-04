@@ -118,6 +118,7 @@ internal class ArtworkCache(
     private var artworkHits = 0L
     private var artworkMisses = 0L
     private var albumInvalidationGeneration = 0L
+    private val trackRevisions = HashMap<String, Long>()
 
     @Synchronized
     fun artwork(request: ArtworkRequest): ArtworkVisual? {
@@ -197,10 +198,41 @@ internal class ArtworkCache(
         return visuals(sourceKey.size)[sourceKey]
     }
 
+    /**
+     * Shelves [visual]. A read that started at [startedAtRevision] of the track's
+     * cover (see [trackRevision]) is refused when the cover changed since: it
+     * decoded the old one, and putting it back would undo [dropTrackArtwork].
+     */
     @Synchronized
-    fun putArtwork(request: ArtworkRequest, visual: ArtworkVisual) {
+    fun putArtwork(
+        request: ArtworkRequest,
+        visual: ArtworkVisual,
+        startedAtRevision: Long? = null,
+    ) {
+        if (startedAtRevision != null && startedAtRevision != trackRevision(request.trackUri)) return
         visuals(request.size)[request.trackKey()] = visual
         resolvedFallbacks(request.size).remove(request.trackKey())
+    }
+
+    /** How often this track's cover was found to have changed; starts at zero. */
+    @Synchronized
+    fun trackRevision(trackUri: String): Long = trackRevisions[trackUri] ?: 0L
+
+    /**
+     * The track's cover changed: forgets what every size holds for it, real
+     * covers and the placeholder it settled on alike, so the next read starts
+     * from the provider. Placeholders themselves stay on their shelves; they are
+     * keyed by title and artist and belong to no one track.
+     */
+    @Synchronized
+    fun dropTrackArtwork(trackUri: String) {
+        trackRevisions[trackUri] = trackRevision(trackUri) + 1
+        visualShelves.values.forEach { visuals ->
+            visuals.keys.removeAll { key -> key.trackUri == trackUri && key.kind == ArtworkKind.TRACK }
+        }
+        resolvedFallbackShelves.values.forEach { fallbacks ->
+            fallbacks.keys.removeAll { key -> key.trackUri == trackUri && key.kind == ArtworkKind.TRACK }
+        }
     }
 
     @Synchronized

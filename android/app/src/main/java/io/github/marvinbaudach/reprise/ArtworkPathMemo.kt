@@ -39,14 +39,36 @@ internal data class ArtworkPathKey(
     val size: AndroidArtworkSize,
 )
 
+/**
+ * What an answer in flight must still match to be written back: [generation]
+ * moves on every invalidation, [missGeneration] only on one that concerns
+ * remembered misses. A real path survives the second kind, so a thumbnail that
+ * was resolved while an album cover arrived elsewhere is still remembered.
+ */
+internal data class ArtworkPathTicket(val generation: Int, val missGeneration: Int)
+
 /** What the memo knows about one key. */
 internal sealed interface ArtworkPathRecall {
     /** Resolved before: [path] is the thumbnail, or null for a remembered miss. */
     data class Known(val path: String?) : ArtworkPathRecall
 
-    /** Never resolved: [generation] is what a write-back must still match. */
-    data class Unknown(val generation: Int) : ArtworkPathRecall
+    /** Never resolved: [ticket] is what a write-back must still match. */
+    data class Unknown(val ticket: ArtworkPathTicket) : ArtworkPathRecall
 }
+
+/** Whether a remembered path has been confirmed against the library in this process. */
+private enum class PathState {
+    /** Resolved in this process, or confirmed again by a revalidation. */
+    VERIFIED,
+
+    /** Restored from the file, or marked by a scan: handed out, but owed a re-check. */
+    UNVERIFIED,
+
+    /** A re-check was claimed and is under way, or has been made for this epoch. */
+    CLAIMED,
+}
+
+private data class MemoEntry(val path: String?, val state: PathState)
 
 /**
  * The memo of `track uri + size -> thumbnail path` behind `LibrarySession`.
@@ -62,17 +84,24 @@ internal sealed interface ArtworkPathRecall {
  * be downloaded while the app is closed, and a persisted "no cover" would hide
  * it from the next process.
  *
- * A path that comes from the file is *restored*, not trusted: it is handed out
- * only while the thumbnail still exists (Android may purge the cache
- * directory), and it is dropped by exactly the invalidation that drops an
- * in-memory entry — [clear] on every library scan, [forgetTrack] when a cover
- * is fetched. The file is never read before the first lookup, never on the
- * constructing thread, and a file that cannot be read is deleted and ignored.
+ * A remembered path answers at once but is not trusted forever, because the
+ * thumbnail is named after the cover's *content*: when a cover changes while the
+ * app is closed the old thumbnail is still on disk and the path still passes
+ * every existence check. So an entry is *unverified* when it is restored from
+ * the file and again after every library scan ([markAllUnverified]), whatever
+ * that scan reported. The first reader that gets such a path [claimRevalidation]s
+ * it and resolves it again in the background; the entry stays claimed until the
+ * next scan, so this happens once per key and epoch, never on every lookup.
+ * A restored path is also handed out only while its thumbnail still exists
+ * (Android may purge the cache directory).
+ *
+ * The file is never read before the first lookup, never on the constructing
+ * thread, and a file that cannot be read is deleted and ignored.
  *
  * One memo serves the whole process, so a second `LibrarySession` (an activity
- * recreated by a rotation) starts from what the first one learned, and a
- * [generation] check keeps an answer that was in flight across an invalidation
- * from being written back.
+ * recreated by a rotation) starts from what the first one learned, and an
+ * [ArtworkPathTicket] check keeps an answer that was in flight across an
+ * invalidation from being written back.
  */
 internal class ArtworkPathMemo(
     private val file: File? = null,
@@ -83,14 +112,15 @@ internal class ArtworkPathMemo(
     private val beforePublish: () -> Unit = {},
 ) {
     private val paths =
-        object : LinkedHashMap<ArtworkPathKey, String?>(64, 0.75f, true) {
+        object : LinkedHashMap<ArtworkPathKey, MemoEntry>(64, 0.75f, true) {
             override fun removeEldestEntry(
-                eldest: MutableMap.MutableEntry<ArtworkPathKey, String?>,
+                eldest: MutableMap.MutableEntry<ArtworkPathKey, MemoEntry>,
             ): Boolean = size > REMEMBERED_ARTWORK_PATHS
         }
     private val restored = LinkedHashMap<ArtworkPathKey, String>()
     private var restoredLoaded = file == null
     private var generation = 0
+    private var missGeneration = 0
 
     /** Counts what was removed from memory; a write that started earlier must not undo it. */
     private var removals = 0
@@ -98,25 +128,94 @@ internal class ArtworkPathMemo(
 
     @Synchronized
     fun recall(key: ArtworkPathKey): ArtworkPathRecall {
-        if (paths.containsKey(key)) return ArtworkPathRecall.Known(paths[key])
+        val entry = paths[key]
+        if (entry != null) {
+            val path = entry.path
+            if (entry.state != PathState.UNVERIFIED || path == null || thumbnailExists(path)) {
+                return ArtworkPathRecall.Known(path)
+            }
+            paths.remove(key)
+            schedulePersist()
+            return unknown()
+        }
         loadRestoredOnce()
         val remembered = restored.remove(key)
         if (remembered != null) {
             if (thumbnailExists(remembered)) {
-                paths[key] = remembered
+                paths[key] = MemoEntry(remembered, PathState.UNVERIFIED)
                 return ArtworkPathRecall.Known(remembered)
             }
             schedulePersist()
         }
-        return ArtworkPathRecall.Unknown(generation)
+        return unknown()
     }
 
-    /** Remembers [path] unless an invalidation happened since [startedIn]. */
+    /**
+     * Remembers [path] unless an invalidation happened since [startedIn]. A real
+     * path only has to outlive the invalidations that concern real paths.
+     */
     @Synchronized
-    fun remember(key: ArtworkPathKey, path: String?, startedIn: Int) {
-        if (generation != startedIn) return
-        paths[key] = path
+    fun remember(key: ArtworkPathKey, path: String?, startedIn: ArtworkPathTicket) {
+        if (generation != startedIn.generation) return
+        if (path == null && missGeneration != startedIn.missGeneration) return
+        paths[key] = MemoEntry(path, PathState.VERIFIED)
         if (path != null) schedulePersist()
+    }
+
+    /**
+     * Hands out the path of an unverified entry exactly once, so that exactly
+     * one reader owes the re-check: the entry is claimed from here on. Null when
+     * the entry is verified, already claimed, a miss or unknown. Never reads the
+     * file, so it is cheap enough for the main thread.
+     */
+    @Synchronized
+    fun claimRevalidation(key: ArtworkPathKey): String? {
+        val entry = paths[key] ?: return null
+        val path = entry.path ?: return null
+        if (entry.state != PathState.UNVERIFIED) return null
+        paths[key] = entry.copy(state = PathState.CLAIMED)
+        return path
+    }
+
+    /**
+     * Takes [path] out of memory so that the next lookup resolves it again. A
+     * no-op when the key has moved on to another path in the meantime. Does not
+     * refuse answers in flight for other keys.
+     */
+    @Synchronized
+    fun forgetPath(key: ArtworkPathKey, path: String) {
+        if (paths[key]?.path != path) return
+        paths.remove(key)
+        removals++
+        schedulePersist()
+    }
+
+    /**
+     * Keeps [path] out of reach as a remembered miss, for a thumbnail that exists
+     * but cannot be decoded: asking the provider again would only name it again.
+     * Gone with the next scan, like every miss.
+     */
+    @Synchronized
+    fun rejectPath(key: ArtworkPathKey, path: String) {
+        if (paths[key]?.path != path) return
+        paths[key] = MemoEntry(null, PathState.VERIFIED)
+        removals++
+        schedulePersist()
+    }
+
+    /**
+     * After [key]'s cover changed: the same track's other sizes were made from
+     * the old cover, so they are dropped and answers in flight for them refused.
+     * [key] itself stays; it was just resolved.
+     */
+    @Synchronized
+    fun forgetOtherSizes(key: ArtworkPathKey) {
+        loadRestoredOnce()
+        paths.keys.removeAll { it.trackUri == key.trackUri && it != key }
+        restored.keys.removeAll { it.trackUri == key.trackUri && it != key }
+        generation++
+        removals++
+        schedulePersist()
     }
 
     /** Drops one track's entries at every size and refuses answers still in flight. */
@@ -126,29 +225,50 @@ internal class ArtworkPathMemo(
         paths.keys.removeAll { it.trackUri == trackUri }
         restored.keys.removeAll { it.trackUri == trackUri }
         generation++
+        missGeneration++
         removals++
         file?.delete()
         schedulePersist()
     }
 
-    /** Forgets only remembered misses; real paths stay. */
+    /** Forgets only remembered misses; real paths stay, in memory and in the file. */
     @Synchronized
     fun forgetMisses() {
-        paths.entries.removeAll { (_, path) -> path == null }
-        generation++
+        paths.entries.removeAll { (_, entry) -> entry.path == null }
+        missGeneration++
     }
 
-    /** Drops everything — memory and file — because the files behind it may have changed. */
+    /**
+     * A library scan finished. The files behind the remembered paths may have
+     * changed underneath us, but not necessarily, and a scan never says which
+     * cover changed, so nothing is thrown away: misses go (a scan may have found
+     * a cover), every real path stays and is served again, and each is owed one
+     * re-check. The file stays too — a scan must not empty what the next process
+     * starts from. Answers in flight started before the scan are refused.
+     */
+    @Synchronized
+    fun markAllUnverified() {
+        paths.entries.removeAll { (_, entry) -> entry.path == null }
+        paths.replaceAll { _, entry -> entry.copy(state = PathState.UNVERIFIED) }
+        generation++
+        missGeneration++
+    }
+
+    /** Drops everything — memory and file — because the library it described is gone. */
     @Synchronized
     fun clear() {
         paths.clear()
         restored.clear()
         restoredLoaded = true
         generation++
+        missGeneration++
         removals++
         file?.delete()
         schedulePersist()
     }
+
+    private fun unknown() =
+        ArtworkPathRecall.Unknown(ArtworkPathTicket(generation, missGeneration))
 
     /**
      * Writes the file now. The debounce runs this; tests and shutdown may too.
@@ -164,11 +284,10 @@ internal class ArtworkPathMemo(
         val (snapshot, snapshotRemovals) = synchronized(this) {
             persistScheduled = false
             loadRestoredOnce()
-            val live = paths.entries.mapNotNull { (key, path) -> path?.let { key to it } }
-            val entries = (restored.entries.map { it.key to it.value } + live)
-                .distinctBy { it.first }
-                .takeLast(REMEMBERED_ARTWORK_PATHS)
-            entries to removals
+            // Restored paths first, then the live ones, which win for a key in both.
+            val merged = LinkedHashMap<ArtworkPathKey, String>(restored)
+            paths.forEach { (key, entry) -> entry.path?.let { merged[key] = it } }
+            merged.entries.map { it.key to it.value }.takeLast(REMEMBERED_ARTWORK_PATHS) to removals
         }
         try {
             if (snapshot.isEmpty()) {

@@ -3,7 +3,9 @@ package io.github.marvinbaudach.reprise
 import java.io.File
 import java.util.concurrent.atomic.AtomicInteger
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -52,7 +54,7 @@ class LibrarySessionArtworkMemoTest {
     }
 
     @Test
-    fun a_scan_drops_what_the_previous_process_remembered() {
+    fun a_scan_keeps_what_the_previous_process_remembered_and_owes_it_a_check() {
         val file = memoFile()
         val first = session(memo(file))
         first.artworkFor(URI_A)
@@ -62,8 +64,55 @@ class LibrarySessionArtworkMemoTest {
         second.rescan { }
 
         assertEquals(PATH_A, second.artworkFor(URI_A))
-        assertEquals("a cover.jpg may have changed under the scan", 2, resolves.get())
+        assertEquals("a scan alone does not read again", 1, resolves.get())
+        assertEquals("the check is owed", PATH_A, memos.getValue(second).claimRevalidation(key(URI_A)))
         assertEquals(1, scanned)
+    }
+
+    @Test
+    fun a_scan_between_processes_does_not_empty_the_file() {
+        val file = memoFile()
+        val first = session(memo(file))
+        first.artworkFor(URI_A)
+        first.artworkFor(URI_B)
+        flush(first)
+
+        first.rescan { }
+        first.autoScan()
+        flush(first)
+
+        assertTrue("both scans left the file", file.isFile)
+        val second = session(memo(file))
+        assertEquals(PATH_A, second.artworkFor(URI_A))
+        assertEquals(PATH_B, second.artworkFor(URI_B))
+        assertEquals("the new process reads nothing", 2, resolves.get())
+    }
+
+    @Test
+    fun an_automatic_scan_marks_the_paths_unverified_too() {
+        val file = memoFile()
+        val first = session(memo(file))
+        first.artworkFor(URI_A)
+
+        first.autoScan()
+
+        assertEquals(PATH_A, memos.getValue(first).claimRevalidation(key(URI_A)))
+        assertEquals(1, scanned)
+    }
+
+    @Test
+    fun choosing_another_tree_forgets_the_paths_of_the_old_one_and_deletes_the_file() {
+        val file = memoFile()
+        val first = session(memo(file))
+        first.artworkFor(URI_A)
+        flush(first)
+        val second = session(memo(file))
+
+        second.chooseTree("content://other-tree") { }
+
+        assertFalse(file.exists())
+        assertEquals(PATH_A, second.artworkFor(URI_A))
+        assertEquals("the new tree is read from scratch", 2, resolves.get())
     }
 
     @Test
@@ -151,6 +200,8 @@ class LibrarySessionArtworkMemoTest {
         }
         return LibrarySession(port).also { memos[it] = memo }
     }
+
+    private fun key(uri: String) = ArtworkPathKey(uri, AndroidArtworkSize.LIST)
 
     private fun memoFile() = File(folder.root, "cache/reprise/artwork-paths.bin")
 
