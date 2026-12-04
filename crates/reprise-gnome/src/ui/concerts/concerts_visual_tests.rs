@@ -119,7 +119,7 @@ fn concerts_visual_acceptance_fixture() {
     if mode == "source" {
         view.column_model().set_visible("source", true);
     }
-    let now = chrono::Utc::now().timestamp();
+    let now = reprise_core::time::now_unix();
     view.shared.footer.apply(match mode.as_str() {
         "cached" => FeedFooterState::Cached { at: now },
         "fetching" => FeedFooterState::Fetching {

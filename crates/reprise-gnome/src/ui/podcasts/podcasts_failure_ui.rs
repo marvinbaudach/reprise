@@ -153,7 +153,8 @@ impl PodcastsView {
             source_failure_presentation(surface, error.kind(), cached_items, notice.failed_sources);
         let collected_support = collected_failure_support(&notice.source_titles, cached_items);
         self.fetch_failure.replace(Some(error.clone()));
-        let occurred_at = chrono::Utc::now().to_rfc3339();
+        let occurred_at =
+            reprise_core::time::rfc3339_stamp(&reprise_core::time::UTC, reprise_core::time::now());
         let last_checked = super::last_checked_age(&self.conn, self.kind);
         let subscription_id = notice.subscription_id;
         let weak = Rc::downgrade(self);

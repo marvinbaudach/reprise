@@ -94,7 +94,7 @@ impl PodcastsView {
                     let result = if row.played_at.is_some() {
                         podcasts::store::mark_unplayed(&view.conn, id)
                     } else {
-                        podcasts::store::mark_played(&view.conn, id, chrono::Utc::now().timestamp())
+                        podcasts::store::mark_played(&view.conn, id, reprise_core::time::now_unix())
                     };
                     if let Err(error) = result {
                         tracing::warn!(%error, "could not update podcast episode status");
@@ -262,7 +262,7 @@ impl PodcastsView {
     }
 
     fn mark_selected(&self, episode_ids: &[i64], played: bool) {
-        let now = chrono::Utc::now().timestamp();
+        let now = reprise_core::time::now_unix();
         let result = podcasts_batch_actions::run_batch(episode_ids, |episode_id| {
             let outcome = if played {
                 podcasts::store::mark_played(&self.conn, episode_id, now)
@@ -362,7 +362,7 @@ impl PodcastsView {
                     .map(|episode| (episode.id, episode))
             })
             .collect::<BTreeMap<_, _>>();
-        let now = chrono::Utc::now().timestamp();
+        let now = reprise_core::time::now_unix();
         let result = podcasts_batch_actions::run_batch(episode_ids, |episode_id| {
             if !episodes.contains_key(&episode_id) {
                 return false;

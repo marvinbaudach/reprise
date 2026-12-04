@@ -66,6 +66,11 @@ fn rendered_episode_title(
         parts,
         &mut widgets,
         &EpisodeRenderContext {
+            today: reprise_core::time::today_in(
+                &reprise_core::time::system_zone(),
+                reprise_core::time::now_unix(),
+            ),
+            zone: reprise_core::time::system_zone(),
             mark: None,
             download_state: &DownloadState::NotDownloaded,
             images_allowed: false,

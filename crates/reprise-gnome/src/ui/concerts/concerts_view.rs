@@ -360,7 +360,10 @@ impl ConcertsView {
             can_fetch,
         );
         if self.shared.fetch_failure.borrow().as_ref() != previous.as_ref() {
-            *self.shared.failure_occurred_at.borrow_mut() = chrono::Utc::now().to_rfc3339();
+            *self.shared.failure_occurred_at.borrow_mut() = reprise_core::time::rfc3339_stamp(
+                &reprise_core::time::UTC,
+                reprise_core::time::now(),
+            );
         }
         apply_row_connectivity(&self.shared);
         if let Err(error) = render_cache(&self.shared) {

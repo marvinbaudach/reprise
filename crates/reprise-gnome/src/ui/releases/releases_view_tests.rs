@@ -517,7 +517,7 @@ fn releases_reload_shows_live_progress_then_loaded_completion() {
         .unwrap();
     reprise_core::library::settings::set_new_releases_last_completed_at(
         &conn,
-        chrono::Utc::now().timestamp() - 360,
+        reprise_core::time::now_unix() - 360,
     )
     .unwrap();
 
@@ -535,7 +535,7 @@ fn releases_reload_shows_live_progress_then_loaded_completion() {
                 .map_err(|error| artist_news::NewsError::Database(error.to_string()))?;
             reprise_core::library::settings::set_new_releases_last_completed_at(
                 &db,
-                chrono::Utc::now().timestamp(),
+                reprise_core::time::now_unix(),
             )
             .map_err(|error| artist_news::NewsError::Database(error.to_string()))?;
             publish(artist_news::RefreshProgress {

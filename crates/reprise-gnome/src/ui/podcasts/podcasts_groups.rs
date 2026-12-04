@@ -5,20 +5,20 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::rc::Rc;
 use std::sync::atomic::AtomicU64;
 
-use chrono::Local;
 use gtk4::glib::variant::ToVariant;
 use gtk4::prelude::*;
 use reprise_core::connectivity::Connectivity;
 use reprise_core::db::Db;
 use reprise_core::podcasts::download_state::DownloadState;
 use reprise_core::podcasts::{EpisodeRow, PodcastKind, SourceGroup};
+use reprise_core::time::{Date, TimeZone};
 
 use super::podcasts_context_menu;
 use super::podcasts_context_surface;
 use super::podcasts_episode_files::EpisodePaths;
 use super::podcasts_playback::EpisodeMark;
 use super::podcasts_presentation::{
-    duration, file_size, relative_date, source_header, status_pill, RenderedSourceGroup,
+    duration, file_size, relative_date_in, source_header, status_pill, RenderedSourceGroup,
     SourceSummary,
 };
 use super::podcasts_row_interaction::{
@@ -75,6 +75,8 @@ pub(super) struct RenderedRowWidgets {
 }
 
 struct GroupRenderContext<'a> {
+    today: Date,
+    zone: TimeZone,
     playing_episode: Option<EpisodeMark>,
     expanded_sources: &'a Rc<RefCell<BTreeSet<i64>>>,
     /// `POD-25`: the section's query. A non-empty one opens every surviving
@@ -97,7 +99,19 @@ struct GroupRenderContext<'a> {
     episode_artwork: EpisodeArtworkFactory,
 }
 
+struct GroupHeaderRenderContext<'a> {
+    images_allowed: bool,
+    zone: TimeZone,
+    artwork_rebinds: &'a mut Vec<ArtworkRebind>,
+    sync_state: Option<&'a SyncRowState>,
+    expander: Option<&'a gtk4::Expander>,
+    sync_widgets: &'a mut BTreeMap<i64, SyncRowWidgets>,
+    today: Date,
+}
+
 struct EpisodeRenderContext<'a> {
+    today: Date,
+    zone: TimeZone,
     mark: Option<EpisodeMark>,
     download_state: &'a DownloadState,
     images_allowed: bool,
@@ -161,7 +175,11 @@ pub(super) fn replace_with_sync(
         query,
     } = inputs;
     let paths = Rc::new(EpisodePaths::from_row_refs(snapshot_rows(groups)));
+    let zone = reprise_core::time::system_zone();
+    let today = reprise_core::time::today_in(&zone, reprise_core::time::now_unix());
     let context = GroupRenderContext {
+        today,
+        zone: zone.clone(),
         playing_episode,
         expanded_sources,
         query,
@@ -287,11 +305,15 @@ fn build_group(
     let header = group_header_with_rebind(
         group,
         &rendered.summary,
-        context.images_allowed,
-        &mut widgets.artwork,
-        sync_state,
-        Some(&expander),
-        &mut widgets.syncs,
+        GroupHeaderRenderContext {
+            images_allowed: context.images_allowed,
+            zone: context.zone.clone(),
+            artwork_rebinds: &mut widgets.artwork,
+            sync_state,
+            expander: Some(&expander),
+            sync_widgets: &mut widgets.syncs,
+            today: context.today,
+        },
     );
     expander.set_label_widget(Some(&header));
     widgets.channels.insert(
@@ -341,6 +363,8 @@ fn build_group(
                 paths: context.paths,
                 unavailable_episode: context.unavailable_episode,
                 query: context.query,
+                today: context.today,
+                zone: context.zone.clone(),
             },
             &EpisodeArtworkContext {
                 requested: artwork_requested.clone(),
@@ -371,23 +395,35 @@ fn group_header(
     group_header_with_rebind(
         group,
         summary,
-        images_allowed,
-        &mut Vec::new(),
-        None,
-        None,
-        &mut BTreeMap::new(),
+        GroupHeaderRenderContext {
+            images_allowed,
+            zone: reprise_core::time::system_zone(),
+            artwork_rebinds: &mut Vec::new(),
+            sync_state: None,
+            expander: None,
+            sync_widgets: &mut BTreeMap::new(),
+            today: reprise_core::time::today_in(
+                &reprise_core::time::system_zone(),
+                reprise_core::time::now_unix(),
+            ),
+        },
     )
 }
 
 fn group_header_with_rebind(
     group: &SourceGroup,
     summary: &SourceSummary,
-    images_allowed: bool,
-    artwork_rebinds: &mut Vec<ArtworkRebind>,
-    sync_state: Option<&SyncRowState>,
-    expander: Option<&gtk4::Expander>,
-    sync_widgets: &mut BTreeMap<i64, SyncRowWidgets>,
+    context: GroupHeaderRenderContext<'_>,
 ) -> gtk4::Widget {
+    let GroupHeaderRenderContext {
+        images_allowed,
+        zone,
+        artwork_rebinds,
+        sync_state,
+        expander,
+        sync_widgets,
+        today,
+    } = context;
     let skeleton = crate::ui::source_row::skeleton();
     let header = skeleton.root.clone();
     header.set_hexpand(true);
@@ -450,7 +486,7 @@ fn group_header_with_rebind(
     let facts = strings::podcast_group_facts(
         &strings::podcast_episode_count(summary.episode_count),
         summary.new_count,
-        &relative_date(summary.latest_published_at, Local::now().date_naive()),
+        &relative_date_in(summary.latest_published_at, today, &zone),
         downloaded.as_deref().unwrap_or_default(),
     );
     let facts = gtk4::Label::new(Some(&facts));
@@ -589,7 +625,7 @@ fn episode_row_with_artwork(
     title_row.append(&marker);
     title_row.append(&title);
     skeleton.identity.append(&title_row);
-    let date = relative_date(row.published_at, Local::now().date_naive());
+    let date = relative_date_in(row.published_at, context.today, &context.zone);
     let duration = duration(row.duration_secs);
     let detail_row = gtk4::Box::new(gtk4::Orientation::Horizontal, 6);
     let facts = gtk4::Label::new(Some(&crate::ui::source_row::detail_line([

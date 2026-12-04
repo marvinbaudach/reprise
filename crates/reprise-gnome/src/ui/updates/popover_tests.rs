@@ -613,7 +613,7 @@ fn nr_29_opening_keeps_the_pre_stamp_count_and_clears_the_badge() {
     reprise_core::modules::set_enabled(&conn, &reprise_core::modules::NEW_RELEASES_MODULE, true)
         .unwrap();
     reprise_core::library::settings::set_new_releases_fetch_completed(&conn, true).unwrap();
-    let now = chrono::Utc::now().timestamp();
+    let now = reprise_core::time::now_unix();
     // Distinct titles, because NR-24 collapses entries that share artist,
     // title, and release date into one row. Two rows differing only by MBID
     // are duplicates of the same work, and counting them twice is exactly
@@ -669,7 +669,7 @@ fn nr_34_a_held_over_batch_renders_without_claiming_to_be_new() {
     reprise_core::modules::set_enabled(&conn, &reprise_core::modules::NEW_RELEASES_MODULE, true)
         .unwrap();
     reprise_core::library::settings::set_new_releases_fetch_completed(&conn, true).unwrap();
-    let now = chrono::Utc::now().timestamp();
+    let now = reprise_core::time::now_unix();
     crate::test_db::connection(&conn)
         .execute(
             "INSERT INTO new_releases (

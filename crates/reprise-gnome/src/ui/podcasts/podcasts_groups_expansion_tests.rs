@@ -69,6 +69,11 @@ fn render_with_counted_episode_artwork(
     let syncing = HashMap::new();
     let paths = Rc::new(EpisodePaths::from_row_refs(snapshot_rows(groups)));
     let context = GroupRenderContext {
+        today: reprise_core::time::today_in(
+            &reprise_core::time::system_zone(),
+            reprise_core::time::now_unix(),
+        ),
+        zone: reprise_core::time::system_zone(),
         playing_episode: None,
         expanded_sources,
         query,

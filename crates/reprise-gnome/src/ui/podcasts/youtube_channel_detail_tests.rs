@@ -53,7 +53,17 @@ fn render_channel_row(resume: bool) -> gtk4::Widget {
         episode.position_ms = 1_800_000;
     }
     let paths = Rc::new(EpisodePaths::from_rows(std::slice::from_ref(&episode)));
-    detail.build_episode_row(&episode, &paths, &mut BTreeMap::new(), &mut BTreeMap::new())
+    detail.build_episode_row(
+        &episode,
+        &paths,
+        &mut BTreeMap::new(),
+        &mut BTreeMap::new(),
+        reprise_core::time::today_in(
+            &reprise_core::time::system_zone(),
+            reprise_core::time::now_unix(),
+        ),
+        &reprise_core::time::system_zone(),
+    )
 }
 
 /// `SRC-16`: the same episode status reads as the same chip on both episode

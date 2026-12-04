@@ -359,7 +359,7 @@ fn refresh_configured(
         db,
         &providers,
         reprise_core::time::local_today(),
-        chrono::Utc::now().timestamp(),
+        reprise_core::time::now_unix(),
         force,
         cancelled,
         progress,

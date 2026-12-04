@@ -48,7 +48,7 @@ pub(crate) fn arm_update_notifications(application: &adw::Application, db: &Rc<D
     let cover_generation = Rc::new(Cell::new(0));
     let concert_state = Rc::new(Cell::new(updates::ConcertAnnouncementState::default()));
     let run = Rc::new(move || {
-        let now = chrono::Utc::now().timestamp();
+        let now = reprise_core::time::now_unix();
         let today = reprise_core::time::local_today();
         if let Err(error) =
             updates::send_due_releases(&application, &db, now, now, today, &cover_generation)

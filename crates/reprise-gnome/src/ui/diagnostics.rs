@@ -3,7 +3,6 @@
 use std::path::Path;
 use std::sync::{Arc, Mutex, OnceLock, PoisonError};
 
-use chrono::{DateTime, Timelike, Utc};
 use libadwaita as adw;
 use reprise_core::db::Db;
 use reprise_core::diagnostics::{read_log_tail, DiagnosticEvent, DiagnosticLog};
@@ -97,8 +96,8 @@ pub(crate) struct SessionDiagnosticLayer {
 /// The second of the UTC day the last-warnings list shows. UTC, like the run
 /// log's timestamps: a local time would put the machine's UTC offset into a
 /// report that is meant to carry no place.
-fn seconds_since_midnight_utc(at: DateTime<Utc>) -> u32 {
-    at.num_seconds_from_midnight()
+fn seconds_since_midnight_utc(at: reprise_core::time::Timestamp) -> u32 {
+    at.as_second().rem_euclid(86_400) as u32
 }
 
 impl SessionDiagnosticLayer {
@@ -116,7 +115,7 @@ where
             return;
         }
         let safe = event_record::safe_of(event);
-        let seconds_since_midnight = seconds_since_midnight_utc(Utc::now());
+        let seconds_since_midnight = seconds_since_midnight_utc(reprise_core::time::now());
         // What is stored is already safe: the report embeds it as it is.
         let diagnostic = DiagnosticEvent::from_safe(&safe, seconds_since_midnight);
         self.log

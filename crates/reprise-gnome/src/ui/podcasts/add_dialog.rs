@@ -378,7 +378,7 @@ fn search(
             let task = one_shot_task::spawn("reprise-podcast-search", move || {
                 podcasts::itunes::search_in_country(&terms, &country)
                     .map(|mut rows| {
-                        partition_dormant_search_results(&mut rows, chrono::Utc::now().timestamp());
+                        partition_dormant_search_results(&mut rows, reprise_core::time::now_unix());
                         rows.into_iter().map(rss_candidate).collect::<Vec<_>>()
                     })
                     .map_err(|error| preview_error(&error))

@@ -13,14 +13,14 @@ pub(super) fn episode_ids_in_rendered_order(groups: &[SourceGroup]) -> Vec<i64> 
 /// The footer label ("Updated 2 minutes ago") for the sources of `kind`, or
 /// `None` while none of them was ever fetched successfully.
 pub(super) fn last_updated_text(conn: &Db, kind: PodcastKind) -> Option<String> {
-    last_updated_text_at(conn, kind, chrono::Utc::now().timestamp())
+    last_updated_text_at(conn, kind, reprise_core::time::now_unix())
 }
 
 /// The bare age ("2 minutes ago") that sentences such as the cached-content
 /// banner embed, never carrying the "Updated" label; `None` while none of the
 /// sources of `kind` was ever fetched successfully.
 pub(super) fn last_checked_age(conn: &Db, kind: PodcastKind) -> Option<String> {
-    last_checked_age_at(conn, kind, chrono::Utc::now().timestamp())
+    last_checked_age_at(conn, kind, reprise_core::time::now_unix())
 }
 
 fn last_updated_text_at(conn: &Db, kind: PodcastKind, now: i64) -> Option<String> {

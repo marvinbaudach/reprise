@@ -200,7 +200,7 @@ impl NewReleasesPopover {
                     if let Err(error) = reprise_core::concerts::mark_event_seen(
                         &state.conn,
                         id,
-                        chrono::Utc::now().timestamp(),
+                        reprise_core::time::now_unix(),
                     ) {
                         tracing::warn!(%error, event_id = id, "could not dismiss Concerts update");
                         return;
@@ -406,7 +406,7 @@ impl NewReleasesPopover {
         if mark_seen {
             let effect = opening_effect(&releases.unseen_ids);
             if !effect.seen_ids.is_empty() {
-                let now = chrono::Utc::now().timestamp();
+                let now = reprise_core::time::now_unix();
                 if let Err(error) =
                     reprise_core::artist_news::mark_releases_seen(&self.conn, &effect.seen_ids, now)
                 {
@@ -423,7 +423,7 @@ impl NewReleasesPopover {
                             &concerts.filter,
                             location.as_ref(),
                             today,
-                            chrono::Utc::now().timestamp(),
+                            reprise_core::time::now_unix(),
                         ) {
                             tracing::warn!(%error, "could not mark Concerts updates seen");
                         }
@@ -528,7 +528,7 @@ impl NewReleasesPopover {
         let latest = reprise_core::artist_news::last_check_started_at(&self.conn)
             .ok()
             .flatten();
-        let now = chrono::Utc::now().timestamp();
+        let now = reprise_core::time::now_unix();
         let jitter =
             reprise_core::artist_news::jitter_seconds(&self.database_path.to_string_lossy());
         let due = reprise_core::artist_news::refresh_due(latest, now, jitter);

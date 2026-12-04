@@ -4,7 +4,6 @@ use std::cell::{Cell, RefCell};
 use std::path::PathBuf;
 use std::rc::Rc;
 
-use chrono::Datelike;
 use gtk4::gio;
 use gtk4::prelude::*;
 use libadwaita as adw;
@@ -155,10 +154,17 @@ fn now_unix() -> i64 {
 
 fn missing_since_label(timestamp: i64) -> String {
     let pattern = &crate::ui::date_format::current().date;
-    let date = chrono::DateTime::from_timestamp(timestamp.max(0), 0).map_or_else(
-        || pattern.render(Some(1970), Some(1), Some(1)),
-        |value| pattern.render(Some(value.year()), Some(value.month()), Some(value.day())),
-    );
+    let date = reprise_core::time::local_datetime_at(&reprise_core::time::UTC, timestamp.max(0))
+        .map_or_else(
+            || pattern.render(Some(1970), Some(1), Some(1)),
+            |value| {
+                pattern.render(
+                    Some(i32::from(value.year())),
+                    u32::try_from(value.month()).ok(),
+                    u32::try_from(value.day()).ok(),
+                )
+            },
+        );
     strings::missing_since(&date)
 }
 

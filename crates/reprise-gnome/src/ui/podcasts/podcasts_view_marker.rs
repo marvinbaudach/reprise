@@ -212,7 +212,7 @@ impl PodcastsView {
     }
 
     pub(in crate::ui) fn update_played_state(&self, episode_id: i64) {
-        let played_at = chrono::Utc::now().timestamp();
+        let played_at = reprise_core::time::now_unix();
         let row = {
             let mut rows = self.rows.borrow_mut();
             let Some(row) = rows.iter_mut().find(|row| row.id == episode_id) else {

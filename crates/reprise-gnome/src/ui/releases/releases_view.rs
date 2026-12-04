@@ -323,7 +323,10 @@ impl ReleasesView {
         let previous = self.shared.fetch_failure.borrow().clone();
         update_failure_for_connectivity(&mut self.shared.fetch_failure.borrow_mut(), value);
         if self.shared.fetch_failure.borrow().as_ref() != previous.as_ref() {
-            *self.shared.failure_occurred_at.borrow_mut() = chrono::Utc::now().to_rfc3339();
+            *self.shared.failure_occurred_at.borrow_mut() = reprise_core::time::rfc3339_stamp(
+                &reprise_core::time::UTC,
+                reprise_core::time::now(),
+            );
         }
         apply_row_connectivity(&self.shared);
         if let Err(error) = render_cache(&self.shared) {
@@ -614,7 +617,8 @@ fn finish_fetch(shared: &Rc<Shared>, failure: Option<SourceError>) {
     shared.loaded_this_visit.set(failure.is_none());
     shared.fetch_failure.replace(failure);
     if shared.fetch_failure.borrow().is_some() {
-        *shared.failure_occurred_at.borrow_mut() = chrono::Utc::now().to_rfc3339();
+        *shared.failure_occurred_at.borrow_mut() =
+            reprise_core::time::rfc3339_stamp(&reprise_core::time::UTC, reprise_core::time::now());
     }
     if let Err(error) = render_cache(shared) {
         apply_footer(shared, current_footer_state(shared, None));

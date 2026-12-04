@@ -3,7 +3,6 @@
 //! repository's 800-line source-size gate.
 
 use super::*;
-use chrono::TimeZone;
 use reprise_core::format::DatePattern;
 
 fn row(id: i64, published_at: Option<i64>, kind: PodcastKind) -> EpisodeRow {
@@ -32,8 +31,8 @@ fn row(id: i64, published_at: Option<i64>, kind: PodcastKind) -> EpisodeRow {
 
 #[test]
 fn pod_9_presentation_formats_date_length_source_and_status() {
-    let today = NaiveDate::from_ymd_opt(2026, 7, 26).unwrap();
-    let today_timestamp = today.and_hms_opt(12, 0, 0).unwrap().and_utc().timestamp();
+    let today = reprise_core::time::date(2026, 7, 26).unwrap_or(reprise_core::time::Date::MIN);
+    let today_timestamp = 1_785_067_200;
     assert_eq!(relative_date(Some(today_timestamp), today), "Today");
     assert_eq!(
         relative_date(Some(today_timestamp - 86_400), today),
@@ -57,23 +56,25 @@ fn pod_9_presentation_formats_date_length_source_and_status() {
 #[test]
 fn style_11_episode_date_is_the_system_pattern() {
     let pattern = DatePattern::from_platform("%d.%m.%Y");
-    let today = NaiveDate::from_ymd_opt(2026, 8, 20).unwrap();
-    let current_year = Local
-        .with_ymd_and_hms(2026, 8, 15, 12, 0, 0)
-        .single()
-        .unwrap()
-        .timestamp();
-    let prior_year = Local
-        .with_ymd_and_hms(2025, 8, 15, 12, 0, 0)
-        .single()
-        .unwrap()
-        .timestamp();
+    let today = reprise_core::time::date(2026, 8, 20).unwrap_or(reprise_core::time::Date::MIN);
+    let current_year = 1_786_795_200;
+    let prior_year = 1_755_259_200;
     assert_eq!(
-        relative_date_with(Some(current_year), today, &pattern),
+        relative_date_with(
+            Some(current_year),
+            today,
+            &pattern,
+            &reprise_core::time::system_zone()
+        ),
         "15.08.2026"
     );
     assert_eq!(
-        relative_date_with(Some(prior_year), today, &pattern),
+        relative_date_with(
+            Some(prior_year),
+            today,
+            &pattern,
+            &reprise_core::time::system_zone()
+        ),
         "15.08.2025"
     );
 }
@@ -107,7 +108,7 @@ fn file_size_omits_unknown_zero_and_negative_values() {
 
 #[test]
 fn missing_dates_and_detail_parts_render_no_placeholders_or_empty_separators() {
-    let today = NaiveDate::from_ymd_opt(2026, 7, 26).unwrap();
+    let today = reprise_core::time::date(2026, 7, 26).unwrap_or(reprise_core::time::Date::MIN);
 
     assert_eq!(relative_date(None, today), "");
     assert_eq!(
