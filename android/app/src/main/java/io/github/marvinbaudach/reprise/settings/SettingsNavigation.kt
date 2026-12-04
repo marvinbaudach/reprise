@@ -10,6 +10,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -98,14 +99,23 @@ internal fun SettingsNavigation(
             slideOutHorizontally(tween(SETTINGS_PAGE_SLIDE_MS)) { width -> width }
         },
     ) {
-        page(SettingsRoute.OVERVIEW) {
+        page(SettingsRoute.OVERVIEW) { overview ->
             SettingsOverview(
                 titleCount = titleCount,
                 themeSelection = themeSelection,
                 versionName = BuildConfig.VERSION_NAME,
                 error = state.error,
                 close = close,
-                open = { destination -> navController.navigate(destination.route) },
+                // The overview stays on screen, and tappable, while a page
+                // slides in over it. Only a tap that arrives while the overview
+                // is still the page in front opens anything: a second tap on
+                // the same row, or on another one, would otherwise stack a
+                // second page, and back would land on a page, not the overview.
+                open = { destination ->
+                    if (navController.currentBackStackEntry == overview) {
+                        navController.navigate(destination.route)
+                    }
+                },
             )
         }
         page(SettingsRoute.LIBRARY) {
@@ -162,13 +172,16 @@ internal fun SettingsNavigation(
 }
 
 /** A destination that covers whatever the graph draws it over. */
-private fun NavGraphBuilder.page(route: SettingsRoute, content: @Composable () -> Unit) {
-    composable(route.route) {
+private fun NavGraphBuilder.page(
+    route: SettingsRoute,
+    content: @Composable (NavBackStackEntry) -> Unit,
+) {
+    composable(route.route) { entry ->
         Surface(
             modifier = Modifier.fillMaxSize(),
             color = MaterialTheme.colorScheme.background,
         ) {
-            content()
+            content(entry)
         }
     }
 }
