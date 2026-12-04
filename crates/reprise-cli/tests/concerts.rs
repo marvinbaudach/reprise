@@ -113,3 +113,23 @@ fn empty_cache_returns_an_empty_success() {
     assert_eq!(value["events"].as_array().unwrap().len(), 0);
     assert_eq!(value["latest_fetch_at"], serde_json::Value::Null);
 }
+
+#[test]
+fn empty_list_says_so_in_human_output() {
+    let harness = Harness::new();
+    let output = harness.run(&["concerts", "list"]);
+    assert_eq!(code(&output), 0);
+    let text = stdout(&output);
+    assert!(text.contains("no upcoming concerts"), "stdout: {text}");
+    assert!(text.contains("--all"), "stdout: {text}");
+}
+
+#[test]
+fn empty_list_with_all_has_no_filter_hint() {
+    let harness = Harness::new();
+    let output = harness.run(&["concerts", "list", "--all"]);
+    assert_eq!(code(&output), 0);
+    let text = stdout(&output);
+    assert!(text.contains("no upcoming concerts"), "stdout: {text}");
+    assert!(!text.contains("--all"), "stdout: {text}");
+}

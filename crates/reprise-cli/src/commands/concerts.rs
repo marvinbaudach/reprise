@@ -37,6 +37,12 @@ fn list(db: &Db, all: bool, limit: Option<usize>, json_output: bool) -> Result<(
             "filter_applied": !all,
             "latest_fetch_at": concerts::latest_fetch_at(db)?,
         }));
+    } else if events.is_empty() {
+        if all {
+            println!("no upcoming concerts");
+        } else {
+            println!("no upcoming concerts (the saved filter applies; --all shows everything)");
+        }
     } else {
         for event in events {
             println!("{}", human_line(&event));

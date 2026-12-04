@@ -1,6 +1,7 @@
 use super::TimedLine;
 
 pub fn parse_lrc(input: &str) -> Vec<TimedLine> {
+    let input = input.strip_prefix('\u{feff}').unwrap_or(input);
     let mut lines = Vec::new();
     for raw_line in input.lines() {
         let mut rest = raw_line.trim_start();
