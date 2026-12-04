@@ -287,13 +287,41 @@ fn a_hung_start_that_a_live_start_replaced_is_not_started_over_by_the_old_watch(
     );
 }
 
-/// Waits for a hung start to reach its probe without dispatching anything on
-/// the main context, which is where the start watchdog's timer runs.
-fn wait_for_the_probe_off_the_main_context(reached: &AtomicUsize) {
-    let give_up_at = Instant::now() + PATIENCE;
+/// Waits up to `bound` for a hung start to reach its probe, without
+/// dispatching anything on the main context, which is where the start
+/// watchdog's timer runs. Says whether it got there.
+fn wait_for_the_probe_off_the_main_context(reached: &AtomicUsize, bound: Duration) -> bool {
+    let give_up_at = Instant::now() + bound;
     while reached.load(Ordering::SeqCst) == 0 && Instant::now() < give_up_at {
         std::thread::sleep(Duration::from_millis(5));
     }
+    reached.load(Ordering::SeqCst) >= 1
+}
+
+/// How long one arrangement gets to bring its start to the probe. A start
+/// gets there in a few milliseconds unloaded and in about a tenth of a second
+/// on a machine kept busy; one that has not after this is not slow but stalled.
+const PROBE_BOUND: Duration = Duration::from_secs(2);
+/// Arrangements made before the test calls the machine too unlucky to arrange
+/// one. A stall is rare (a few starts in a hundred, loaded), so this is ample.
+const ARRANGEMENTS: usize = 5;
+
+/// Plays a track that hangs at its probe, and hands it over once the start has
+/// reached the probe. A start that has not within [`PROBE_BOUND`] stalled
+/// inside playbin3 before any data came (#1322). Nothing but the watchdog ends
+/// that, and the watchdog must stay off the main context until the start is
+/// at the probe, so such a start is thrown away and arranged afresh.
+fn a_hung_start_at_its_probe(dir: &tempfile::TempDir) -> (Harness, Arc<AtomicUsize>) {
+    let path = local_track(dir);
+    for _ in 0..ARRANGEMENTS {
+        let harness = harness_with_deadline(ROOMY_DEADLINE);
+        let reached = hang_starts(&harness.player, usize::MAX);
+        harness.player.play(item(&path)).unwrap();
+        if wait_for_the_probe_off_the_main_context(&reached, PROBE_BOUND) {
+            return (harness, reached);
+        }
+    }
+    panic!("no start reached the probe in {ARRANGEMENTS} arrangements of {PROBE_BOUND:?} each");
 }
 
 /// A local start that hangs and then reports an error has been answered: the
@@ -302,11 +330,7 @@ fn wait_for_the_probe_off_the_main_context(reached: &AtomicUsize) {
 /// fails after it stalled would.
 #[test]
 fn play_26a_a_local_start_that_failed_on_its_own_is_not_started_over_afterwards() {
-    let harness = harness_with_deadline(ROOMY_DEADLINE);
     let dir = tempfile::tempdir().unwrap();
-    let path = local_track(&dir);
-    let reached = hang_starts(&harness.player, usize::MAX);
-    harness.player.play(item(&path)).unwrap();
     // The start is waited for with the main context left alone, where the
     // watch's timer runs. Pumped, the timer would see the start sit in READY
     // while it is still on its way to the probe, and on a machine slow enough
@@ -314,7 +338,7 @@ fn play_26a_a_local_start_that_failed_on_its_own_is_not_started_over_afterwards(
     // error below existed: a legitimate restart, but not what is tested here.
     // Unpumped, its first look comes after the probe, finds the source read
     // and starts counting the source standing still from there.
-    wait_for_the_probe_off_the_main_context(&reached);
+    let (harness, reached) = a_hung_start_at_its_probe(&dir);
     assert!(
         reached.load(Ordering::SeqCst) >= 1,
         "the start never reached the probe"
