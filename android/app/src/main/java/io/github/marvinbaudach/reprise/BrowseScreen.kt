@@ -180,7 +180,7 @@ internal fun BrowseScreen(
     val nowPlayingExpanded = surfaceState.nowPlayingExpanded
     val settingsVisible = surfaceState.settingsVisible
     val settingsLane = LocalPlaybackSettingsLane.current
-    val settings = remember(settingsLane) { PlaybackSettingsHost(settingsLane) }
+    val settings = rememberPlaybackSettingsHost(settingsLane, surfaceState)
     val pagerState = rememberPagerState(
         initialPage = selectedTab.ordinal,
         pageCount = { BrowseTab.entries.size },
@@ -228,16 +228,18 @@ internal fun BrowseScreen(
     }
 
     fun openSettings() {
-        settings.replace("load", loadPlaybackSettings)
+        settings.replace("load", read = loadPlaybackSettings)
         surfaceState.showSettings(true)
     }
 
-    // Also the reload after a rotation: this runs on entering the composition,
-    // and `settingsVisible` is saveable while the settings themselves are not.
+    // Read whether or not the settings are open: the first read answers long
+    // before anyone can tap Settings, so the overlay opens on its menu instead
+    // of on a waiting screen. It goes through the same lane as every read, off
+    // the main thread, and this composable only exists once the library list
+    // has its first window. Also the reload after a rotation, which runs on
+    // entering the composition with the settings possibly open.
     LaunchedEffect(playbackSettingsRevision) {
-        if (settingsVisible) {
-            settings.replace("refresh", loadPlaybackSettings)
-        }
+        settings.replace("refresh", ahead = !settingsVisible, read = loadPlaybackSettings)
     }
 
     fun play(requested: PlaybackSelection) {
