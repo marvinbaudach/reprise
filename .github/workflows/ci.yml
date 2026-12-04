@@ -172,7 +172,9 @@ jobs:
           path: |
             ~/.gradle/caches
             ~/.gradle/wrapper
-          key: android-gradle-${{ runner.os }}-${{ hashFiles('android/**/*.gradle.kts', 'android/gradle/wrapper/gradle-wrapper.properties') }}
+          key: >-
+            android-gradle-${{ runner.os }}-${{ hashFiles('android/**/*.gradle.kts',
+            'android/gradle/wrapper/gradle-wrapper.properties') }}
           restore-keys: |
             android-gradle-${{ runner.os }}-
 
@@ -240,7 +242,9 @@ jobs:
           path: |
             ~/.gradle/caches
             ~/.gradle/wrapper
-          key: android-gradle-${{ runner.os }}-${{ hashFiles('android/**/*.gradle.kts', 'android/gradle/wrapper/gradle-wrapper.properties') }}
+          key: >-
+            android-gradle-${{ runner.os }}-${{ hashFiles('android/**/*.gradle.kts',
+            'android/gradle/wrapper/gradle-wrapper.properties') }}
 
   gnome-suite:
     name: GNOME quality suite
