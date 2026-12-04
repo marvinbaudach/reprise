@@ -228,6 +228,7 @@ internal fun BrowseScreen(
     }
 
     fun openSettings() {
+        settings.forgetError()
         settings.replace("load", read = loadPlaybackSettings)
         surfaceState.showSettings(true)
     }

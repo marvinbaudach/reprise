@@ -87,6 +87,18 @@ internal class PlaybackSettingsHost(
         }
     }
 
+    /**
+     * Drops the error an earlier visit left behind, for the settings opening
+     * again: until the read made on opening answers, the screen would show red
+     * text about something the user has since left. Only the message goes, so
+     * [failedSettled] is untouched, and an error that arrives afterwards, from
+     * a read or a write made while the screen is open, is shown as ever.
+     */
+    fun forgetError() {
+        val current = state ?: return
+        if (current.error != null) state = current.copy(error = null)
+    }
+
     /** Persists a change; [write] answers with the settings as stored afterwards. */
     fun save(write: () -> PlaybackSettingsUiState) = start(work = write)
 
