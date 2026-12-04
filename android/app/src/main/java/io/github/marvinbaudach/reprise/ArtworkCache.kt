@@ -33,9 +33,15 @@ private const val LIST_GENERATED_CAPACITY = 32
 private const val NOW_PLAYING_GENERATED_CAPACITY = 3
 private const val ARTIST_DETAIL_GENERATED_CAPACITY = 1
 
-// ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW (10), RUNNING_CRITICAL (15) and
-// UI_HIDDEN (20, which fires each time the app leaves the screen).
-private const val TRIM_LIST_LEVEL = 10
+// ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW (10) and RUNNING_CRITICAL (15): the
+// app is on screen and the system is short of memory. Both are deprecated since
+// API 35, and the platform may no longer deliver them; they are handled for the
+// releases that still do.
+private const val TRIM_FOREGROUND_SHORTAGE_LEVEL = 10
+
+// ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN, which fires each time the app leaves
+// the screen, however briefly. It is the one level every release still delivers.
+private const val TRIM_UI_HIDDEN_LEVEL = 20
 
 // ComponentCallbacks2.TRIM_MEMORY_BACKGROUND: the process is on the LRU list.
 private const val TRIM_EVERYTHING_LEVEL = 40
@@ -296,25 +302,45 @@ internal class ArtworkCache(
 
     /**
      * Gives memory back when the system asks for it ([ComponentCallbacks2]
-     * levels). The list shelves and every placeholder are the cheapest to
-     * rebuild — a thumbnail decode and a few milliseconds of drawing, the paths
-     * being remembered by [ArtworkPathMemo] — so they go first, as soon as the
-     * UI is hidden or the app runs low; the real now-playing and artist covers
-     * and the fogs follow only once the process is a background candidate.
+     * levels), in steps that follow what coming back costs:
+     *
+     * - UI hidden (20): only the generated now-playing covers go, the 1092 px
+     *   ones at 4.5 MiB each, which are redrawn in milliseconds. The app is left
+     *   for a moment far more often than it is killed, and the list shelf and
+     *   the list placeholders are what the user sees first on coming back: a
+     *   thumbnail decode each, and a pop-in of every row if they are gone. They
+     *   free little (about 17 MiB at the most) for that price.
+     * - the app is on screen and short of memory (10, 15): the list shelf and
+     *   every placeholder go too, the cheapest to rebuild — a thumbnail decode
+     *   and a few milliseconds of drawing, the paths being remembered by
+     *   [ArtworkPathMemo].
+     * - a background candidate (40) and above, and a low-memory call: everything,
+     *   the real now-playing and artist covers and the fogs included.
+     *
      * Surfaces that are on screen hold their own bitmap and keep drawing.
      */
     @Synchronized
     fun onTrimMemory(level: Int) {
-        if (level >= TRIM_EVERYTHING_LEVEL) {
-            visualShelves.values.forEach { it.clear() }
-            fogs.clear()
-        } else if (level >= TRIM_LIST_LEVEL) {
-            visuals(AndroidArtworkSize.LIST).clear()
-        } else {
-            return
+        when {
+            level >= TRIM_EVERYTHING_LEVEL -> {
+                visualShelves.values.forEach { it.clear() }
+                fogs.clear()
+                clearGenerated(AndroidArtworkSize.entries)
+            }
+            level >= TRIM_UI_HIDDEN_LEVEL -> clearGenerated(listOf(AndroidArtworkSize.NOW_PLAYING))
+            level >= TRIM_FOREGROUND_SHORTAGE_LEVEL -> {
+                visuals(AndroidArtworkSize.LIST).clear()
+                clearGenerated(AndroidArtworkSize.entries)
+            }
         }
-        generatedShelves.values.forEach { it.clear() }
-        resolvedFallbackShelves.values.forEach { it.clear() }
+    }
+
+    /** The placeholders of [sizes] and the markers of the tracks that had settled on one. */
+    private fun clearGenerated(sizes: List<AndroidArtworkSize>) {
+        sizes.forEach { size ->
+            generatedShelf(size).clear()
+            resolvedFallbacks(size).clear()
+        }
     }
 
     @Synchronized
