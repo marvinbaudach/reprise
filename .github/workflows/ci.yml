@@ -158,7 +158,23 @@ jobs:
         with:
           distribution: temurin
           java-version: "21"
-          cache: gradle
+
+      # setup-java's built-in cache keys on every *.gradle* file with no
+      # fallback, and each Android change bumps the version in
+      # app/build.gradle.kts, so it missed on almost every run and Gradle
+      # resolved its plugins over the network, where #1451 flakes. The key
+      # below still names the build files, but restore-keys hands a run the
+      # newest earlier cache, so plugin markers resolve from disk.
+      - name: Cache Gradle downloads
+        id: gradle_downloads
+        uses: actions/cache/restore@v6
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: android-gradle-${{ runner.os }}-${{ hashFiles('android/**/*.gradle.kts', 'android/gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: |
+            android-gradle-${{ runner.os }}-
 
       # Compose 1.13 compiles against API 37.1, a minor release the runner
       # image's preinstalled SDK may not carry yet. Installing it is a no-op
@@ -209,7 +225,22 @@ jobs:
         run: scripts/check-android-suite.sh
 
       - name: Run Android source quality
+        id: android_quality
         run: scripts/check-project-quality.sh --android
+
+      # Behind the last step that resolves Gradle artifacts, so lint's are
+      # frozen too, and only after both Gradle steps passed.
+      - name: Save Gradle downloads
+        if: >-
+          github.ref == 'refs/heads/dev' &&
+          steps.gradle_downloads.outputs.cache-hit != 'true' &&
+          steps.android_quality.outcome == 'success'
+        uses: actions/cache/save@v6
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: android-gradle-${{ runner.os }}-${{ hashFiles('android/**/*.gradle.kts', 'android/gradle/wrapper/gradle-wrapper.properties') }}
 
   gnome-suite:
     name: GNOME quality suite
