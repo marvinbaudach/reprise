@@ -96,16 +96,9 @@ internal class TrackArtwork(
         deliver: (ArtworkVisual?) -> Unit,
     ) {
         val albumGeneration = cache.albumInvalidationGeneration()
-        // An `allowFetch` request (artist or track) never trusts the cached
-        // placeholder: a miss it remembered permanently would make the B3
-        // backfill's later download, or a transient failure the FFI never
-        // memoises, unreachable from here. Re-resolving every time is safe —
-        // the FFI side already memoises a definitive miss per process.
-        if (!request.allowFetch) {
-            cache.artwork(request)?.let { cached ->
-                if (gate.accepts(request)) deliver(cached)
-                return
-            }
+        cache.artwork(request)?.takeIf { cached -> cached.answers(request) }?.let { cached ->
+            if (gate.accepts(request)) deliver(cached)
+            return
         }
         val lane = when (request.size) {
             AndroidArtworkSize.NOW_PLAYING -> fullSizeScope
@@ -224,9 +217,7 @@ internal class TrackArtwork(
     }
 
     private fun resolveVisual(request: ArtworkRequest, albumGeneration: Long): ArtworkVisual {
-        if (!request.allowFetch) {
-            cache.artwork(request)?.let { return it }
-        }
+        cache.artwork(request)?.takeIf { cached -> cached.answers(request) }?.let { return it }
         val portraitPath = if (request.kind == ArtworkKind.ARTIST) {
             if (request.allowFetch) {
                 resolveArtistPortraitFetched(request.artistName, request.size)
@@ -503,6 +494,23 @@ private fun artworkFullSizeLane(): CoroutineDispatcher = Dispatchers.IO.limitedP
  */
 private fun ArtworkRequest.refreshesArtistPortrait(): Boolean =
     kind == ArtworkKind.ARTIST && allowFetch
+
+/**
+ * Whether this cached visual settles [request] without another read.
+ *
+ * A request that may not download trusts whatever is cached. One that may
+ * (`allowFetch`) never trusts a cached *placeholder*: a miss it remembered
+ * permanently would make the B3 backfill's later download, or a transient
+ * failure the FFI never memoises, unreachable from here. Re-resolving is safe
+ * — the FFI side already memoises a definitive miss per process. A real track
+ * cover, though, has nothing left to find (NET-7a: a surface that already shows
+ * a real cover is not read again), so it answers an `allowFetch` request too.
+ *
+ * Artist requests keep the re-resolve: their fetch publishes the portrait
+ * credit and refreshes the other artist shelves as a side effect.
+ */
+private fun ArtworkVisual.answers(request: ArtworkRequest): Boolean =
+    !request.allowFetch || (!generated && request.kind == ArtworkKind.TRACK)
 
 private fun String.shortenedForLog(): String = takeLast(48)
 
