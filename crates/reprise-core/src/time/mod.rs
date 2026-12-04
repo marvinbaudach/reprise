@@ -7,9 +7,9 @@
 //! and MusicBrainz dates) are pinned byte for byte by `pinned_1385_*` tests, and
 //! keeping them behind one door keeps them from drifting apart.
 //!
-//! * [`format`] renders the persisted spellings.
-//! * [`parse`] reads the spellings other services send.
-//! * [`zone`] resolves the local zone and local calendar days.
+//! * `format` renders the persisted spellings.
+//! * `parse` reads the spellings other services send.
+//! * `zone` resolves the local zone and local calendar days.
 
 mod format;
 mod parse;
