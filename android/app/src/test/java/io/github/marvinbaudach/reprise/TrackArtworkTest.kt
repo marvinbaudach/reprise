@@ -146,7 +146,7 @@ class TrackArtworkTest {
     /**
      * A full-size sheet request is useful now; queued row work belongs to the
      * list the sheet just covered. It therefore gets a separate serial lane,
-     * while each lane keeps deterministic one-at-a-time decoding.
+     * which the list lane's two threads never occupy.
      */
     @Test
     fun nowPlayingArtworkUsesItsOwnLaneInsteadOfWaitingBehindListWork() {

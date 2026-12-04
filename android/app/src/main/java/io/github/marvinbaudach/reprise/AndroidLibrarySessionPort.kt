@@ -136,6 +136,8 @@ internal class AndroidLibrarySessionPort(
     override fun artworkFor(trackUri: String, size: AndroidArtworkSize): String? =
         library.trackArtwork(trackUri, size)
 
+    override fun artworkMemo(): ArtworkPathMemo? = library.artworkPathMemo()
+
     override fun artworkFetched(trackUri: String, size: AndroidArtworkSize): String? =
         runCatching { library.albumCoverFetch(trackUri, size) }
             .onFailure { error -> Log.w(TAG, "Could not fetch album cover", error) }
