@@ -18,7 +18,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -64,6 +66,8 @@ internal fun SpectralSeekSlider(
         SliderState(value = displayed.toFloat(), trackRange = 0f..sliderMaximum)
     }
     sliderState.value = displayed.toFloat()
+    val resources = LocalResources.current
+    val seekLabel = stringResource(R.string.player_seek)
     Column(
         modifier = Modifier.fillMaxWidth().semantics { testTagsAsResourceId = true },
     ) {
@@ -78,9 +82,13 @@ internal fun SpectralSeekSlider(
                 // The range info a slider carries says a percentage, which is
                 // not what the visible clock says. Say the clock instead.
                 .semantics {
-                    contentDescription = "Seek"
+                    contentDescription = seekLabel
                     stateDescription = if (announcedDurationMs > 0) {
-                        "${formatDuration(displayed)} of ${formatDuration(announcedDurationMs)}"
+                        resources.getString(
+                            R.string.player_seek_position,
+                            formatDuration(displayed),
+                            formatDuration(announcedDurationMs),
+                        )
                     } else {
                         formatDuration(displayed)
                     }

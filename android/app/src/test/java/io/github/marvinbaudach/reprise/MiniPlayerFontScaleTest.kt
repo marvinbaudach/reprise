@@ -145,14 +145,15 @@ class MiniPlayerFontScaleTest {
         val bar = compose.onNodeWithTag("library-navigation-bar")
             .getUnclippedBoundsInRoot()
         libraryDestinations.forEach { destination ->
-            val label = compose.onNodeWithText(destination.label, useUnmergedTree = true)
+            val name = compose.activity.getString(destination.labelRes)
+            val label = compose.onNodeWithText(name, useUnmergedTree = true)
                 .getUnclippedBoundsInRoot()
             assertTrue(
-                "${destination.label} starts above the navigation bar: $label outside $bar",
+                "$name starts above the navigation bar: $label outside $bar",
                 label.top >= bar.top,
             )
             assertTrue(
-                "${destination.label} ends below the navigation bar: $label outside $bar",
+                "$name ends below the navigation bar: $label outside $bar",
                 label.bottom <= bar.bottom,
             )
         }

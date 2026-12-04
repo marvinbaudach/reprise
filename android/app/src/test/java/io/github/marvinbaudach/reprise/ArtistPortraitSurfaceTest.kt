@@ -10,6 +10,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.assertWidthIsEqualTo
@@ -37,6 +38,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import uniffi.reprise_android_ffi.AndroidArtworkSize
 import uniffi.reprise_android_ffi.AndroidColorScheme
@@ -397,7 +399,7 @@ class ArtistPortraitSurfaceTest {
         showArtistDetail(detail, artwork)
 
         compose.onAllNodesWithText("Counted Artist").assertCountEquals(1)
-        compose.onNodeWithText(detail.artist.details()).assertDoesNotExist()
+        compose.onNodeWithText(detail.artist.details(RuntimeEnvironment.getApplication().resources)).assertDoesNotExist()
         compose.onNodeWithTag("artist-portrait-head-image", useUnmergedTree = true).assertExists()
     }
 
@@ -438,12 +440,12 @@ class ArtistPortraitSurfaceTest {
         showArtistDetail(detail, artwork, showSummary = true)
 
         compose.onNodeWithTag("library-summary-text")
-            .assertTextEquals(detail.artist.details())
+            .assertTextEquals(detail.artist.details(RuntimeEnvironment.getApplication().resources))
         compose.onNode(
             hasTestTag("library-summary-text") and
                 hasText("other title", substring = true, ignoreCase = true),
         ).assertDoesNotExist()
-        compose.onAllNodesWithText(detail.artist.details()).assertCountEquals(1)
+        compose.onAllNodesWithText(detail.artist.details(RuntimeEnvironment.getApplication().resources)).assertCountEquals(1)
         compose.onAllNodesWithTag("library-album-row-cover", useUnmergedTree = true)
             .assertCountEquals(2)
     }
@@ -520,6 +522,7 @@ class ArtistPortraitSurfaceTest {
                             LibrarySummaryActions(
                                 tab = BrowseTab.ARTISTS,
                                 summary = browseSummary(
+                                    resources = LocalResources.current,
                                     shownTab = { BrowseTab.ARTISTS },
                                     loadedTabs = setOf(BrowseTab.ARTISTS),
                                     selectedTab = BrowseTab.ARTISTS,

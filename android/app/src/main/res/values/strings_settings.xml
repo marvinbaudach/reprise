@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <!-- Settings pages, audio and the equalizer. -->
+    <string name="equalizer_preset_bass">Bass</string>
+    <string name="equalizer_preset_classical">Classical</string>
+    <string name="equalizer_preset_electronic">Electronic</string>
+    <string name="equalizer_preset_flat">Flat</string>
+    <string name="equalizer_preset_headphones">Headphones</string>
+    <string name="equalizer_preset_jazz">Jazz</string>
+    <string name="equalizer_preset_late_night">Late Night</string>
+    <string name="equalizer_preset_pop">Pop</string>
+    <string name="equalizer_preset_rock">Rock</string>
+    <string name="equalizer_preset_vocal">Vocal &amp; Podcast</string>
+    <string name="settings_about_core">Reprise core</string>
+    <string name="settings_about_frontend">Mobile frontend</string>
+    <string name="settings_about_licence">Licence</string>
+    <string name="settings_about_mobile">Reprise Mobile</string>
+    <string name="settings_about_title">About Reprise</string>
+    <string name="settings_about_versions">Versions</string>
+    <string name="settings_appearance_theme">Theme</string>
+    <string name="settings_appearance_title">Appearance</string>
+    <string name="settings_audio_gapless">Gapless playback</string>
+    <string name="settings_audio_gapless_supporting">Move between supported tracks without an added pause.</string>
+    <string name="settings_audio_loading">Reading playback settings…</string>
+    <string name="settings_audio_normalization">Volume Normalization</string>
+    <string name="settings_audio_normalization_supporting">Match loudness between tracks during playback.</string>
+    <string name="settings_audio_playback">Playback</string>
+    <string name="settings_audio_subtitle">Gapless, Equalizer</string>
+    <string name="settings_audio_title">Audio</string>
+    <string name="settings_audio_volume_keys">Skip tracks with the volume keys</string>
+    <string name="settings_audio_volume_keys_supporting">Tap up then down for the next track, down then up for the previous one. Works with the screen off or another app in front, while playing.</string>
+    <string name="settings_back_to_library">Back to Library</string>
+    <string name="settings_back_to_settings">Back to Settings</string>
+    <string name="settings_equalizer">Equalizer</string>
+    <string name="settings_equalizer_adjust_bands">Adjust bands manually</string>
+    <string name="settings_equalizer_band_description">%1$s equalizer band</string>
+    <string name="settings_equalizer_choose_preset">Choose equalizer preset</string>
+    <string name="settings_equalizer_collapse_bands">Collapse manual equalizer bands</string>
+    <string name="settings_equalizer_custom">Custom</string>
+    <string name="settings_equalizer_edit">Edit equalizer</string>
+    <string name="settings_equalizer_editing">Editing this device\'s bands</string>
+    <string name="settings_equalizer_expand_bands">Expand manual equalizer bands</string>
+    <string name="settings_equalizer_frequency_hz" translatable="false">%1$s Hz</string>
+    <string name="settings_equalizer_frequency_khz" translatable="false">%1$s kHz</string>
+    <string name="settings_equalizer_gain_db" translatable="false">%1$s dB</string>
+    <string name="settings_equalizer_no_playback">Start playback to read this device\'s equalizer bands.</string>
+    <string name="settings_equalizer_none_on_device">This device provided no equalizer for what is playing.</string>
+    <string name="settings_equalizer_preset">Preset</string>
+    <string name="settings_equalizer_replace_message">Editing here replaces the saved equalizer curve with this device\'s bands.</string>
+    <string name="settings_equalizer_replace_title">Replace equalizer curve?</string>
+    <string name="settings_equalizer_supporting">Use this device\'s live audio bands.</string>
+    <string name="settings_library_choose_folder">Choose another folder</string>
+    <string name="settings_library_one_folder">1 folder</string>
+    <string name="settings_library_rescan">Rescan library</string>
+    <string name="settings_library_scan_folder">Scan folder</string>
+    <string name="settings_library_section">Library</string>
+    <string name="settings_library_selected_folder">Selected music folder</string>
+    <string name="settings_library_subtitle_one" tools:ignore="PluralsCandidate">%1$s title · 1 folder</string>
+    <string name="settings_library_subtitle_other" tools:ignore="PluralsCandidate">%1$s titles · 1 folder</string>
+    <string name="settings_library_title">Library &amp; scan folder</string>
+    <string name="settings_open_section">Open %1$s</string>
+    <string name="settings_replaygain_album">Per Album</string>
+    <string name="settings_replaygain_off">Off</string>
+    <string name="settings_replaygain_track">Per Track</string>
+    <string name="settings_theme_dynamic">Dynamic colour</string>
+    <string name="settings_theme_dynamic_summary">Colours from this device</string>
+    <string name="settings_theme_nocturne">Nocturne</string>
+    <string name="settings_theme_nocturne_summary">Reprise\'s dark palette</string>
+    <string name="settings_title">Settings</string>
+</resources>

@@ -3,6 +3,7 @@ package io.github.marvinbaudach.reprise
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
+import android.content.res.Resources
 import android.util.Log
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
@@ -21,7 +22,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
@@ -102,7 +105,7 @@ internal fun ArtistPortraitHeader(
         )
         credit?.let { value ->
             Text(
-                text = artistPortraitCreditText(value),
+                text = artistPortraitCreditText(LocalResources.current, value),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 style = MaterialTheme.typography.bodySmall,
                 modifier = Modifier
@@ -110,7 +113,7 @@ internal fun ArtistPortraitHeader(
                     .minimumInteractiveComponentSize()
                     .clickable(
                         enabled = isHttpsCreditUrl(value.filePageUrl),
-                        onClickLabel = "Open image source",
+                        onClickLabel = stringResource(R.string.artist_open_image_source),
                         role = Role.Button,
                     ) { openCreditPage(context, value.filePageUrl) }
                     .padding(horizontal = 24.dp, vertical = 8.dp),
@@ -119,8 +122,8 @@ internal fun ArtistPortraitHeader(
     }
 }
 
-internal fun artistPortraitCreditText(credit: AndroidPortraitCredit): String =
-    "Photo: ${credit.author} · ${credit.license} · Wikimedia Commons"
+internal fun artistPortraitCreditText(resources: Resources, credit: AndroidPortraitCredit): String =
+    resources.getString(R.string.artist_photo_credit, credit.author, credit.license)
 
 internal fun isHttpsCreditUrl(url: String): Boolean =
     url.toUri().let { uri ->

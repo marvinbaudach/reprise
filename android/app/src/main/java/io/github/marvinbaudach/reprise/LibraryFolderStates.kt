@@ -12,6 +12,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 
 @Composable
@@ -23,12 +24,9 @@ internal fun TreeUnreadableScreen(chooseFolder: () -> Unit) {
         verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Text(
-            "Reprise can no longer read the saved music folder. " +
-                "Access may have been revoked or the folder may have been removed.",
-        )
+        Text(stringResource(R.string.folder_unreadable))
         Button(onClick = chooseFolder) {
-            Text("Choose folder again")
+            Text(stringResource(R.string.folder_choose_again))
         }
     }
 }
@@ -42,12 +40,9 @@ internal fun NoFolderScreen(message: String?, chooseFolder: () -> Unit) {
         verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Text(
-            "Choose Music/Reprise to build this device's library. " +
-                "If it is not available, choose Music.",
-        )
+        Text(stringResource(R.string.folder_choose_prompt))
         Button(onClick = chooseFolder) {
-            Text("Choose folder")
+            Text(stringResource(R.string.folder_choose))
         }
         message?.let { Text(it, color = MaterialTheme.colorScheme.error) }
     }
@@ -63,8 +58,9 @@ internal fun ScanningScreen(state: LibraryScreenState.Scanning) {
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(
-            state.total?.let { total -> "Scanning ${state.processed} of $total…" }
-                ?: "Scanning… ${state.processed} found",
+            state.total?.let { total ->
+                stringResource(R.string.folder_scanning_of, state.processed.toString(), total.toString())
+            } ?: stringResource(R.string.folder_scanning_found, state.processed.toString()),
         )
         when (val progress = state.progressPresentation()) {
             ScanProgressPresentation.Indeterminate -> LinearProgressIndicator(

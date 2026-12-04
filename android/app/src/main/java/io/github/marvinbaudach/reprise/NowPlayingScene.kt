@@ -46,6 +46,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.preferredFrameRate
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -683,7 +684,7 @@ private fun SceneTitle(
             )
             Spacer(Modifier.height(TITLE_TO_ARTIST_GAP_DP.dp))
             Text(
-                text = track.artist.ifBlank { "Unknown artist" },
+                text = track.artist.ifBlank { stringResource(R.string.track_unknown_artist) },
                 modifier = Modifier.testTag("now-playing-artist"),
                 style = TextStyle(
                     fontSize = 13.sp,

@@ -20,6 +20,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 
 /**
@@ -102,7 +103,7 @@ internal fun BoxScope.BrowseNowPlayingLayer(
                 .align(Alignment.TopEnd)
                 .padding(12.dp),
         ) {
-            Text("Dock mode")
+            Text(stringResource(R.string.dock_enter))
         }
     }
 }

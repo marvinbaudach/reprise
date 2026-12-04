@@ -2,8 +2,16 @@ package io.github.marvinbaudach.reprise
 
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
 
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [36])
 class ArtistPhotoProgressSummaryTest {
+    private val resources get() = RuntimeEnvironment.getApplication().resources
+
     @Test
     fun net_7e_everyPhaseMapsToItsSummarySuffixWithAndWithoutFailures() {
         val cases = listOf(
@@ -18,9 +26,9 @@ class ArtistPhotoProgressSummaryTest {
         )
 
         cases.forEach { (progress, expected) ->
-            assertEquals(expected, artistPhotoProgressSummarySuffix(progress))
+            assertEquals(expected, artistPhotoProgressSummarySuffix(resources, progress))
         }
-        assertEquals("", artistPhotoProgressSummarySuffix(null))
+        assertEquals("", artistPhotoProgressSummarySuffix(resources, null))
     }
 
     private fun progress(

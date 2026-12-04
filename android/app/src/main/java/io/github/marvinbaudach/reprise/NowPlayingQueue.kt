@@ -14,6 +14,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 
 /** The future-only page in the library's Queue destination. */
@@ -24,6 +26,7 @@ internal fun NowPlayingQueuePage(
     surfaceLayout: SurfaceLayout,
 ) {
     val controls = LocalPlaybackControls.current
+    val resources = LocalResources.current
     var tracks by remember { mutableStateOf<LibraryWindow<LibraryTrack>?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
     var requestedOffset by remember { mutableStateOf<Long?>(null) }
@@ -38,7 +41,10 @@ internal fun NowPlayingQueuePage(
                 requestedOffset = null
                 error = null
             }.onFailure { failure ->
-                error = "Could not load the queue: ${failure.message ?: "unknown error"}"
+                error = resources.getString(
+                    R.string.queue_load_failed,
+                    failure.message ?: resources.getString(R.string.common_unknown_error),
+                )
             }
         }
     }
@@ -56,7 +62,10 @@ internal fun NowPlayingQueuePage(
                 // reload every bit as much as a successful edit does.
                 reload()
             }.onFailure { failure ->
-                error = "Could not edit the queue: ${failure.message ?: "unknown error"}"
+                error = resources.getString(
+                    R.string.queue_edit_failed,
+                    failure.message ?: resources.getString(R.string.common_unknown_error),
+                )
             }
         }
     }
@@ -73,19 +82,19 @@ internal fun NowPlayingQueuePage(
                 modifier = Modifier.padding(16.dp),
             )
             tracks == null -> Text(
-                text = "Loading…",
+                text = stringResource(R.string.common_loading),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(16.dp),
             )
             tracks?.rows?.isEmpty() == true -> Text(
-                text = "The queue is exhausted.",
+                text = stringResource(R.string.queue_exhausted),
                 modifier = Modifier.align(Alignment.Center).padding(16.dp),
             )
             else -> Column(modifier = Modifier.fillMaxSize()) {
                 Text(
                     text = checkNotNull(tracks).totalCountLabel(
-                        "upcoming track",
-                        "upcoming tracks",
+                        LocalResources.current,
+                        CountNoun.UPCOMING_TRACKS,
                     ),
                     style = MaterialTheme.typography.labelMedium,
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),

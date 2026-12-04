@@ -7,8 +7,6 @@ import androidx.compose.runtime.setValue
 /** How long an undo stays on offer when nothing asks for longer. */
 internal const val UNDO_WINDOW_MS = 6_000L
 
-internal const val UNDO_ACTION_LABEL = "Undo"
-
 /**
  * One thing the listener may still take back.
  *
