@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.navigation.NavBackStackEntry
@@ -58,9 +59,18 @@ internal fun SettingsNavigation(
     val entry by navController.currentBackStackEntryAsState()
     val route = entry?.destination?.route
 
-    BackHandler(enabled = active && (route == null || route == SettingsRoute.OVERVIEW.route)) {
-        close()
-    }
+    // The graph keeps both pages on screen while one slides over the other, and
+    // `entry` is already the overview from the first frame of a page leaving.
+    // Back on the overview closes the settings, so it may do that only once the
+    // overview is all that is left to see: a second press while the page is
+    // still sliding out is the user leaving the page twice, not leaving the
+    // settings. That press is taken and does nothing, rather than reaching
+    // whatever is underneath the settings.
+    val visibleEntries by navController.visibleEntries.collectAsState()
+    val onOverview = route == null || route == SettingsRoute.OVERVIEW.route
+    val settled = visibleEntries.size <= 1
+    BackHandler(enabled = active && onOverview && settled) { close() }
+    BackHandler(enabled = active && onOverview && !settled) {}
 
     // Pages slide, they never fade. The graph's default is a crossfade, and
     // no page here paints a background of its own, so for most of a second

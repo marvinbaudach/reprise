@@ -194,6 +194,112 @@ class MainActivitySettingsNavigationTest {
         assertTrue(surfaceState().settingsVisible)
     }
 
+    /**
+     * A second system back while the page is still sliding out is one press too
+     * many for the page and not a request to leave the settings: the route is
+     * already the overview, but the overview is not yet what the user sees. It
+     * is swallowed, and the first press after the slide has ended closes.
+     */
+    @Test
+    fun aSecondSystemBackDuringThePageSlideOutDoesNotCloseTheSettings() {
+        var forwardedBackPresses = 0
+        compose.runOnUiThread {
+            compose.activity.onBackPressedDispatcher.addCallback(
+                object : OnBackPressedCallback(true) {
+                    override fun handleOnBackPressed() {
+                        forwardedBackPresses++
+                    }
+                },
+            )
+        }
+        openSettings()
+        compose.onNodeWithContentDescription("Open Audio").performClick()
+        compose.onNodeWithTag("settings-page-audio").assertIsDisplayed()
+
+        compose.mainClock.autoAdvance = false
+        compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
+        compose.mainClock.advanceTimeByFrame()
+        compose.mainClock.advanceTimeBy(TAP_DELAY_MS)
+        compose.onNodeWithTag("settings-page-audio").assertExists()
+        compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
+        compose.mainClock.advanceTimeBy(2L * SETTINGS_PAGE_SLIDE_MS)
+
+        assertTrue("the second press must not close the settings", surfaceState().settingsVisible)
+        compose.onAllNodesWithTag("settings-overview-row").assertCountEquals(4)
+        compose.onAllNodesWithTag("settings-page-audio").assertCountEquals(0)
+        assertEquals("and it is not passed on underneath either", 0, forwardedBackPresses)
+
+        compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
+        compose.mainClock.advanceTimeByFrame()
+        compose.mainClock.advanceTimeBy(2L * SETTINGS_PAGE_SLIDE_MS)
+
+        assertFalse("a press once the slide has ended closes", surfaceState().settingsVisible)
+        assertEquals(0, forwardedBackPresses)
+    }
+
+    /** Back from a page, a full settle, then back again: the second press closes. */
+    @Test
+    fun backFromAPageThenBackOnTheSettledOverviewClosesTheSettings() {
+        openSettings()
+        compose.onNodeWithContentDescription("Open Audio").performClick()
+        compose.onNodeWithTag("settings-page-audio").assertIsDisplayed()
+
+        compose.mainClock.autoAdvance = false
+        compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
+        compose.mainClock.advanceTimeByFrame()
+        compose.mainClock.advanceTimeBy(2L * SETTINGS_PAGE_SLIDE_MS)
+        compose.onAllNodesWithTag("settings-page-audio").assertCountEquals(0)
+        compose.onAllNodesWithTag("settings-overview-row").assertCountEquals(4)
+        assertTrue(surfaceState().settingsVisible)
+
+        compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
+        compose.mainClock.advanceTimeByFrame()
+        compose.mainClock.advanceTimeBy(2L * SETTINGS_PAGE_SLIDE_MS)
+
+        assertFalse(surfaceState().settingsVisible)
+    }
+
+    /**
+     * Leaving a page, tapping another row while the first page is still sliding
+     * out, backing out of that one and letting everything settle must leave the
+     * overview closable by system back: an interrupted slide may not strand an
+     * entry that keeps the overview from counting as settled.
+     */
+    @Test
+    fun aTapDuringTheSlideOutThenBackStillLetsTheOverviewCloseTheSettings() {
+        openSettings()
+        compose.onNodeWithContentDescription("Open Audio").performClick()
+        compose.onNodeWithTag("settings-page-audio").assertIsDisplayed()
+
+        compose.mainClock.autoAdvance = false
+        compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
+        compose.mainClock.advanceTimeByFrame()
+        // Far enough along that the leaving page has uncovered the tapped strip,
+        // early enough that it is still on screen.
+        compose.mainClock.advanceTimeBy(SLIDE_OUT_UNCOVERED_MS)
+        compose.onNodeWithTag("settings-page-audio").assertExists()
+        tapOverviewRow(APPEARANCE_ROW)
+        compose.mainClock.advanceTimeByFrame()
+
+        compose.mainClock.advanceTimeBy(2L * SETTINGS_PAGE_SLIDE_MS)
+        compose.onAllNodesWithTag("settings-overview-row").assertCountEquals(0)
+        compose.onAllNodesWithTag("settings-page-audio").assertCountEquals(0)
+        compose.onAllNodesWithContentDescription("Back to Settings").assertCountEquals(1)
+
+        compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
+        compose.mainClock.advanceTimeByFrame()
+        compose.mainClock.advanceTimeBy(2L * SETTINGS_PAGE_SLIDE_MS)
+        compose.onAllNodesWithTag("settings-overview-row").assertCountEquals(4)
+        compose.onAllNodesWithContentDescription("Back to Settings").assertCountEquals(0)
+        assertTrue(surfaceState().settingsVisible)
+
+        compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
+        compose.mainClock.advanceTimeByFrame()
+        compose.mainClock.advanceTimeBy(2L * SETTINGS_PAGE_SLIDE_MS)
+
+        assertFalse("back on the settled overview must close", surfaceState().settingsVisible)
+    }
+
     /** Two quick presses of the page's back arrow leave one level, not two. */
     @Test
     fun aSecondTapOnTheBackArrowDuringTheSlideOutDoesNotLeaveTheSettings() {
@@ -288,6 +394,7 @@ class MainActivitySettingsNavigationTest {
         const val AUDIO_ROW = 1
         const val APPEARANCE_ROW = 2
         const val TAP_DELAY_MS = 50L
+        const val SLIDE_OUT_UNCOVERED_MS = 200L
         const val EXPOSED_STRIP_FRACTION = 0.3f
         const val REOPEN_FRAMES = 12
     }
