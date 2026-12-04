@@ -187,7 +187,7 @@ class TrackArtworkRevalidationTest {
     }
 
     @Test
-    fun the_check_is_cancelled_with_the_lane() {
+    fun the_check_is_cancelled_with_the_lane_and_hands_its_claim_back() {
         val first = world.process()
         first.resolveOnce(COVER_URI_A)
         first.memo.flush()
@@ -200,6 +200,32 @@ class TrackArtworkRevalidationTest {
         second.drain()
 
         assertEquals("a closed library is not asked", readsBefore, world.reads.get())
+
+        // The memo serves the whole process: the next loader (a rotation) checks it.
+        val reborn = second.Reader()
+        reborn.load(COVER_URI_A)
+        reborn.drain()
+        assertEquals("the cancelled check is made up for", readsBefore + 1, world.reads.get())
+    }
+
+    @Test
+    fun a_cover_served_while_the_lane_is_closed_stays_owed_a_check() {
+        val first = world.process()
+        first.resolveOnce(COVER_URI_A)
+        first.memo.flush()
+        val second = world.process()
+        val key = ArtworkPathKey(COVER_URI_A, AndroidArtworkSize.LIST)
+        second.memo.recall(key)
+        second.cache.putArtwork(
+            second.request(COVER_URI_A),
+            ArtworkVisual(world.oldCover.asImageBitmap(), ambientColors = null),
+        )
+        second.artwork.shutdown()
+
+        val delivered = second.load(COVER_URI_A)
+
+        assertEquals("the shelf still answers", listOf(world.oldCover), delivered.bitmaps())
+        assertEquals("nobody could check it, so it is owed", COVER_PATH_OLD, second.memo.claimRevalidation(key))
     }
 
     @Test

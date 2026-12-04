@@ -57,12 +57,18 @@ internal class ArtworkRevalidator(
      * Called whenever the cover of [request] was just served from the memo or
      * from a shelf: schedules the check if, and only if, this is the first
      * reader since the entry became unverified. Cheap and safe on any thread.
+     * A claim whose check cannot run, or is cancelled, is handed back to the
+     * memo.
      */
     fun served(request: ArtworkRequest) {
         if (request.kind != ArtworkKind.TRACK) return
         val key = ArtworkPathKey(request.trackUri, request.size)
-        val servedPath = memo()?.claimRevalidation(key) ?: return
-        if (!lane.isActive) return
+        val memo = memo() ?: return
+        val servedPath = memo.claimRevalidation(key) ?: return
+        if (!lane.isActive) {
+            memo.releaseRevalidation(key, servedPath)
+            return
+        }
         lane.launch {
             try {
                 yieldToUnansweredRequests()
@@ -74,6 +80,12 @@ internal class ArtworkRevalidator(
                 // screen, and an exception that escapes a lane ends the process.
                 Log.w(TAG, "Could not re-check the cover of ${request.trackUri}", error)
             }
+        }.invokeOnCompletion { cause ->
+            // Only a cancellation reaches here: the check never answered, and the
+            // memo outlives this loader, so the next one has to check it. Any
+            // other end (confirmed, changed, failed) leaves the claim: it is made
+            // for this epoch.
+            if (cause != null) memo.releaseRevalidation(key, servedPath)
         }
     }
 

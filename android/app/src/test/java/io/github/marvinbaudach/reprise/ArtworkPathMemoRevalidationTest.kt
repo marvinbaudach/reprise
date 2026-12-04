@@ -80,6 +80,37 @@ class ArtworkPathMemoRevalidationTest {
     }
 
     @Test
+    fun a_released_claim_is_owed_again_but_only_while_it_is_still_that_claim() {
+        val memo = memo(memoFile())
+        remember(memo, URI_A, PATH_A)
+        remember(memo, URI_B, PATH_B)
+        memo.markAllUnverified()
+        assertEquals(PATH_A, memo.claimRevalidation(key(URI_A)))
+        assertEquals(PATH_B, memo.claimRevalidation(key(URI_B)))
+
+        memo.releaseRevalidation(key(URI_A), PATH_A)
+        memo.releaseRevalidation(key(URI_B), PATH_A)
+
+        assertEquals("the released claim is handed out again", PATH_A, memo.claimRevalidation(key(URI_A)))
+        assertNull("a claim for another path is none of its business", memo.claimRevalidation(key(URI_B)))
+    }
+
+    @Test
+    fun a_verified_or_forgotten_path_is_not_made_owed_by_a_release() {
+        val memo = memo(memoFile())
+        remember(memo, URI_A, PATH_A)
+        remember(memo, URI_B, PATH_B)
+        memo.forgetPath(key(URI_B), PATH_B)
+
+        memo.releaseRevalidation(key(URI_A), PATH_A)
+        memo.releaseRevalidation(key(URI_B), PATH_B)
+
+        assertNull(memo.claimRevalidation(key(URI_A)))
+        assertTrue(memo.recall(key(URI_B)) is ArtworkPathRecall.Unknown)
+        assertNull(memo.claimRevalidation(key(URI_B)))
+    }
+
+    @Test
     fun a_restored_path_is_owed_a_check_once_it_has_been_handed_out() {
         val file = memoFile()
         val first = memo(file)

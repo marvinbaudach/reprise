@@ -178,6 +178,20 @@ internal class ArtworkPathMemo(
     }
 
     /**
+     * Gives a claim back: the check that held it never got to answer (its lane
+     * was shut down, or nobody could run it), so the entry is owed again and the
+     * next reader of this process claims it. Only a claimed entry that still
+     * holds [path] is touched; a verified or forgotten one, or one that moved on
+     * to another path, owes nothing new.
+     */
+    @Synchronized
+    fun releaseRevalidation(key: ArtworkPathKey, path: String) {
+        val entry = paths[key] ?: return
+        if (entry.path != path || entry.state != PathState.CLAIMED) return
+        paths[key] = entry.copy(state = PathState.UNVERIFIED)
+    }
+
+    /**
      * Takes [path] out of memory so that the next lookup resolves it again. A
      * no-op when the key has moved on to another path in the meantime. Does not
      * refuse answers in flight for other keys.
