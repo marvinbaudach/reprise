@@ -186,6 +186,11 @@ jobs:
           printf 'y\n' | "${ANDROID_HOME:?}/cmdline-tools/latest/bin/sdkmanager" \
             --install "platforms;android-37.1"
 
+      # A cold cache makes Gradle fetch its plugins, which flakes (#1451). This
+      # retries that fetch and logs what each plugin repository answered.
+      - name: Resolve the Gradle plugins
+        run: scripts/resolve-gradle-plugins.sh
+
       - name: Cache Cargo downloads
         id: cargo_downloads
         uses: actions/cache/restore@v6
