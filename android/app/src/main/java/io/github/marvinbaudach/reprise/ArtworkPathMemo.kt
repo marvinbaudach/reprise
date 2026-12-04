@@ -126,8 +126,12 @@ internal class ArtworkPathMemo(
     private var removals = 0
     private var persistScheduled = false
 
+    /** Set while this thread is inside [readingFresh]. */
+    private val freshRead = ThreadLocal.withInitial { false }
+
     @Synchronized
     fun recall(key: ArtworkPathKey): ArtworkPathRecall {
+        if (freshRead.get()) return unknown()
         val entry = paths[key]
         if (entry != null) {
             val path = entry.path
@@ -156,11 +160,35 @@ internal class ArtworkPathMemo(
      */
     @Synchronized
     fun remember(key: ArtworkPathKey, path: String?, startedIn: ArtworkPathTicket) {
+        if (freshRead.get()) return
         if (generation != startedIn.generation) return
         if (path == null && missGeneration != startedIn.missGeneration) return
         paths[key] = MemoEntry(path, PathState.VERIFIED)
         if (path != null) schedulePersist()
     }
+
+    /**
+     * Runs [read], a resolve through the session, so that it neither consults
+     * nor writes this memo: it asks the provider, and what the provider answers
+     * is returned and nothing else. A re-check needs exactly that. The answer it
+     * may get is not necessarily the cover's (a failed open reads as "no cover",
+     * an unreadable embedded picture falls through to the folder image), so
+     * until a second read agrees with it, it must not be what any other reader
+     * of the memo is handed. Applies to the calling thread only, and nests.
+     */
+    fun <T> readingFresh(read: () -> T): T {
+        val outer = freshRead.get()
+        freshRead.set(true)
+        try {
+            return read()
+        } finally {
+            freshRead.set(outer)
+        }
+    }
+
+    /** Whether [key] still holds exactly [path], whatever its state. Never reads the file. */
+    @Synchronized
+    fun remembers(key: ArtworkPathKey, path: String): Boolean = paths[key]?.path == path
 
     /**
      * Hands out the path of an unverified entry exactly once, so that exactly

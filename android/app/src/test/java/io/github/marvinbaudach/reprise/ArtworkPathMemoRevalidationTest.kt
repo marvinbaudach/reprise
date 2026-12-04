@@ -179,6 +179,34 @@ class ArtworkPathMemoRevalidationTest {
     }
 
     @Test
+    fun a_fresh_read_neither_consults_nor_writes_the_memo() {
+        val memo = memo(memoFile())
+        remember(memo, URI_A, PATH_A)
+        val ticket = (memo.recall(key(URI_B)) as ArtworkPathRecall.Unknown).ticket
+
+        memo.readingFresh {
+            assertTrue("the remembered path is not handed out", memo.recall(key(URI_A)) is ArtworkPathRecall.Unknown)
+            memo.remember(key(URI_A), PATH_B, ticket)
+            memo.remember(key(URI_B), null, ticket)
+        }
+
+        assertEquals(ArtworkPathRecall.Known(PATH_A), memo.recall(key(URI_A)))
+        assertTrue("and nothing was remembered", memo.recall(key(URI_B)) is ArtworkPathRecall.Unknown)
+        assertTrue(memo.remembers(key(URI_A), PATH_A))
+        assertFalse(memo.remembers(key(URI_A), PATH_B))
+    }
+
+    @Test
+    fun a_fresh_read_ends_with_its_block_even_when_the_block_throws() {
+        val memo = memo(memoFile())
+        remember(memo, URI_A, PATH_A)
+
+        runCatching { memo.readingFresh { error("the provider is closed") } }
+
+        assertEquals(ArtworkPathRecall.Known(PATH_A), memo.recall(key(URI_A)))
+    }
+
+    @Test
     fun a_rejected_path_stays_a_miss_until_the_next_scan() {
         val memo = memo(memoFile())
         remember(memo, URI_A, PATH_A)

@@ -54,13 +54,13 @@ class TrackArtworkRevalidationTest {
         assertEquals("the cover is on screen", listOf(world.oldCover), delivered.bitmaps())
         assertEquals("without a provider read", readsBefore, world.reads.get())
 
-        second.drain()
+        second.settle()
         assertEquals("one background read confirms it", readsBefore + 1, world.reads.get())
         assertEquals("a confirmed cover is left alone", 1, delivered.size)
         assertEquals(0L, second.artwork.coverRevision(COVER_URI_A))
 
         second.load(COVER_URI_A)
-        second.drain()
+        second.settle()
         assertEquals("never again in this epoch", readsBefore + 1, world.reads.get())
     }
 
@@ -73,7 +73,7 @@ class TrackArtworkRevalidationTest {
 
         val second = world.process()
         val shown = second.load(COVER_URI_A)
-        second.drain()
+        second.settle()
 
         assertEquals("the old cover first", listOf(world.oldCover), shown.bitmaps())
         assertNull(
@@ -84,7 +84,7 @@ class TrackArtworkRevalidationTest {
 
         // What a surface does when its revision moves: read again.
         val reread = second.load(COVER_URI_A)
-        second.drain()
+        second.settle()
 
         assertEquals(listOf(world.newCover), reread.bitmaps())
         assertSame(
@@ -107,12 +107,12 @@ class TrackArtworkRevalidationTest {
 
         val second = world.process()
         val shown = second.load(COVER_URI_A)
-        second.drain()
+        second.settle()
         assertEquals(listOf(world.oldCover), shown.bitmaps())
         assertEquals(1L, second.artwork.coverRevision(COVER_URI_A))
 
         val reread = second.load(COVER_URI_A)
-        second.drain()
+        second.settle()
 
         assertTrue("the placeholder, not the old cover", reread.single()?.generated == true)
         assertNull(second.cache.resolvedArtworkAcrossSizes(second.request(COVER_URI_A)))
@@ -132,7 +132,7 @@ class TrackArtworkRevalidationTest {
         )
 
         second.load(COVER_URI_A, AndroidArtworkSize.NOW_PLAYING)
-        second.drain()
+        second.settle()
 
         assertNull(second.cache.artwork(second.request(COVER_URI_A)))
         assertNull(second.cache.artwork(second.request(COVER_URI_A, AndroidArtworkSize.NOW_PLAYING)))
@@ -155,12 +155,13 @@ class TrackArtworkRevalidationTest {
 
         second.load(COVER_URI_A)
         second.load(COVER_URI_A, AndroidArtworkSize.NOW_PLAYING)
-        second.drain()
+        second.settle()
 
         // The first check found the change and dropped the other size's entry; the
-        // second check has nothing left to compare and must not read or evict again.
+        // second check has nothing left to compare and must not evict again. Each
+        // size read once before the pause; only the size that evicted read again.
         assertEquals("one round of eviction, one bump", 1L, second.artwork.coverRevision(COVER_URI_A))
-        assertEquals("only the first size is read", readsBefore + 1, world.reads.get())
+        assertEquals("two reads for the size that evicted, one for the other", readsBefore + 3, world.reads.get())
     }
 
     @Test
@@ -169,23 +170,23 @@ class TrackArtworkRevalidationTest {
         val process = world.process()
         process.load(COVER_URI_A)
         process.load(COVER_URI_B)
-        process.drain()
+        process.settle()
         assertEquals("a cold lookup reads once per row", 2, world.reads.get())
 
         process.session.rescan { }
         assertEquals(1, world.scans.get())
         repeat(3) { process.load(COVER_URI_A) }
         process.load(COVER_URI_B)
-        process.drain()
+        process.settle()
         assertEquals("one check per cover, answered from the shelf", 4, world.reads.get())
 
         repeat(3) { process.load(COVER_URI_A) }
-        process.drain()
+        process.settle()
         assertEquals("not on every lookup", 4, world.reads.get())
 
         process.session.rescan { }
         process.load(COVER_URI_A)
-        process.drain()
+        process.settle()
         assertEquals("the next scan opens a new epoch", 5, world.reads.get())
     }
 
@@ -200,7 +201,7 @@ class TrackArtworkRevalidationTest {
         }
 
         val delivered = second.load(COVER_URI_A)
-        second.drain()
+        second.settle()
 
         assertTrue("nothing stale reaches the slot: ${delivered.bitmaps()}", delivered.isEmpty())
         assertNull("nothing stale is shelved", second.cache.artwork(second.request(COVER_URI_A)))
@@ -217,7 +218,7 @@ class TrackArtworkRevalidationTest {
         val readsBefore = world.reads.get()
 
         second.artwork.shutdown()
-        second.drain()
+        second.settle()
 
         assertEquals("a closed library is not asked", readsBefore, world.reads.get())
 
@@ -257,7 +258,7 @@ class TrackArtworkRevalidationTest {
         world.failingReads += COVER_URI_A
 
         val delivered = second.load(COVER_URI_A)
-        second.drain()
+        second.settle()
 
         assertEquals(listOf(world.oldCover), delivered.bitmaps())
         assertEquals(0L, second.artwork.coverRevision(COVER_URI_A))

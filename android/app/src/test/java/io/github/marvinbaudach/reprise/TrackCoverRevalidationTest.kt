@@ -59,9 +59,9 @@ class TrackCoverRevalidationTest {
             compose.waitForIdle()
             assertSame("the remembered cover first", world.oldCover, shown?.image?.asAndroidBitmap())
 
-            process.drain()
+            process.settle()
             compose.waitForIdle()
-            process.drain()
+            process.settle()
             compose.waitForIdle()
 
             assertSame("then the real one", world.newCover, shown?.image?.asAndroidBitmap())
@@ -86,12 +86,42 @@ class TrackCoverRevalidationTest {
             compose.waitForIdle()
             assertSame(world.oldCover, shown?.image?.asAndroidBitmap())
 
-            process.drain()
+            process.settle()
             compose.waitForIdle()
-            process.drain()
+            process.settle()
             compose.waitForIdle()
 
             assertTrue("the old cover must not survive its removal", shown?.generated == true)
+        } finally {
+            process.artwork.shutdown()
+        }
+    }
+
+    @Test
+    fun a_row_whose_reread_fails_keeps_the_cover_it_shows_instead_of_a_placeholder() {
+        val process = restartedWithChangedCover(COVER_PATH_NEW)
+        // Two reads confirm the change; the surface's own read after it fails.
+        world.providerScript[COVER_URI_A] = ArrayDeque(
+            listOf({ COVER_PATH_NEW }, { COVER_PATH_NEW }, { error("the provider is closed") }),
+        )
+        var shown: ArtworkVisual? = null
+
+        try {
+            compose.setContent {
+                CompositionLocalProvider(LocalTrackArtwork provides process.artwork) {
+                    shown = rememberTrackArtworkVisual(COVER_URI_A, AndroidArtworkSize.LIST)
+                }
+            }
+            process.lane.runNext()
+            compose.waitForIdle()
+            process.settle()
+            compose.waitForIdle()
+            assertEquals("the change was found", 1L, process.artwork.coverRevision(COVER_URI_A))
+            process.settle()
+            compose.waitForIdle()
+
+            assertSame("the real cover stays", world.oldCover, shown?.image?.asAndroidBitmap())
+            assertEquals(false, shown?.generated)
         } finally {
             process.artwork.shutdown()
         }
@@ -119,7 +149,7 @@ class TrackCoverRevalidationTest {
             // The check queued ahead of the new row's request and waits for it.
             process.settle()
             compose.waitForIdle()
-            process.drain()
+            process.settle()
             compose.waitForIdle()
 
             assertSame(

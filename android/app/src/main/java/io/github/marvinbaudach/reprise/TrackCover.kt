@@ -132,10 +132,18 @@ internal class TrackArtwork(
         deliver: (ImageBitmap?) -> Unit,
     ) = loadVisual(request, gate) { visual -> deliver(visual?.image) }
 
-    /** The full-size lane also derives the three bounded ambient colour fields. */
+    /**
+     * The full-size lane also derives the three bounded ambient colour fields.
+     *
+     * A read that throws is answered with the generated cover, unless
+     * [placeholderOnFailure] is false: a surface that already shows a cover and
+     * only wants to know what *replaces* it would take that placeholder for the
+     * truth, so it is answered with nothing and keeps what it has.
+     */
     fun loadVisual(
         request: ArtworkRequest,
         gate: ArtworkRequestGate,
+        placeholderOnFailure: Boolean = true,
         deliver: (ArtworkVisual?) -> Unit,
     ) {
         val albumGeneration = cache.albumInvalidationGeneration()
@@ -163,6 +171,7 @@ internal class TrackArtwork(
                 request,
                 failure = "Could not read artwork for",
                 fallbackFailure = "Could not generate artwork for",
+                placeholderOnFailure = placeholderOnFailure,
             ) { resolveLocal(request, albumGeneration) }
             if (visual == null && request.mayDownloadTrackCover()) {
                 downloadInBackground(request, gate, albumGeneration, coverRevision, deliver)
@@ -234,7 +243,8 @@ internal class TrackArtwork(
 
     /**
      * Runs [read]; if it fails, answers with the generated cover instead, and
-     * with null only when even that cannot be drawn.
+     * with null only when even that cannot be drawn — or when the caller asked
+     * for no placeholder ([placeholderOnFailure]).
      *
      * Catching here is load-bearing rather than tidy: Android ends the
      * process for an exception that escapes *any* thread, and one of the
@@ -246,6 +256,7 @@ internal class TrackArtwork(
         request: ArtworkRequest,
         failure: String,
         fallbackFailure: String,
+        placeholderOnFailure: Boolean = true,
         read: () -> ArtworkVisual?,
     ): ArtworkVisual? = try {
         read()
@@ -253,12 +264,16 @@ internal class TrackArtwork(
         throw cancelled
     } catch (error: Throwable) {
         Log.w(TAG, "$failure ${request.trackUri}", error)
-        try {
-            generatedVisual(request, resolved = false)
-        } catch (cancelled: CancellationException) {
-            throw cancelled
-        } catch (fallbackError: Throwable) {
-            Log.w(TAG, "$fallbackFailure ${request.trackUri}", fallbackError)
+        if (placeholderOnFailure) {
+            try {
+                generatedVisual(request, resolved = false)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (fallbackError: Throwable) {
+                Log.w(TAG, "$fallbackFailure ${request.trackUri}", fallbackError)
+                null
+            }
+        } else {
             null
         }
     }
@@ -586,8 +601,10 @@ internal fun rememberTrackArtworkVisual(
     }
     // The track's cover turned out to have changed (a re-check of what was served
     // from the memo): read it again and take whatever comes, a real cover or the
-    // placeholder, because the one on screen is known to be wrong. A fresh gate
-    // request keeps a row recycled meanwhile from being answered.
+    // placeholder of a cover that is really gone, because the one on screen is
+    // known to be wrong. A read that merely failed answers nothing, so the cover
+    // stays rather than giving way to a placeholder the library did not ask for.
+    // A fresh gate request keeps a row recycled meanwhile from being answered.
     DisposableEffect(request, artwork, coverRevision) {
         val admitted = if (artwork != null && coverRevision != enteredAtCoverRevision) {
             coverRevisionGate.begin(
@@ -597,7 +614,11 @@ internal fun rememberTrackArtworkVisual(
                 artist,
                 allowFetch = false,
             ).also { rereadRequest ->
-                artwork.loadVisual(rereadRequest, coverRevisionGate) { loaded ->
+                artwork.loadVisual(
+                    rereadRequest,
+                    coverRevisionGate,
+                    placeholderOnFailure = false,
+                ) { loaded ->
                     if (loaded != null) visual = loaded
                 }
             }

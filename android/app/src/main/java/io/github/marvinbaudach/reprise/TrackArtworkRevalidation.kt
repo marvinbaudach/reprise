@@ -6,7 +6,9 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import uniffi.reprise_android_ffi.AndroidArtworkSize
@@ -23,6 +25,13 @@ internal const val REVALIDATION_POLL_MS = 40L
 internal const val REVALIDATION_MAX_WAIT_MS = 3_000L
 
 /**
+ * How long a check that found a mismatch waits before it reads once more. A
+ * failed open or a file that a sync is rewriting clears within a second or so; a
+ * cover that really changed stays changed.
+ */
+internal const val REVALIDATION_CONFIRM_DELAY_MS = 1_000L
+
+/**
  * Serve first, check afterwards.
  *
  * A remembered thumbnail path answers at once, so the cover is on screen as
@@ -31,11 +40,14 @@ internal const val REVALIDATION_MAX_WAIT_MS = 3_000L
  * [ArtworkPathMemo.claimRevalidation]). The check is the ordinary read through
  * the document provider, so it finds exactly what a cold lookup would have:
  *
- * - the same path: the memo is confirmed and nothing else happens;
- * - another path, or none: the track's covers are dropped from every shelf of
- *   the [cache] and [coverChanged] tells the surfaces to read again, which is
- *   how a surface that shows the old real cover ends on the new one — or on the
- *   placeholder when the cover is gone.
+ * - the same path: nothing else happens;
+ * - another path, or none: the check waits a moment and reads once more, and
+ *   only if the second read gives the same answer is the cover known to have
+ *   changed. Then the track's covers are dropped from every shelf of the
+ *   [cache] and [coverChanged] tells the surfaces to read again, which is how a
+ *   surface that shows the old real cover ends on the new one — or on the
+ *   placeholder when the cover is gone. A mismatch the second read does not
+ *   repeat was a hiccup of the provider, and changes nothing.
  *
  * It runs on [lane], a lane of its own (see [artworkCheckLane]) that no row
  * request ever queues behind, and it yields to the list: while any list request
@@ -52,6 +64,7 @@ internal class ArtworkRevalidator(
     private val requestsPending: () -> Boolean,
     private val coverChanged: (String) -> Unit,
     private val pollMs: Long = REVALIDATION_POLL_MS,
+    private val confirmDelayMs: Long = REVALIDATION_CONFIRM_DELAY_MS,
 ) {
     /**
      * Called whenever the cover of [request] was just served from the memo or
@@ -71,7 +84,6 @@ internal class ArtworkRevalidator(
         }
         lane.launch {
             try {
-                yieldToUnansweredRequests()
                 revalidate(key, servedPath)
             } catch (cancelled: CancellationException) {
                 throw cancelled
@@ -97,17 +109,44 @@ internal class ArtworkRevalidator(
         }
     }
 
-    private fun revalidate(key: ArtworkPathKey, servedPath: String) {
+    /**
+     * One answer is not enough to take a cover off the screen: the provider can
+     * fail in ways that read as ordinary answers. So a read that differs from
+     * what was served ([servedPath]) is repeated after [confirmDelayMs], and
+     * only the same answer twice is a change. Anything else — the old path
+     * again, a third answer, a failing read — changes nothing, and the claim
+     * stays: the entry is checked again at the next scan or in the next process
+     * (the file still names what was served), never in a loop.
+     *
+     * Neither read goes through the memo ([ArtworkPathMemo.readingFresh]), so an
+     * answer nobody has confirmed is never what a row is handed meanwhile.
+     */
+    private suspend fun revalidate(key: ArtworkPathKey, servedPath: String) {
         val memo = memo() ?: return
-        // Another size of this track may have found the change first and dropped
-        // this entry with the rest: its answer is the news, there is nothing left
-        // here to compare, read or evict.
+        val first = readFresh(memo, key, servedPath) ?: return
+        if (first.path == servedPath) return
+        delay(confirmDelayMs)
+        val second = readFresh(memo, key, servedPath) ?: return
+        if (second.path != first.path) return
+        currentCoroutineContext().ensureActive()
+        // Another size of this track may have found the change meanwhile and
+        // dropped this entry with the rest: nothing is left here to evict.
         if (!memo.forgetPath(key, servedPath)) return
-        val fresh = resolve(key.trackUri, key.size)
-        if (fresh == servedPath) return
         memo.forgetOtherSizes(key)
         cache.dropTrackArtwork(key.trackUri)
         coverChanged(key.trackUri)
+    }
+
+    /** A provider answer ([path] is null for "no cover"), or null when the entry no longer holds [servedPath]. */
+    private class Fresh(val path: String?)
+
+    private suspend fun readFresh(memo: ArtworkPathMemo, key: ArtworkPathKey, servedPath: String): Fresh? {
+        // Another size of this track may have found the change meanwhile and
+        // dropped this entry with the rest: its answer is the news, and there is
+        // nothing left here to compare.
+        if (!memo.remembers(key, servedPath)) return null
+        yieldToUnansweredRequests()
+        return Fresh(memo.readingFresh { resolve(key.trackUri, key.size) })
     }
 }
 
