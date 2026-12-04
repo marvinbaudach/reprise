@@ -166,6 +166,22 @@ fn sidecar_without_timestamps_is_plain() {
 }
 
 #[test]
+fn a_plain_sidecar_saved_with_a_byte_order_mark_does_not_keep_it() {
+    let temp = TempDir::new().unwrap();
+    let track = temp.path().join("song.flac");
+    std::fs::write(&track, b"fixture").unwrap();
+    std::fs::write(track.with_extension("lrc"), "\u{feff}plain sidecar").unwrap();
+
+    assert_eq!(
+        hit(local_provider().lookup(&query(), Some(&track))),
+        (
+            LyricsBody::Plain("plain sidecar".into()),
+            LyricsSource::Sidecar,
+        )
+    );
+}
+
+#[test]
 fn embedded_tag_text_is_plain() {
     let temp = TempDir::new().unwrap();
     let track = copy_flac(temp.path(), "tagged.flac");

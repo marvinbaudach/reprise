@@ -84,7 +84,7 @@ fn tag_hit(
             }
         }
         if let Some(text) = tag.get_string(ItemKey::UnsyncLyrics) {
-            let text = text.trim();
+            let text = text.trim_start_matches('\u{feff}').trim();
             if !text.is_empty() {
                 return Some(LyricsHit {
                     body: LyricsBody::Plain(text.to_string()),
@@ -166,7 +166,7 @@ fn synced_id3_body(id3: &Id3v2Tag) -> Option<LyricsBody> {
 }
 
 fn body_from_text(text: &str) -> Option<LyricsBody> {
-    let text = text.trim();
+    let text = text.trim_start_matches('\u{feff}').trim();
     if text.is_empty() {
         return None;
     }
