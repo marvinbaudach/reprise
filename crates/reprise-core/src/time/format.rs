@@ -11,6 +11,10 @@ const EPOCH_MONTH_KEY: &str = "1970-01";
 const NANOS_PER_SECOND: i128 = 1_000_000_000;
 const NANOS_PER_MILLI: i128 = 1_000_000;
 const NANOS_PER_MICRO: i128 = 1_000;
+const RFC3339_FORMAT: &str = "%Y-%m-%dT%H:%M:%S%:z";
+const LOCAL_FILE_FORMAT: &str = "%Y%m%d-%H%M%S";
+const EPOCH_RFC3339_STAMP: &str = "1970-01-01T00:00:00+00:00";
+const EPOCH_LOCAL_FILE_STAMP: &str = "19700101-000000";
 
 /// `YYYY-MM-DD`, zero padded, so keys compare as text in date order. This is
 /// the `date_key` of a stored concert and the bound its queries compare with.
@@ -43,6 +47,14 @@ pub fn run_log_stamp(at: Timestamp) -> String {
 /// zero, otherwise shown to the next whole group of three digits.
 #[must_use]
 pub fn crash_stamp(at: Timestamp) -> String {
+    rfc3339_stamp(&TimeZone::UTC, at)
+}
+
+/// RFC 3339 in `zone`, with a numeric offset (never `Z`) and the same
+/// 0/3/6/9 fractional digits as chrono's `to_rfc3339`. Formatting failures
+/// fall back to the epoch stamp.
+#[must_use]
+pub fn rfc3339_stamp(zone: &TimeZone, at: Timestamp) -> String {
     let nanos = at.as_nanosecond().rem_euclid(NANOS_PER_SECOND);
     let fraction = if nanos == 0 {
         String::new()
@@ -53,10 +65,35 @@ pub fn crash_stamp(at: Timestamp) -> String {
     } else {
         format!(".{nanos:09}")
     };
-    format!("{}{fraction}+00:00", seconds_text(at))
+    let zoned = at.to_zoned_datetime(zone.clone());
+    let Ok(stamp) = jiff::fmt::strtime::format(RFC3339_FORMAT, &zoned) else {
+        return EPOCH_RFC3339_STAMP.to_owned();
+    };
+    let offset_start = stamp.rfind(['+', '-']).unwrap_or(stamp.len());
+    format!(
+        "{}{fraction}{}",
+        &stamp[..offset_start],
+        &stamp[offset_start..]
+    )
 }
 
-/// `YYYY-MM-DDTHH:MM:SS` of the UTC wall clock.
+/// `%Y%m%d-%H%M%S` in `zone`, kept at the fixed width used by row-loss dump
+/// filenames. A year that cannot fit four digits or a formatting failure
+/// falls back to the epoch stamp.
+#[must_use]
+pub fn local_file_stamp(zone: &TimeZone, at: Timestamp) -> String {
+    let zoned = at.to_zoned_datetime(zone.clone());
+    let Ok(stamp) = jiff::fmt::strtime::format(LOCAL_FILE_FORMAT, &zoned) else {
+        return EPOCH_LOCAL_FILE_STAMP.to_owned();
+    };
+    if stamp.len() == EPOCH_LOCAL_FILE_STAMP.len() {
+        stamp
+    } else {
+        EPOCH_LOCAL_FILE_STAMP.to_owned()
+    }
+}
+
+/// `YYYY-MM-DDTHH:MM:SS` of the UTC wall clock, used by the run-log stamp.
 fn seconds_text(at: Timestamp) -> String {
     let at = TimeZone::UTC.to_datetime(at);
     format!(

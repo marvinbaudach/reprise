@@ -12,6 +12,60 @@ fn berlin() -> TimeZone {
     JiffZone::posix("CET-1CEST,M3.5.0,M10.5.0/3").unwrap()
 }
 
+fn fixed_offset(hours: i32) -> TimeZone {
+    jiff::tz::Offset::from_seconds(hours * 3_600)
+        .unwrap()
+        .to_time_zone()
+}
+
+#[test]
+fn rfc3339_stamp_keeps_numeric_offsets_and_chronos_fraction_widths() {
+    let zone = fixed_offset(2);
+    let cases = [
+        (0, "2026-08-04T15:20:30+02:00"),
+        (123_000_000, "2026-08-04T15:20:30.123+02:00"),
+        (123_456_000, "2026-08-04T15:20:30.123456+02:00"),
+        (123_456_789, "2026-08-04T15:20:30.123456789+02:00"),
+    ];
+
+    for (nanos, expected) in cases {
+        let at = Timestamp::new(utc_unix(2026, 8, 4, 13, 20, 30), nanos).unwrap();
+        assert_eq!(rfc3339_stamp(&zone, at), expected);
+    }
+    assert_eq!(
+        rfc3339_stamp(&UTC, Timestamp::UNIX_EPOCH),
+        "1970-01-01T00:00:00+00:00"
+    );
+}
+
+#[test]
+fn local_file_stamp_is_fixed_width_for_modern_and_pre_millennium_dates() {
+    let zone = fixed_offset(2);
+    let at = Timestamp::from_second(utc_unix(2026, 8, 4, 13, 20, 30)).unwrap();
+
+    assert_eq!(local_file_stamp(&zone, at), "20260804-152030");
+    let pre_1000 = Timestamp::new(-32_000_000_000, 0).unwrap();
+    assert_eq!(local_file_stamp(&UTC, pre_1000), "09551217-150640");
+}
+
+#[test]
+fn minutes_between_truncates_toward_zero_and_keeps_its_sign() {
+    let start = Timestamp::UNIX_EPOCH;
+
+    assert_eq!(
+        minutes_between(start, start + jiff::SignedDuration::from_secs(119)),
+        1
+    );
+    assert_eq!(
+        minutes_between(start, start - jiff::SignedDuration::from_secs(119)),
+        -1
+    );
+    assert_eq!(
+        minutes_between(start, start + jiff::SignedDuration::from_secs(59)),
+        0
+    );
+}
+
 #[test]
 fn a_leap_second_in_an_rfc2822_date_reads_as_the_last_second_of_the_minute() {
     let leap = parse_rfc2822("Tue, 30 Jun 2026 23:59:60 +0000").map(Timestamp::as_second);

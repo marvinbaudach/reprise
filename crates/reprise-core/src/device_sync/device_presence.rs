@@ -4,8 +4,6 @@ use std::collections::HashSet;
 
 use crate::time::Timestamp;
 
-const SECONDS_PER_MINUTE: i64 = 60;
-
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct DetectedDevice {
     pub id: String,
@@ -132,7 +130,7 @@ pub fn remembered_device_status(last_verified: Option<Timestamp>, now: Timestamp
     let Some(verified) = last_verified else {
         return "Not connected · never verified".to_string();
     };
-    let minutes = (now.duration_since(verified).as_secs() / SECONDS_PER_MINUTE).max(0);
+    let minutes = crate::time::minutes_between(verified, now).max(0);
     let age = if minutes < 1 {
         "just now".to_string()
     } else if minutes < 60 {

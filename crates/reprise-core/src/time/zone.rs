@@ -5,6 +5,7 @@
 use jiff::civil::{DateTime, Weekday};
 use jiff::tz::{AmbiguousOffset, TimeZone};
 use jiff::{Span, Timestamp};
+use std::sync::atomic::{AtomicBool, Ordering};
 
 use super::Date;
 
@@ -14,7 +15,10 @@ use super::Date;
 #[must_use]
 pub fn system_zone() -> TimeZone {
     TimeZone::try_system().unwrap_or_else(|error| {
-        tracing::warn!(%error, "the system time zone is unknown, using UTC");
+        static WARNED: AtomicBool = AtomicBool::new(false);
+        if !WARNED.swap(true, Ordering::Relaxed) {
+            tracing::warn!(%error, "the system time zone is unknown, using UTC");
+        }
         TimeZone::UTC
     })
 }

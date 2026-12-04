@@ -15,7 +15,9 @@ mod format;
 mod parse;
 mod zone;
 
-pub use format::{crash_stamp, date_key, month_key, run_log_stamp};
+pub use format::{
+    crash_stamp, date_key, local_file_stamp, month_key, rfc3339_stamp, run_log_stamp,
+};
 pub use jiff::civil::Date;
 pub use jiff::tz::TimeZone;
 pub use jiff::Timestamp;
@@ -92,6 +94,14 @@ pub fn shift_days(instant: Timestamp, days: i64) -> Timestamp {
 #[must_use]
 pub fn days_between(from: Date, to: Date) -> i64 {
     to.duration_since(from).as_secs() / SECONDS_PER_DAY
+}
+
+/// Whole minutes from `from` to `to`, truncated toward zero and signed.
+#[must_use]
+pub fn minutes_between(from: Timestamp, to: Timestamp) -> i64 {
+    let nanos = to.as_nanosecond().saturating_sub(from.as_nanosecond());
+    let minutes = nanos / 60_000_000_000;
+    minutes.clamp(i64::MIN as i128, i64::MAX as i128) as i64
 }
 
 /// Test helper: a date that must exist.
