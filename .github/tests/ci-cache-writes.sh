@@ -45,12 +45,14 @@ WRITERS = {
 
 # The one stated exception to "only the writer writes": the built-in caches of
 # actions/setup-node and actions/setup-java have no save switch, so they write on
-# any ref on a key miss, Dependabot pull requests included (npm twice and gradle
-# in ci.yml, npm in pages.yml). They are small and accepted; they are pinned here
-# so a new one cannot slip in unseen. astral-sh/setup-uv is no exception: its
-# default is a cache on every ref, and it does have a switch, checked below.
+# any ref on a key miss, Dependabot pull requests included (npm twice in ci.yml,
+# npm in pages.yml). They are small and accepted; they are pinned here so a new
+# one cannot slip in unseen. Gradle left this list: its explicit restore and
+# save fall back to the newest earlier cache, which setup-java's key cannot do.
+# astral-sh/setup-uv is no exception: its default is a cache on every ref, and
+# it does have a switch, checked below.
 BUILTIN_CACHES = {
-    "ci.yml": ["gradle", "npm", "npm"],
+    "ci.yml": ["npm", "npm"],
     "pages.yml": ["npm"],
 }
 
