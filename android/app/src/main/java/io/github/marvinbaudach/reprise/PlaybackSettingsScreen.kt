@@ -108,11 +108,16 @@ internal fun PlaybackSettingsScreen(
     pageTitle: String = "Audio",
     backContentDescription: String = "Back to Library",
     setReplayGainMode: (AndroidReplayGainMode) -> Unit = {},
+    draftResetKey: Int = 0,
 ) {
     var confirmEdit by rememberSaveable { mutableStateOf(false) }
     var editing by rememberSaveable { mutableStateOf(false) }
     var bandsExpanded by rememberSaveable { mutableStateOf(false) }
-    var bands by remember(state.equalizerBands, state.error) {
+    // Keyed on the bands and on [draftResetKey], which moves only once every write
+    // has settled: an error published while a band is dragged must not throw the
+    // draft away, because a newer write is pending for it, but after a failed
+    // last write nothing is pending and the thumb has to return to what is stored.
+    var bands by remember(state.equalizerBands, draftResetKey) {
         mutableStateOf(state.equalizerBands)
     }
 
