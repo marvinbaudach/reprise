@@ -67,6 +67,7 @@ internal class TrackArtwork(
     private val dispatcher: CoroutineDispatcher = artworkListLane(),
     private val fullSizeDispatcher: CoroutineDispatcher = artworkFullSizeLane(),
     private val fetchDispatcher: CoroutineDispatcher = artworkFetchLane(),
+    private val checkDispatcher: CoroutineDispatcher = artworkCheckLane(),
     private val onMainThread: (() -> Unit) -> Unit = { work ->
         Handler(Looper.getMainLooper()).post(work)
     },
@@ -79,15 +80,19 @@ internal class TrackArtwork(
     private val fetchJob = SupervisorJob()
     private val fetchScope =
         CoroutineScope(fetchJob + fetchDispatcher + CoroutineName("reprise-artwork-fetch"))
+    private val checkJob = SupervisorJob()
+    private val checkScope =
+        CoroutineScope(checkJob + checkDispatcher + CoroutineName("reprise-artwork-check"))
 
-    private val pendingRequests = AtomicInteger()
+    /** The requests of the list lane that have no answer yet: all a re-check yields to. */
+    private val pendingListRequests = AtomicInteger()
     private val coverRevisions = mutableStateMapOf<String, Long>()
     private val revalidator = ArtworkRevalidator(
         memo = artworkMemo,
         resolve = resolve,
         cache = cache,
-        lane = scope,
-        requestsPending = { pendingRequests.get() > 0 },
+        lane = checkScope,
+        requestsPending = { pendingListRequests.get() > 0 },
         coverChanged = ::trackCoverChanged,
     )
 
@@ -148,7 +153,8 @@ internal class TrackArtwork(
             Log.d(TAG, "Not loading artwork for ${request.trackUri}: the library is closing", rejected)
             return
         }
-        pendingRequests.incrementAndGet()
+        val listRequest = lane === scope
+        if (listRequest) pendingListRequests.incrementAndGet()
         lane.launch {
             if (!gate.accepts(request)) {
                 return@launch
@@ -164,7 +170,7 @@ internal class TrackArtwork(
             }
             currentCoroutineContext().ensureActive()
             deliverToSlot(request, gate, coverRevision, visual, deliver)
-        }.invokeOnCompletion { pendingRequests.decrementAndGet() }
+        }.invokeOnCompletion { if (listRequest) pendingListRequests.decrementAndGet() }
     }
 
     /**
@@ -484,6 +490,7 @@ internal class TrackArtwork(
         scope.cancel()
         fullSizeScope.cancel()
         fetchScope.cancel()
+        checkScope.cancel()
     }
 }
 

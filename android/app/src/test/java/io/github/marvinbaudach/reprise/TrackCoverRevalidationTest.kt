@@ -59,9 +59,9 @@ class TrackCoverRevalidationTest {
             compose.waitForIdle()
             assertSame("the remembered cover first", world.oldCover, shown?.image?.asAndroidBitmap())
 
-            process.lane.runAll()
+            process.drain()
             compose.waitForIdle()
-            process.lane.runAll()
+            process.drain()
             compose.waitForIdle()
 
             assertSame("then the real one", world.newCover, shown?.image?.asAndroidBitmap())
@@ -86,9 +86,9 @@ class TrackCoverRevalidationTest {
             compose.waitForIdle()
             assertSame(world.oldCover, shown?.image?.asAndroidBitmap())
 
-            process.lane.runAll()
+            process.drain()
             compose.waitForIdle()
-            process.lane.runAll()
+            process.drain()
             compose.waitForIdle()
 
             assertTrue("the old cover must not survive its removal", shown?.generated == true)
@@ -117,9 +117,9 @@ class TrackCoverRevalidationTest {
             uri = COVER_URI_B
             compose.waitForIdle()
             // The check queued ahead of the new row's request and waits for it.
-            process.lane.settle()
+            process.settle()
             compose.waitForIdle()
-            process.lane.runAll()
+            process.drain()
             compose.waitForIdle()
 
             assertSame(

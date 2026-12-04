@@ -2,7 +2,10 @@ package io.github.marvinbaudach.reprise
 
 import android.util.Log
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -34,10 +37,12 @@ internal const val REVALIDATION_MAX_WAIT_MS = 3_000L
  *   how a surface that shows the old real cover ends on the new one — or on the
  *   placeholder when the cover is gone.
  *
- * It runs on [lane], the local list lane, and it yields to it: while any
- * request that has no answer yet is queued or running ([requestsPending]), the
- * check waits, so it never delays a row that is still blank. The wait is
- * bounded. Shutting the lane down cancels what is waiting.
+ * It runs on [lane], a lane of its own (see [artworkCheckLane]) that no row
+ * request ever queues behind, and it yields to the list: while any list request
+ * that has no answer yet is queued or running ([requestsPending]), the check
+ * waits, so it never delays a row that is still blank. The wait is bounded and
+ * is looked at again right before a read. Shutting the lane down cancels what
+ * is waiting.
  */
 internal class ArtworkRevalidator(
     private val memo: () -> ArtworkPathMemo?,
@@ -90,3 +95,12 @@ internal class ArtworkRevalidator(
         coverChanged(key.trackUri)
     }
 }
+
+/**
+ * Re-checks read the same tags through the same document provider as the rows,
+ * so they get one thread of their own: a burst of checks (every shown cover
+ * owes one after a scan) runs one after the other and never competes with the
+ * two list readers, and a check that is slow delays no row.
+ */
+@OptIn(ExperimentalCoroutinesApi::class)
+internal fun artworkCheckLane(): CoroutineDispatcher = Dispatchers.IO.limitedParallelism(1)

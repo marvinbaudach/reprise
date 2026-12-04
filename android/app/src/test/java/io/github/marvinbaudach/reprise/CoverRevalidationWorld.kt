@@ -4,6 +4,7 @@ import android.graphics.Bitmap
 import android.graphics.Color
 import androidx.compose.ui.graphics.asAndroidBitmap
 import java.io.File
+import java.util.Collections
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.coroutines.CoroutineContext
 import kotlin.coroutines.resume
@@ -39,7 +40,17 @@ internal class CoverRevalidationWorld(private val memoFile: File) {
     val scans = AtomicInteger()
 
     /** Everything that happened, in order: provider reads and deliveries. */
-    val events = mutableListOf<String>()
+    val events: MutableList<String> = Collections.synchronizedList(mutableListOf())
+
+    /**
+     * What the next provider reads of a track answer, taken in order before
+     * [providerPath] is consulted again: a transient failure is a read that
+     * answers null, another track's path, or throws.
+     */
+    val providerScript = mutableMapOf<String, ArrayDeque<() -> String?>>()
+
+    /** Runs inside every provider read, to see how reads overlap. */
+    var whileReading: (String) -> Unit = {}
 
     val oldCover: Bitmap = bitmap(Color.RED)
     val newCover: Bitmap = bitmap(Color.BLUE)
@@ -50,17 +61,20 @@ internal class CoverRevalidationWorld(private val memoFile: File) {
         COVER_PATH_B to coverOfB,
     )
 
-    fun process(): Process = Process()
+    /**
+     * A new process. The re-checks run on their own hand-driven lane unless
+     * [checkDispatcher] is given, for a test that needs the real one.
+     */
+    fun process(checkDispatcher: CoroutineDispatcher? = null): Process = Process(checkDispatcher)
 
-    inner class Process {
-        val lane = ManualCoverLane()
-        val cache = ArtworkCache()
+    inner class Process(private val checkDispatcher: CoroutineDispatcher? = null) {
         val memo = ArtworkPathMemo(
             file = memoFile,
             schedule = { /* tests flush explicitly */ },
             thumbnailExists = { path -> path in existing },
             warn = { _, _ -> },
         )
+        val cache = ArtworkCache()
 
         /** Runs inside the decode of every thumbnail, to put work in flight. */
         var whileDecoding: (String) -> Unit = {}
@@ -69,8 +83,11 @@ internal class CoverRevalidationWorld(private val memoFile: File) {
             artworkFor = { uri, _ ->
                 events += "read $uri"
                 reads.incrementAndGet()
+                whileReading(uri)
                 check(uri !in failingReads) { "the provider is closed" }
-                providerPath[uri]?.also {
+                val script = providerScript[uri]
+                val answer = if (script.isNullOrEmpty()) providerPath[uri] else script.removeFirst()()
+                answer?.also {
                     existing += it
                     if (readsRepairThumbnails) unreadable -= it
                 }
@@ -87,43 +104,86 @@ internal class CoverRevalidationWorld(private val memoFile: File) {
             }
         })
 
-        val artwork = TrackArtwork(
-            resolve = session::artworkFor,
-            decode = { path ->
-                whileDecoding(path)
-                decodes[path].takeUnless { path in unreadable }
-            },
-            fallback = { _, _, _ -> bitmap(Color.MAGENTA) },
-            cache = cache,
-            artworkMemo = { memo },
-            dispatcher = lane,
-            fullSizeDispatcher = lane,
-            fetchDispatcher = lane,
-            onMainThread = { work -> work() },
-        )
+        /** One loader over this process's memo, cache and session, with lanes of its own. */
+        inner class Reader(checkOn: CoroutineDispatcher? = checkDispatcher) {
+            val lane = ManualCoverLane()
+            val checkLane = ManualCoverLane()
+
+            val artwork = TrackArtwork(
+                resolve = session::artworkFor,
+                decode = { path ->
+                    whileDecoding(path)
+                    decodes[path].takeUnless { path in unreadable }
+                },
+                fallback = { _, _, _ -> bitmap(Color.MAGENTA) },
+                cache = cache,
+                artworkMemo = { memo },
+                dispatcher = lane,
+                fullSizeDispatcher = lane,
+                fetchDispatcher = lane,
+                checkDispatcher = checkOn ?: checkLane,
+                onMainThread = { work -> work() },
+            )
+
+            /** One surface asking for [uri] once, the way a row does. */
+            fun load(
+                uri: String,
+                size: AndroidArtworkSize = AndroidArtworkSize.LIST,
+            ): MutableList<ArtworkVisual?> {
+                val gate = ArtworkRequestGate()
+                val admitted = gate.begin(uri, size, "Title", "Artist")
+                val delivered = mutableListOf<ArtworkVisual?>()
+                artwork.loadVisual(admitted, gate) { visual ->
+                    events += "deliver $uri"
+                    delivered += visual
+                }
+                return delivered
+            }
+
+            /** Runs both lanes until nothing is ready; a wait stays a wait. */
+            fun drain() {
+                do {
+                    lane.runAll()
+                    checkLane.runAll()
+                } while (lane.pending > 0 || checkLane.pending > 0)
+            }
+
+            /** Drains, and lets time pass for every wait, until nothing is left to do. */
+            fun settle() {
+                repeat(SETTLE_BOUND) {
+                    drain()
+                    val next = listOfNotNull(lane.nextTimerIn(), checkLane.nextTimerIn()).minOrNull()
+                        ?: return
+                    lane.advanceTimeBy(next)
+                    checkLane.advanceTimeBy(next)
+                }
+                error("the lanes did not settle")
+            }
+        }
+
+        private val first = Reader()
+        val lane get() = first.lane
+        val checkLane get() = first.checkLane
+        val artwork get() = first.artwork
 
         fun request(uri: String, size: AndroidArtworkSize = AndroidArtworkSize.LIST) =
             ArtworkRequest(uri, size, "Title", "Artist")
 
-        /** One surface asking for [uri] once, the way a row does. */
-        fun load(
-            uri: String,
-            size: AndroidArtworkSize = AndroidArtworkSize.LIST,
-        ): MutableList<ArtworkVisual?> {
-            val gate = ArtworkRequestGate()
-            val admitted = gate.begin(uri, size, "Title", "Artist")
-            val delivered = mutableListOf<ArtworkVisual?>()
-            artwork.loadVisual(admitted, gate) { visual ->
-                events += "deliver $uri"
-                delivered += visual
-            }
-            return delivered
-        }
+        fun load(uri: String, size: AndroidArtworkSize = AndroidArtworkSize.LIST) =
+            first.load(uri, size)
+
+        fun drain() = first.drain()
+
+        fun settle() = first.settle()
 
         /** The ordinary cold read, as the process that remembered the path did it. */
         fun resolveOnce(uri: String, size: AndroidArtworkSize = AndroidArtworkSize.LIST) {
             session.artworkFor(uri, size)
         }
+    }
+
+    private companion object {
+        const val SETTLE_BOUND = 10_000
     }
 }
 
@@ -135,7 +195,7 @@ internal fun bitmap(colour: Int): Bitmap =
 /**
  * A lane that runs only when told to, so the order of the work is visible, and
  * that owns its own clock: a `delay` resumes when a test advances the virtual
- * time ([advanceTimeBy], [settle]), never on a timer thread, so a test neither
+ * time ([advanceTimeBy]), never on a timer thread, so a test neither
  * sleeps nor races the load of the machine. Queue and timers are guarded by one
  * lock; the lane may be dispatched to from any thread.
  */
@@ -198,17 +258,6 @@ internal class ManualCoverLane : CoroutineDispatcher(), Delay {
         synchronized(lock) { now = target }
     }
 
-    /** Runs the lane until nothing is ready and no timer is left, however far off. */
-    fun settle() {
-        repeat(SETTLE_BOUND) {
-            runAll()
-            val next = synchronized(lock) { timers.minByOrNull { it.due } } ?: return
-            advanceTimeBy(maxOf(0L, next.due - synchronized(lock) { now }))
-        }
-        error("the lane did not settle")
-    }
-
-    private companion object {
-        const val SETTLE_BOUND = 10_000
-    }
+    /** How long until the next wait is over, or null when nothing waits. */
+    fun nextTimerIn(): Long? = synchronized(lock) { timers.minOfOrNull { it.due - now }?.coerceAtLeast(0L) }
 }
