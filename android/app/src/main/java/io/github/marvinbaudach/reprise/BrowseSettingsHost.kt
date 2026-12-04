@@ -7,6 +7,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicReference
 import io.github.marvinbaudach.reprise.settings.SettingsNavigation
 import io.github.marvinbaudach.reprise.settings.SettingsOverlay
@@ -73,7 +74,7 @@ internal class PlaybackSettingsHost(
     }
 
     /** Persists a change; [write] answers with the settings as stored afterwards. */
-    fun save(write: () -> PlaybackSettingsUiState) = start(write)
+    fun save(write: () -> PlaybackSettingsUiState) = start(work = write)
 
     /**
      * Persists a change that supersedes the last one under the same [key], such
@@ -84,25 +85,31 @@ internal class PlaybackSettingsHost(
      * values costs far fewer than N writes. The waiting task is already on the
      * lane, which keeps finishing what it holds after the screen is gone, so the
      * last value lands even when an earlier one is still parked behind a scan.
+     *
+     * A task the lane refused to run, because it has stopped, would leave its
+     * value in the cell and make every later value for the key join a queue
+     * nobody serves, so the answer of such a task empties the cell.
      */
     fun saveLatest(key: Any, write: () -> PlaybackSettingsUiState) {
         val cell = latest.getOrPut(key) { AtomicReference() }
-        if (cell.getAndSet(write) != null) {
-            // Replaces the waiting value; a read that overlapped it is stale.
-            writesSubmitted++
-            return
-        }
-        start {
-            val newest = checkNotNull(cell.getAndSet(null)) { "The newest value was taken twice" }
-            newest()
-        }
+        if (cell.getAndSet(write) != null) return
+        val taken = AtomicBoolean(false)
+        start(
+            work = {
+                taken.set(true)
+                val newest = checkNotNull(cell.getAndSet(null)) { "The newest value was taken twice" }
+                newest()
+            },
+            notRun = { if (!taken.get()) cell.set(null) },
+        )
     }
 
-    private fun start(work: () -> PlaybackSettingsUiState) {
+    private fun start(work: () -> PlaybackSettingsUiState, notRun: () -> Unit = {}) {
         outstandingWrites++
         writesSubmitted++
         lane.run(afterWrite = true, work = work) { outcome ->
             outstandingWrites--
+            if (outcome.isFailure) notRun()
             // While another write is outstanding its answer supersedes this one,
             // which is why only the last, or a failure, is shown.
             if (outstandingWrites == 0 || outcome.isFailure) show(SAVE, outcome)

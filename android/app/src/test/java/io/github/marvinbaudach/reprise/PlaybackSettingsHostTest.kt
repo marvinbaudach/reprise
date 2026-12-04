@@ -76,7 +76,7 @@ class PlaybackSettingsHostTest {
     }
 
     @Test
-    fun aReadThatOverlappedAValueAbsorbedIntoThePendingWriteIsNotShown() {
+    fun aReadSubmittedWhileSliderWritesAreOutstandingIsNotShownAndTheLastValueIs() {
         host.saveLatest(CURVE, curveWrite(1))
         lane.startAt(0)
         host.saveLatest(CURVE, curveWrite(2))
@@ -214,6 +214,35 @@ class PlaybackSettingsHostTest {
     }
 
     @Test
+    fun aValueTheLaneRefusedDoesNotWedgeLaterValuesForItsKey() {
+        val refusing = RefusingLane()
+        val refused = PlaybackSettingsHost(refusing)
+
+        refused.saveLatest(CURVE, curveWrite(1))
+        assertEquals(emptyList<Int>(), written)
+        assertTrue(refused.state?.error?.startsWith("Could not save playback settings") == true)
+
+        refusing.refusing = false
+        refused.saveLatest(CURVE, curveWrite(2))
+
+        assertEquals(listOf(2), written)
+        assertEquals(2.0, refused.state?.equalizerCurve?.single()?.gainDb ?: error("none"), 0.0)
+    }
+
+    @Test
+    fun aWriteThatRanAndFailedDoesNotDropTheValueWaitingBehindIt() {
+        host.saveLatest(CURVE) { error("disk full") }
+        lane.startAt(0)
+        host.saveLatest(CURVE, curveWrite(2))
+
+        lane.finishNext()
+        lane.finishNext()
+
+        assertEquals(listOf(2), written)
+        assertEquals(2.0, host.state?.equalizerCurve?.single()?.gainDb ?: error("none"), 0.0)
+    }
+
+    @Test
     fun theInlineLaneAnswersAtOnce() {
         val inline = PlaybackSettingsHost()
 
@@ -226,4 +255,17 @@ class PlaybackSettingsHostTest {
         const val BURST = 50
         val CURVE = Any()
     }
+}
+
+/** Answers at once like the inline lane, but a lane that has stopped never runs the work. */
+private class RefusingLane : PlaybackSettingsLane {
+    var refusing = true
+
+    override fun run(
+        afterWrite: Boolean,
+        work: () -> PlaybackSettingsUiState,
+        report: (Result<PlaybackSettingsUiState>) -> Unit,
+    ) = report(
+        if (refusing) Result.failure(IllegalStateException("lane stopped")) else runCatching(work),
+    )
 }
