@@ -50,6 +50,7 @@ class TrackCoverLandsAfterTheViewTest {
             cache = ArtworkCache(),
             dispatcher = lane,
             fullSizeDispatcher = lane,
+            fetchDispatcher = lane,
             onMainThread = { work -> work() },
         )
         var shown: ArtworkVisual? = null

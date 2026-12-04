@@ -48,6 +48,10 @@ class AlbumCoverLiveRefreshTest {
             cache = ArtworkCache(),
             dispatcher = lanes.list,
             fullSizeDispatcher = lanes.fullSize,
+            // These tests pin refresh behaviour, not lane isolation; one manual
+            // queue keeps their hand-driven choreography (TrackArtworkFetchLaneTest
+            // pins the separate fetch lane).
+            fetchDispatcher = lanes.fullSize,
             onMainThread = { work -> work() },
         )
         var mini: ArtworkVisual? = null
@@ -106,6 +110,10 @@ class AlbumCoverLiveRefreshTest {
             cache = ArtworkCache(),
             dispatcher = lanes.list,
             fullSizeDispatcher = lanes.fullSize,
+            // These tests pin refresh behaviour, not lane isolation; one manual
+            // queue keeps their hand-driven choreography (TrackArtworkFetchLaneTest
+            // pins the separate fetch lane).
+            fetchDispatcher = lanes.fullSize,
             onMainThread = { work -> work() },
         )
         var otherRow: ArtworkVisual? = null
@@ -157,6 +165,10 @@ class AlbumCoverLiveRefreshTest {
             cache = ArtworkCache(),
             dispatcher = lanes.list,
             fullSizeDispatcher = lanes.fullSize,
+            // These tests pin refresh behaviour, not lane isolation; one manual
+            // queue keeps their hand-driven choreography (TrackArtworkFetchLaneTest
+            // pins the separate fetch lane).
+            fetchDispatcher = lanes.fullSize,
             onMainThread = { work -> work() },
         )
         var sheet: ArtworkVisual? = null
@@ -211,6 +223,10 @@ class AlbumCoverLiveRefreshTest {
             cache = cache,
             dispatcher = lanes.list,
             fullSizeDispatcher = lanes.fullSize,
+            // These tests pin refresh behaviour, not lane isolation; one manual
+            // queue keeps their hand-driven choreography (TrackArtworkFetchLaneTest
+            // pins the separate fetch lane).
+            fetchDispatcher = lanes.fullSize,
             onMainThread = { work -> work() },
         )
         var real: ArtworkVisual? = null
@@ -266,6 +282,10 @@ class AlbumCoverLiveRefreshTest {
             cache = ArtworkCache(),
             dispatcher = lanes.list,
             fullSizeDispatcher = lanes.fullSize,
+            // These tests pin refresh behaviour, not lane isolation; one manual
+            // queue keeps their hand-driven choreography (TrackArtworkFetchLaneTest
+            // pins the separate fetch lane).
+            fetchDispatcher = lanes.fullSize,
             onMainThread = { work -> work() },
         )
 
@@ -313,6 +333,10 @@ class AlbumCoverLiveRefreshTest {
             cache = ArtworkCache(),
             dispatcher = lanes.list,
             fullSizeDispatcher = lanes.fullSize,
+            // These tests pin refresh behaviour, not lane isolation; one manual
+            // queue keeps their hand-driven choreography (TrackArtworkFetchLaneTest
+            // pins the separate fetch lane).
+            fetchDispatcher = lanes.fullSize,
             onMainThread = { work -> work() },
         )
         var row: ArtworkVisual? = null
@@ -357,6 +381,10 @@ class AlbumCoverLiveRefreshTest {
             cache = ArtworkCache(),
             dispatcher = lanes.list,
             fullSizeDispatcher = lanes.fullSize,
+            // These tests pin refresh behaviour, not lane isolation; one manual
+            // queue keeps their hand-driven choreography (TrackArtworkFetchLaneTest
+            // pins the separate fetch lane).
+            fetchDispatcher = lanes.fullSize,
             onMainThread = main::post,
         )
         var row: ArtworkVisual? = null

@@ -10,6 +10,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -23,6 +24,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
 import java.util.concurrent.RejectedExecutionException
+import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineName
@@ -46,6 +48,11 @@ private const val TAG = "RepriseArtwork"
  * Resolving is deliberately *not* part of listing tracks: a window is 200 rows
  * (`#253`), and reading 200 covers inside that query would stall the paging the
  * library screen depends on. One track, one lazy read, exactly like the desktop.
+ *
+ * A cover whose path comes from [artworkMemo] without a fresh read is checked
+ * once afterwards, in the background ([ArtworkRevalidator]); when it turns out to
+ * have changed, [coverRevision] moves and every surface of that track reads it
+ * again.
  */
 internal class TrackArtwork(
     private val resolve: (String, AndroidArtworkSize) -> String?,
@@ -56,8 +63,11 @@ internal class TrackArtwork(
     private val decode: (String) -> android.graphics.Bitmap? = BitmapFactory::decodeFile,
     private val fallback: (String, String, Int) -> android.graphics.Bitmap = ::fallbackCoverBitmap,
     private val cache: ArtworkCache = SharedArtworkCache,
+    private val artworkMemo: () -> ArtworkPathMemo? = ::currentArtworkMemo,
     private val dispatcher: CoroutineDispatcher = artworkListLane(),
     private val fullSizeDispatcher: CoroutineDispatcher = artworkFullSizeLane(),
+    private val fetchDispatcher: CoroutineDispatcher = artworkFetchLane(),
+    private val checkDispatcher: CoroutineDispatcher = artworkCheckLane(),
     private val onMainThread: (() -> Unit) -> Unit = { work ->
         Handler(Looper.getMainLooper()).post(work)
     },
@@ -67,6 +77,24 @@ internal class TrackArtwork(
     private val fullSizeJob = SupervisorJob()
     private val fullSizeScope =
         CoroutineScope(fullSizeJob + fullSizeDispatcher + CoroutineName("reprise-artwork-full"))
+    private val fetchJob = SupervisorJob()
+    private val fetchScope =
+        CoroutineScope(fetchJob + fetchDispatcher + CoroutineName("reprise-artwork-fetch"))
+    private val checkJob = SupervisorJob()
+    private val checkScope =
+        CoroutineScope(checkJob + checkDispatcher + CoroutineName("reprise-artwork-check"))
+
+    /** The requests of the list lane that have no answer yet: all a re-check yields to. */
+    private val pendingListRequests = AtomicInteger()
+    private val coverRevisions = mutableStateMapOf<String, Long>()
+    private val revalidator = ArtworkRevalidator(
+        memo = artworkMemo,
+        resolve = resolve,
+        cache = cache,
+        lane = checkScope,
+        requestsPending = { pendingListRequests.get() > 0 },
+        coverChanged = ::trackCoverChanged,
+    )
 
     var artistPortraitRevision by mutableStateOf(0L)
         private set
@@ -76,6 +104,21 @@ internal class TrackArtwork(
 
     var networkReturnRevision by mutableStateOf(0L)
         private set
+
+    /**
+     * How often [trackUri]'s cover was found to have changed since the app
+     * started. A surface that keys an effect on it reads the track's cover again
+     * when it moves; every other track's value stays put, so the effect of any
+     * other track does not run. The values live in one snapshot map, though, so
+     * a bump recomposes every host that read *any* track's revision — each such
+     * host finds its own value unchanged and does nothing more. A change is rare
+     * (once per changed cover and epoch), which is why one map is enough.
+     */
+    fun coverRevision(trackUri: String): Long = coverRevisions[trackUri] ?: 0L
+
+    private fun trackCoverChanged(trackUri: String) = onMainThread {
+        coverRevisions[trackUri] = coverRevision(trackUri) + 1
+    }
 
     /**
      * Resolves `request` and delivers the image on the main thread — but only
@@ -89,108 +132,177 @@ internal class TrackArtwork(
         deliver: (ImageBitmap?) -> Unit,
     ) = loadVisual(request, gate) { visual -> deliver(visual?.image) }
 
-    /** The full-size lane also derives the three bounded ambient colour fields. */
+    /**
+     * The full-size lane also derives the three bounded ambient colour fields.
+     *
+     * A read that throws is answered with the generated cover, unless
+     * [placeholderOnFailure] is false: a surface that already shows a cover and
+     * only wants to know what *replaces* it would take that placeholder for the
+     * truth, so it is answered with nothing and keeps what it has.
+     */
     fun loadVisual(
         request: ArtworkRequest,
         gate: ArtworkRequestGate,
+        placeholderOnFailure: Boolean = true,
         deliver: (ArtworkVisual?) -> Unit,
     ) {
         val albumGeneration = cache.albumInvalidationGeneration()
-        // An `allowFetch` request (artist or track) never trusts the cached
-        // placeholder: a miss it remembered permanently would make the B3
-        // backfill's later download, or a transient failure the FFI never
-        // memoises, unreachable from here. Re-resolving every time is safe —
-        // the FFI side already memoises a definitive miss per process.
-        if (!request.allowFetch) {
-            cache.artwork(request)?.let { cached ->
-                if (gate.accepts(request)) deliver(cached)
-                return
-            }
+        val coverRevision = cache.trackRevision(request.trackUri)
+        cache.artwork(request)?.takeIf { cached -> cached.answers(request) }?.let { cached ->
+            if (gate.accepts(request)) deliver(cached)
+            // A real cover from a shelf may predate a scan that has not
+            // confirmed it yet; the memo knows, and says so once.
+            if (!cached.generated) revalidator.served(request)
+            return
         }
-        val lane = when (request.size) {
-            AndroidArtworkSize.NOW_PLAYING -> fullSizeScope
-            AndroidArtworkSize.LIST -> scope
-            AndroidArtworkSize.ARTIST_DETAIL -> fullSizeScope
-        }
+        val lane = laneFor(request)
         if (!lane.isActive) {
             val rejected = RejectedExecutionException("artwork loader is shut down")
             Log.d(TAG, "Not loading artwork for ${request.trackUri}: the library is closing", rejected)
             return
         }
+        val listRequest = lane === scope
+        if (listRequest) pendingListRequests.incrementAndGet()
         lane.launch {
             if (!gate.accepts(request)) {
                 return@launch
             }
-            // Catching here is load-bearing rather than tidy: Android ends the
-            // process for an exception that escapes *any* thread, and one of the
-            // failures this catches is teardown itself — a read that reaches the
-            // library handle after `MainActivity.onDestroy` closed it is refused
-            // with `IllegalStateException`. See [shutdown].
-            val visual = try {
-                resolveVisual(request, albumGeneration)
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (error: Throwable) {
-                Log.w(TAG, "Could not read artwork for ${request.trackUri}", error)
-                try {
-                    generatedVisual(request, resolved = false)
-                } catch (cancelled: CancellationException) {
-                    throw cancelled
-                } catch (fallbackError: Throwable) {
-                    Log.w(
-                        TAG,
-                        "Could not generate artwork for ${request.trackUri}",
-                        fallbackError,
-                    )
-                    null
-                }
+            val visual = visualOrFallback(
+                request,
+                failure = "Could not read artwork for",
+                fallbackFailure = "Could not generate artwork for",
+                placeholderOnFailure = placeholderOnFailure,
+            ) { resolveLocal(request, albumGeneration) }
+            if (visual == null && request.mayDownloadTrackCover()) {
+                downloadInBackground(request, gate, albumGeneration, coverRevision, deliver)
+                return@launch
             }
             currentCoroutineContext().ensureActive()
+            deliverToSlot(request, gate, coverRevision, visual, deliver)
+        }.invokeOnCompletion { if (listRequest) pendingListRequests.decrementAndGet() }
+    }
+
+    /**
+     * The network half of a track request whose local read found nothing. It
+     * runs on its own lane, so a download that sits out its timeout never
+     * queues ahead of another request's local read. The slot is answered once,
+     * from here: it already shows the generated seed, so an intermediate
+     * placeholder would only add a second delivery.
+     */
+    private fun downloadInBackground(
+        request: ArtworkRequest,
+        gate: ArtworkRequestGate,
+        albumGeneration: Long,
+        coverRevision: Long,
+        deliver: (ArtworkVisual?) -> Unit,
+    ) {
+        if (!fetchScope.isActive) {
+            val rejected = RejectedExecutionException("artwork loader is shut down")
+            Log.d(TAG, "Not downloading artwork for ${request.trackUri}: the library is closing", rejected)
+            return
+        }
+        fetchScope.launch {
             if (!gate.accepts(request)) {
                 return@launch
             }
-            onMainThread {
-                if (gate.accepts(request)) {
-                    deliver(visual)
-                }
+            val visual = visualOrFallback(
+                request,
+                failure = "Could not download artwork for",
+                fallbackFailure = "Could not generate artwork for",
+            ) { resolveDownloaded(request, albumGeneration) }
+            currentCoroutineContext().ensureActive()
+            deliverToSlot(request, gate, coverRevision, visual, deliver)
+        }
+    }
+
+    /**
+     * Answers the slot, unless the request's track changed its cover while it
+     * was being read: what was read is the old cover, and the surface is already
+     * reading the new one.
+     */
+    private suspend fun deliverToSlot(
+        request: ArtworkRequest,
+        gate: ArtworkRequestGate,
+        coverRevision: Long,
+        visual: ArtworkVisual?,
+        deliver: (ArtworkVisual?) -> Unit,
+    ) {
+        currentCoroutineContext().ensureActive()
+        if (!gate.accepts(request)) {
+            return
+        }
+        if (request.kind == ArtworkKind.TRACK && cache.trackRevision(request.trackUri) != coverRevision) {
+            return
+        }
+        onMainThread {
+            if (gate.accepts(request)) {
+                deliver(visual)
             }
         }
+    }
+
+    /**
+     * Runs [read]; if it fails, answers with the generated cover instead, and
+     * with null only when even that cannot be drawn — or when the caller asked
+     * for no placeholder ([placeholderOnFailure]).
+     *
+     * Catching here is load-bearing rather than tidy: Android ends the
+     * process for an exception that escapes *any* thread, and one of the
+     * failures this catches is teardown itself — a read that reaches the
+     * library handle after `MainActivity.onDestroy` closed it is refused
+     * with `IllegalStateException`. See [shutdown].
+     */
+    private fun visualOrFallback(
+        request: ArtworkRequest,
+        failure: String,
+        fallbackFailure: String,
+        placeholderOnFailure: Boolean = true,
+        read: () -> ArtworkVisual?,
+    ): ArtworkVisual? = try {
+        read()
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (error: Throwable) {
+        Log.w(TAG, "$failure ${request.trackUri}", error)
+        if (placeholderOnFailure) {
+            try {
+                generatedVisual(request, resolved = false)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (fallbackError: Throwable) {
+                Log.w(TAG, "$fallbackFailure ${request.trackUri}", fallbackError)
+                null
+            }
+        } else {
+            null
+        }
+    }
+
+    private fun laneFor(request: ArtworkRequest): CoroutineScope = when {
+        // An artist request that may download fetches inside its own read.
+        request.kind == ArtworkKind.ARTIST && request.allowFetch -> fetchScope
+        request.size == AndroidArtworkSize.LIST -> scope
+        else -> fullSizeScope
     }
 
     /** Fills both cover and fog LRUs without claiming a visible slot. */
     fun prefetch(request: ArtworkRequest) {
         if (cache.artwork(request) != null) return
         val albumGeneration = cache.albumInvalidationGeneration()
-        val lane = when (request.size) {
-            AndroidArtworkSize.NOW_PLAYING -> fullSizeScope
-            AndroidArtworkSize.LIST -> scope
-            AndroidArtworkSize.ARTIST_DETAIL -> fullSizeScope
-        }
+        val lane = laneFor(request)
         if (!lane.isActive) {
             val rejected = RejectedExecutionException("artwork loader is shut down")
             Log.d(TAG, "Not prefetching artwork for ${request.trackUri}: the library is closing", rejected)
             return
         }
         lane.launch {
-            val visual = try {
-                resolveVisual(request, albumGeneration)
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (error: Throwable) {
-                Log.w(TAG, "Could not prefetch artwork for ${request.trackUri}", error)
-                try {
-                    generatedVisual(request, resolved = false)
-                } catch (cancelled: CancellationException) {
-                    throw cancelled
-                } catch (fallbackError: Throwable) {
-                    Log.w(
-                        TAG,
-                        "Could not generate prefetched artwork for ${request.trackUri}",
-                        fallbackError,
-                    )
-                    null
-                }
-            }
+            val visual = visualOrFallback(
+                request,
+                failure = "Could not prefetch artwork for",
+                fallbackFailure = "Could not generate prefetched artwork for",
+            ) { resolveLocal(request, albumGeneration) }
+                // A track that would first need a download is not warmed: prefetching
+                // never starts one.
                 ?: return@launch
             currentCoroutineContext().ensureActive()
             if (cache.fog(visual.image) == null) {
@@ -223,52 +335,100 @@ internal class TrackArtwork(
         networkReturnRevision += 1
     }
 
-    private fun resolveVisual(request: ArtworkRequest, albumGeneration: Long): ArtworkVisual {
-        if (!request.allowFetch) {
-            cache.artwork(request)?.let { return it }
-        }
-        val portraitPath = if (request.kind == ArtworkKind.ARTIST) {
-            if (request.allowFetch) {
-                resolveArtistPortraitFetched(request.artistName, request.size)
-            } else {
-                resolveArtistPortraitCached(request.artistName, request.size)
-            }
+    /**
+     * Everything that can be answered without the network. This itself returns
+     * null in exactly one case: a track request that may download found nothing
+     * locally, and [resolveDownloaded] is what is left.
+     *
+     * What [loadVisual] and [prefetch] see is that, *or* the null of
+     * [visualOrFallback], which answers null when the read threw and the
+     * placeholder could not be drawn either. A request that may download then
+     * downloads — the one thing left to try — and any other request is answered
+     * with null, which the surface shows as the plain placeholder.
+     */
+    private fun resolveLocal(request: ArtworkRequest, albumGeneration: Long): ArtworkVisual? {
+        cache.artwork(request)?.takeIf { cached -> cached.answers(request) }?.let { return it }
+        if (request.kind == ArtworkKind.ARTIST) return resolveArtist(request, albumGeneration)
+        val coverRevision = cache.trackRevision(request.trackUri)
+        val decoded = decodeRememberedCover(request)
+        if (decoded != null) return realVisual(request, decoded, coverRevision)
+        cache.resolvedArtworkAcrossSizes(request)?.let { return it }
+        if (request.mayDownloadTrackCover()) return null
+        return generatedVisual(
+            request,
+            resolved = true,
+            resolvedAtAlbumGeneration = albumGeneration,
+        )
+    }
+
+    /**
+     * The thumbnail the memo (or the provider) names for [request], decoded.
+     *
+     * A remembered path is handed out without looking at the file, so a
+     * thumbnail that Android purged while the process lives, or that is damaged,
+     * decodes to nothing. That is forgotten and resolved again once, which
+     * writes the thumbnail anew; if even that cannot be decoded the memo keeps a
+     * miss for the key until the next scan instead of asking on every load.
+     * Without a memo there is nothing to forget, so nothing is asked twice.
+     */
+    private fun decodeRememberedCover(request: ArtworkRequest): android.graphics.Bitmap? {
+        val path = resolve(request.trackUri, request.size)
+            .also { revalidator.served(request) }
+            ?: return null
+        decode(path)?.let { return it }
+        val memo = artworkMemo() ?: return null
+        val key = ArtworkPathKey(request.trackUri, request.size)
+        memo.forgetPath(key, path)
+        val again = resolve(request.trackUri, request.size) ?: return null
+        decode(again)?.let { return it }
+        memo.rejectPath(key, again)
+        return null
+    }
+
+    private fun resolveDownloaded(request: ArtworkRequest, albumGeneration: Long): ArtworkVisual {
+        val bitmap = fetchedAlbumCoverBitmap(request)
+            ?: return generatedVisual(
+                request,
+                resolved = true,
+                resolvedAtAlbumGeneration = albumGeneration,
+            )
+        return realVisual(request, bitmap)
+    }
+
+    private fun resolveArtist(request: ArtworkRequest, albumGeneration: Long): ArtworkVisual {
+        val portraitPath = if (request.allowFetch) {
+            resolveArtistPortraitFetched(request.artistName, request.size)
         } else {
-            null
+            resolveArtistPortraitCached(request.artistName, request.size)
         }
         val portrait = portraitPath?.let(decode)
         if (portrait != null && request.refreshesArtistPortrait()) {
             cache.invalidateArtistArtwork(request)
         }
-        val bitmap = portrait ?: if (request.kind == ArtworkKind.ARTIST) {
-            return generatedVisual(
+        return if (portrait != null) {
+            realVisual(request, portrait)
+        } else {
+            generatedVisual(
                 request,
                 resolved = true,
                 resolvedAtAlbumGeneration = albumGeneration,
             )
-        } else {
-            val decoded = resolve(request.trackUri, request.size)?.let(decode)
-            if (decoded != null) {
-                decoded
-            } else {
-                cache.resolvedArtworkAcrossSizes(request)?.let { return it }
-                fetchedAlbumCoverBitmap(request)
-                    ?: return generatedVisual(
-                        request,
-                        resolved = true,
-                        resolvedAtAlbumGeneration = albumGeneration,
-                    )
-            }
         }
-        return ArtworkVisual(
+    }
+
+    private fun realVisual(
+        request: ArtworkRequest,
+        bitmap: android.graphics.Bitmap,
+        coverRevision: Long? = null,
+    ): ArtworkVisual =
+        ArtworkVisual(
             image = bitmap.asImageBitmap(),
             ambientColors = if (request.size == AndroidArtworkSize.NOW_PLAYING) {
                 extractAmbientArtworkColors(bitmap)
             } else {
                 null
             },
-        ).also { visual -> cache.putArtwork(request, visual) }
-    }
+        ).also { visual -> cache.putArtwork(request, visual, coverRevision) }
 
     /**
      * The one network-shaped resolution step: only for a track request that
@@ -344,6 +504,8 @@ internal class TrackArtwork(
     fun shutdown() {
         scope.cancel()
         fullSizeScope.cancel()
+        fetchScope.cancel()
+        checkScope.cancel()
     }
 }
 
@@ -403,6 +565,9 @@ internal fun rememberTrackArtworkVisual(
     val enteredAtAlbumRevision = remember(request, artwork) { albumCoverRevision }
     val networkReturnRevision = artwork?.networkReturnRevision ?: 0L
     val enteredAtNetworkRevision = remember(request, artwork) { networkReturnRevision }
+    val coverRevisionGate = remember { ArtworkRequestGate() }
+    val coverRevision = artwork?.coverRevision(trackUri) ?: 0L
+    val enteredAtCoverRevision = remember(request, artwork) { coverRevision }
     DisposableEffect(request, artwork) {
         val admitted = gate.begin(trackUri, artworkSize, title, artist, allowFetch = allowFetch)
         artwork?.loadVisual(admitted, gate) { loaded ->
@@ -432,6 +597,36 @@ internal fun rememberTrackArtworkVisual(
         }
         onDispose {
             if (admitted != null) albumRevisionGate.invalidate(admitted)
+        }
+    }
+    // The track's cover turned out to have changed (a re-check of what was served
+    // from the memo): read it again and take whatever comes, a real cover or the
+    // placeholder of a cover that is really gone, because the one on screen is
+    // known to be wrong. A read that merely failed answers nothing, so the cover
+    // stays rather than giving way to a placeholder the library did not ask for.
+    // A fresh gate request keeps a row recycled meanwhile from being answered.
+    DisposableEffect(request, artwork, coverRevision) {
+        val admitted = if (artwork != null && coverRevision != enteredAtCoverRevision) {
+            coverRevisionGate.begin(
+                trackUri,
+                artworkSize,
+                title,
+                artist,
+                allowFetch = false,
+            ).also { rereadRequest ->
+                artwork.loadVisual(
+                    rereadRequest,
+                    coverRevisionGate,
+                    placeholderOnFailure = false,
+                ) { loaded ->
+                    if (loaded != null) visual = loaded
+                }
+            }
+        } else {
+            null
+        }
+        onDispose {
+            if (admitted != null) coverRevisionGate.invalidate(admitted)
         }
     }
     DisposableEffect(request, artwork, networkReturnRevision) {
@@ -490,11 +685,30 @@ internal fun ArtworkCover(
     )
 }
 
+/**
+ * Two reads at once for the rows on screen: after a cold start every one of
+ * them waits on a document provider, and the second thread halves that wait.
+ * `MusicLibrary.trackArtwork` holds no library lock beyond cloning the tree
+ * handle, publishes thumbnails through unique temporary files, and already runs
+ * concurrently from the full-size lane, so no further serialisation is needed.
+ */
 @OptIn(ExperimentalCoroutinesApi::class)
-private fun artworkListLane(): CoroutineDispatcher = Dispatchers.IO.limitedParallelism(1)
+private fun artworkListLane(): CoroutineDispatcher = Dispatchers.IO.limitedParallelism(2)
 
 @OptIn(ExperimentalCoroutinesApi::class)
 private fun artworkFullSizeLane(): CoroutineDispatcher = Dispatchers.IO.limitedParallelism(1)
+
+/**
+ * Downloads wait on the network for as long as their timeout, so they get a
+ * lane that no local read ever queues behind. One thread, not two: the core
+ * checks for a local cover before it downloads and records an attempt only once
+ * it finished, so the previous, current and next panels of one album — all of
+ * which miss locally at the same time — rely on running one after the other. The
+ * first download lands the cover and the other two find it on disk without
+ * touching the network.
+ */
+@OptIn(ExperimentalCoroutinesApi::class)
+private fun artworkFetchLane(): CoroutineDispatcher = Dispatchers.IO.limitedParallelism(1)
 
 /**
  * Only an artist request that just fetched invalidates the portrait shelves
@@ -503,6 +717,26 @@ private fun artworkFullSizeLane(): CoroutineDispatcher = Dispatchers.IO.limitedP
  */
 private fun ArtworkRequest.refreshesArtistPortrait(): Boolean =
     kind == ArtworkKind.ARTIST && allowFetch
+
+private fun ArtworkRequest.mayDownloadTrackCover(): Boolean =
+    allowFetch && kind == ArtworkKind.TRACK
+
+/**
+ * Whether this cached visual settles [request] without another read.
+ *
+ * A request that may not download trusts whatever is cached. One that may
+ * (`allowFetch`) never trusts a cached *placeholder*: a miss it remembered
+ * permanently would make the B3 backfill's later download, or a transient
+ * failure the FFI never memoises, unreachable from here. Re-resolving is safe
+ * — the FFI side already memoises a definitive miss per process. A real track
+ * cover, though, has nothing left to find (NET-7a: a surface that already shows
+ * a real cover is not read again), so it answers an `allowFetch` request too.
+ *
+ * Artist requests keep the re-resolve: their fetch publishes the portrait
+ * credit and refreshes the other artist shelves as a side effect.
+ */
+private fun ArtworkVisual.answers(request: ArtworkRequest): Boolean =
+    !request.allowFetch || (!generated && request.kind == ArtworkKind.TRACK)
 
 private fun String.shortenedForLog(): String = takeLast(48)
 
