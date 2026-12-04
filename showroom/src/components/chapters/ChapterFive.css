@@ -77,6 +77,13 @@
   color: oklch(74% 0.009 269);
 }
 
+.ledger tbody th {
+  padding: 14px 12px 14px 0;
+  font-weight: 400;
+  text-align: left;
+  color: oklch(90% 0.006 269);
+}
+
 .ledger thead th:first-child {
   padding-left: 0;
   text-align: left;
@@ -84,13 +91,6 @@
 
 .ledger thead th:last-child {
   padding-right: 0;
-}
-
-.ledger tbody th {
-  padding: 14px 12px 14px 0;
-  font-weight: 400;
-  text-align: left;
-  color: oklch(90% 0.006 269);
 }
 
 .ledger td {
