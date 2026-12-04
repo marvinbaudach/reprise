@@ -22,6 +22,7 @@ internal fun Context.sharedMusicLibrary(): MusicLibrary {
             MusicLibrary.open(app.filesDir.absolutePath, app.cacheDir.absolutePath).also { library ->
                 library.registerTrackPcmDecoder(MediaCodecTrackDecoder(app.contentResolver))
                 artworkMemos[library] = ArtworkPathMemo(File(app.cacheDir, ARTWORK_MEMO_FILE))
+                registerArtworkTrimming(app)
             }
         }
     }

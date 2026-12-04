@@ -99,6 +99,20 @@ class ArtworkCachePlaceholderShelfTest {
         assertNull(cache.artwork(request("other", AndroidArtworkSize.LIST)))
     }
 
+    @Test
+    fun three_cover_less_now_playing_panels_keep_their_placeholders() {
+        val cache = ArtworkCache()
+        val panels = (0 until 3).map { request("bare-panel-$it", AndroidArtworkSize.NOW_PLAYING) }
+        val drawn = panels.map { panel ->
+            visual(Color.GRAY).also { cache.putGenerated(panel, it, resolved = true) }
+        }
+
+        panels.forEachIndexed { index, panel ->
+            assertSame("panel $index was evicted", drawn[index], cache.generated(panel))
+            assertSame("panel $index lost its resolved answer", drawn[index], cache.artwork(panel))
+        }
+    }
+
     private fun request(name: String, size: AndroidArtworkSize) = ArtworkRequest(
         trackUri = "content://tracks/$name",
         size = size,
@@ -112,8 +126,8 @@ class ArtworkCachePlaceholderShelfTest {
     }
 
     private companion object {
-        /** More than the old 32-entry shelf, and less than the new one. */
-        const val REAL_LIST_COVERS = 30
+        /** More than the old shared 32-entry shelf, and less than the 128 of the new one. */
+        const val REAL_LIST_COVERS = 100
 
         /** Far more placeholders than any shelf is ever sized for. */
         const val PLACEHOLDER_FLOOD = 300

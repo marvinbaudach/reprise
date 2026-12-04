@@ -9,8 +9,9 @@ import uniffi.reprise_android_ffi.AndroidArtworkSize
 // PNG whose longest edge is at most 168 px (the measured 56 dp slot at 3x, and
 // the thumbnail is never upscaled), and `BitmapFactory.decodeFile` hands back
 // ARGB_8888, 4 bytes a pixel: at most 168 x 168 x 4 = 110 KiB a cover, so a
-// full shelf is at most about 14 MiB — a small part of the app's heap, and the
-// price of not reading a document provider again on every scroll back.
+// full shelf is at most about 14 MiB. Pixel memory is native on API 26+, so it
+// does not count against the Java heap limit: nothing but the low-memory
+// killer bounds it, which is why [ArtworkCache.onTrimMemory] gives it back.
 private const val LIST_ARTWORK_CAPACITY = 128
 private const val NOW_PLAYING_ARTWORK_CAPACITY = 3
 private const val ARTIST_DETAIL_ARTWORK_CAPACITY = 1
@@ -19,12 +20,25 @@ private const val ARTIST_DETAIL_ARTWORK_CAPACITY = 1
 // cover-less rows can never push a real cover out: drawing one again costs
 // milliseconds, a real cover costs a provider read and a decode. They are
 // ARGB_8888 too. A LIST placeholder is 168 px (110 KiB), so 32 of them are
-// about 3.5 MiB. A NOW_PLAYING one is 1092 px (about 4.5 MiB) and an
-// ARTIST_DETAIL one 640 px (about 1.6 MiB): those shelves hold one each, on
-// top of the real ones, and no more.
+// about 3.5 MiB. A NOW_PLAYING one is 1092 px (about 4.5 MiB): the pager shows
+// three panels, and with two or three cover-less neighbours a shelf of one
+// would evict a placeholder on every swipe and draw a 1092 px bitmap (and its
+// fog) again, so that shelf holds three, about 13.5 MiB. An ARTIST_DETAIL one
+// is 640 px (about 1.6 MiB) and its shelf holds one.
+//
+// Worst case, every shelf full: 14 + 3.5 + 13.5 (real now playing) + 13.5
+// (placeholder now playing) + 3 (artist detail, real and placeholder), about
+// 48 MiB of native pixels, plus the fog bitmaps.
 private const val LIST_GENERATED_CAPACITY = 32
-private const val NOW_PLAYING_GENERATED_CAPACITY = 1
+private const val NOW_PLAYING_GENERATED_CAPACITY = 3
 private const val ARTIST_DETAIL_GENERATED_CAPACITY = 1
+
+// ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW (10), RUNNING_CRITICAL (15) and
+// UI_HIDDEN (20, which fires each time the app leaves the screen).
+private const val TRIM_LIST_LEVEL = 10
+
+// ComponentCallbacks2.TRIM_MEMORY_BACKGROUND: the process is on the LRU list.
+private const val TRIM_EVERYTHING_LEVEL = 40
 
 private data class TrackArtworkKey(
     val trackUri: String,
@@ -246,6 +260,29 @@ internal class ArtworkCache(
         ) {
             resolvedFallbacks(request.size)[request.trackKey()] = generatedKey
         }
+    }
+
+    /**
+     * Gives memory back when the system asks for it ([ComponentCallbacks2]
+     * levels). The list shelves and every placeholder are the cheapest to
+     * rebuild — a thumbnail decode and a few milliseconds of drawing, the paths
+     * being remembered by [ArtworkPathMemo] — so they go first, as soon as the
+     * UI is hidden or the app runs low; the real now-playing and artist covers
+     * and the fogs follow only once the process is a background candidate.
+     * Surfaces that are on screen hold their own bitmap and keep drawing.
+     */
+    @Synchronized
+    fun onTrimMemory(level: Int) {
+        if (level >= TRIM_EVERYTHING_LEVEL) {
+            visualShelves.values.forEach { it.clear() }
+            fogs.clear()
+        } else if (level >= TRIM_LIST_LEVEL) {
+            visuals(AndroidArtworkSize.LIST).clear()
+        } else {
+            return
+        }
+        generatedShelves.values.forEach { it.clear() }
+        resolvedFallbackShelves.values.forEach { it.clear() }
     }
 
     @Synchronized
