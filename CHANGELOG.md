@@ -4,6 +4,38 @@ Reprise release notes are curated from the changes that reached the stable
 branch. They describe user-visible changes rather than reproducing commit
 messages.
 
+## [0.1.380] - 2026-12-04
+
+### Android
+
+- Settings open on their menu straight away. The playback settings are read
+  before they are needed, so the first open no longer shows a loading line.
+- Changing a playback setting or dragging the equalizer no longer waits for a
+  running scan to let go of the library.
+- Tapping a settings row twice while its page slides in opens one page, not
+  two, so back returns to the overview. A second back while a page slides out
+  no longer closes the settings altogether.
+- Settings that are opened again no longer start with the error of the last
+  visit.
+- Covers are remembered from the last session and shown at once, then checked
+  in the background. Downloads of missing covers no longer hold up the covers
+  that are already on the device.
+- The seek slider in Now Playing announces position and length to TalkBack.
+
+### Library
+
+- Playlists and lyrics files that begin with a byte-order mark are read
+  correctly. The mark used to swallow the first timed lyrics line and made
+  the playlist header count as a track.
+- A line break in a title can no longer split its entry in an exported
+  playlist.
+
+### Tools, packaging, and reliability
+
+- The command line answers an empty concert list with "no upcoming
+  concerts" instead of printing nothing.
+- Dependencies are on their latest compatible releases.
+
 ## [0.1.377] - 2026-12-03
 
 ### Playback and presentation

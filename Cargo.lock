@@ -2817,7 +2817,7 @@ checksum = "d902046e6a28a1e4c3cab97258a0ce11e994903f01c2d97a9447a0b3df85f4f6"
 
 [[package]]
 name = "reprise-android-ffi"
-version = "0.1.379"
+version = "0.1.380"
 dependencies = [
  "reprise-core",
  "reprise-view",
@@ -2833,7 +2833,7 @@ dependencies = [
 
 [[package]]
 name = "reprise-cli"
-version = "0.1.379"
+version = "0.1.380"
 dependencies = [
  "chrono",
  "clap",
@@ -2849,7 +2849,7 @@ dependencies = [
 
 [[package]]
 name = "reprise-core"
-version = "0.1.379"
+version = "0.1.380"
 dependencies = [
  "async-channel",
  "chrono",
@@ -2879,7 +2879,7 @@ dependencies = [
 
 [[package]]
 name = "reprise-gnome"
-version = "0.1.379"
+version = "0.1.380"
 dependencies = [
  "async-channel",
  "chrono",
@@ -2906,7 +2906,7 @@ dependencies = [
 
 [[package]]
 name = "reprise-mcp"
-version = "0.1.379"
+version = "0.1.380"
 dependencies = [
  "chrono",
  "reprise-core",
@@ -2925,7 +2925,7 @@ dependencies = [
 
 [[package]]
 name = "reprise-platform-linux"
-version = "0.1.379"
+version = "0.1.380"
 dependencies = [
  "async-channel",
  "futures-lite",
@@ -2946,7 +2946,7 @@ dependencies = [
 
 [[package]]
 name = "reprise-runtime-protocol"
-version = "0.1.379"
+version = "0.1.380"
 dependencies = [
  "serde",
  "serde_json",
@@ -2955,7 +2955,7 @@ dependencies = [
 
 [[package]]
 name = "reprise-stems"
-version = "0.1.379"
+version = "0.1.380"
 dependencies = [
  "flacenc",
  "ort",
@@ -2970,7 +2970,7 @@ dependencies = [
 
 [[package]]
 name = "reprise-view"
-version = "0.1.379"
+version = "0.1.380"
 dependencies = [
  "reprise-core",
 ]

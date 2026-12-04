@@ -139,6 +139,12 @@
     <!-- One entry per promoted release, not per merge into dev. Every merge
          raises the workspace version; only a promotion to main ships one.
          See docs/agents/branching.md and RELEASING.md. -->
+    <release version="0.1.380" date="2026-12-04" type="stable">
+      <description>
+        <p>Playlists and lyrics files that begin with a byte-order mark are read correctly; the mark used to swallow the first timed lyrics line and made the playlist header count as a track. On Android, settings open on their menu straight away, a quick second tap or a second back no longer leaves the settings in the wrong place, playback settings and the equalizer no longer wait for a running scan, and covers are shown at once from what the last session learned.</p>
+        <p xml:lang="de">Wiedergabelisten und Liedtextdateien, die mit einer Bytereihenfolge-Marke beginnen, werden korrekt gelesen; bisher verschluckte die Marke die erste Liedtextzeile mit Zeitstempel und ließ die Kopfzeile der Wiedergabeliste als Titel zählen. Unter Android öffnen sich die Einstellungen sofort mit ihrem Menü, ein schnelles zweites Tippen oder ein zweites Zurück führt nicht mehr an die falsche Stelle, Wiedergabeeinstellungen und Equalizer warten nicht mehr auf einen laufenden Scan, und Cover erscheinen sofort aus dem, was die letzte Sitzung gelernt hat.</p>
+      </description>
+    </release>
     <release version="0.1.377" date="2026-12-03" type="stable">
       <description>
         <p>The cover in Now Playing casts a shadow in its own colours, has a fine contour that sets dark covers off a dark panel and light covers off a light one, and tints the panel faintly without changing its brightness, so text stays as readable as before. Skipping within an album no longer makes the shadow and tint flicker. The Flatpak build now carries its own Ticketmaster key, so Concerts works without a key of your own.</p>
