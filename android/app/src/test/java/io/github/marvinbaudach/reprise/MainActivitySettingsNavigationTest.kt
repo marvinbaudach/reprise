@@ -3,17 +3,23 @@ package io.github.marvinbaudach.reprise
 import android.app.Application
 import android.os.Looper
 import androidx.activity.OnBackPressedCallback
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModelProvider
+import io.github.marvinbaudach.reprise.settings.SETTINGS_PAGE_SLIDE_MS
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -25,6 +31,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import kotlin.math.roundToInt
 
 /**
  * Settings navigation claims run through the same path as a device:
@@ -133,6 +140,142 @@ class MainActivitySettingsNavigationTest {
         compose.onAllNodesWithTag("settings-overview-row").assertCountEquals(0)
     }
 
+    /**
+     * The overview stays on screen, and tappable, in the strip the arriving
+     * page has not covered yet. A second tap there used to push the same page
+     * again, so that one press of back landed on a page instead of the overview.
+     */
+    @Test
+    fun aSecondTapDuringTheSlideInDoesNotPushThePageAgain() {
+        openSettings()
+        compose.waitForIdle()
+
+        compose.mainClock.autoAdvance = false
+        tapOverviewRow(AUDIO_ROW)
+        compose.mainClock.advanceTimeByFrame()
+        compose.mainClock.advanceTimeBy(TAP_DELAY_MS)
+        compose.onNodeWithTag("settings-page-audio").assertExists()
+        tapOverviewRow(AUDIO_ROW)
+        compose.mainClock.advanceTimeBy(2L * SETTINGS_PAGE_SLIDE_MS)
+        compose.onNodeWithTag("settings-page-audio").assertIsDisplayed()
+
+        compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
+        compose.mainClock.advanceTimeBy(2L * SETTINGS_PAGE_SLIDE_MS)
+
+        compose.onAllNodesWithTag("settings-overview-row").assertCountEquals(4)
+        compose.onAllNodesWithTag("settings-page-audio").assertCountEquals(0)
+        assertTrue(surfaceState().settingsVisible)
+    }
+
+    /**
+     * Tapping a different row while the first page is still arriving is
+     * ignored: one tap opens one page, so back always comes out at the overview.
+     */
+    @Test
+    fun aTapOnAnotherRowDuringTheSlideInIsIgnored() {
+        openSettings()
+        compose.waitForIdle()
+
+        compose.mainClock.autoAdvance = false
+        tapOverviewRow(AUDIO_ROW)
+        compose.mainClock.advanceTimeByFrame()
+        compose.mainClock.advanceTimeBy(TAP_DELAY_MS)
+        tapOverviewRow(APPEARANCE_ROW)
+        compose.mainClock.advanceTimeBy(2L * SETTINGS_PAGE_SLIDE_MS)
+        compose.onNodeWithTag("settings-page-audio").assertIsDisplayed()
+        compose.onAllNodesWithContentDescription("Back to Settings").assertCountEquals(1)
+
+        compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
+        compose.mainClock.advanceTimeBy(2L * SETTINGS_PAGE_SLIDE_MS)
+
+        compose.onAllNodesWithTag("settings-overview-row").assertCountEquals(4)
+        compose.onAllNodesWithTag("settings-page-audio").assertCountEquals(0)
+        compose.onAllNodesWithContentDescription("Back to Settings").assertCountEquals(0)
+        assertTrue(surfaceState().settingsVisible)
+    }
+
+    /** Two quick presses of the page's back arrow leave one level, not two. */
+    @Test
+    fun aSecondTapOnTheBackArrowDuringTheSlideOutDoesNotLeaveTheSettings() {
+        openSettings()
+        compose.onNodeWithContentDescription("Open Audio").performClick()
+        compose.onNodeWithTag("settings-page-audio").assertIsDisplayed()
+
+        compose.mainClock.autoAdvance = false
+        compose.onNodeWithContentDescription("Back to Settings").performClick()
+        compose.mainClock.advanceTimeByFrame()
+        compose.mainClock.advanceTimeBy(TAP_DELAY_MS)
+        compose.onNodeWithContentDescription("Back to Settings").performClick()
+        compose.mainClock.advanceTimeBy(2L * SETTINGS_PAGE_SLIDE_MS)
+
+        compose.onAllNodesWithTag("settings-overview-row").assertCountEquals(4)
+        compose.onAllNodesWithTag("settings-page-audio").assertCountEquals(0)
+        assertTrue(surfaceState().settingsVisible)
+    }
+
+    /**
+     * Going back from a page, frame by frame, inside the real overlay: the
+     * overview is what is behind the leaving page, and the next time the
+     * settings open they open on the overview, not on the page left behind.
+     */
+    @Test
+    fun backFromAPageSlidesItOutOverTheOverviewAndReopeningStartsOnTheOverview() {
+        openSettings()
+        compose.onNodeWithContentDescription("Open Audio").performClick()
+        compose.onNodeWithTag("settings-page-audio").assertIsDisplayed()
+        compose.onAllNodesWithTag("settings-overview-row").assertCountEquals(0)
+
+        compose.mainClock.autoAdvance = false
+        compose.onNodeWithContentDescription("Back to Settings").performClick()
+        compose.mainClock.advanceTimeByFrame()
+        compose.mainClock.advanceTimeBy(SETTINGS_PAGE_SLIDE_MS / 2L)
+        compose.onAllNodesWithTag("settings-overview-row").assertCountEquals(4)
+        compose.onNodeWithTag("settings-page-audio").assertExists()
+        assertTrue("the page is leaving to the right", audioPageLeftPx() > 0)
+
+        compose.mainClock.advanceTimeBy(2L * SETTINGS_PAGE_SLIDE_MS)
+        compose.onAllNodesWithTag("settings-page-audio").assertCountEquals(0)
+        compose.onAllNodesWithTag("settings-overview-row").assertCountEquals(4)
+        assertTrue(surfaceState().settingsVisible)
+
+        compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
+        compose.waitForIdle()
+        compose.mainClock.advanceTimeByFrame()
+        compose.mainClock.advanceTimeBy(2L * SETTINGS_PAGE_SLIDE_MS)
+        assertFalse(surfaceState().settingsVisible)
+        compose.onAllNodesWithTag("settings-overlay").assertCountEquals(0)
+
+        // The menu is not what is under test: open it at full speed, and
+        // freeze the clock only for the first frames of the overlay itself.
+        compose.mainClock.autoAdvance = true
+        compose.onNodeWithContentDescription("Library actions").performClick()
+        compose.waitForIdle()
+        compose.mainClock.autoAdvance = false
+        compose.onNodeWithText("Settings").performClick()
+        repeat(REOPEN_FRAMES) {
+            compose.mainClock.advanceTimeByFrame()
+            compose.onAllNodesWithTag("settings-page-audio").assertCountEquals(0)
+            compose.onAllNodesWithTag("settings-overview-row").assertCountEquals(4)
+        }
+        compose.mainClock.advanceTimeBy(2L * SETTINGS_PAGE_SLIDE_MS)
+        compose.onAllNodesWithTag("settings-overview-row").assertCountEquals(4)
+        compose.onAllNodesWithTag("settings-page-audio").assertCountEquals(0)
+    }
+
+    private fun audioPageLeftPx(): Int = with(compose.density) {
+        compose.onNodeWithTag("settings-page-audio").getUnclippedBoundsInRoot().left.toPx().roundToInt()
+    }
+
+    /**
+     * Taps in the row's left part: while a page slides in from the right, that
+     * is the strip of the overview it has not covered yet.
+     */
+    private fun tapOverviewRow(index: Int) {
+        compose.onAllNodesWithTag("settings-overview-row")[index].performTouchInput {
+            click(Offset(width * EXPOSED_STRIP_FRACTION, height / 2f))
+        }
+    }
+
     private fun openSettings() {
         compose.onNodeWithContentDescription("Library actions").performClick()
         compose.onNodeWithText("Settings").performClick()
@@ -140,4 +283,12 @@ class MainActivitySettingsNavigationTest {
 
     private fun surfaceState(): MobileSurfaceViewModel =
         ViewModelProvider(compose.activity)[MobileSurfaceViewModel::class.java]
+
+    private companion object {
+        const val AUDIO_ROW = 1
+        const val APPEARANCE_ROW = 2
+        const val TAP_DELAY_MS = 50L
+        const val EXPOSED_STRIP_FRACTION = 0.3f
+        const val REOPEN_FRAMES = 12
+    }
 }
