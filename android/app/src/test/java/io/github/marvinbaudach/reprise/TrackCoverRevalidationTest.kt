@@ -117,7 +117,7 @@ class TrackCoverRevalidationTest {
             uri = COVER_URI_B
             compose.waitForIdle()
             // The check queued ahead of the new row's request and waits for it.
-            process.lane.runUntil { process.artwork.coverRevision(COVER_URI_A) == 1L }
+            process.lane.settle()
             compose.waitForIdle()
             process.lane.runAll()
             compose.waitForIdle()

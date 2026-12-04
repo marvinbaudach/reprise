@@ -6,7 +6,11 @@ import androidx.compose.ui.graphics.asAndroidBitmap
 import java.io.File
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.coroutines.CoroutineContext
+import kotlin.coroutines.resume
+import kotlinx.coroutines.CancellableContinuation
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Delay
+import kotlinx.coroutines.InternalCoroutinesApi
 import uniffi.reprise_android_ffi.AndroidArtworkSize
 
 internal const val COVER_URI_A = "content://tracks/a"
@@ -128,34 +132,83 @@ internal fun List<ArtworkVisual?>.bitmaps(): List<Bitmap?> = map { it?.image?.as
 internal fun bitmap(colour: Int): Bitmap =
     Bitmap.createBitmap(6, 6, Bitmap.Config.ARGB_8888).apply { eraseColor(colour) }
 
-/** A lane that runs only when told to, so the order of the work is visible. */
-internal class ManualCoverLane : CoroutineDispatcher() {
+/**
+ * A lane that runs only when told to, so the order of the work is visible, and
+ * that owns its own clock: a `delay` resumes when a test advances the virtual
+ * time ([advanceTimeBy], [settle]), never on a timer thread, so a test neither
+ * sleeps nor races the load of the machine. Queue and timers are guarded by one
+ * lock; the lane may be dispatched to from any thread.
+ */
+@OptIn(InternalCoroutinesApi::class)
+internal class ManualCoverLane : CoroutineDispatcher(), Delay {
+    private class Timer(val due: Long, val continuation: CancellableContinuation<Unit>)
+
+    private val lock = Any()
     private val work = ArrayDeque<Runnable>()
+    private val timers = mutableListOf<Timer>()
+    private var now = 0L
+
+    private val delaysAsked = mutableListOf<Long>()
+
+    /** The delays that were asked for, in order, in milliseconds. */
+    val requestedDelays: List<Long>
+        get() = synchronized(lock) { delaysAsked.toList() }
+
+    /** Work that is ready to run now, not counting what waits for time to pass. */
+    val pending: Int
+        get() = synchronized(lock) { work.size }
 
     override fun dispatch(context: CoroutineContext, block: Runnable) {
-        work.addLast(block)
+        synchronized(lock) { work.addLast(block) }
+    }
+
+    override fun scheduleResumeAfterDelay(
+        timeMillis: Long,
+        continuation: CancellableContinuation<Unit>,
+    ) {
+        val timer = synchronized(lock) {
+            delaysAsked += timeMillis
+            Timer(now + timeMillis, continuation).also { timers += it }
+        }
+        continuation.invokeOnCancellation { synchronized(lock) { timers -= timer } }
     }
 
     fun runNext() {
-        work.removeFirstOrNull()?.run()
+        synchronized(lock) { work.removeFirstOrNull() }?.run()
     }
 
     fun runAll() {
-        while (work.isNotEmpty()) work.removeFirst().run()
+        while (true) (synchronized(lock) { work.removeFirstOrNull() } ?: return).run()
     }
 
-    /**
-     * Runs the lane until [done], for work that comes back through a timer: a
-     * check that yields to a blank request resumes after its poll interval, on
-     * whichever thread the timer owns, and a fixed sleep would be a race against
-     * the load of the machine. Bounded, so a lost resume fails instead of hanging.
-     */
-    fun runUntil(timeoutMs: Long = 5_000L, done: () -> Boolean) {
-        val deadline = System.nanoTime() + timeoutMs * 1_000_000L
+    /** Runs what is ready, lets [ms] of virtual time pass, and runs what that made ready. */
+    fun advanceTimeBy(ms: Long) {
+        val target = synchronized(lock) { now + ms }
+        runAll()
         while (true) {
+            val due = synchronized(lock) {
+                timers.filter { it.due <= target }.minByOrNull { it.due }?.also {
+                    timers -= it
+                    now = maxOf(now, it.due)
+                }
+            } ?: break
+            due.continuation.resume(Unit)
             runAll()
-            if (done() || System.nanoTime() > deadline) return
-            Thread.sleep(10L)
         }
+        synchronized(lock) { now = target }
+    }
+
+    /** Runs the lane until nothing is ready and no timer is left, however far off. */
+    fun settle() {
+        repeat(SETTLE_BOUND) {
+            runAll()
+            val next = synchronized(lock) { timers.minByOrNull { it.due } } ?: return
+            advanceTimeBy(maxOf(0L, next.due - synchronized(lock) { now }))
+        }
+        error("the lane did not settle")
+    }
+
+    private companion object {
+        const val SETTLE_BOUND = 10_000
     }
 }

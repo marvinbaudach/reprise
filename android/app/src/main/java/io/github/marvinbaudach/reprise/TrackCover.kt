@@ -103,7 +103,11 @@ internal class TrackArtwork(
     /**
      * How often [trackUri]'s cover was found to have changed since the app
      * started. A surface that keys an effect on it reads the track's cover again
-     * when it moves; every other track's value stays put.
+     * when it moves; every other track's value stays put, so the effect of any
+     * other track does not run. The values live in one snapshot map, though, so
+     * a bump recomposes every host that read *any* track's revision — each such
+     * host finds its own value unchanged and does nothing more. A change is rare
+     * (once per changed cover and epoch), which is why one map is enough.
      */
     fun coverRevision(trackUri: String): Long = coverRevisions[trackUri] ?: 0L
 

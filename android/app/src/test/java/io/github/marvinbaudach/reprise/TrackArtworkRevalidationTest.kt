@@ -170,7 +170,7 @@ class TrackArtworkRevalidationTest {
     }
 
     @Test
-    fun a_check_never_runs_ahead_of_a_request_that_has_no_answer_yet() {
+    fun a_check_queued_behind_two_requests_runs_after_both() {
         world.providerPath[COVER_URI_B] = COVER_PATH_B
         val first = world.process()
         first.resolveOnce(COVER_URI_A)
@@ -183,7 +183,7 @@ class TrackArtworkRevalidationTest {
         second.lane.runAll()
 
         assertEquals(
-            "A is on screen at once, B is read, and only then is A checked",
+            "A is on screen at once, B is read, and A is checked after both were answered",
             listOf("deliver $COVER_URI_A", "read $COVER_URI_B", "deliver $COVER_URI_B", "read $COVER_URI_A"),
             world.events,
         )
@@ -205,7 +205,7 @@ class TrackArtworkRevalidationTest {
         assertEquals("the check yielded: B is still blank", listOf("deliver $COVER_URI_A"), world.events)
 
         second.lane.runNext()
-        second.lane.runUntil { "read $COVER_URI_A" in world.events }
+        second.lane.settle()
 
         assertEquals(
             listOf("deliver $COVER_URI_A", "read $COVER_URI_B", "deliver $COVER_URI_B", "read $COVER_URI_A"),
