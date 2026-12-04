@@ -319,9 +319,7 @@ internal class TrackArtwork(
         cache.artwork(request)?.takeIf { cached -> cached.answers(request) }?.let { return it }
         if (request.kind == ArtworkKind.ARTIST) return resolveArtist(request, albumGeneration)
         val coverRevision = cache.trackRevision(request.trackUri)
-        val decoded = resolve(request.trackUri, request.size)
-            .also { revalidator.served(request) }
-            ?.let(decode)
+        val decoded = decodeRememberedCover(request)
         if (decoded != null) return realVisual(request, decoded, coverRevision)
         cache.resolvedArtworkAcrossSizes(request)?.let { return it }
         if (request.mayDownloadTrackCover()) return null
@@ -330,6 +328,30 @@ internal class TrackArtwork(
             resolved = true,
             resolvedAtAlbumGeneration = albumGeneration,
         )
+    }
+
+    /**
+     * The thumbnail the memo (or the provider) names for [request], decoded.
+     *
+     * A remembered path is handed out without looking at the file, so a
+     * thumbnail that Android purged while the process lives, or that is damaged,
+     * decodes to nothing. That is forgotten and resolved again once, which
+     * writes the thumbnail anew; if even that cannot be decoded the memo keeps a
+     * miss for the key until the next scan instead of asking on every load.
+     * Without a memo there is nothing to forget, so nothing is asked twice.
+     */
+    private fun decodeRememberedCover(request: ArtworkRequest): android.graphics.Bitmap? {
+        val path = resolve(request.trackUri, request.size)
+            .also { revalidator.served(request) }
+            ?: return null
+        decode(path)?.let { return it }
+        val memo = artworkMemo() ?: return null
+        val key = ArtworkPathKey(request.trackUri, request.size)
+        memo.forgetPath(key, path)
+        val again = resolve(request.trackUri, request.size) ?: return null
+        decode(again)?.let { return it }
+        memo.rejectPath(key, again)
+        return null
     }
 
     private fun resolveDownloaded(request: ArtworkRequest, albumGeneration: Long): ArtworkVisual {

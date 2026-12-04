@@ -25,6 +25,12 @@ internal class CoverRevalidationWorld(private val memoFile: File) {
     val existing = mutableSetOf<String>()
     val providerPath = mutableMapOf<String, String?>()
     val failingReads = mutableSetOf<String>()
+
+    /** Thumbnails that exist but cannot be decoded: purged underneath us, or damaged. */
+    val unreadable = mutableSetOf<String>()
+
+    /** Whether a provider read writes a thumbnail again, as the core does when it is gone. */
+    var readsRepairThumbnails = true
     val reads = AtomicInteger()
     val scans = AtomicInteger()
 
@@ -60,7 +66,10 @@ internal class CoverRevalidationWorld(private val memoFile: File) {
                 events += "read $uri"
                 reads.incrementAndGet()
                 check(uri !in failingReads) { "the provider is closed" }
-                providerPath[uri]?.also { existing += it }
+                providerPath[uri]?.also {
+                    existing += it
+                    if (readsRepairThumbnails) unreadable -= it
+                }
             },
         ) {
             override fun artworkMemo() = memo
@@ -78,7 +87,7 @@ internal class CoverRevalidationWorld(private val memoFile: File) {
             resolve = session::artworkFor,
             decode = { path ->
                 whileDecoding(path)
-                decodes[path]
+                decodes[path].takeUnless { path in unreadable }
             },
             fallback = { _, _, _ -> bitmap(Color.MAGENTA) },
             cache = cache,
