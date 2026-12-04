@@ -31,6 +31,26 @@ meson compile -C _build
 
 Flatpak development is described in [flatpak/README.md](flatpak/README.md).
 
+## Translate Reprise
+
+Translations need no Rust and no build. Each language is one gettext catalog
+under `po/`, such as `po/fr.po`. Open it in [Poedit](https://poedit.net/),
+[Gtranslator](https://apps.gnome.org/Gtranslator/) or a text editor, fill in
+the empty `msgstr ""` entries, keep placeholders like `{}` and any markup
+exactly as they appear in `msgid`, and add your name to `translator-credits`.
+Partial translations are welcome. Check the file before opening a pull request
+against `dev`:
+
+```sh
+msgfmt --check --statistics -o /dev/null po/fr.po
+```
+
+To add a new language, add its code to `po/LINGUAS` and create the catalog
+from the template: `msginit -i po/reprise.pot -l <code> -o po/<code>.po`.
+Issues labelled
+[`good first issue`](https://github.com/marvinbaudach/reprise/labels/good%20first%20issue)
+list the catalogs that need the most help.
+
 ## Make a change
 
 Start a focused branch from `dev`, add a failing test for the behavior, make
