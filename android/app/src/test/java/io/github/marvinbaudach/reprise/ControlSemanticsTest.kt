@@ -6,6 +6,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -78,6 +79,24 @@ class ControlSemanticsTest {
     }
 
     @Test
+    fun theSeekSliderAnnouncesTheTrackDurationWhileThePlayerHasNotReportedOne() {
+        // The visible remaining label falls back to the track's own duration
+        // until the player reports one; TalkBack has to say the same.
+        val playback = seekPlayback(positionMs = 0, durationMs = 0)
+        compose.setContent { SeekSliderContent(playback, trackDurationMs = 225_000) }
+
+        compose.onNodeWithTag("now-playing-remaining")
+            .assertTextEquals(remainingLabel(0, 0, 225_000))
+        compose.onNodeWithTag("now-playing-seek")
+            .assert(
+                SemanticsMatcher.expectValue(
+                    SemanticsProperties.StateDescription,
+                    "0:00 of 3:45",
+                ),
+            )
+    }
+
+    @Test
     fun theArtistBackRowIsAButton() {
         compose.setContent {
             RepriseTheme(theme, darkPalette = true) {
@@ -122,12 +141,15 @@ class ControlSemanticsTest {
     }
 
     @androidx.compose.runtime.Composable
-    private fun SeekSliderContent(playback: PlaybackUiState) {
+    private fun SeekSliderContent(
+        playback: PlaybackUiState,
+        trackDurationMs: Long = playback.durationMs,
+    ) {
         RepriseTheme(theme, darkPalette = true) {
             CompositionLocalProvider(LocalPlaybackControls provides DisconnectedPlaybackControls) {
                 SpectralSeekSlider(
                     trackId = SEEK_TRACK_ID,
-                    trackDurationMs = playback.durationMs,
+                    trackDurationMs = trackDurationMs,
                     playback = playback,
                     surfaceState = surfaceState,
                 )

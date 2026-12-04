@@ -52,6 +52,9 @@ internal fun SpectralSeekSlider(
         surfaceState.acceptPlaybackSnapshot(trackId, playback.positionMs)
     }
     val durationMs = playback.durationMs.coerceAtLeast(0)
+    // What the remaining label counts down from: the player's duration once it
+    // reports one, the track's own until then. TalkBack has to say the same.
+    val announcedDurationMs = playback.durationMs.takeIf { it > 0 } ?: trackDurationMs
     val sliderMaximum = durationMs.coerceAtLeast(1).toFloat()
     val displayed = position.positionMs.coerceIn(0, durationMs.coerceAtLeast(0))
     // Material3 1.5 dropped the value-based Slider that took custom thumb and
@@ -76,8 +79,8 @@ internal fun SpectralSeekSlider(
                 // not what the visible clock says. Say the clock instead.
                 .semantics {
                     contentDescription = "Seek"
-                    stateDescription = if (durationMs > 0) {
-                        "${formatDuration(displayed)} of ${formatDuration(durationMs)}"
+                    stateDescription = if (announcedDurationMs > 0) {
+                        "${formatDuration(displayed)} of ${formatDuration(announcedDurationMs)}"
                     } else {
                         formatDuration(displayed)
                     }
