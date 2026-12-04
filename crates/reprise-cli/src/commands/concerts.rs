@@ -27,6 +27,7 @@ fn list(db: &Db, all: bool, limit: Option<usize>, json_output: bool) -> Result<(
     let location = concerts::config::location(db)?;
     let mut events =
         concerts::query_events(db, &filter, location.as_ref(), Local::now().date_naive())?;
+    let none_upcoming = events.is_empty();
     if let Some(limit) = limit {
         events.truncate(limit);
     }
@@ -37,7 +38,7 @@ fn list(db: &Db, all: bool, limit: Option<usize>, json_output: bool) -> Result<(
             "filter_applied": !all,
             "latest_fetch_at": concerts::latest_fetch_at(db)?,
         }));
-    } else if events.is_empty() {
+    } else if none_upcoming {
         if all {
             println!("no upcoming concerts");
         } else {

@@ -133,3 +133,12 @@ fn empty_list_with_all_has_no_filter_hint() {
     assert!(text.contains("no upcoming concerts"), "stdout: {text}");
     assert!(!text.contains("--all"), "stdout: {text}");
 }
+
+#[test]
+fn a_zero_limit_does_not_claim_there_are_no_concerts() {
+    let harness = Harness::new();
+    seed_concerts(&harness);
+    let output = harness.run(&["concerts", "list", "--all", "--limit", "0"]);
+    assert_eq!(code(&output), 0);
+    assert!(!stdout(&output).contains("no upcoming concerts"));
+}
