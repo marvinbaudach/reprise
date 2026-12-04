@@ -401,8 +401,11 @@ rg --quiet 'version: "0\.12\.3"' "$workflow" || \
     fail "the base source-quality job must use the verified uv pin"
 android_workflow=$(sed -n '/^  android-unit-suite:/,/^  gnome-suite:/p' "$workflow")
 rg --multiline --quiet \
-    'uses: actions/setup-java@v6\n        with:\n          distribution: temurin\n          java-version: "21"\n          cache: gradle' \
-    <<<"$android_workflow" || fail "the Android JVM suite must use setup-java's Gradle cache"
+    'uses: actions/setup-java@v6\n        with:\n          distribution: temurin\n          java-version: "21"\n\n(      #.*\n)+      - name: Cache Gradle downloads\n        id: gradle_downloads\n        uses: actions/cache/restore@v6' \
+    <<<"$android_workflow" || fail "the Android JVM suite must restore its Gradle downloads with an explicit cache"
+if rg --quiet 'cache: gradle' <<<"$android_workflow"; then
+    fail "setup-java's Gradle cache misses on every version bump; the explicit restore replaces it"
+fi
 core_workflow=$(sed -n '/^  core-suite:/,/^  display-tests:/p' "$workflow")
 rg --quiet 'uses: actions/setup-node@v7' <<<"$core_workflow" || \
     fail "the Core suite must install the pinned Node generation before the complete gate"
@@ -420,7 +423,7 @@ fi
 rg --quiet 'check-project-quality\.sh --android' "$workflow" || \
     fail "the Android job must run Android source quality"
 rg --multiline --quiet \
-    'name: Run the Android JVM unit suite\n        run: scripts/check-android-suite\.sh\n\n      - name: Run Android source quality\n        run: scripts/check-project-quality\.sh --android' \
+    'name: Run the Android JVM unit suite\n        run: scripts/check-android-suite\.sh\n\n      - name: Run Android source quality\n        id: android_quality\n        run: scripts/check-project-quality\.sh --android' \
     "$workflow" || \
     fail "Android CI must generate UniFFI bindings before source lint"
 rg --quiet 'check-gnome-ci\.sh' "$workflow" || \
