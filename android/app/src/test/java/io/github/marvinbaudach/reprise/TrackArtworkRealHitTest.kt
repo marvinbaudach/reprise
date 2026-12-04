@@ -121,6 +121,7 @@ class TrackArtworkRealHitTest {
         cache = ArtworkCache(),
         dispatcher = Dispatchers.Unconfined,
         fullSizeDispatcher = Dispatchers.Unconfined,
+        fetchDispatcher = Dispatchers.Unconfined,
         onMainThread = { work -> work() },
     )
 
