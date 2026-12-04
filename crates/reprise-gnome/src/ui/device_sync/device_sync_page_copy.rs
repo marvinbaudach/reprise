@@ -87,7 +87,7 @@ pub(super) fn format_local_date_time(timestamp: reprise_core::time::DateTime) ->
     let time = format
         .clock
         .render(i64::from(timestamp.hour()), i64::from(timestamp.minute()));
-    format!("{date} at {time}")
+    super::device_sync_strings::date_at_time(&date, &time)
 }
 
 pub(super) fn change_summary(changes: &SyncChangeSummary) -> String {
