@@ -29,16 +29,32 @@ class PlaybackSettingsHostTest {
     }
 
     @Test
-    fun aBurstOfSliderValuesCostsTwoWritesAndTheLastValueLands() {
+    fun aBurstBeforeAnyWriteStartedCostsOneWriteWithTheLastValue() {
         repeat(BURST) { index -> host.saveLatest(CURVE, curveWrite(index)) }
 
-        assertEquals("only the first write is on the lane", 1, lane.waiting)
+        assertEquals("one task on the lane for the whole burst", 1, lane.waiting)
         lane.finishNext()
-        assertEquals("the newest value follows it", 1, lane.waiting)
+
+        assertEquals(listOf(BURST - 1), written)
+        assertEquals(0, lane.waiting)
+        assertEquals(
+            (BURST - 1).toDouble(),
+            host.state?.equalizerCurve?.single()?.gainDb ?: error("nothing shown"),
+            0.0,
+        )
+    }
+
+    @Test
+    fun aBurstWhileAWriteIsRunningCostsOneMoreWriteAndTheLastValueLands() {
+        host.saveLatest(CURVE, curveWrite(0))
+        lane.startAt(0)
+        repeat(BURST - 1) { index -> host.saveLatest(CURVE, curveWrite(index + 1)) }
+
+        assertEquals("the running write and one pending", 2, lane.waiting)
+        lane.finishNext()
         lane.finishNext()
 
         assertEquals(listOf(0, BURST - 1), written)
-        assertEquals(0, lane.waiting)
         assertEquals(
             (BURST - 1).toDouble(),
             host.state?.equalizerCurve?.single()?.gainDb ?: error("nothing shown"),
@@ -49,6 +65,7 @@ class PlaybackSettingsHostTest {
     @Test
     fun aWriteThatIsAlreadySupersededIsNotShown() {
         host.saveLatest(CURVE, curveWrite(1))
+        lane.startAt(0)
         host.saveLatest(CURVE, curveWrite(2))
 
         lane.finishNext()
@@ -56,6 +73,22 @@ class PlaybackSettingsHostTest {
         assertNull("the answer for value 1 must not put the thumb back", host.state)
         lane.finishNext()
         assertEquals(2.0, host.state?.equalizerCurve?.single()?.gainDb ?: error("none"), 0.0)
+    }
+
+    @Test
+    fun aReadThatOverlappedAValueAbsorbedIntoThePendingWriteIsNotShown() {
+        host.saveLatest(CURVE, curveWrite(1))
+        lane.startAt(0)
+        host.saveLatest(CURVE, curveWrite(2))
+        host.replace("refresh") { settings(curveGain = 1.0) }
+        host.saveLatest(CURVE, curveWrite(3))
+
+        lane.finishAt(2)
+        assertNull("the read raced writes and must not be shown", host.state)
+        lane.finishAt(0)
+        lane.finishAt(0)
+
+        assertEquals(3.0, host.state?.equalizerCurve?.single()?.gainDb ?: error("none"), 0.0)
     }
 
     @Test
@@ -185,7 +218,9 @@ private class HeldLane : PlaybackSettingsLane {
     private class Held(
         val work: () -> PlaybackSettingsUiState,
         val report: (Result<PlaybackSettingsUiState>) -> Unit,
-    )
+    ) {
+        var outcome: Result<PlaybackSettingsUiState>? = null
+    }
 
     private val held = ArrayDeque<Held>()
     val afterWriteFlags = mutableListOf<Boolean>()
@@ -202,9 +237,15 @@ private class HeldLane : PlaybackSettingsLane {
 
     fun finishNext() = finishAt(0)
 
+    /** The work begins, and takes what it takes, but its answer is not delivered yet. */
+    fun startAt(index: Int) {
+        val running = held[index]
+        running.outcome = runCatching(running.work)
+    }
+
     /** Reads can answer out of order relative to writes, which is what this is for. */
     fun finishAt(index: Int) {
         val next = held.removeAt(index)
-        next.report(runCatching(next.work))
+        next.report(next.outcome ?: runCatching(next.work))
     }
 }

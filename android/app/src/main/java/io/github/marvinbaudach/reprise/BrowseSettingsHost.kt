@@ -6,6 +6,7 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import java.util.concurrent.atomic.AtomicReference
 import io.github.marvinbaudach.reprise.settings.SettingsNavigation
 import io.github.marvinbaudach.reprise.settings.SettingsOverlay
 import uniffi.reprise_android_ffi.AndroidReplayGainMode
@@ -15,7 +16,8 @@ import uniffi.reprise_android_ffi.AndroidReplayGainMode
  *
  * Every read and write goes through [lane], so none of them waits for the
  * library on the main thread, and every answer arrives back here on it. That
- * makes this class main-thread only, with no locks.
+ * makes this class main-thread only; the one thing it shares with the lane's
+ * thread is the atomic cell of [saveLatest].
  *
  * Several attempts can be on their way at once, and an answer is shown only if
  * nothing newer has been asked for since. A write's answer is shown only when
@@ -33,16 +35,14 @@ internal class PlaybackSettingsHost(
     var state by mutableStateOf<PlaybackSettingsUiState?>(null)
         private set
 
-    private class Write(val work: () -> PlaybackSettingsUiState)
-
-    // Writes submitted whose answer has not been handled, including the ones
-    // waiting in `queued` for their key's write to finish.
+    // Writes submitted whose answer has not been handled.
     private var outstandingWrites = 0
 
-    // Counts every write ever submitted, so a read can tell one arrived meanwhile.
+    // Counts every write ever asked for, so a read can tell one arrived meanwhile.
     private var writesSubmitted = 0
-    private val inFlight = mutableSetOf<Any>()
-    private val queued = mutableMapOf<Any, Write>()
+
+    // Per key, the newest value that no lane task has taken yet.
+    private val latest = mutableMapOf<Any, AtomicReference<(() -> PlaybackSettingsUiState)?>>()
 
     /**
      * Replaces the settings with what [read] answers. [verb] names the attempt in
@@ -57,40 +57,39 @@ internal class PlaybackSettingsHost(
     }
 
     /** Persists a change; [write] answers with the settings as stored afterwards. */
-    fun save(write: () -> PlaybackSettingsUiState) = start(Write(write), key = null)
+    fun save(write: () -> PlaybackSettingsUiState) = start(write)
 
     /**
      * Persists a change that supersedes the last one under the same [key], such
-     * as a slider's value while it is dragged. At most one such write is on its
-     * way: while it is, newer values replace each other, and when it answers the
-     * newest one is written. The last value therefore always lands, and a burst
-     * of N values costs far fewer than N writes.
+     * as a slider's value while it is dragged. Every value goes into a cell
+     * that holds only the newest one, and a task on the lane takes whatever the
+     * cell holds when it runs. A task is queued only when none is waiting, so at
+     * most one write is running and one is waiting for its turn: a burst of N
+     * values costs far fewer than N writes. The waiting task is already on the
+     * lane, which keeps finishing what it holds after the screen is gone, so the
+     * last value lands even when an earlier one is still parked behind a scan.
      */
     fun saveLatest(key: Any, write: () -> PlaybackSettingsUiState) {
-        val next = Write(write)
-        if (key !in inFlight) {
-            start(next, key)
-        } else {
+        val cell = latest.getOrPut(key) { AtomicReference() }
+        if (cell.getAndSet(write) != null) {
+            // Replaces the waiting value; a read that overlapped it is stale.
             writesSubmitted++
-            if (queued.put(key, next) == null) outstandingWrites++
+            return
+        }
+        start {
+            val newest = checkNotNull(cell.getAndSet(null)) { "The newest value was taken twice" }
+            newest()
         }
     }
 
-    private fun start(write: Write, key: Any?) {
+    private fun start(work: () -> PlaybackSettingsUiState) {
         outstandingWrites++
         writesSubmitted++
-        if (key != null) inFlight += key
-        lane.run(afterWrite = true, work = write.work) { outcome ->
+        lane.run(afterWrite = true, work = work) { outcome ->
             outstandingWrites--
-            if (key != null) inFlight -= key
-            // Still counted in `outstandingWrites` while it waits, which is what
-            // keeps this answer from being shown: the queued write supersedes it.
-            val next = key?.let(queued::remove)
+            // While another write is outstanding its answer supersedes this one,
+            // which is why only the last, or a failure, is shown.
             if (outstandingWrites == 0 || outcome.isFailure) show(SAVE, outcome)
-            if (next != null) {
-                outstandingWrites--
-                start(next, key)
-            }
         }
     }
 
