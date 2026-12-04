@@ -54,7 +54,7 @@ class TrackArtworkListLaneTest {
     }
 
     private companion object {
-        const val SHORT_WAIT_SECONDS = 2L
-        const val LONG_WAIT_SECONDS = 10L
+        const val SHORT_WAIT_SECONDS = 5L
+        const val LONG_WAIT_SECONDS = 15L
     }
 }

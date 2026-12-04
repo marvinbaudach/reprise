@@ -561,11 +561,15 @@ private fun artworkFullSizeLane(): CoroutineDispatcher = Dispatchers.IO.limitedP
 
 /**
  * Downloads wait on the network for as long as their timeout, so they get a
- * lane that no local read ever queues behind. Two threads, not one: a download
- * that sits out its timeout must not hold up the next one.
+ * lane that no local read ever queues behind. One thread, not two: the core
+ * checks for a local cover before it downloads and records an attempt only once
+ * it finished, so the previous, current and next panels of one album — all of
+ * which miss locally at the same time — rely on running one after the other. The
+ * first download lands the cover and the other two find it on disk without
+ * touching the network.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
-private fun artworkFetchLane(): CoroutineDispatcher = Dispatchers.IO.limitedParallelism(2)
+private fun artworkFetchLane(): CoroutineDispatcher = Dispatchers.IO.limitedParallelism(1)
 
 /**
  * Only an artist request that just fetched invalidates the portrait shelves
