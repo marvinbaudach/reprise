@@ -59,7 +59,7 @@ fn pinned_1385_rfc2822_with_a_wrong_weekday_is_unknown() {
 }
 
 #[test]
-fn rfc2822_refuses_non_chrono_zones_and_invalid_numeric_offsets() {
+fn pinned_1385_rfc2822_refuses_non_chrono_zones_and_invalid_numeric_offsets() {
     for text in [
         "Wed, 22 Jul 2026 10:00:00 CEST",
         "Wed, 22 Jul 2026 10:00:00 CET",
