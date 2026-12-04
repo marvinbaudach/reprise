@@ -199,6 +199,21 @@ class PlaybackSettingsHostTest {
     }
 
     @Test
+    fun theFailedSettledCounterMovesOnlyForAFailureWithNoWriteOutstanding() {
+        host.save { error("disk full") }
+        host.save { settings(gapless = false) }
+
+        lane.finishNext()
+        assertEquals("a failure while a later write is outstanding", 0, host.failedSettled)
+        lane.finishNext()
+        assertEquals("a success settles nothing to reset", 0, host.failedSettled)
+
+        host.save { error("disk full") }
+        lane.finishNext()
+        assertEquals("a failure of the last write", 1, host.failedSettled)
+    }
+
+    @Test
     fun theInlineLaneAnswersAtOnce() {
         val inline = PlaybackSettingsHost()
 
@@ -210,42 +225,5 @@ class PlaybackSettingsHostTest {
     private companion object {
         const val BURST = 50
         val CURVE = Any()
-    }
-}
-
-/** A lane that runs nothing until the test says so, then in submission order. */
-private class HeldLane : PlaybackSettingsLane {
-    private class Held(
-        val work: () -> PlaybackSettingsUiState,
-        val report: (Result<PlaybackSettingsUiState>) -> Unit,
-    ) {
-        var outcome: Result<PlaybackSettingsUiState>? = null
-    }
-
-    private val held = ArrayDeque<Held>()
-    val afterWriteFlags = mutableListOf<Boolean>()
-    val waiting: Int get() = held.size
-
-    override fun run(
-        afterWrite: Boolean,
-        work: () -> PlaybackSettingsUiState,
-        report: (Result<PlaybackSettingsUiState>) -> Unit,
-    ) {
-        afterWriteFlags += afterWrite
-        held.addLast(Held(work, report))
-    }
-
-    fun finishNext() = finishAt(0)
-
-    /** The work begins, and takes what it takes, but its answer is not delivered yet. */
-    fun startAt(index: Int) {
-        val running = held[index]
-        running.outcome = runCatching(running.work)
-    }
-
-    /** Reads can answer out of order relative to writes, which is what this is for. */
-    fun finishAt(index: Int) {
-        val next = held.removeAt(index)
-        next.report(next.outcome ?: runCatching(next.work))
     }
 }

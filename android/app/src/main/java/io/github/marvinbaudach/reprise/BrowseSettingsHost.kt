@@ -4,6 +4,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import java.util.concurrent.atomic.AtomicReference
@@ -33,6 +34,21 @@ internal class PlaybackSettingsHost(
     private val lane: PlaybackSettingsLane = InlinePlaybackSettingsLane,
 ) {
     var state by mutableStateOf<PlaybackSettingsUiState?>(null)
+        private set
+
+    /**
+     * Counts the failures shown while no write was outstanding. A screen that
+     * keeps a draft of a value it is writing keys the draft on this: a failed
+     * last write leaves the stored value where it was, so the bands republished
+     * with the error equal the ones before and would never drop the draft by
+     * themselves. A failure shown while a newer write is outstanding does not
+     * count, because that write supersedes it and the draft is what the user is
+     * still moving. A success never counts: its answer carries what is stored,
+     * while the device's bands may still show the old curve until the playing
+     * service has applied it, and dropping the draft for that would make the
+     * thumb jump back and forth.
+     */
+    var failedSettled by mutableIntStateOf(0)
         private set
 
     // Writes submitted whose answer has not been handled.
@@ -101,6 +117,7 @@ internal class PlaybackSettingsHost(
                     "Could not $verb playback settings: ${error.message ?: "unknown error"}",
                 )
             }
+        if (outcome.isFailure && outstandingWrites == 0) failedSettled++
     }
 
     // A failure has to leave a *state* behind, never null: null renders
@@ -180,6 +197,7 @@ internal fun BrowseSettingsOverlay(
                 setReplayGainMode = { mode ->
                     settings.save { setReplayGainMode(mode) }
                 },
+                draftResetKey = settings.failedSettled,
                 selectTheme = selectTheme,
             )
         }
