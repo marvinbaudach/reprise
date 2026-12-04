@@ -51,6 +51,7 @@ internal fun SettingsNavigation(
     selectTheme: (MobileTheme) -> Unit,
     setVolumeKeySkipGestureEnabled: (Boolean) -> Unit = {},
     setReplayGainMode: (AndroidReplayGainMode) -> Unit = {},
+    draftResetKey: Int = 0,
 ) {
     val navController = rememberNavController()
     val entry by navController.currentBackStackEntryAsState()
@@ -142,6 +143,7 @@ internal fun SettingsNavigation(
                 selectTheme = selectTheme,
                 setVolumeKeySkipGestureEnabled = setVolumeKeySkipGestureEnabled,
                 setReplayGainMode = setReplayGainMode,
+                draftResetKey = draftResetKey,
                 pageTitle = "Audio",
                 backContentDescription = "Back to Settings",
             )

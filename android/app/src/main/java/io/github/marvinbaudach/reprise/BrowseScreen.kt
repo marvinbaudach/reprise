@@ -179,7 +179,8 @@ internal fun BrowseScreen(
     )
     val nowPlayingExpanded = surfaceState.nowPlayingExpanded
     val settingsVisible = surfaceState.settingsVisible
-    val settings = remember { PlaybackSettingsHost() }
+    val settingsLane = LocalPlaybackSettingsLane.current
+    val settings = remember(settingsLane) { PlaybackSettingsHost(settingsLane) }
     val pagerState = rememberPagerState(
         initialPage = selectedTab.ordinal,
         pageCount = { BrowseTab.entries.size },
@@ -230,8 +231,6 @@ internal fun BrowseScreen(
         settings.replace("load", loadPlaybackSettings)
         surfaceState.showSettings(true)
     }
-
-    fun updateSettings(action: () -> PlaybackSettingsUiState) = settings.replace("save", action)
 
     // Also the reload after a rotation: this runs on entering the composition,
     // and `settingsVisible` is saveable while the settings themselves are not.
@@ -769,7 +768,6 @@ internal fun BrowseScreen(
             selectTheme = selectTheme,
             chooseFolder = chooseFolder,
             rescan = rescan,
-            updateSettings = ::updateSettings,
             setEqualizerEnabled = setEqualizerEnabled,
             replaceEqualizerCurve = replaceEqualizerCurve,
             setGaplessEnabled = setGaplessEnabled,

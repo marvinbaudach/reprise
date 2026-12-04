@@ -25,6 +25,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsPropertyKey
 import androidx.compose.ui.semantics.SemanticsPropertyReceiver
 import androidx.compose.ui.semantics.isTraversalGroup
@@ -103,7 +104,7 @@ internal fun ArtistDetailTitleRow(
             Row(
                 modifier = Modifier
                     .weight(1f)
-                    .clickable(onClick = closeArtist)
+                    .clickable(role = Role.Button, onClick = closeArtist)
                     .padding(horizontal = 16.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {

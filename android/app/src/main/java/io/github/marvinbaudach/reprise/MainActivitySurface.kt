@@ -56,6 +56,13 @@ internal data class MainActivitySurfaceDependencies(
     val setReplayGainMode: (AndroidReplayGainMode) -> PlaybackSettingsUiState = {
         loadPlaybackSettings()
     },
+    /**
+     * Main thread. Finishes what the settings lane answered: the setters and
+     * [loadPlaybackSettings] run off it, and this is where the device's
+     * equalizer bands are added.
+     */
+    val presentPlaybackSettings: (PlaybackSettingsUiState) -> PlaybackSettingsUiState =
+        { state -> state },
 )
 
 internal fun <A, R> offMainLibraryRead(
