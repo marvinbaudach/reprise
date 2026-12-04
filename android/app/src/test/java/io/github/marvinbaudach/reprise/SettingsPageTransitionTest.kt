@@ -94,6 +94,78 @@ class SettingsPageTransitionTest {
         assertPageIntact(atRest, captureHost(), shift)
     }
 
+    /**
+     * A back gesture the finger takes back is a gesture that never happened:
+     * the page settles where it was, and the overview behind it, which the
+     * gesture had brought into view, is gone again.
+     */
+    @Test
+    fun aCancelledBackGestureLeavesThePageAtRestOverNoOverview() {
+        mountSettings()
+        compose.onNodeWithContentDescription("Open Audio").performClick()
+        compose.onNodeWithTag("settings-page-audio").assertIsDisplayed()
+        val atRest = captureHost()
+
+        compose.mainClock.autoAdvance = false
+        val gesture = DirectNavigationEventInput()
+        val width = atRest.width.toFloat()
+        compose.runOnIdle {
+            compose.activity.navigationEventDispatcher.addInput(gesture)
+            gesture.backStarted(backEvent(width, 0f))
+        }
+        compose.mainClock.advanceTimeByFrame()
+        compose.runOnIdle { gesture.backProgressed(backEvent(width, 0.5f)) }
+        compose.mainClock.advanceTimeBy(SETTINGS_PAGE_SLIDE_MS.toLong())
+        compose.onAllNodesWithTag("settings-overview-row").assertCountEquals(4)
+
+        compose.runOnIdle { gesture.backCancelled() }
+        settle()
+
+        compose.onAllNodesWithTag("settings-overview-row").assertCountEquals(0)
+        compose.onNodeWithTag("settings-page-audio").assertIsDisplayed()
+        val left = with(compose.density) {
+            compose.onNodeWithTag("settings-page-audio").getUnclippedBoundsInRoot().left.toPx()
+        }
+        assertEquals("the page is back at the left edge", 0, left.roundToInt())
+        assertPageIntact(atRest, captureHost(), 0)
+    }
+
+    /** A back gesture the finger lets go of takes the page away for good. */
+    @Test
+    fun aCommittedBackGestureEndsOnTheOverviewWithThePageGone() {
+        mountSettings()
+        compose.onNodeWithContentDescription("Open Audio").performClick()
+        compose.onNodeWithTag("settings-page-audio").assertIsDisplayed()
+        val width = captureHost().width.toFloat()
+
+        compose.mainClock.autoAdvance = false
+        val gesture = DirectNavigationEventInput()
+        compose.runOnIdle {
+            compose.activity.navigationEventDispatcher.addInput(gesture)
+            gesture.backStarted(backEvent(width, 0f))
+        }
+        compose.mainClock.advanceTimeByFrame()
+        compose.runOnIdle { gesture.backProgressed(backEvent(width, 0.5f)) }
+        compose.mainClock.advanceTimeBy(SETTINGS_PAGE_SLIDE_MS.toLong())
+
+        compose.runOnIdle { gesture.backCompleted() }
+        settle()
+
+        compose.onAllNodesWithTag("settings-page-audio").assertCountEquals(0)
+        compose.onAllNodesWithTag("settings-overview-row").assertCountEquals(4)
+        compose.onAllNodesWithTag("settings-overview-row")[0].assertIsDisplayed()
+    }
+
+    /**
+     * Runs the clock on frame by frame for well over a slide, letting the main
+     * thread drain between frames: the animation a gesture's end launches is
+     * dispatched there, and frames alone never start it.
+     */
+    private fun settle() = repeat(SETTLE_FRAMES) {
+        compose.mainClock.advanceTimeByFrame()
+        compose.waitForIdle()
+    }
+
     private fun backEvent(width: Float, progress: Float) =
         NavigationEvent(
             touchX = progress * width,
@@ -197,5 +269,6 @@ class SettingsPageTransitionTest {
 
     private companion object {
         const val HOST_TAG = "settings-host"
+        const val SETTLE_FRAMES = 60
     }
 }
