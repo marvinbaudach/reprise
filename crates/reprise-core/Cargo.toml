@@ -42,7 +42,7 @@ socket2 = "0.6"
 # platform. The default Linux backend is inotify; the "recommended" watcher
 # constructor picks it automatically and supports recursive watches, which is
 # all this task needs.
-notify = "8"
+notify = "9"
 # Pure-Rust image decode/resize for cover thumbnails (GUI-A). default-features
 # off: only the formats Reprise validates for covers and source images.
 # Cross-platform, pulls in no gtk/gstreamer/zbus (verify with `cargo tree -p reprise-core`).
