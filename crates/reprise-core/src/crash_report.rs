@@ -302,7 +302,7 @@ mod tests {
     #[test]
     fn pinned_1385_the_timestamp_text_is_rfc3339_with_a_numeric_utc_offset() {
         let text = |seconds, nanos| {
-            super::timestamp_text(crate::time::Timestamp::new(seconds, nanos).unwrap_or_default())
+            timestamp_text(crate::time::Timestamp::new(seconds, nanos).unwrap_or_default())
         };
 
         assert_eq!(text(1_793_527_200, 0), "2026-11-01T10:00:00+00:00");
@@ -336,7 +336,7 @@ mod tests {
         let at = crate::time::Timestamp::new(1_793_527_200, 5_000_000).unwrap_or_default();
 
         assert_eq!(
-            marker_contents("0.1.9", 92, &super::timestamp_text(at)),
+            marker_contents("0.1.9", 92, &timestamp_text(at)),
             "version: 0.1.9\nschema: 92\nstarted: 2026-11-01T10:00:00.005+00:00\n"
         );
     }

@@ -109,7 +109,7 @@ pub fn minutes_between(from: Timestamp, to: Timestamp) -> i64 {
 #[cfg(test)]
 #[must_use]
 pub fn ymd(year: i32, month: u32, day: u32) -> Date {
-    date(year, month, day).unwrap_or(Date::MIN)
+    date(year, month, day).expect("valid test date")
 }
 
 /// Test helper: the Unix second of a UTC wall-clock time that must exist.
@@ -120,7 +120,8 @@ pub fn utc_unix(year: i16, month: i8, day: i8, hour: i8, minute: i8, second: i8)
         .to_timestamp(jiff::civil::datetime(
             year, month, day, hour, minute, second, 0,
         ))
-        .map_or(0, Timestamp::as_second)
+        .expect("valid test instant")
+        .as_second()
 }
 
 #[cfg(test)]
