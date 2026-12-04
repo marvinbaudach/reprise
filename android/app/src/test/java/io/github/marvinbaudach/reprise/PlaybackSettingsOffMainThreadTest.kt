@@ -10,6 +10,8 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicReference
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -103,6 +105,33 @@ class PlaybackSettingsOffMainThreadTest {
         assertNotNull(application.loadThread.get())
     }
 
+    /**
+     * The write is parked behind a scan while the screen is replaced, then
+     * lands. The new screen read the old value, and only the announcement of
+     * the landed write, through the service, can make it read again.
+     */
+    @Test
+    fun aWriteThatLandsAfterARotationReachesTheNewScreen() {
+        openAudioSettings()
+        val scan = CountDownLatch(1)
+        application.gaplessGate = scan
+        compose.onNodeWithText("Gapless playback").performClick()
+        compose.waitUntil(WAIT_MS) { application.gaplessThread.get() != null }
+
+        compose.activityRule.scenario.recreate()
+
+        compose.waitUntil(WAIT_MS) {
+            compose.onAllNodesWithText("Gapless playback").fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onNodeWithText("Gapless playback").assertIsOn()
+        scan.countDown()
+
+        compose.waitUntil(WAIT_MS) {
+            runCatching { compose.onNodeWithText("Gapless playback").assertIsOff() }.isSuccess
+        }
+        assertEquals(false, application.stored.gaplessEnabled)
+    }
+
     private fun openAudioSettings() {
         compose.onNodeWithContentDescription("Library actions").performClick()
         compose.onNodeWithText("Settings").performClick()
@@ -117,6 +146,10 @@ class PlaybackSettingsOffMainThreadTest {
 }
 
 internal class PlaybackSettingsThreadsApplication : ConfigurationTestApplication() {
+    /** Holds the gapless write, as a folder scan holding the library writer would. */
+    @Volatile
+    var gaplessGate: CountDownLatch? = null
+
     val loadThread = AtomicReference<Thread>()
     val gaplessThread = AtomicReference<Thread>()
     val equalizerThread = AtomicReference<Thread>()
@@ -156,7 +189,10 @@ internal class PlaybackSettingsThreadsApplication : ConfigurationTestApplication
             },
             setGaplessEnabled = { enabled ->
                 gaplessThread.set(Thread.currentThread())
+                gaplessGate?.await(WAIT_MS, TimeUnit.MILLISECONDS)
                 stored = stored.copy(gaplessEnabled = enabled)
+                // What the real setter does once the library has stored a write.
+                playbackSettingsChanges().announce()
                 stored
             },
             setEqualizerEnabled = { enabled ->

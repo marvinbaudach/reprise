@@ -26,9 +26,9 @@ class LibraryPlaybackSettingsLaneTest {
     private val hops = LinkedBlockingQueue<() -> Unit>()
     private val libraryWrites = LibraryWrites(onMainThread = hops::put)
     private val readScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-    private val presented = LinkedBlockingQueue<Boolean>()
-    private val lane = LibraryPlaybackSettingsLane(libraryWrites, readScope) { state, afterWrite ->
-        presented.put(afterWrite)
+    private val presented = LinkedBlockingQueue<PlaybackSettingsUiState>()
+    private val lane = LibraryPlaybackSettingsLane(libraryWrites, readScope) { state ->
+        presented.put(state)
         state
     }
     private val answers = LinkedBlockingQueue<Result<PlaybackSettingsUiState>>()
@@ -68,7 +68,7 @@ class LibraryPlaybackSettingsLaneTest {
         assertNotNull("a read must not queue behind a parked write", answer)
         assertEquals(settings, answer?.getOrNull())
         assertNotSame(Thread.currentThread(), readThread.get())
-        assertEquals(false, presented.poll(WAIT_SECONDS, TimeUnit.SECONDS))
+        assertEquals(settings, presented.poll(WAIT_SECONDS, TimeUnit.SECONDS))
     }
 
     @Test(timeout = 15_000)
@@ -86,12 +86,12 @@ class LibraryPlaybackSettingsLaneTest {
         hop?.invoke()
         assertEquals(settings, answers.poll(WAIT_SECONDS, TimeUnit.SECONDS)?.getOrNull())
         assertNotSame(Thread.currentThread(), writeThread.get())
-        assertEquals(true, presented.poll(WAIT_SECONDS, TimeUnit.SECONDS))
+        assertEquals(settings, presented.poll(WAIT_SECONDS, TimeUnit.SECONDS))
     }
 
     @Test(timeout = 15_000)
     fun aFailureInThePresentingStepIsTheOutcomesFailure() {
-        val failing = LibraryPlaybackSettingsLane(libraryWrites, readScope) { _, _ ->
+        val failing = LibraryPlaybackSettingsLane(libraryWrites, readScope) {
             error("no player")
         }
 

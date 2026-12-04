@@ -70,7 +70,7 @@ class MainActivity : ComponentActivity() {
         PlaybackSettingsAccess(
             store = AndroidPlaybackSettingsStore(library),
             presets = equalizerPresetUi(),
-            reloadService = { boundService.value?.reloadPlaybackSettings() },
+            settingsChanged = playbackSettingsChanges()::announce,
             equalizerSnapshot = { boundService.value?.equalizerSnapshot() },
         )
     }
@@ -421,9 +421,7 @@ class MainActivity : ComponentActivity() {
                 playbackSettings.setVolumeKeySkipGestureEnabled(enabled)
             },
             setReplayGainMode = { mode -> playbackSettings.setReplayGainMode(mode) },
-            presentPlaybackSettings = { state, afterWrite ->
-                playbackSettings.present(state, afterWrite)
-            },
+            presentPlaybackSettings = { state -> playbackSettings.present(state) },
             selectTheme = { current, palette -> themeController.select(current, palette) },
             animationsEnabled = ValueAnimator::areAnimatorsEnabled,
             observeAmbientScheduling = {},

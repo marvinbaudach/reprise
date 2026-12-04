@@ -8,9 +8,6 @@ import android.os.IBinder
 import android.os.Handler
 import android.os.Looper
 import android.os.PowerManager
-import android.os.VibrationEffect
-import android.os.Vibrator
-import android.os.VibratorManager
 import android.util.Log
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
@@ -80,6 +77,8 @@ open class ReprisePlaybackService : MediaLibraryService() {
     private val mutablePlaybackSnapshots = MutableStateFlow<AndroidPlaybackSnapshot?>(null)
     internal val playbackSnapshots: StateFlow<AndroidPlaybackSnapshot?> =
         mutablePlaybackSnapshots.asStateFlow()
+    private val settingsScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+    private var settingsReloads: PlaybackSettingsReloads? = null
     private val mutableSettingsRevisions = MutableStateFlow(0L)
     internal val settingsRevisions: StateFlow<Long> = mutableSettingsRevisions.asStateFlow()
     private val mutableSleepTimerStates = MutableStateFlow(SleepTimerUiState())
@@ -228,6 +227,12 @@ open class ReprisePlaybackService : MediaLibraryService() {
 
     override fun onCreate() {
         super.onCreate()
+        // Counted before the settings are read, so a write landing from here on
+        // is reloaded and one that already landed is part of what is read.
+        settingsReloads = PlaybackSettingsReloads(
+            playbackSettingsChanges(),
+            ::applyChangedPlaybackSettings,
+        )
         volumeKeySkipGestureEnabled = readVolumeKeySkipGestureEnabled()
         val renderersFactory = LivePcmRenderersFactory(this, TeeAudioProcessor(livePcmSink))
         val player = ExoPlayer.Builder(
@@ -296,6 +301,7 @@ open class ReprisePlaybackService : MediaLibraryService() {
         coreSession = openCoreSession(port)
         mutablePlaybackSnapshots.value = coreSession?.snapshot()
         publishListenReport()
+        settingsReloads?.start(settingsScope)
     }
 
     /**
@@ -389,6 +395,8 @@ open class ReprisePlaybackService : MediaLibraryService() {
     }
 
     override fun onDestroy() {
+        settingsReloads?.stop()
+        settingsScope.cancel()
         if (::sleepTimer.isInitialized) sleepTimer.close()
         browseCallback?.close()
         browseCallback = null
@@ -655,6 +663,19 @@ open class ReprisePlaybackService : MediaLibraryService() {
         coreSession().setRepeat(mode)
     }
 
+    /**
+     * A write was stored, by whichever activity asked and whether or not one is
+     * bound now. The screen is told to read again even when the reload fails,
+     * because what it shows is what is stored.
+     */
+    private fun applyChangedPlaybackSettings() {
+        try {
+            reloadPlaybackSettings()
+        } finally {
+            mutableSettingsRevisions.value += 1L
+        }
+    }
+
     internal fun reloadPlaybackSettings() {
         volumeKeySkipGestureEnabled = readVolumeKeySkipGestureEnabled()
         controlledPlayer?.refreshDeviceInfo()
@@ -668,26 +689,7 @@ open class ReprisePlaybackService : MediaLibraryService() {
     internal open fun readVolumeKeySkipGestureEnabled(): Boolean =
         sharedMusicLibrary().playbackSettings().volumeKeySkipGestureEnabled
 
-    internal open fun hapticTick() {
-        val vibrator = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            getSystemService(VibratorManager::class.java)?.defaultVibrator
-        } else {
-            @Suppress("DEPRECATION")
-            getSystemService(Vibrator::class.java)
-        } ?: return
-        // EFFECT_TICK is delivered but not felt: measured 2026-09-20 on a Pixel
-        // 10 Pro XL, `dumpsys vibrator_manager` showed the vibration finishing
-        // right after a skip, yet nobody could feel it. A side-by-side of
-        // TICK/CLICK/HEAVY_CLICK/DOUBLE_CLICK on that device picked DOUBLE_CLICK
-        // as the one that is actually perceptible. The pre-Q fallback mirrors
-        // its two-pulse shape instead of a single short buzz.
-        val effect = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            VibrationEffect.createPredefined(VibrationEffect.EFFECT_DOUBLE_CLICK)
-        } else {
-            VibrationEffect.createWaveform(longArrayOf(0, 20, 60, 20), -1)
-        }
-        vibrator.vibrate(effect)
-    }
+    internal open fun hapticTick() = vibrateSkipTick()
 
     internal fun equalizerSnapshot(): AndroidEqualizerSnapshot? =
         coreSession().equalizerSnapshot()

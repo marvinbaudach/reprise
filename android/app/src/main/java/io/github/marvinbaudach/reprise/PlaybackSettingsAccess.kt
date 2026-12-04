@@ -64,15 +64,18 @@ internal class AndroidPlaybackSettingsStore(
  * homes.
  *
  * [load] and the setters touch only the library and run on the library lane.
- * [present] runs on the main thread afterwards: telling the service to reload
- * notifies Media3 listeners, and the device equalizer answers from the
- * player's thread, which would otherwise make the lane wait for the main
- * thread — the one thing teardown cannot allow it to do.
+ * Each setter announces its write through [settingsChanged] the moment the
+ * library has stored it, from the lane's own thread: the playing service and
+ * the settings screen react to that announcement wherever they are, so a write
+ * that answers after its activity stopped is still applied. [present] runs on
+ * the main thread afterwards and only adds what the player's own thread can
+ * answer, the device equalizer's bands, which would otherwise make the lane
+ * wait for the main thread, the one thing teardown cannot allow it to do.
  */
 internal class PlaybackSettingsAccess(
     private val store: PlaybackSettingsStore,
     private val presets: List<EqualizerPresetUi>,
-    private val reloadService: () -> Unit,
+    private val settingsChanged: () -> Unit,
     private val equalizerSnapshot: () -> AndroidEqualizerSnapshot?,
 ) {
     fun load(): PlaybackSettingsUiState = playbackSettingsUiState(store.read(), null, presets)
@@ -96,14 +99,13 @@ internal class PlaybackSettingsAccess(
     fun setVolumeKeySkipGestureEnabled(enabled: Boolean): PlaybackSettingsUiState =
         written { store.setVolumeKeySkipGestureEnabled(enabled) }
 
-    /** Main thread only: applies a written change, then adds the device's bands. */
-    fun present(state: PlaybackSettingsUiState, afterWrite: Boolean): PlaybackSettingsUiState {
-        if (afterWrite) reloadService()
-        return state.withEqualizerSnapshot(equalizerSnapshot())
-    }
+    /** Main thread only: adds the device's bands to settings the lane answered. */
+    fun present(state: PlaybackSettingsUiState): PlaybackSettingsUiState =
+        state.withEqualizerSnapshot(equalizerSnapshot())
 
     private fun written(write: () -> Unit): PlaybackSettingsUiState {
         write()
+        settingsChanged()
         return load()
     }
 }

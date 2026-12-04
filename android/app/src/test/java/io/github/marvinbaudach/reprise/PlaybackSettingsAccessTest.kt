@@ -29,7 +29,7 @@ class PlaybackSettingsAccessTest {
     private val access = PlaybackSettingsAccess(
         store = FakeStore(events),
         presets = emptyList(),
-        reloadService = { events += "reload" },
+        settingsChanged = { events += "changed" },
         equalizerSnapshot = {
             events += "snapshot"
             snapshot
@@ -37,21 +37,39 @@ class PlaybackSettingsAccessTest {
     )
 
     @Test
-    fun aWriteIsFollowedByTheStoredStateAndTouchesNeitherTheServiceNorThePlayer() {
+    fun aWriteIsAnnouncedOnceStoredAndBeforeTheStoredStateIsRead() {
         val state = access.setGaplessEnabled(false)
 
-        assertEquals(listOf("set-gapless-false", "read"), events.toList())
+        // The announcement is the process-wide signal the service and the
+        // screen react to; it rides on the write, not on who is bound.
+        assertEquals(listOf("set-gapless-false", "changed", "read"), events.toList())
         assertEquals(emptyList<EqualizerBandUi>(), state.equalizerBands)
     }
 
     @Test
-    fun presentingAWriteReloadsTheServiceBeforeReadingTheBands() {
+    fun aFailedWriteIsNotAnnounced() {
+        val failing = PlaybackSettingsAccess(
+            store = object : PlaybackSettingsStore by FakeStore(events) {
+                override fun setGaplessEnabled(enabled: Boolean) = error("disk full")
+            },
+            presets = emptyList(),
+            settingsChanged = { events += "changed" },
+            equalizerSnapshot = { null },
+        )
+
+        assertThrows(IllegalStateException::class.java) { failing.setGaplessEnabled(false) }
+
+        assertEquals(emptyList<String>(), events.toList())
+    }
+
+    @Test
+    fun presentingAddsTheDeviceBandsAndTouchesNothingElse() {
         val stored = access.load()
         events.clear()
 
-        val shown = access.present(stored, afterWrite = true)
+        val shown = access.present(stored)
 
-        assertEquals(listOf("reload", "snapshot"), events.toList())
+        assertEquals(listOf("snapshot"), events.toList())
         assertEquals(
             listOf(EqualizerBandUi(60.0, 2.5, -12.0, 12.0)),
             shown.equalizerBands,
@@ -59,20 +77,10 @@ class PlaybackSettingsAccessTest {
     }
 
     @Test
-    fun presentingAReadDoesNotReload() {
-        val stored = access.load()
-        events.clear()
-
-        access.present(stored, afterWrite = false)
-
-        assertEquals(listOf("snapshot"), events.toList())
-    }
-
-    @Test
     fun theCurveIsHandedToTheStoreAsLibraryPoints() {
         access.replaceEqualizerCurve(listOf(EqualizerCurvePoint(1_000.0, 4.0)))
 
-        assertEquals(listOf("curve-1000.0:4.0", "read"), events.toList())
+        assertEquals(listOf("curve-1000.0:4.0", "changed", "read"), events.toList())
     }
 
     @Test

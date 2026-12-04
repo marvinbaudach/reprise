@@ -58,11 +58,11 @@ internal data class MainActivitySurfaceDependencies(
     },
     /**
      * Main thread. Finishes what the settings lane answered: the setters and
-     * [loadPlaybackSettings] run off it, and this is where a written change is
-     * applied to the service and the device's equalizer bands are added.
+     * [loadPlaybackSettings] run off it, and this is where the device's
+     * equalizer bands are added.
      */
-    val presentPlaybackSettings: (PlaybackSettingsUiState, Boolean) -> PlaybackSettingsUiState =
-        { state, _ -> state },
+    val presentPlaybackSettings: (PlaybackSettingsUiState) -> PlaybackSettingsUiState =
+        { state -> state },
 )
 
 internal fun <A, R> offMainLibraryRead(

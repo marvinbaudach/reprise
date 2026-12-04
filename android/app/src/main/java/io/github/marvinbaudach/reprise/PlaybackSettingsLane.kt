@@ -16,8 +16,7 @@ internal interface PlaybackSettingsLane {
      * Runs [work] off the main thread, then reports its outcome on the main
      * thread. Writes ([afterWrite]) are reported in the order they were
      * submitted; a read can answer at any time relative to them. [afterWrite]
-     * says that [work] changed what is stored, which the playing service has to
-     * be told about before the outcome is shown.
+     * says that [work] changes what is stored.
      */
     fun run(
         afterWrite: Boolean,
@@ -48,14 +47,13 @@ internal object InlinePlaybackSettingsLane : PlaybackSettingsLane {
  * may show.
  *
  * [present] runs on the main thread for every outcome that succeeded. It is
- * where the playing service applies a change and where the parts of the
- * settings that only the player's own thread can answer are added; a failure
- * in it is the outcome's failure.
+ * where the parts of the settings that only the player's own thread can answer
+ * are added; a failure in it is the outcome's failure.
  */
 internal class LibraryPlaybackSettingsLane(
     private val libraryWrites: LibraryWrites,
     private val readScope: CoroutineScope,
-    private val present: (PlaybackSettingsUiState, Boolean) -> PlaybackSettingsUiState,
+    private val present: (PlaybackSettingsUiState) -> PlaybackSettingsUiState,
 ) : PlaybackSettingsLane {
     override fun run(
         afterWrite: Boolean,
@@ -65,7 +63,7 @@ internal class LibraryPlaybackSettingsLane(
         if (afterWrite) {
             libraryWrites.submitAnswered(
                 work = work,
-                report = { outcome -> report(outcome.mapCatching { present(it, true) }) },
+                report = { outcome -> report(outcome.mapCatching { present(it) }) },
             )
         } else {
             readScope.launch {
@@ -76,7 +74,7 @@ internal class LibraryPlaybackSettingsLane(
                 } catch (failure: Throwable) {
                     Result.failure(failure)
                 }
-                report(outcome.mapCatching { present(it, false) })
+                report(outcome.mapCatching { present(it) })
             }
         }
     }
