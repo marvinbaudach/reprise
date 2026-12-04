@@ -64,6 +64,13 @@ GAPS = {
     ("release.yml", "flatpak", "Save cached Flatpak runtimes"): ["Verify restored Flatpak runtimes"],
 }
 
+# The restores that deliberately have no save in their job, keyed by workflow,
+# job and step name. The release APK build reads the Gradle cache that dev
+# saves in ci.yml and never writes one of its own.
+RESTORE_ONLY = {
+    ("release.yml", "apk", "Cache Gradle downloads"),
+}
+
 STATUS_FUNCTIONS = re.compile(r"\b(always|cancelled|failure|success)\(\)")
 
 
@@ -118,7 +125,10 @@ for name in sys.argv[1:]:
         restores = [s for s in steps if str(s.get("uses", "")).startswith("actions/cache/restore@")]
         saves = [s for s in steps if str(s.get("uses", "")).startswith("actions/cache/save@")]
 
-        restored = sorted(block(s) for s in restores)
+        restored = sorted(
+            block(s) for s in restores
+            if (path.name, job_id, s.get("name")) not in RESTORE_ONLY
+        )
         saved = sorted(block(s) for s in saves)
         if restored != saved:
             errors.append(f"{where}: every cache restore needs a save with the same key and path; "
