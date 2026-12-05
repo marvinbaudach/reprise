@@ -527,6 +527,23 @@ try {
     scansWhileSeekRuns <= 2,
     `a running seek bar does not rescan the navigation every frame (${scansWhileSeekRuns} scans in 2 s)`,
   );
+  // The readout is written only when what it shows has changed, not at every
+  // frame: rewriting an unchanged string still replaces the text node. Five
+  // fields at 60 frames a second would be about 600 writes in two seconds; the
+  // time fields change once a second and the others only as the track moves.
+  const readoutWrites = await evaluate(`(async () => {
+    const section = document.querySelector('[data-showcase="spectral-seek-track"]');
+    let writes = 0;
+    const watch = new MutationObserver((records) => { writes += records.length; });
+    watch.observe(section, { subtree: true, childList: true, characterData: true, attributes: true });
+    await new Promise((resolve) => setTimeout(resolve, 2000));
+    watch.disconnect();
+    return writes;
+  })()`);
+  assert.ok(
+    readoutWrites <= 200,
+    `the seek readout is not rewritten at every frame (${readoutWrites} writes in 2 s)`,
+  );
   const seekPoint = await evaluate(`(() => {
     const r = document.querySelector('${seekSlider}').getBoundingClientRect();
     return { x: r.x + r.width * 0.2, y: r.y + r.height / 2 };

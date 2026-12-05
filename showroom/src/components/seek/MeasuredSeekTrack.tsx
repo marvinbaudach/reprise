@@ -280,6 +280,11 @@ function SeekCanvas({
   );
 }
 
+/** Writes only a changed string: assigning an equal one still replaces the text node. */
+function writeText(element: HTMLElement | null, text: string): void {
+  if (element && element.textContent !== text) element.textContent = text;
+}
+
 function remainingText(state: TrackState): string {
   return state.status === 'ready' ? `−${formatSeekTime(state.track.durationMs)}` : '−—:—';
 }
@@ -289,10 +294,8 @@ export function HeroSeekTrack({ reducedMotion }: { readonly reducedMotion: boole
   const elapsedRef = useRef<HTMLSpanElement>(null);
   const remainingRef = useRef<HTMLSpanElement>(null);
   const updateSample = useCallback((sample: SeekSample) => {
-    if (elapsedRef.current) elapsedRef.current.textContent = formatSeekTime(sample.elapsedMs);
-    if (remainingRef.current) {
-      remainingRef.current.textContent = `−${formatSeekTime(sample.remainingMs)}`;
-    }
+    writeText(elapsedRef.current, formatSeekTime(sample.elapsedMs));
+    writeText(remainingRef.current, `−${formatSeekTime(sample.remainingMs)}`);
   }, []);
 
   return (
@@ -344,16 +347,19 @@ export function SpectralSeekTrack({ reducedMotion }: { readonly reducedMotion: b
   const colourRef = useRef<HTMLSpanElement>(null);
   const levelRef = useRef<HTMLSpanElement>(null);
   const swatchRef = useRef<HTMLSpanElement>(null);
+  const swatchColour = useRef('');
   const updateSample = useCallback((sample: SeekSample) => {
-    if (elapsedRef.current) elapsedRef.current.textContent = formatSeekTime(sample.elapsedMs);
-    if (remainingRef.current) {
-      remainingRef.current.textContent = `−${formatSeekTime(sample.remainingMs)}`;
-    }
-    if (colourRef.current) colourRef.current.textContent = `centroid ${sample.centroid.toFixed(2)}`;
-    if (levelRef.current) levelRef.current.textContent = `level ${sample.level.toFixed(2)}`;
+    writeText(elapsedRef.current, formatSeekTime(sample.elapsedMs));
+    writeText(remainingRef.current, `−${formatSeekTime(sample.remainingMs)}`);
+    writeText(colourRef.current, `centroid ${sample.centroid.toFixed(2)}`);
+    writeText(levelRef.current, `level ${sample.level.toFixed(2)}`);
     if (swatchRef.current) {
       const [red, green, blue] = sample.colour;
-      swatchRef.current.style.backgroundColor = `rgb(${red * 255} ${green * 255} ${blue * 255})`;
+      const colour = `rgb(${red * 255} ${green * 255} ${blue * 255})`;
+      if (swatchColour.current !== colour) {
+        swatchColour.current = colour;
+        swatchRef.current.style.backgroundColor = colour;
+      }
     }
   }, []);
 
