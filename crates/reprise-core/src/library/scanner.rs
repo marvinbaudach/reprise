@@ -547,6 +547,10 @@ fn scan_folder_inner(
         leases,
     )?;
     let synced_metadata = mobile_sync.read_metadata(source);
+    // The previous root has done its job only when the walk saw the whole
+    // tree: a failed subtree or an empty answer leaves files that never got
+    // the chance to reattach.
+    let walk_clean = state.trace.failed.is_empty() && state.trace.audio_files_seen > 0;
     // Read lease, then the source's answers with no lease held, then the write
     // lease: see `scanner_reconcile`'s module doc for why.
     let mut facts = None;
@@ -575,13 +579,11 @@ fn scan_folder_inner(
             &tx,
             &mut state.report,
         )?;
-        outcome = Some(reconcile::apply(
-            &tx,
-            root,
-            &plan,
-            std::mem::take(&mut state.report),
-        )?);
-        super::settings::clear_library_root_previous_in(&tx)?;
+        let applied = reconcile::apply(&tx, root, &plan, std::mem::take(&mut state.report))?;
+        if walk_clean && matches!(applied, ScanOutcome::Completed(_)) {
+            super::settings::clear_library_root_previous_in(&tx)?;
+        }
+        outcome = Some(applied);
         tx.commit()?;
         Ok(())
     })?;
@@ -714,6 +716,14 @@ mod tombstone_tests;
 #[cfg(test)]
 #[path = "scanner_reroot_tests.rs"]
 mod reroot_tests;
+
+#[cfg(test)]
+#[path = "scanner_reroot_refusal_tests.rs"]
+mod reroot_refusal_tests;
+
+#[cfg(test)]
+#[path = "scanner_reroot_clear_tests.rs"]
+mod reroot_clear_tests;
 
 #[cfg(test)]
 #[path = "scanner_exclusion_tests.rs"]
