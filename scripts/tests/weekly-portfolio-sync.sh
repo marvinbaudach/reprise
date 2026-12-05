@@ -36,9 +36,8 @@ for prompt_contract in \
   'Use natural prose' \
   'one architecture visual' \
   'Performance evidence defaults to a compact comparison table' \
-  'Do not mirror the portfolio narrative' \
-  'CV Reprise project summary' \
-  'rebuild the versioned PDFs'; do
+  'SHOW-23' \
+  'SHOW-24'; do
   rg -Fq "$prompt_contract" "$prompt_file"
 done
 

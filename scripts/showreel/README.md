@@ -8,6 +8,10 @@ the reel can be re-shot without reconstructing the decisions from the footage.
 The shot list, the reasoning behind each cut and the open questions are in
 [`docs/plans/reprise-showreel.HANDOFF.md`](../../docs/plans/reprise-showreel.HANDOFF.md).
 
+The film on the Showroom today is the 91.9 s trailer; the scripts that rebuild
+its soundtrack are in [`trailer/`](trailer/README.md). The rest of this file
+describes the earlier 58 s showreel and the screenshot plates.
+
 ## Where things live
 
 Two directories, both settable by environment variable:
@@ -86,7 +90,7 @@ black.
 
 ## The narrator
 
-The Showroom film carries an English voice-over over the scored cut: one line
+The 58 s showreel carried an English voice-over over the scored cut: one line
 per caption, in `voiceover-lines.tsv` (id, cue in seconds, end of the window,
 text). The shipped voice is the Higgsfield preset **Imogen**.
 

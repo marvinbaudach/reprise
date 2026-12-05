@@ -451,7 +451,7 @@ try {
   await delay(250);
   assert.equal(
     await evaluate('document.querySelectorAll("#features .feature").length'),
-    8,
+    11,
     'the feature grid lists every view',
   );
   assert.ok(

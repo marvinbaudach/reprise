@@ -1,9 +1,8 @@
 # The development pipeline
 
 Reprise is built by several agents that hand work to one another. This document
-is the repository's record of who does which step, and it is the source the
-public site's chapter two derives its pipeline figure from — the table below is
-parsed at build time, so a change here changes the page or turns a test red.
+is the repository's record of who does which step. The public site no longer
+draws it (SHOW-23).
 
 The executing form lives in `~/.claude/skills/pipeline/`, outside this
 repository. That skill is what actually runs; this file is what can be cited.
