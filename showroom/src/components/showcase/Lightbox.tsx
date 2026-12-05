@@ -2,6 +2,7 @@ import {
   type CSSProperties,
   type MouseEvent as ReactMouseEvent,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
 } from 'react';
@@ -14,6 +15,7 @@ import {
 } from '../../data/showcase';
 import { VisualizerPlate } from '../../visualizer/VisualizerPlate';
 import { DesktopScene } from './DesktopScene';
+import { flyFromTile } from './lightboxFlight';
 import { PhoneAtmosphere } from './PhoneAtmosphere';
 import './lightbox.css';
 
@@ -64,6 +66,9 @@ export function Lightbox({
   const capture = captures[shownIndex];
   const dialogRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
+  const pictureRef = useRef<HTMLButtonElement>(null);
+  // The tile that opened the dialog; later arrow presses swap in place.
+  const openedFrom = useRef(returnFocus);
   // Display follows the requested index, so an arrow press settles the outgoing
   // picture before the decoded incoming picture replaces it at 1x.
   const [zoom, setZoom] = useState<ZoomState | null>(null);
@@ -118,6 +123,12 @@ export function Lightbox({
       }
     };
   }, [activeIndex, shownIndex, captures]);
+
+  useLayoutEffect(() => {
+    const picture = pictureRef.current;
+    if (!picture) return undefined;
+    return flyFromTile(picture, openedFrom.current);
+  }, []);
 
   useEffect(() => {
     // The dialog lives in a portal on <body>, so the page behind it can be made
@@ -244,6 +255,7 @@ export function Lightbox({
           onClick={onClose}
         />
         <button
+          ref={pictureRef}
           className="lightbox__zoom"
           type="button"
           aria-label={activeZoom ? 'Reset screenshot zoom' : 'Zoom screenshot'}

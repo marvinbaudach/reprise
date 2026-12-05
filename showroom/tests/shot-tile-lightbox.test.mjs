@@ -263,3 +263,34 @@ test('the full view carries the live plate for the capture that has one', async 
   assert.equal((data.match(/visualizer: true/g) ?? []).length, 1);
   assert.match(data, /id: 'android-visualizer'[\s\S]{0,420}?visualizer: true/);
 });
+
+test('show-26 an opened picture flies out of its tile and leaves no transform behind', async () => {
+  const flight = await readFile(
+    join(showroomRoot, 'src/components/showcase/lightboxFlight.ts'),
+    'utf8',
+  );
+  // Measured from the tile that was pressed, not from a fixed starting size.
+  assert.match(flight, /tile\.getBoundingClientRect\(\)/);
+  assert.match(flight, /picture\.getBoundingClientRect\(\)/);
+  // Reduced motion gets no flight at all.
+  assert.match(flight, /matchMedia\('\(prefers-reduced-motion: reduce\)'\)\.matches\) return/);
+  // A filled animation would keep writing `transform: none` and kill the zoom.
+  assert.doesNotMatch(flight, /fill:/);
+  assert.doesNotMatch(flight, /pointermove|requestAnimationFrame/);
+
+  const lightbox = await readFile(
+    join(showroomRoot, 'src/components/showcase/Lightbox.tsx'),
+    'utf8',
+  );
+  assert.match(lightbox, /flyFromTile\(picture, openedFrom\.current\)/);
+
+  const css = await readFile(join(showroomRoot, 'src/components/showcase/lightbox.css'), 'utf8');
+  // The plain entrance steps aside, or both would run on the same element.
+  assert.match(css, /\.lightbox__zoom\[data-flight\]\s*\{\s*animation: none;/);
+  // Only while flying may the picture cross the viewport box; landed, the box
+  // clips again so the click zoom stays inside it.
+  assert.match(
+    css,
+    /\.lightbox__viewport:has\(\.lightbox__zoom\[data-flight="flying"\]\)\s*\{\s*overflow: visible;/,
+  );
+});

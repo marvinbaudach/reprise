@@ -5,11 +5,35 @@ import test from 'node:test';
 
 const showroomRoot = join(import.meta.dirname, '..');
 
-// The September portfolio review replaces moving light with a static backdrop.
-test('the backdrop stays still while reading and moving the pointer', async () => {
+// The September portfolio review froze the backdrop; in December the owner
+// asked for a ground that moves again. What survives from that review is the
+// cost rule: the drift is a transform on prepainted layers, on its own clock.
+test('show-25 the backdrop drifts by transform alone and rests under reduced motion', async () => {
   const css = await readFile(join(showroomRoot, 'src/components/chrome/backdrop.css'), 'utf8');
   assert.match(css, /radial-gradient/);
-  assert.doesNotMatch(css, /animation:|transition:|@keyframes/);
+
+  const frames = [...css.matchAll(/@keyframes\s+[\w-]+\s*\{((?:[^{}]*\{[^{}]*\})*)\s*\}/g)];
+  assert.ok(frames.length >= 2, 'each light has its own drift');
+  for (const [, body] of frames) {
+    const properties = [...body.matchAll(/([\w-]+)\s*:/g)].map(([, name]) => name);
+    assert.ok(properties.length > 0);
+    assert.deepEqual([...new Set(properties)], ['transform'], 'a drift moves, it never repaints');
+  }
+  assert.doesNotMatch(css, /transition:/);
+  assert.match(
+    css,
+    /@media \(prefers-reduced-motion: reduce\)\s*\{[^}]*\.backdrop-ground__light\s*\{\s*animation: none;/,
+  );
+
+  const component = await readFile(
+    join(showroomRoot, 'src/components/chrome/Backdrop.tsx'),
+    'utf8',
+  );
+  assert.doesNotMatch(
+    component,
+    /onPointer|pointermove|addEventListener|useEffect|requestAnimationFrame/,
+  );
+  assert.match(component, /aria-hidden="true"/);
 });
 
 // The bug this guards against emptied the page: an opaque `position: fixed`
