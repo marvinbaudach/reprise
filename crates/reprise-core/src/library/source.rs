@@ -213,12 +213,11 @@ pub(crate) fn walk_with(
 /// [`MissingReason::Unknown`] unless a path-backed source can positively prove
 /// that the item's parent still exists, and never fabricates an identity.
 ///
-/// **No question a source alone can answer has a default implementation.** A
-/// source that cannot yet answer one must fail to compile rather than guess.
-/// [`Self::reachability`] is the one exception and a deliberate one: it decides
-/// nothing by itself, it only compares what [`Self::residence_token`] returned,
-/// so a source that answers the primitive gets the verdict for free and cannot
-/// get it wrong.
+/// Questions that require source evidence have no default implementation. A
+/// source that cannot answer one must fail to compile rather than guess.
+/// [`Self::reachability`] only compares the source's residence token, and
+/// [`Self::adoption_key`] only derives a relative string from its paths; both
+/// have safe defaults that do not claim source evidence.
 pub trait LibrarySource: Send + Sync {
     /// Returns the stable residence token of the nearest reachable location at
     /// `at`, or `None` when this source cannot provide one.
@@ -246,6 +245,21 @@ pub trait LibrarySource: Send + Sync {
     /// root. Filesystem sources strip the root; document providers rebuild it
     /// from cursor display names instead of interpreting opaque document URIs.
     fn relative_path(&self, root: &Path, at: &Path) -> Option<PathBuf>;
+
+    /// Returns a stable matching key for `at` relative to `root`, without
+    /// querying the source. Sources with opaque path identifiers should
+    /// override this method and return `None` when they cannot establish a
+    /// comparable key.
+    fn adoption_key(&self, root: &Path, at: &Path) -> Option<String> {
+        let relative = at.strip_prefix(root).ok()?;
+        Some(
+            relative
+                .components()
+                .map(|component| component.as_os_str().to_string_lossy())
+                .collect::<Vec<_>>()
+                .join("/"),
+        )
+    }
 
     /// The container `at` would sit in, as an address — never a source query,
     /// and no statement that either `at` or the result exists.
@@ -524,6 +538,25 @@ mod tests {
         assert_eq!(
             UnixLibrarySource.residence_token(&missing_track),
             Some(expected)
+        );
+    }
+
+    #[test]
+    fn unix_source_adoption_key_is_the_slash_joined_relative_path() {
+        let root = Path::new("/music");
+        let at = Path::new("/music/Artist/album/track.flac");
+
+        assert_eq!(
+            UnixLibrarySource.adoption_key(root, at).as_deref(),
+            Some("Artist/album/track.flac")
+        );
+    }
+
+    #[test]
+    fn unix_source_has_no_adoption_key_outside_the_root() {
+        assert_eq!(
+            UnixLibrarySource.adoption_key(Path::new("/music"), Path::new("/other/track.flac")),
+            None
         );
     }
 
