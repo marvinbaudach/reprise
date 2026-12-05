@@ -2,7 +2,7 @@
 slug: saf-tree-reattach-1464
 worktree: /home/marvin/Projects/reprise-saf-tree-reattach-1464
 branch: feature/saf-tree-reattach-1464
-phase: refactored
+phase: shipped
 codex_session:
 created: 2026-12-05
 ---
