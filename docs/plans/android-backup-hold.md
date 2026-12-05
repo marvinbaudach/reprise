@@ -91,12 +91,12 @@ adaptation.
 - `onFullBackup(data)`: acquire the hold for `filesDir`, run `super.onFullBackup(data)`, release
   in `finally`. The default implementation keeps applying the include rules.
 - **Fail closed.** If the hold cannot be acquired within 30 s (a long scan transaction, a
-  damaged file), the agent throws `IOException` and no file of that run is copied unheld. What
-  the platform then stores is the transport's business and was measured (see "Verification
-  results"): with the local transport the failed run **deletes the previously stored set**, so
-  nothing is restored until the next successful run. The earlier assumption that the platform
-  keeps the previous backup is wrong for that transport; for the Google transport it is not
-  measured. Still better than an unguarded copy that might store an inconsistent pair.
+  damaged file), the agent throws `IOException` before any file of that run is written, so
+  nothing is copied unheld. What happens to the previously stored set is up to the transport and
+  was measured (see "Verification results"): the platform's local test transport **deletes it**
+  after the failed run, so nothing is restored until the next successful run. The earlier
+  assumption that the previous backup stays is wrong for that transport; the Google transport
+  is not measured. The owner keeps the throw anyway (decision 2).
 - The try/finally logic is a small function taking the acquire step as a parameter, so it is
   unit-tested without the native library.
 - Manifest: `android:backupAgent=".RepriseBackupAgent"` and `android:fullBackupOnly="true"` on
@@ -133,13 +133,24 @@ In `data_extraction_rules.xml` (both sections) and `backup_rules.xml`:
   harmful; whether a full restore can meet one at all was not examined.
 - The scheduled (JobScheduler) backup path was not measured and is not measured here; the hold
   makes the answer irrelevant.
+- Follow-up, the untried alternative: a consistent copy that needs no write lock (for example
+  `VACUUM INTO` a temporary file, backed up in place of the live pair). It would not refuse
+  while a long writer is active, so it would remove the refusal this section measures and
+  reverse decision 1. Not built or measured.
+- Follow-up, the blocking time: a refused hold keeps the agent blocked for about 35 s (5 s for
+  the best-effort checkpoint, then the 30 s wait) inside the platform's measure pass, a binder
+  call, before it throws.
 
 ## Decisions (grilled with the owner, 2026-12-05)
 
 1. Lock and hold, not a `VACUUM INTO` copy: restore stays the measured path with no new code.
-2. Fail closed: no hold within 30 s means no copy of that run. Measured 2026-12-05 on the
-   local transport: the previous stored set is deleted too, not kept (see "Verification
-   results"); the owner decides whether that is acceptable or the agent should do more.
+2. Fail closed: no hold within 30 s means no copy of that run, and the agent keeps throwing
+   `IOException` (owner decision, 2026-12-05, after the abort-path measurement). On the local
+   transport the previous stored set is deleted too, and a throw only in the real pass would
+   even replace it with a manifest-only set (see "Verification results"). The throw stays
+   because a refusal is rare (a write lock held for more than 30 s, or a damaged file), and
+   copying unheld would replace a good stored set with a possibly inconsistent one exactly when
+   a tear is most likely.
 3. The truncating checkpoint is attempted before the lock; the lock is the guarantee.
 4. `android-queue-snapshot.v1` stays in the list and `android-resume-position.v1` joins it.
 5. The work continues in draft PR #1465 on `chore/android-backup-rules`, in the existing
@@ -223,8 +234,62 @@ install with five tracks). Raw evidence: `~/.cache/reprise-scratch/backup-verify
    - The stored set (621056 B, sha256 `11fab37d...`) **no longer existed** afterwards: the
      `_full` directory of the local transport was empty. Once the lock was released, the next
      `bmgr backupnow` stored a complete set again (main file 614400 B, WAL 0 B, ok).
-   - Measured with the local transport only. Whether other transports keep the previous set on
-     a rejected preflight is not measured.
+
+### Abort-path measurement (2026-12-05)
+
+Question: can the agent refuse the hold in a way that keeps the previously stored set? Run on
+HEAD `df21f2df74`, same emulator, **local transport only** (`com.android.localtransport`); the
+Google transport was not measured. Each variant started from a good stored set (621056 B,
+`reprise.db` intact, WAL 0 B, `integrity_check` ok) and a lock held from outside. Raw evidence:
+`~/.cache/reprise-scratch/backup-verify/abort-paths/` (`facts.txt`).
+
+| Variant (how the refusal ends) | `bmgr` said | Platform status | Stored set afterwards |
+|---|---|---|---|
+| V0 throw `IOException` (the shipped agent) | Transport rejected package | -1002 | gone |
+| V1 end the process | Backup cancelled | -2003 | gone |
+| V2 throw only in the real pass | **Success** | 0 | **replaced** by a manifest-only tar (2048 B); a restore brings back no app data |
+| V2b end the process only in the real pass | Agent error | -1003 | gone |
+| V3 block until the platform timeout (20 s, fired inside the hold wait) | Agent error | -1003 | gone |
+| V3b block until the platform timeout (50 s, fired inside the agent's block) | Agent error | -1003 | gone |
+| V4a return with nothing measured | Transport rejected package | -1002 | gone |
+| V4b report a size over the 25 MiB quota | Size quota exceeded | -1005 | gone |
+
+No variant preserved the previous set. After the lock was released, a normal backup stored a
+complete set again in all eight arms (`integrity_check` ok). A cold-process arm for V0 (app not
+running, the platform starts the process) gave the same result as V0. Two arms were excluded
+because a lock holder from the previous variant was still alive, so they had no valid before-set;
+both were redone from a clean start.
+
+Mechanism, read from the emulator image's `LocalTransport.apk` and `services.jar` (dexdump):
+
+- `PerformFullTransportBackupTask` calls the transport's `performFullBackup` **before** it
+  contacts the agent. Any non-zero outcome (a rejected package, a quota result, a cancel) ends in
+  the transport's `cancelFullBackup`.
+- `BackupTransport.cancelFullBackup` says a transport should discard the partial archive and, "if
+  possible", roll back to the previous known-good archive. `LocalTransport.cancelFullBackup`
+  deletes the stored archive and does not roll back.
+- The throw is not what the platform reacts to. `doMeasureFullBackup` logs it and rethrows it on
+  a oneway binder, and its `finally` still completes with size 0, which the transport rejects as
+  -1002. In the real pass `doFullBackup` always writes the end-of-data marker and completes, so a
+  throw there ends as an empty, successful stream (V2).
+- `BackupAgent.onQuotaExceeded` documents that data from a previous backup "is still intact";
+  V4b contradicts that on the local transport. Both statements describe the contract for other
+  transports and are not measured here.
+
+Not measured: the Google transport (whether it rolls back to the previous archive), the default
+5-minute full-backup agent timeout (`full_backup_agent_timeout_millis` 300000 is read from
+`services.jar`, not run), and a restore from the manifest-only set of V2 (inferred from its
+contents, not run). The agent's host process also died after every good backup in these arms,
+whereas result 1 above kept the same pid; here the app was started with `monkey` and was not
+playing, and the difference is not explained.
+
+Owner decision (2026-12-05): the agent **keeps throwing** `IOException` when the hold cannot be
+taken (decision 2). What changed is what is known about the consequence, not the behaviour: the
+agent throws before any file of the run is written, the previously stored set is then up to the
+transport, and the local test transport discards it. The throw stays because the refusal is rare
+and copying unheld would replace a good stored set with a possibly inconsistent one exactly when
+a tear is most likely. The comments in `RepriseBackupAgent.kt` and `data_extraction_rules.xml`
+say the same.
 
 ## Parallelität
 
