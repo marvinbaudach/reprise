@@ -122,6 +122,16 @@
   animation: rp-lb-in 320ms 110ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
+/* Opened from a tile, the picture flies out of that tile instead (see
+   lightboxFlight.ts) and may cross the viewport box on its way in. */
+.lightbox__zoom[data-flight] {
+  animation: none;
+}
+
+.lightbox__viewport:has(.lightbox__zoom[data-flight="flying"]) {
+  overflow: visible;
+}
+
 /* The frame keeps the picture's ratio, so the live plate can be placed on it in
    the same percentages the hero tile uses — and both zoom as one. */
 .lightbox__frame {
