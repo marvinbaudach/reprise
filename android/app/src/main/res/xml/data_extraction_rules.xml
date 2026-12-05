@@ -4,9 +4,9 @@
     sections and equal to backup_rules.xml (Android 6-11).
 
     Travels: the library database `reprise.db` and its `reprise.db-wal` (the
-    core keeps the settings, favourites, play counts and playlists in them),
-    the play-count journal, the
-    listens-back export journal, the queue snapshot, and the `reprise_android`
+    core keeps the settings, favourites, play counts, playlists and the queue
+    in them), the play-count journal, the listens-back export journal, the
+    queue snapshot, the resume position, and the `reprise_android`
     preferences (chosen folder, last scan time).
     Stays behind: `reprise_widget` (holds a cache path), the lock and temp
     files beside the journals, `reprise.db-shm`, the notification
@@ -17,11 +17,30 @@
     left out until someone names it here, which loses nothing that was not
     deliberately chosen, where an exclude list would carry it by accident.
 
-    The WAL travels because core never checkpoints and the process is usually
-    killed, so it routinely holds the newest commits; a restore without it
-    would silently drop them. Auto Backup does not read the files of an app
-    in the foreground, so main file and WAL are read at rest, a consistent
-    pair. The shm stays out: SQLite rebuilds it, and a stale one is harmful.
+    The files are read while the app process may be alive and playing: the
+    backup agent runs inside it (RepriseBackupAgent). It holds the database
+    write lock for the whole copy, after a best-effort truncating checkpoint,
+    so main file and WAL do not change between the two reads and the pair is
+    what a crash at that instant would leave, which SQLite recovers. If the
+    lock cannot be had in time, nothing is backed up. Core does checkpoint
+    (SQLite does it automatically after enough commits and when the last
+    connection closes); it only never does so explicitly. The WAL travels
+    because it can still hold the newest commits; a restore without it would
+    silently drop them. The shm stays out: SQLite rebuilds it, and a stale one
+    is harmful.
+
+    The queue travels inside the database as `ui.session.v1`. The queue
+    snapshot file exists only while a queue commit is pending or failing, and
+    the hold creates that situation (a queue change during the copy cannot
+    commit), so it travels too: then it is the newest queue, and a restore
+    already prefers it. The play-count and listens-back journals can only be
+    ahead of the stored database while it is held, which the existing replay
+    handles.
+
+    The resume position travels: it carries the playhead and whether the play
+    was already recorded for the current track, and is applied only when its
+    track is the queue's current track. Without it a restore resumes at 0:00
+    and a track that had already counted can count a second time.
 
     The restored folder URI has no grant on the new device, so the app shows
     "Choose folder again" before it touches the library.
@@ -33,6 +52,7 @@
         <include domain="file" path="android-play-count.journal" />
         <include domain="file" path="android-listens-back-export.journal" />
         <include domain="file" path="android-queue-snapshot.v1" />
+        <include domain="file" path="android-resume-position.v1" />
         <include domain="sharedpref" path="reprise_android.xml" />
     </cloud-backup>
     <device-transfer>
@@ -41,6 +61,7 @@
         <include domain="file" path="android-play-count.journal" />
         <include domain="file" path="android-listens-back-export.journal" />
         <include domain="file" path="android-queue-snapshot.v1" />
+        <include domain="file" path="android-resume-position.v1" />
         <include domain="sharedpref" path="reprise_android.xml" />
     </device-transfer>
 </data-extraction-rules>
