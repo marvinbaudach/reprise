@@ -19,9 +19,12 @@
 
     The files are read while the app process may be alive and playing: the
     backup agent runs inside it (RepriseBackupAgent). It holds the database
-    write lock for the whole copy, after a best-effort truncating checkpoint,
-    so main file and WAL do not change between the two reads and the pair is
-    what a crash at that instant would leave, which SQLite recovers. If the
+    write lock for the whole copy, after a best-effort truncating checkpoint
+    (usually the WAL is then empty, not guaranteed). While the lock is held the
+    WAL does not change. The main file can still receive a passive backfill
+    from a checkpoint another connection began just before the lock was taken;
+    that only copies frames that stay in the WAL, so the pair is at worst what
+    a crash mid-checkpoint leaves, which SQLite recovers. If the
     lock cannot be had in time, the agent throws before any file is written to
     the backup stream, so no file of this run is copied unheld; whether the
     platform then keeps the previous stored set is not established here. Core

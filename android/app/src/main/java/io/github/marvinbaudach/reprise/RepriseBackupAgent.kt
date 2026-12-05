@@ -68,9 +68,13 @@ internal fun <T> withDatabaseHeld(
  * The platform runs this agent inside the app's own process, which may be in
  * the foreground and writing. The database is two files, `reprise.db` and its
  * WAL, copied one after the other; a checkpoint between the two reads would
- * store a pair that does not open. While the hold has the write lock neither
- * file changes. The key-value callbacks stay empty because the agent only
- * ever does a full backup, and restore is the platform's own.
+ * store a pair that does not open. While the hold has the write lock the WAL
+ * does not change; the main file can still receive a passive backfill from a
+ * checkpoint another connection began just before the lock was taken, which
+ * only copies frames that stay in the WAL, so the pair is at worst what a
+ * crash mid-checkpoint leaves, and SQLite recovers that. The key-value
+ * callbacks stay empty because the agent only ever does a full backup, and
+ * restore is the platform's own.
  *
  * This must not reach for `sharedMusicLibrary()` or assume
  * [RepriseApplication]: when the app is not running, the platform starts the
