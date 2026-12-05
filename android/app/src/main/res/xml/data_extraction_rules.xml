@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Android 12+ (cloud backup and device-to-device transfer), identical in both
+    sections and equal to backup_rules.xml (Android 6-11).
+
+    Travels: the library database `reprise.db` and its `reprise.db-wal` (the
+    core keeps the settings, favourites, play counts and playlists in them),
+    the play-count journal, the
+    listens-back export journal, the queue snapshot, and the `reprise_android`
+    preferences (chosen folder, last scan time).
+    Stays behind: `reprise_widget` (holds a cache path), the lock and temp
+    files beside the journals, `reprise.db-shm`, the notification
+    flag in `reprise_device_state`, and everything in the cache (the platform
+    never backs it up; this file does not rely on that, it never names it).
+
+    An include list, not an exclude list: a file added to `filesDir` later is
+    left out until someone names it here, which loses nothing that was not
+    deliberately chosen, where an exclude list would carry it by accident.
+
+    The WAL travels because core never checkpoints and the process is usually
+    killed, so it routinely holds the newest commits; a restore without it
+    would silently drop them. Auto Backup does not read the files of an app
+    in the foreground, so main file and WAL are read at rest, a consistent
+    pair. The shm stays out: SQLite rebuilds it, and a stale one is harmful.
+
+    The restored folder URI has no grant on the new device, so the app shows
+    "Choose folder again" before it touches the library.
+-->
+<data-extraction-rules>
+    <cloud-backup>
+        <include domain="file" path="reprise.db" />
+        <include domain="file" path="reprise.db-wal" />
+        <include domain="file" path="android-play-count.journal" />
+        <include domain="file" path="android-listens-back-export.journal" />
+        <include domain="file" path="android-queue-snapshot.v1" />
+        <include domain="sharedpref" path="reprise_android.xml" />
+    </cloud-backup>
+    <device-transfer>
+        <include domain="file" path="reprise.db" />
+        <include domain="file" path="reprise.db-wal" />
+        <include domain="file" path="android-play-count.journal" />
+        <include domain="file" path="android-listens-back-export.journal" />
+        <include domain="file" path="android-queue-snapshot.v1" />
+        <include domain="sharedpref" path="reprise_android.xml" />
+    </device-transfer>
+</data-extraction-rules>
