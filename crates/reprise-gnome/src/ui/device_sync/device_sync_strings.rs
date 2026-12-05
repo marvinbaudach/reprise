@@ -31,6 +31,9 @@ pub(super) const JUST_NOW: &str = N_!("just now");
 pub(super) const MINUTES_AGO: &str = N_!("{minutes} min ago");
 pub(super) const HOURS_AGO: &str = N_!("{hours} h ago");
 pub(super) const DAYS_AGO: &str = N_!("{days} d ago");
+/// Joins a rendered date and clock time, e.g. "4 December 2026 at 14:05".
+/// One template, so a translation can change both the word and the order.
+pub(super) const DATE_AT_TIME: &str = N_!("{date} at {time}");
 const UNDATED_DEVICE_INVENTORY: &str =
     N_!("{size} in the saved device inventory · Verification time unavailable for these counts");
 
@@ -57,6 +60,10 @@ pub fn unrememberable_device_status() -> String {
 
 pub fn rename_requires_durable_identity() -> String {
     text(RENAME_REQUIRES_DURABLE_IDENTITY)
+}
+
+pub fn date_at_time(date: &str, time: &str) -> String {
+    formatted(DATE_AT_TIME, &[("date", date), ("time", time)])
 }
 
 pub fn undated_device_inventory(size_bytes: u64) -> String {
