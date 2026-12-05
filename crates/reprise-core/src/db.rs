@@ -10,6 +10,8 @@ use {
     },
 };
 
+#[path = "db_backup_hold.rs"]
+mod backup_hold;
 #[path = "db_connection.rs"]
 mod connection;
 #[path = "db_handle.rs"]
@@ -21,6 +23,7 @@ pub use crate::db_spectrogram::{
     track_is_last_in_file, track_render_data_complete, track_source_fingerprint,
     PendingRenderDataTrack, PendingSegmentFile, PendingSegmentTrack, SpectrogramStoreOutcome,
 };
+pub use backup_hold::BackupHold;
 #[cfg(test)]
 pub(crate) use connection::open_with_options;
 pub(crate) use connection::{main_path_connection, open};
