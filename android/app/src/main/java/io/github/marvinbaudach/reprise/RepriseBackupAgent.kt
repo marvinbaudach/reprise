@@ -11,8 +11,9 @@ import uniffi.reprise_android_ffi.acquireDatabaseBackupHold
 
 /**
  * How long the agent waits for the database's write lock before it gives up.
- * A long scan transaction can hold it; nothing is backed up then, and the
- * platform keeps the previous backup and tries again on its next schedule.
+ * A long scan transaction can hold it; the agent then throws before any file
+ * is written to the backup stream. Whether the platform keeps the previous
+ * stored set after that is not established here.
  */
 private const val HOLD_WAIT_MILLIS = 30_000UL
 
@@ -29,10 +30,11 @@ internal fun interface HeldDatabase {
  *
  * [acquire] yields `null` when there is no database to hold; the block then
  * runs without one. Fail closed: when [acquire] throws, [block] does not run
- * and the failure leaves as an [IOException], so the platform keeps the
- * previous backup instead of a copy that might replace it with an
- * inconsistent one. A failing release is reported to [onReleaseFailure] and
- * never masks what the block did.
+ * and the failure leaves as an [IOException] before any file of this run is
+ * written to the backup stream, so no file is copied unheld. Whether the
+ * platform then keeps the previous stored set is not established here. A
+ * failing release is reported to [onReleaseFailure] and never masks what the
+ * block did.
  */
 internal fun <T> withDatabaseHeld(
     acquire: () -> HeldDatabase?,

@@ -22,12 +22,14 @@
     write lock for the whole copy, after a best-effort truncating checkpoint,
     so main file and WAL do not change between the two reads and the pair is
     what a crash at that instant would leave, which SQLite recovers. If the
-    lock cannot be had in time, nothing is backed up. Core does checkpoint
-    (SQLite does it automatically after enough commits and when the last
-    connection closes); it only never does so explicitly. The WAL travels
-    because it can still hold the newest commits; a restore without it would
-    silently drop them. The shm stays out: SQLite rebuilds it, and a stale one
-    is harmful.
+    lock cannot be had in time, the agent throws before any file is written to
+    the backup stream, so no file of this run is copied unheld; whether the
+    platform then keeps the previous stored set is not established here. Core
+    does checkpoint (SQLite does it automatically after enough commits and
+    when the last connection closes); it only never does so explicitly. The
+    WAL travels because it can still hold the newest commits; a restore
+    without it would silently drop them. The shm stays out: SQLite rebuilds
+    it, and a stale one is harmful.
 
     The queue travels inside the database as `ui.session.v1`. The queue
     snapshot file exists only while a queue commit is pending or failing, and
