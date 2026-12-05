@@ -23,7 +23,7 @@ pub fn acquire_database_backup_hold(
 ) -> Result<Option<Arc<DatabaseBackupHold>>, LibraryError> {
     let path = Path::new(app_private_directory).join(DATABASE_FILE_NAME);
     let hold = reprise_core::db::BackupHold::acquire(&path, Duration::from_millis(wait_millis))
-        .map_err(database_error)?;
+        .map_err(|error| database_error(&error))?;
     Ok(hold.map(|hold| {
         Arc::new(DatabaseBackupHold {
             hold: Mutex::new(Some(hold)),
@@ -43,13 +43,13 @@ impl DatabaseBackupHold {
             })?
             .take();
         match hold {
-            Some(hold) => hold.release().map_err(database_error),
+            Some(hold) => hold.release().map_err(|error| database_error(&error)),
             None => Ok(()),
         }
     }
 }
 
-fn database_error(error: reprise_core::db::DbError) -> LibraryError {
+fn database_error(error: &reprise_core::db::DbError) -> LibraryError {
     LibraryError::Database {
         detail: error.to_string(),
     }
