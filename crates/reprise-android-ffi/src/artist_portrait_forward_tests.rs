@@ -42,6 +42,7 @@ fn net_7e_a_portrait_run_with_work_hands_over_to_the_cover_pass_without_a_comple
         .set_tree_uri(
             music.to_string_lossy().into_owned(),
             Box::new(ChainFsSource),
+            true,
         )
         .unwrap();
     let writer = library.writer().unwrap();

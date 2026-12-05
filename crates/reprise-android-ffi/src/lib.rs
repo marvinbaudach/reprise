@@ -18,7 +18,9 @@
 )]
 
 use reprise_core::db::Db;
-use reprise_core::library::scanner::{scan_folder_with_writer_and_progress, ScanOutcome};
+use reprise_core::library::scanner::{
+    scan_folder_with_writer_previous_root_and_progress, ScanOutcome,
+};
 use reprise_core::library::settings;
 use reprise_core::queries;
 use source::{BridgedSource, SafSource};
@@ -59,6 +61,8 @@ mod queue_persister;
 mod queue_snapshot_file;
 #[cfg(test)]
 mod read_during_scan_tests;
+#[cfg(test)]
+mod reattach_tests;
 pub mod source;
 mod source_error;
 mod source_names;
@@ -201,15 +205,33 @@ impl MusicLibrary {
         )
     }
 
+    /// Points the library at a chosen tree. `previous_tree_readable` says
+    /// whether the app can still read the tree it was using before: when it
+    /// cannot (a restored backup, a removed SD card), the old root is
+    /// remembered so the next scan can reattach its rows to the same files
+    /// found under the new one. A readable previous tree is a deliberate
+    /// switch of collections and is never adopted from.
     pub fn set_tree_uri(
         &self,
         tree_uri: String,
         source: Box<dyn SafSource>,
+        previous_tree_readable: bool,
     ) -> Result<(), LibraryError> {
         let writer = self.writer()?;
-        settings::set_library_root(&writer, &tree_uri).map_err(|error| LibraryError::Database {
+        let database_error = |error: reprise_core::CoreError| LibraryError::Database {
             detail: error.to_string(),
-        })?;
+        };
+        let previous = settings::get_library_root(&writer)
+            .map_err(database_error)?
+            .filter(|previous| *previous != tree_uri);
+        if let Some(previous) = previous {
+            if previous_tree_readable {
+                settings::clear_library_root_previous(&writer).map_err(database_error)?;
+            } else {
+                settings::set_library_root_previous(&writer, &previous).map_err(database_error)?;
+            }
+        }
+        settings::set_library_root(&writer, &tree_uri).map_err(database_error)?;
         let mut tree = self.tree.lock().map_err(|_| LibraryError::Database {
             detail: "library handle poisoned by an earlier panic".to_owned(),
         })?;
@@ -225,10 +247,12 @@ impl MusicLibrary {
         progress: Box<dyn ScanProgressListener>,
     ) -> Result<ScanSummary, LibraryError> {
         let (tree_uri, source) = self.configured_tree()?;
-        let outcome = scan_folder_with_writer_and_progress(
+        let previous_root = self.previous_root(&tree_uri)?;
+        let outcome = scan_folder_with_writer_previous_root_and_progress(
             source.as_ref(),
             &*self.writer,
             &tree_uri,
+            previous_root.as_ref(),
             |event| {
                 progress.on_progress(event.into());
             },

@@ -171,6 +171,35 @@ fn parent_of_rebuilds_nested_documents_and_normalizes_the_tree_root() {
     );
 }
 
+#[test]
+fn saf_adoption_key_uses_the_path_below_an_external_storage_tree() {
+    let source = BridgedSource::new(Box::new(ProbeSource(ProbeOutcome::Missing)));
+    let old_root =
+        Path::new("content://com.android.externalstorage.documents/tree/primary%3AMusic");
+    let old_track = Path::new("content://com.android.externalstorage.documents/tree/primary%3AMusic/document/primary%3AMusic%2FArtist%2FThe%20Album%2Ftrack.flac");
+    let new_root =
+        Path::new("content://com.android.externalstorage.documents/tree/1234-ABCD%3AMusic");
+    let new_track = Path::new("content://com.android.externalstorage.documents/tree/1234-ABCD%3AMusic/document/1234-ABCD%3AMusic%2FArtist%2FThe%20Album%2Ftrack.flac");
+
+    assert_eq!(
+        source.adoption_key(old_root, old_track).as_deref(),
+        Some("Artist/The Album/track.flac")
+    );
+    assert_eq!(
+        source.adoption_key(old_root, old_track),
+        source.adoption_key(new_root, new_track)
+    );
+    assert_eq!(
+        source.adoption_key(
+            Path::new("content://com.example.documents/tree/opaque"),
+            Path::new(
+                "content://com.example.documents/tree/opaque/document/opaque%2FArtist%2Ftrack.flac"
+            ),
+        ),
+        None
+    );
+}
+
 struct DescriptorSource {
     descriptor: Mutex<Option<i32>>,
 }

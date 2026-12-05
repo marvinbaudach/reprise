@@ -32,6 +32,7 @@ pub use auto_clean::*;
 /// watcher. `pub` so both call sites share the exact same literal rather than
 /// risking a typo'd duplicate string.
 pub const LIBRARY_ROOT_KEY: &str = "library_root";
+pub const LIBRARY_ROOT_PREVIOUS_KEY: &str = "library_root_previous";
 pub const ONBOARDING_COMPLETED_KEY: &str = "onboarding.completed";
 pub const ONLINE_SOURCES_FIRST_ENABLE_COMPLETED_KEY: &str = "online_sources.first_enable_completed";
 pub const ARTWORK_CONSENT_MERGE_NOTICE_PENDING_KEY: &str = "artwork.consent_merge_notice_pending";
@@ -152,6 +153,31 @@ fn get_library_root_in(conn: &Connection) -> Result<Option<String>, rusqlite::Er
 
 fn set_library_root_in(conn: &Connection, root: &str) -> Result<(), rusqlite::Error> {
     set_setting_in(conn, LIBRARY_ROOT_KEY, root)
+}
+
+fn get_library_root_previous_in(conn: &Connection) -> Result<Option<String>, rusqlite::Error> {
+    get_setting_in(conn, LIBRARY_ROOT_PREVIOUS_KEY)
+}
+
+fn set_library_root_previous_in(conn: &Connection, root: &str) -> Result<(), rusqlite::Error> {
+    set_setting_in(conn, LIBRARY_ROOT_PREVIOUS_KEY, root)
+}
+
+pub(crate) fn clear_library_root_previous_in(conn: &Connection) -> Result<(), rusqlite::Error> {
+    if conn.is_autocommit() && get_setting_in(conn, LIBRARY_ROOT_PREVIOUS_KEY)?.is_none() {
+        return Ok(());
+    }
+    crate::events::in_txn_immediate(conn, |conn| {
+        if get_setting_in(conn, LIBRARY_ROOT_PREVIOUS_KEY)?.is_none() {
+            return Ok(());
+        }
+        conn.execute(
+            "DELETE FROM settings WHERE key = ?1",
+            rusqlite::params![LIBRARY_ROOT_PREVIOUS_KEY],
+        )?;
+        crate::events::record(conn, "settings", LIBRARY_ROOT_PREVIOUS_KEY, "clear")?;
+        Ok(())
+    })
 }
 
 fn get_last_scan_relinked_in(conn: &Connection) -> Result<Option<u32>, rusqlite::Error> {

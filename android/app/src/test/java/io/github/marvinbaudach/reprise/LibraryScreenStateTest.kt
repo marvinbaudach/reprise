@@ -274,6 +274,58 @@ fun choosingTreePersistsGrantAndPreferenceBeforeScanning() {
 }
 
 @Test
+fun start_11_choosing_a_tree_after_a_restore_tells_the_library_the_previous_tree_is_unreadable() {
+    val port = RecordingLibrarySessionPort(
+        rememberedTreeUri = "content://provider/tree/OldMusic",
+        readable = true,
+        tracks = listOf(testTrack()),
+        unreadableUris = setOf("content://provider/tree/OldMusic"),
+    )
+
+    LibrarySession(port).chooseTree("content://provider/tree/NewMusic") { }
+
+    assertEquals(listOf(false), port.previousTreeReadableFlags)
+    assertEquals(
+        listOf(
+            "readable:content://provider/tree/OldMusic",
+            "persist:content://provider/tree/NewMusic",
+            "remember:content://provider/tree/NewMusic",
+        ),
+        port.operations.take(3),
+    )
+}
+
+@Test
+fun start_11_choosing_another_tree_while_the_old_one_is_readable_keeps_the_libraries_apart() {
+    val port = RecordingLibrarySessionPort(
+        rememberedTreeUri = "content://provider/tree/OldMusic",
+        readable = true,
+        tracks = listOf(testTrack()),
+    )
+
+    LibrarySession(port).chooseTree("content://provider/tree/NewMusic") { }
+
+    assertEquals(listOf(true), port.previousTreeReadableFlags)
+}
+
+@Test
+fun start_11_choosing_the_remembered_tree_again_asks_nothing_about_a_previous_tree() {
+    val port = RecordingLibrarySessionPort(
+        rememberedTreeUri = "content://provider/tree/Music",
+        readable = true,
+        tracks = listOf(testTrack()),
+    )
+
+    LibrarySession(port).chooseTree("content://provider/tree/Music") { }
+
+    assertEquals(listOf(true), port.previousTreeReadableFlags)
+    assertEquals(
+        1,
+        port.operations.count { it == "readable:content://provider/tree/Music" },
+    )
+}
+
+@Test
 fun aFinishedScanStartsThePrefetch() {
     val port = RecordingLibrarySessionPort(
         rememberedTreeUri = null,
@@ -550,6 +602,7 @@ private class RecordingLibrarySessionPort(
     rememberedTreeUri: String?,
     private val readable: Boolean,
     private val tracks: List<LibraryTrack>,
+    private val unreadableUris: Set<String> = emptySet(),
     private val artistTracks: List<LibraryTrack> = emptyList(),
     lastScanCompletedAtMs: Long = 0L,
     private val scanAction: () -> Unit = {},
@@ -557,6 +610,7 @@ private class RecordingLibrarySessionPort(
     private var remembered = rememberedTreeUri
     private var lastScanCompleted = lastScanCompletedAtMs
     val configuredUris = mutableListOf<String>()
+    val previousTreeReadableFlags = mutableListOf<Boolean>()
     val operations = mutableListOf<String>()
     var listCalls = 0
     private val scanCallCount = AtomicInteger()
@@ -576,12 +630,13 @@ private class RecordingLibrarySessionPort(
 
     override fun isTreeReadable(treeUri: String): Boolean {
         operations += "readable:$treeUri"
-        return readable
+        return readable && treeUri !in unreadableUris
     }
 
-    override fun configureTree(treeUri: String) {
+    override fun configureTree(treeUri: String, previousTreeReadable: Boolean) {
         operations += "configure:$treeUri"
         configuredUris += treeUri
+        previousTreeReadableFlags += previousTreeReadable
     }
 
     override fun scan(report: (LibraryScreenState.Scanning) -> Unit) {

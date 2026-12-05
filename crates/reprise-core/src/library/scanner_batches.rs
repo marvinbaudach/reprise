@@ -50,6 +50,7 @@ pub(super) fn walk_root_in_batches<'source>(
     source: &'source dyn LibrarySource,
     writer: &dyn ScanWriter,
     root: &Path,
+    reattach: Option<&super::reroot::Reattach<'_>>,
     state: &mut WalkState,
     mobile_sync: &mut mobile_sync::MobileSyncDiscovery,
     mount_cache: &mut mount::MountPointCache<'source>,
@@ -69,6 +70,7 @@ pub(super) fn walk_root_in_batches<'source>(
             source,
             writer,
             root,
+            reattach,
             state,
             mobile_sync,
             mount_cache,
@@ -92,6 +94,7 @@ pub(super) fn walk_root_in_batches<'source>(
             source,
             writer,
             root,
+            reattach,
             state,
             mobile_sync,
             mount_cache,
@@ -113,6 +116,7 @@ fn process_batch<'source>(
     source: &'source dyn LibrarySource,
     writer: &dyn ScanWriter,
     root: &Path,
+    reattach: Option<&super::reroot::Reattach<'_>>,
     state: &mut WalkState,
     mobile_sync: &mut mobile_sync::MobileSyncDiscovery,
     mount_cache: &mut mount::MountPointCache<'source>,
@@ -141,10 +145,12 @@ fn process_batch<'source>(
     leases.run(writer, &mut |conn| {
         let tx = crate::events::immediate_transaction(conn)?;
         let mut scan = entry::EntryScan {
+            root,
             source,
             tx: &tx,
             mount_cache,
             cues: &mut *cues,
+            reattach,
         };
         for item in items.drain(..) {
             prepared.push(match item {
@@ -213,10 +219,12 @@ fn process_batch<'source>(
             conn.unchecked_transaction()?
         };
         let mut scan = entry::EntryScan {
+            root,
             source,
             tx: &tx,
             mount_cache,
             cues: &mut *cues,
+            reattach,
         };
         for item in prepared.drain(..) {
             if let Some((path, is_directory)) = &item.observed {

@@ -101,6 +101,7 @@ fn library_with_one_album_cover(directory: &Path) -> (MusicLibrary, Arc<AtomicUs
                 cover_path,
                 open_calls: Arc::clone(&open_calls),
             }),
+            true,
         )
         .unwrap();
     (library, open_calls)

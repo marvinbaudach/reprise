@@ -364,6 +364,7 @@ fn forty_items_use_an_estimate_two_leases_per_batch_and_a_read_and_a_write_tail_
         &source,
         &writer,
         directory.path(),
+        None,
         &mut progress,
         &mut metrics,
     )

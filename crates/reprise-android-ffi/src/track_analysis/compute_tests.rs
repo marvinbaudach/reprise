@@ -88,7 +88,7 @@ fn library_with_one_track_and_tree(
     .unwrap();
     if configure_tree {
         library
-            .set_tree_uri("content://inert".into(), Box::new(InertSource))
+            .set_tree_uri("content://inert".into(), Box::new(InertSource), true)
             .unwrap();
     }
     (directory, library, track_id, music)
@@ -318,6 +318,7 @@ fn library_with_a_synced_sidecar() -> (tempfile::TempDir, MusicLibrary, i64) {
                 audio,
                 sidecar: sidecar_path,
             }),
+            true,
         )
         .unwrap();
     library.scan(Box::new(QuietProgress)).unwrap();

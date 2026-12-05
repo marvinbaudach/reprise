@@ -7,6 +7,12 @@ use crate::db::Db;
 
 use crate::models::ImportErrorKind;
 
+/// A previous library location whose rows may be adopted during this scan.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PreviousRoot {
+    pub path: std::path::PathBuf,
+}
+
 #[derive(Debug, thiserror::Error)]
 pub enum ScanError {
     #[error("database error: {0}")]

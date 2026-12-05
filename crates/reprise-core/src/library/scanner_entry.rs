@@ -17,10 +17,12 @@ use super::segments::{self, Placement, SheetIssue};
 use super::{move_detect, repair, track_meta, ScanError};
 
 pub(super) struct EntryScan<'a, 'conn, 'source> {
+    pub(super) root: &'a Path,
     pub(super) source: &'source dyn LibrarySource,
     pub(super) tx: &'a rusqlite::Transaction<'conn>,
     pub(super) mount_cache: &'a mut super::mount::MountPointCache<'source>,
     pub(super) cues: &'a mut CueDirectories,
+    pub(super) reattach: Option<&'a super::reroot::Reattach<'a>>,
 }
 
 /// What one walk entry turned out to be, and what the scan did about it.
@@ -710,7 +712,19 @@ fn import_readable_entry(
     if let Some(issue) = &plan.issue {
         segments::report_issue(scan, path_str, facts, issue)?;
     }
-    let candidate = find_move(scan, facts, &title, &meta, &layout, is_update)?;
+    let mut candidate = find_move(scan, facts, &title, &meta, &layout, is_update)?;
+    if candidate.is_none() && !is_update && facts.has_file_stat {
+        if let Some(reattach) = scan.reattach {
+            candidate = reattach.find_candidate(
+                scan.source,
+                scan.tx,
+                scan.root,
+                path,
+                facts.file_size,
+                meta.duration_ms,
+            )?;
+        }
+    }
     let imported = ImportedTrack {
         title: &title,
         meta: &meta,

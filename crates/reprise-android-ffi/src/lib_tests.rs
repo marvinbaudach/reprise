@@ -529,6 +529,7 @@ fn configured_saf_tree_scans_with_indeterminate_first_progress_and_lists_tracks(
             Box::new(OneTrackSource {
                 probe_calls: Arc::clone(&probe_calls),
             }),
+            true,
         )
         .unwrap();
     let progress = RecordingProgress::default();
@@ -571,7 +572,7 @@ fn untagged_saf_track_uses_the_provider_parent_name_as_its_album() {
     )
     .unwrap();
     library
-        .set_tree_uri(TREE_URI.to_owned(), Box::new(UntaggedAlbumSource))
+        .set_tree_uri(TREE_URI.to_owned(), Box::new(UntaggedAlbumSource), true)
         .unwrap();
 
     let summary = library

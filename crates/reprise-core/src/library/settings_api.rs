@@ -1,21 +1,22 @@
 use crate::{db::Db, CoreError};
 
 use super::{
-    get_auto_clean_armed_at_in, get_bool_in, get_browse_visible_in, get_color_scheme_in,
-    get_compact_always_on_top_in, get_compact_layout_in, get_crossfade_seconds_in,
-    get_equalizer_bands_in, get_equalizer_curve_in, get_equalizer_enabled_in,
-    get_gapless_enabled_in, get_info_panel_visible_in, get_last_scan_relinked_in,
-    get_last_viewed_import_errors_in, get_last_viewed_missing_in, get_library_root_in,
-    get_missing_auto_clean_in, get_new_releases_fetch_completed_in,
-    get_new_releases_last_completed_at_in, get_onboarding_completed_in, get_player_bar_position_in,
-    get_replay_gain_mode_in, get_seek_colouring_in, get_seek_legend_seen_in, get_setting_in,
-    get_sidebar_collapsed_in, get_sidebar_visible_in, get_status_visible_in,
-    get_track_transition_in, get_volume_key_skip_gesture_enabled_in, get_window_decoration_mode_in,
-    get_window_view_mode_in, set_auto_clean_armed_at_in, set_bool_in, set_browse_visible_in,
-    set_color_scheme_in, set_compact_always_on_top_in, set_compact_layout_in,
-    set_crossfade_seconds_in, set_equalizer_bands_in, set_equalizer_curve_in,
-    set_equalizer_enabled_in, set_gapless_enabled_in, set_info_panel_visible_in,
-    set_last_viewed_import_errors_in, set_last_viewed_missing_in, set_library_root_in,
+    clear_library_root_previous_in, get_auto_clean_armed_at_in, get_bool_in, get_browse_visible_in,
+    get_color_scheme_in, get_compact_always_on_top_in, get_compact_layout_in,
+    get_crossfade_seconds_in, get_equalizer_bands_in, get_equalizer_curve_in,
+    get_equalizer_enabled_in, get_gapless_enabled_in, get_info_panel_visible_in,
+    get_last_scan_relinked_in, get_last_viewed_import_errors_in, get_last_viewed_missing_in,
+    get_library_root_in, get_library_root_previous_in, get_missing_auto_clean_in,
+    get_new_releases_fetch_completed_in, get_new_releases_last_completed_at_in,
+    get_onboarding_completed_in, get_player_bar_position_in, get_replay_gain_mode_in,
+    get_seek_colouring_in, get_seek_legend_seen_in, get_setting_in, get_sidebar_collapsed_in,
+    get_sidebar_visible_in, get_status_visible_in, get_track_transition_in,
+    get_volume_key_skip_gesture_enabled_in, get_window_decoration_mode_in, get_window_view_mode_in,
+    set_auto_clean_armed_at_in, set_bool_in, set_browse_visible_in, set_color_scheme_in,
+    set_compact_always_on_top_in, set_compact_layout_in, set_crossfade_seconds_in,
+    set_equalizer_bands_in, set_equalizer_curve_in, set_equalizer_enabled_in,
+    set_gapless_enabled_in, set_info_panel_visible_in, set_last_viewed_import_errors_in,
+    set_last_viewed_missing_in, set_library_root_in, set_library_root_previous_in,
     set_missing_auto_clean_in, set_new_releases_fetch_completed_in,
     set_new_releases_last_completed_at_in, set_onboarding_completed_in, set_player_bar_position_in,
     set_replay_gain_mode_in, set_seek_colouring_in, set_seek_legend_seen_in, set_setting_in,
@@ -53,6 +54,21 @@ pub fn get_library_root(db: &Db) -> Result<Option<String>, CoreError> {
 pub fn set_library_root(db: &Db, root: &str) -> Result<(), CoreError> {
     let conn = db.conn();
     Ok(set_library_root_in(conn, root)?)
+}
+
+pub fn get_library_root_previous(db: &Db) -> Result<Option<String>, rusqlite::Error> {
+    let conn = db.conn();
+    get_library_root_previous_in(conn)
+}
+
+pub fn set_library_root_previous(db: &Db, root: &str) -> Result<(), CoreError> {
+    let conn = db.conn();
+    Ok(set_library_root_previous_in(conn, root)?)
+}
+
+pub fn clear_library_root_previous(db: &Db) -> Result<(), CoreError> {
+    let conn = db.conn();
+    Ok(clear_library_root_previous_in(conn)?)
 }
 
 pub fn get_last_scan_relinked(db: &Db) -> Result<Option<u32>, rusqlite::Error> {

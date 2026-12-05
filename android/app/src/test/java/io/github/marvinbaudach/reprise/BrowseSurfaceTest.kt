@@ -576,7 +576,7 @@ private class RecordingBrowsePort(
         return true
     }
 
-    override fun configureTree(treeUri: String) {
+    override fun configureTree(treeUri: String, previousTreeReadable: Boolean) {
         operations += "configure:$treeUri"
     }
 
