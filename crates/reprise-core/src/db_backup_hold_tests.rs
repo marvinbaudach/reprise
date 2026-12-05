@@ -171,7 +171,10 @@ fn another_write_transaction_makes_acquire_fail_after_the_wait() {
     let outcome = BackupHold::acquire(&path, WAIT);
 
     assert!(matches!(outcome, Err(DbError::Sqlite(_))));
-    assert!(started.elapsed() >= WAIT);
+    // The truncating checkpoint is blocked by the same foreign write lock and
+    // waits WAIT first; BEGIN IMMEDIATE then waits its own WAIT. A lower bound,
+    // so a slow machine cannot fail it.
+    assert!(started.elapsed() >= 2 * WAIT);
     conn.execute_batch("ROLLBACK").unwrap();
 }
 
