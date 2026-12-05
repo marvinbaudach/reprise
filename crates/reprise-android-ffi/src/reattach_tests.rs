@@ -189,7 +189,7 @@ fn track_rows(library: &MusicLibrary) -> Vec<(i64, String, i32)> {
 }
 
 #[test]
-fn an_unreadable_previous_tree_hands_its_rows_to_the_same_files_under_the_new_tree() {
+fn start_11_an_unreadable_previous_tree_hands_its_rows_to_the_same_files_under_the_new_tree() {
     let (_directory, library, track_id) = library_scanned_under_the_old_tree();
 
     library
@@ -204,7 +204,7 @@ fn an_unreadable_previous_tree_hands_its_rows_to_the_same_files_under_the_new_tr
 }
 
 #[test]
-fn the_previous_tree_survives_a_restart_between_choosing_and_scanning() {
+fn start_11_the_previous_tree_survives_a_restart_between_choosing_and_scanning() {
     let (directory, library, track_id) = library_scanned_under_the_old_tree();
     library
         .set_tree_uri(NEW_TREE.to_owned(), Box::new(NEW_SOURCE), false)
@@ -228,7 +228,7 @@ fn the_previous_tree_survives_a_restart_between_choosing_and_scanning() {
 }
 
 #[test]
-fn a_readable_previous_tree_is_a_deliberate_switch_and_keeps_its_own_rows() {
+fn start_11_a_readable_previous_tree_is_a_deliberate_switch_and_keeps_its_own_rows() {
     let (_directory, library, track_id) = library_scanned_under_the_old_tree();
 
     library
