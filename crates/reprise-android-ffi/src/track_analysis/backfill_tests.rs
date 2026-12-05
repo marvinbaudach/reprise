@@ -67,7 +67,7 @@ fn library_with_n_tracks(count: usize) -> (tempfile::TempDir, MusicLibrary, Vec<
     )
     .unwrap();
     library
-        .set_tree_uri("content://inert".into(), Box::new(InertSource))
+        .set_tree_uri("content://inert".into(), Box::new(InertSource), true)
         .unwrap();
     (directory, library, ids_and_paths)
 }

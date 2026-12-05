@@ -208,7 +208,7 @@ private class PrefetchLibrarySessionPort(
 
     override fun isTreeReadable(treeUri: String): Boolean = true
 
-    override fun configureTree(treeUri: String) = Unit
+    override fun configureTree(treeUri: String, previousTreeReadable: Boolean) = Unit
 
     override fun scan(report: (LibraryScreenState.Scanning) -> Unit) = Unit
 

@@ -5,9 +5,10 @@ use std::sync::{Arc, Mutex};
 
 use reprise_core::artist_portrait::{PortraitBackfill, PortraitError, PortraitOutcome};
 use reprise_core::db::Db;
-use reprise_core::library::scanner::ScanProgress;
+use reprise_core::library::scanner::{PreviousRoot, ScanProgress};
+use reprise_core::library::settings;
 
-use crate::source::BridgedSource;
+use crate::source::{tree_roots_overlap, BridgedSource};
 use crate::track_analysis::{
     AnalysisContext, AnalysisInFlight, TrackAnalysisBackfill, TrackPcmDecoder,
 };
@@ -74,6 +75,28 @@ impl MusicLibrary {
         })?;
         let tree = tree.as_ref().ok_or(LibraryError::TreeNotConfigured)?;
         Ok((tree.uri.clone(), Arc::clone(&tree.source)))
+    }
+
+    /// The root an earlier `set_tree_uri` left behind because it was no longer
+    /// readable, when it still differs from the tree being scanned. A tree
+    /// that contains or lies inside the new one is never a previous root: its
+    /// keys are relative to a different folder, so a file could take over a
+    /// row that belongs to another file.
+    pub(crate) fn previous_root(
+        &self,
+        tree_uri: &Path,
+    ) -> Result<Option<PreviousRoot>, LibraryError> {
+        let writer = self.writer()?;
+        let previous = settings::get_library_root_previous(&writer).map_err(|error| {
+            LibraryError::Database {
+                detail: error.to_string(),
+            }
+        })?;
+        Ok(previous
+            .map(PathBuf::from)
+            .filter(|previous| previous != tree_uri)
+            .filter(|previous| !tree_roots_overlap(previous, tree_uri))
+            .map(|path| PreviousRoot { path }))
     }
 
     /// Borrows every handle a track-analysis decode needs, without borrowing

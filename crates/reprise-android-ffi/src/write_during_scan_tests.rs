@@ -169,6 +169,7 @@ fn a_play_write_lands_while_the_scan_waits_on_the_second_directory() {
                 release_second_directory: Mutex::new(release_rx),
                 entered: AtomicBool::new(false),
             }),
+            true,
         )
         .unwrap();
     let scan_library = Arc::clone(&library);

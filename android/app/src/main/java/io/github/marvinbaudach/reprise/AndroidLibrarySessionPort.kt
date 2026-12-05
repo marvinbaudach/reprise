@@ -57,9 +57,9 @@ internal class AndroidLibrarySessionPort(
         }.getOrDefault(false)
     }
 
-    override fun configureTree(treeUri: String) {
+    override fun configureTree(treeUri: String, previousTreeReadable: Boolean) {
         val uri = Uri.parse(treeUri)
-        library.setTreeUri(treeUri, AndroidSafSource(resolver, uri))
+        library.setTreeUri(treeUri, AndroidSafSource(resolver, uri), previousTreeReadable)
         publishListenReport(uri)
     }
 

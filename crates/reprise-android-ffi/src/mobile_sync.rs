@@ -211,6 +211,7 @@ mod tests {
                     sidecar: sidecar_path,
                     library: Arc::downgrade(&library),
                 }),
+                true,
             )
             .unwrap();
         library.scan(Box::new(QuietProgress)).unwrap();

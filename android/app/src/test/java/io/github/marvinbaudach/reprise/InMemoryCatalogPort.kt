@@ -88,7 +88,7 @@ internal class InMemoryCatalogPort(songs: List<CatalogSong>) : LibrarySessionPor
     override fun rememberTreeUri(treeUri: String) = Unit
     override fun persistTreePermission(treeUri: String) = Unit
     override fun isTreeReadable(treeUri: String) = true
-    override fun configureTree(treeUri: String) = Unit
+    override fun configureTree(treeUri: String, previousTreeReadable: Boolean) = Unit
     override fun scan(report: (LibraryScreenState.Scanning) -> Unit) = Unit
 
     override fun searchTracks(text: String, window: LibraryWindowRange) =

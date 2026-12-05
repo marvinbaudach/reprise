@@ -126,6 +126,21 @@ fn library_root_typed_accessors_round_trip() {
 }
 
 #[test]
+fn previous_library_root_defaults_to_none_round_trips_and_clears() {
+    let conn = migrated_conn();
+    assert_eq!(get_library_root_previous(&conn).unwrap(), None);
+
+    set_library_root_previous(&conn, "/old/tree").unwrap();
+    assert_eq!(
+        get_library_root_previous(&conn).unwrap(),
+        Some("/old/tree".to_string())
+    );
+
+    clear_library_root_previous(&conn).unwrap();
+    assert_eq!(get_library_root_previous(&conn).unwrap(), None);
+}
+
+#[test]
 fn onboarding_completed_typed_accessors_round_trip() {
     let conn = migrated_conn();
     assert!(!get_onboarding_completed(&conn).unwrap());
