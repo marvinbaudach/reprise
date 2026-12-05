@@ -177,6 +177,25 @@ impl LibrarySource for BridgedSource {
         self.names.relative_path(at)
     }
 
+    fn adoption_key(&self, root: &Path, at: &Path) -> Option<String> {
+        const EXTERNAL_STORAGE_AUTHORITY: &str = "com.android.externalstorage.documents";
+        let root_uri = root.to_str()?;
+        let uri = at.to_str()?;
+        let authority = root_uri.strip_prefix("content://")?.split('/').next()?;
+        if authority != EXTERNAL_STORAGE_AUTHORITY {
+            return None;
+        }
+        let encoded_tree_id = root_uri.rsplit_once("/tree/")?.1;
+        if encoded_tree_id.is_empty() || encoded_tree_id.contains('/') {
+            return None;
+        }
+        let tree_id = decode_percent(encoded_tree_id)?;
+        let document_id = uri.strip_prefix(root_uri)?.strip_prefix("/document/")?;
+        let document_id = decode_percent(document_id)?;
+        let remainder = document_id.strip_prefix(&tree_id)?.strip_prefix('/')?;
+        (!remainder.is_empty()).then(|| remainder.to_owned())
+    }
+
     fn parent_of(&self, at: &Path) -> Option<PathBuf> {
         let uri = at.to_str()?;
         let (prefix, document_id) = uri.rsplit_once("/document/")?;
@@ -289,6 +308,33 @@ fn path_uri(path: &Path) -> String {
 fn encoded_tree_document_id(tree_root: &Path) -> Option<&str> {
     let (_, document_id) = tree_root.to_str()?.rsplit_once("/tree/")?;
     (!document_id.is_empty() && !document_id.contains('/')).then_some(document_id)
+}
+
+fn decode_percent(value: &str) -> Option<String> {
+    let bytes = value.as_bytes();
+    let mut decoded = Vec::with_capacity(bytes.len());
+    let mut index = 0;
+    while index < bytes.len() {
+        if bytes[index] == b'%' {
+            let high = hex_value(*bytes.get(index + 1)?)?;
+            let low = hex_value(*bytes.get(index + 2)?)?;
+            decoded.push((high << 4) | low);
+            index += 3;
+        } else {
+            decoded.push(bytes[index]);
+            index += 1;
+        }
+    }
+    String::from_utf8(decoded).ok()
+}
+
+fn hex_value(byte: u8) -> Option<u8> {
+    match byte {
+        b'0'..=b'9' => Some(byte - b'0'),
+        b'a'..=b'f' => Some(byte - b'a' + 10),
+        b'A'..=b'F' => Some(byte - b'A' + 10),
+        _ => None,
+    }
 }
 
 fn metadata_from_facts(facts: &SourceFacts) -> LibraryPathMetadata {
