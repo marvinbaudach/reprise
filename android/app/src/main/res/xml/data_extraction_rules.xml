@@ -25,10 +25,11 @@
     from a checkpoint another connection began just before the lock was taken;
     that only copies frames that stay in the WAL, so the pair is at worst what
     a crash mid-checkpoint leaves, which SQLite recovers. If the
-    lock cannot be had in time, the agent throws before any file is written to
-    the backup stream, so no file of this run is copied unheld; whether the
-    platform then keeps the previous stored set is not established here. Core
-    does checkpoint (SQLite does it automatically after enough commits and
+    lock cannot be had in time, the agent throws before any file of this run
+    is written to the backup stream, so no file is copied unheld. What
+    happens to the previously stored set is up to the transport: the
+    platform's local test transport discards it, other transports were not
+    measured. Core does checkpoint (SQLite does it automatically after enough commits and
     when the last connection closes); it only never does so explicitly. The
     WAL travels because it can still hold the newest commits; a restore
     without it would silently drop them. The shm stays out: SQLite rebuilds
