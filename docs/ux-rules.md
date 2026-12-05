@@ -2496,14 +2496,27 @@ result.
   names documents by path, so only its folders are matched, and the volume
   prefix (`primary:` against `1234-ABCD:`) is ignored. A choice that is
   scanned later, even after the process died in between, still reattaches. A
-  file with two equal candidates is not guessed at. Tracks of the old folder
-  that find no partner stay as they are (#1467). *Tests:*
+  file with two equal candidates is not guessed at, and a folder that contains
+  or lies inside the old one is never reattached, because the paths below the
+  two would not name the same files. The old folder is remembered until a scan
+  of the new one has run cleanly: a scan that met an unreadable folder, saw no
+  music at all or found the folder unavailable keeps it for the next try.
+  Tracks of the old folder that find no partner stay as they are (#1467).
+  *Tests:*
   `start_11_an_unreadable_previous_tree_hands_its_rows_to_the_same_files_under_the_new_tree`,
   `start_11_the_previous_tree_survives_a_restart_between_choosing_and_scanning`,
   `start_11_a_readable_previous_tree_is_a_deliberate_switch_and_keeps_its_own_rows`,
   `start_11_choosing_a_tree_after_a_restore_tells_the_library_the_previous_tree_is_unreadable`,
   `start_11_choosing_another_tree_while_the_old_one_is_readable_keeps_the_libraries_apart`,
-  `start_11_choosing_the_remembered_tree_again_asks_nothing_about_a_previous_tree`.
+  `start_11_choosing_the_remembered_tree_again_asks_nothing_about_a_previous_tree`,
+  `start_11_a_new_tree_inside_the_previous_one_never_reattaches`,
+  `start_11_a_new_tree_around_the_previous_one_never_reattaches`,
+  `start_11_the_same_tree_spelled_differently_never_reattaches`,
+  `start_11_a_sibling_folder_sharing_a_name_prefix_still_reattaches`,
+  `start_11_a_clean_scan_of_the_new_root_forgets_the_previous_root`,
+  `start_11_a_scan_that_met_a_walk_error_keeps_the_previous_root`,
+  `start_11_a_scan_that_saw_no_audio_keeps_the_previous_root`,
+  `start_11_a_scan_that_reports_the_root_unavailable_keeps_the_previous_root`.
 
 ## J. Queue view
 
