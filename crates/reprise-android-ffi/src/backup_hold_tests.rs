@@ -1,7 +1,7 @@
 use reprise_core::db::Db;
 use reprise_core::library::settings::set_setting;
 
-use super::DatabaseBackupHold;
+use super::acquire_database_backup_hold;
 use crate::library_types::DATABASE_FILE_NAME;
 
 const WAIT_MILLIS: u64 = 200;
@@ -16,7 +16,7 @@ fn the_hold_blocks_a_writer_until_it_is_released() {
     let writer = Db::open_migrated(Some(&directory.path().join(DATABASE_FILE_NAME))).unwrap();
     set_setting(&writer, "probe", "before").unwrap();
 
-    let hold = DatabaseBackupHold::acquire(directory_str(&directory), WAIT_MILLIS)
+    let hold = acquire_database_backup_hold(directory_str(&directory), WAIT_MILLIS)
         .unwrap()
         .unwrap();
     let blocked = set_setting(&writer, "probe", "during");
@@ -31,7 +31,7 @@ fn the_hold_blocks_a_writer_until_it_is_released() {
 fn a_directory_without_a_database_yields_no_object() {
     let directory = tempfile::tempdir().unwrap();
 
-    let outcome = DatabaseBackupHold::acquire(directory_str(&directory), WAIT_MILLIS).unwrap();
+    let outcome = acquire_database_backup_hold(directory_str(&directory), WAIT_MILLIS).unwrap();
 
     assert!(outcome.is_none());
 }

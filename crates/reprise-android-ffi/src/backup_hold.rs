@@ -11,25 +11,28 @@ pub struct DatabaseBackupHold {
     hold: Mutex<Option<reprise_core::db::BackupHold>>,
 }
 
+/// Takes the database's write lock, waiting up to `wait_millis`. Yields no
+/// object when the app's private directory holds no database.
+///
+/// A free function rather than a constructor: UniFFI constructors cannot
+/// return an optional object.
+#[uniffi::export]
+pub fn acquire_database_backup_hold(
+    app_private_directory: &str,
+    wait_millis: u64,
+) -> Result<Option<Arc<DatabaseBackupHold>>, LibraryError> {
+    let path = Path::new(app_private_directory).join(DATABASE_FILE_NAME);
+    let hold = reprise_core::db::BackupHold::acquire(&path, Duration::from_millis(wait_millis))
+        .map_err(database_error)?;
+    Ok(hold.map(|hold| {
+        Arc::new(DatabaseBackupHold {
+            hold: Mutex::new(Some(hold)),
+        })
+    }))
+}
+
 #[uniffi::export]
 impl DatabaseBackupHold {
-    /// Takes the database's write lock, waiting up to `wait_millis`. Yields no
-    /// object when the app's private directory holds no database.
-    #[uniffi::constructor]
-    pub fn acquire(
-        app_private_directory: &str,
-        wait_millis: u64,
-    ) -> Result<Option<Arc<Self>>, LibraryError> {
-        let path = Path::new(app_private_directory).join(DATABASE_FILE_NAME);
-        let hold = reprise_core::db::BackupHold::acquire(&path, Duration::from_millis(wait_millis))
-            .map_err(database_error)?;
-        Ok(hold.map(|hold| {
-            Arc::new(Self {
-                hold: Mutex::new(Some(hold)),
-            })
-        }))
-    }
-
     /// Lets the database go. Calling it again is a no-op.
     pub fn release(&self) -> Result<(), LibraryError> {
         let hold = self
