@@ -47,6 +47,11 @@ test('show-28 the phone tiles carry the effect their screenshot supports and no 
   }
   // Under reduced motion the screenshot's own bars stand in for the plate.
   assert.match(css, /prefers-reduced-motion:reduce[^{]*\{[^}]*\.feature-grid--phone/);
+  // Nor does the grid keep the atmosphere's two frozen washes over that still.
+  assert.match(
+    css,
+    /prefers-reduced-motion:reduce[^{]*\{[^}]*\.feature-grid--phone \.phone-atmosphere[^{]*\{[^}]*display:none/,
+  );
 
   // The cover tile: a fog in the cover's colours that is paused until the
   // element is in view and motion is wanted, and gone under reduced motion.

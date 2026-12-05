@@ -8765,7 +8765,12 @@ rule here is phrased as something a stylesheet either states or does not.
   reader puts it; while a drag is held the advance is suspended, and afterwards
   the playhead carries on from the new position. Out of view, in a hidden tab
   and under `prefers-reduced-motion: reduce` nothing advances: the bar rests
-  about two thirds along, drawn complete, and can still be scrubbed. Tests:
+  about two thirds along, drawn complete, and can still be scrubbed. The same
+  holds while the page is inert behind an enlarged view. A touch that turns into
+  a page scroll cancels the seek and the playhead goes back where it was. The
+  slider reports its position when a reader moves it or arrives on it, and a
+  clock that outruns the music does not stream its position to a focused
+  slider. Tests:
   `show-27 the seek bar in the details section plays on its own and can still be scrubbed`,
   `show-27 a still seek bar rests at two thirds and a scrub still holds under reduced motion`,
   and the browser check in `showroom/browser-tests/player.mjs`.
@@ -8778,7 +8783,8 @@ rule here is phrased as something a stylesheet either states or does not.
   the paused library, stays still. The motion is time-driven, never led by the
   pointer. It runs only while the tile is in view, the tab is visible and
   `prefers-reduced-motion` is not `reduce`; under reduced motion each tile
-  rests as a complete still. Frame-driven drawing exists only in the visualizer
+  rests as a complete still, and no effect layer is left painting over the
+  screenshot in the grid. Frame-driven drawing exists only in the visualizer
   plate, started through the page's activity rule; no tile component calls
   `requestAnimationFrame`. Tests:
   `show-28 the phone tiles carry the effect their screenshot supports and no other`,

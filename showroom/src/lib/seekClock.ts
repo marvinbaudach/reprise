@@ -30,6 +30,8 @@ export interface SeekClock {
   scrubTo(at: number): void;
   /** Drops the hold and lets the clock run on from wherever the playhead is. */
   releaseScrub(now: number): void;
+  /** Drops the hold as if it never happened: the playhead goes back to where it was. */
+  cancelScrub(): void;
   position(): number;
 }
 
@@ -52,7 +54,9 @@ export function createSeekClock(
   return {
     advance(timestamp, still) {
       startedAt ??= timestamp;
-      const clock = ((timestamp - startedAt) % passMs) / passMs;
+      // A release is stamped with performance.now(), which can be later than the
+      // frame timestamp that follows it; the elapsed time never runs backwards.
+      const clock = (Math.max(0, timestamp - startedAt) % passMs) / passMs;
       position = scrub ?? (still ? held : clock);
       return position;
     },
@@ -66,6 +70,11 @@ export function createSeekClock(
       // The clock is rewound so playback carries on from where the seek left
       // it, rather than jumping to wherever it would have reached by now.
       startedAt = now - scrub * passMs;
+      scrub = null;
+    },
+    cancelScrub() {
+      // The clock and the held value are untouched by a scrub until it is
+      // released, so dropping it is enough to restore what was there before.
       scrub = null;
     },
     position() {

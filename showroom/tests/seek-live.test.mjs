@@ -4,13 +4,14 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 
 import { createSeekClock } from '../src/lib/seekClock.ts';
+import { measuredDuration } from './seek-track-duration.mjs';
 
 const showroomRoot = new URL('..', import.meta.url).pathname;
-const TRACK_MS = 369_786;
 const PASS_MS = 50_000;
 const REST_AT = 0.68;
 
 test('show-27 the seek bar in the details section plays on its own and can still be scrubbed', async () => {
+  const TRACK_MS = await measuredDuration();
   const [html, component] = await Promise.all([
     readFile(join(showroomRoot, 'dist', 'index.html'), 'utf8'),
     readFile(join(showroomRoot, 'src/components/seek/MeasuredSeekTrack.tsx'), 'utf8'),
@@ -32,6 +33,13 @@ test('show-27 the seek bar in the details section plays on its own and can still
   // Auto-advance runs only through the shared frame loop, which draws a bar
   // only while its canvas is in view and stops once none is.
   assert.match(component, /isVisible: \(\) => visible/);
+  // Nor behind an enlarged view, which makes the page inert.
+  assert.match(component, /hasAttribute\('inert'\)/);
+  // A cancelled touch restores the playhead, a lost capture ends the drag, and a
+  // bar paced faster than the music does not stream its position to a screen reader.
+  assert.match(component, /addEventListener\('pointercancel', cancelDrag\)/);
+  assert.match(component, /addEventListener\('lostpointercapture', endDrag\)/);
+  assert.match(component, /passMs < durationMs/);
 
   // Playing: a whole pass takes the section's pass length, then starts again.
   const clock = createSeekClock(TRACK_MS, PASS_MS, REST_AT);
@@ -47,7 +55,8 @@ test('show-27 the seek bar in the details section plays on its own and can still
   assert.ok(Math.abs(resumed - 0.3) < 0.001, `resumed at ${resumed.toFixed(3)}, wanted 0.3`);
 });
 
-test('show-27 a still seek bar rests at two thirds and a scrub still holds under reduced motion', () => {
+test('show-27 a still seek bar rests at two thirds and a scrub still holds under reduced motion', async () => {
+  const TRACK_MS = await measuredDuration();
   const clock = createSeekClock(TRACK_MS, PASS_MS, REST_AT);
 
   assert.equal(clock.advance(0, true), REST_AT);

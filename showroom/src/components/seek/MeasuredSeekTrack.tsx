@@ -54,6 +54,8 @@ export function useMeasuredSeekTrack(): TrackState {
 /** Arrow keys move by five seconds, Page keys by half a minute. */
 const SEEK_STEP_MS = 5_000;
 const SEEK_PAGE_MS = 30_000;
+/** How often a bar the clock runs ahead of real time refreshes its slider value. */
+const ARIA_REFRESH_MS = 5_000;
 
 function SeekCanvas({
   hero = false,
@@ -79,15 +81,33 @@ function SeekCanvas({
     // reports is the playhead itself, never the value under the cursor. Only
     // whole seconds are written back: assistive technology is read to a person,
     // and sixty announcements a second is noise, not information.
-    const publish = (sample: SeekSample) => {
+    //
+    // A bar paced faster than the music (the section's) crosses about seven
+    // seconds of track in every real second, which would still be a stream for
+    // someone focused on it. While the clock alone moves that playhead the
+    // slider is therefore only refreshed every few seconds and not at all while
+    // focused; a person moving it, or arriving on it, always hears the position.
+    const paced = passMs !== undefined && passMs < durationMs;
+    let dragging = false;
+    let lastWritten = Number.NEGATIVE_INFINITY;
+    const announce = () => {
       const seconds = Math.round(renderer.position() * (durationMs / 1_000));
-      if (seconds !== announced) {
-        announced = seconds;
-        frame.setAttribute('aria-valuenow', String(seconds));
-        frame.setAttribute(
-          'aria-valuetext',
-          `${formatSeekTime(seconds * 1_000)} of ${formatSeekTime(durationMs)}`,
-        );
+      lastWritten = performance.now();
+      if (seconds === announced) return;
+      announced = seconds;
+      frame.setAttribute('aria-valuenow', String(seconds));
+      frame.setAttribute(
+        'aria-valuetext',
+        `${formatSeekTime(seconds * 1_000)} of ${formatSeekTime(durationMs)}`,
+      );
+    };
+    const publish = (sample: SeekSample) => {
+      const clockOnly = paced && !dragging;
+      if (
+        !clockOnly ||
+        (document.activeElement !== frame && performance.now() - lastWritten >= ARIA_REFRESH_MS)
+      ) {
+        announce();
       }
       onSample(sample);
     };
@@ -114,9 +134,9 @@ function SeekCanvas({
       drawNow();
     };
 
-    let dragging = false;
     const seekFromPointer = (event: PointerEvent) => {
       renderer.scrubTo(renderer.positionAt(event.clientX));
+      announce();
       requestSeekFrame();
       drawNow();
     };
@@ -134,15 +154,24 @@ function SeekCanvas({
     const moveDrag = (event: PointerEvent) => {
       if (dragging) seekFromPointer(event);
     };
-    const endDrag = (event: PointerEvent) => {
+    // A drag ends three ways. Letting go commits the position. A cancel, which a
+    // touch screen sends when a vertical swipe turns out to be scrolling the page,
+    // puts the playhead back: the finger was passing over the bar, not seeking.
+    // Losing the capture without either leaves nothing to hold the drag, so it
+    // ends like a release.
+    const finishDrag = (event: PointerEvent, commit: boolean) => {
       if (!dragging) return;
       dragging = false;
       delete frame.dataset.dragging;
       if (frame.hasPointerCapture(event.pointerId)) frame.releasePointerCapture(event.pointerId);
-      renderer.releaseScrub();
+      if (commit) renderer.releaseScrub();
+      else renderer.cancelScrub();
       requestSeekFrame();
       drawNow();
+      announce();
     };
+    const endDrag = (event: PointerEvent) => finishDrag(event, true);
+    const cancelDrag = (event: PointerEvent) => finishDrag(event, false);
 
     const KEY_MOVES: Record<string, number> = {
       ArrowLeft: -SEEK_STEP_MS,
@@ -166,6 +195,7 @@ function SeekCanvas({
       event.preventDefault();
       renderer.scrubTo(target);
       renderer.releaseScrub();
+      announce();
       requestSeekFrame();
       drawNow();
     };
@@ -175,7 +205,9 @@ function SeekCanvas({
     frame.addEventListener('pointerdown', startDrag);
     frame.addEventListener('pointermove', moveDrag);
     frame.addEventListener('pointerup', endDrag);
-    frame.addEventListener('pointercancel', endDrag);
+    frame.addEventListener('pointercancel', cancelDrag);
+    frame.addEventListener('lostpointercapture', endDrag);
+    frame.addEventListener('focus', announce);
     frame.addEventListener('keydown', onKeyDown);
 
     const observer =
@@ -186,9 +218,15 @@ function SeekCanvas({
             requestSeekFrame();
           });
     observer?.observe(canvas);
+    // An enlarged view makes the page inert; like the phone effects, the bar
+    // stops drawing behind it and picks up again when the page does.
+    const root = frame.closest('#showroom-root');
+    const covered =
+      typeof MutationObserver === 'undefined' ? null : new MutationObserver(requestSeekFrame);
+    if (root) covered?.observe(root, { attributes: true, attributeFilter: ['inert'] });
     const unregister = registerSeekRenderer({
       draw: (timestamp, still) => renderer.draw(timestamp, still),
-      isVisible: () => visible,
+      isVisible: () => visible && !root?.hasAttribute('inert'),
     });
     return () => {
       canvas.removeEventListener('pointermove', drawPointer);
@@ -196,9 +234,12 @@ function SeekCanvas({
       frame.removeEventListener('pointerdown', startDrag);
       frame.removeEventListener('pointermove', moveDrag);
       frame.removeEventListener('pointerup', endDrag);
-      frame.removeEventListener('pointercancel', endDrag);
+      frame.removeEventListener('pointercancel', cancelDrag);
+      frame.removeEventListener('lostpointercapture', endDrag);
+      frame.removeEventListener('focus', announce);
       frame.removeEventListener('keydown', onKeyDown);
       observer?.disconnect();
+      covered?.disconnect();
       unregister();
     };
   }, [hero, onSample, passMs, reducedMotion, restAt, state]);

@@ -143,6 +143,13 @@ export async function verifyFeatureTileEffects({ evaluate, until }, mode = 'desk
       'none',
       'reduced motion shows the screenshot instead of the visualizer plate',
     );
+    assert.equal(
+      await evaluate(
+        `getComputedStyle(document.querySelector('${grid} .phone-atmosphere')).display`,
+      ),
+      'none',
+      'reduced motion paints no frozen atmosphere over the screenshot',
+    );
     console.log('PASS: phone tiles rest under reduced motion');
     return;
   }
@@ -151,7 +158,6 @@ export async function verifyFeatureTileEffects({ evaluate, until }, mode = 'desk
     (value) => value !== firstFog,
     'cover fog drifts',
   );
-  await until(() => plate(), Boolean, 'visualizer tile draws');
   const firstPlate = await plate();
   await until(
     () => plate(),

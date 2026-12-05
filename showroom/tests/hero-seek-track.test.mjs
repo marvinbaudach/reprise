@@ -19,7 +19,8 @@ test('the interactive design example preserves measured seeking without a duplic
   assert.doesNotMatch(hero, /data-showcase="hero-seek-track"|data-seek-canvas/);
   assert.equal((html.match(/data-showcase="spectral-seek-track"/g) ?? []).length, 1);
   // The bar stands in the section itself, not behind a fold.
-  const details = html.match(/<section id="details"[\s\S]+?<section id="install"/)?.[0] ?? '';
+  const details = html.match(/<section id="details"[\s\S]+?<section id="install"/)?.[0];
+  assert.ok(details, 'the details section is found, or the check below proves nothing');
   assert.doesNotMatch(details, /Explore the interactive seek bar/);
   assert.match(component, /role: 'slider'/);
   assert.match(component, /aria-valuetext/);

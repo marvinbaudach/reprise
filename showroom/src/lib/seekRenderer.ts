@@ -47,6 +47,8 @@ export interface SeekCanvasRenderer {
   scrubTo(position: number): void;
   /** Drops the hold and lets the clock run on from wherever the playhead is. */
   releaseScrub(): void;
+  /** Drops the hold and puts the playhead back where it was before the scrub. */
+  cancelScrub(): void;
   /** Where the playhead stands right now, 0 to 1. */
   position(): number;
 }
@@ -248,6 +250,9 @@ export function createSeekRenderer({
     },
     releaseScrub() {
       clock.releaseScrub(performance.now());
+    },
+    cancelScrub() {
+      clock.cancelScrub();
     },
     position() {
       return clock.position();

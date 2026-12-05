@@ -84,11 +84,13 @@
 
 /*
  * Under reduced motion the plate would show its first engine frame, a nearly
- * silent one, over the screenshot's own full bars. The grid shows the
+ * silent one, over the screenshot's own full bars, and the atmosphere would
+ * tint the screenshot with two frozen colour washes. The grid shows the
  * screenshot itself instead, which is a complete still.
  */
 @media (prefers-reduced-motion: reduce) {
-  .feature-grid--phone .hero-product__visualizer {
+  .feature-grid--phone .hero-product__visualizer,
+  .feature-grid--phone .phone-atmosphere {
     display: none;
   }
 }
