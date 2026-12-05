@@ -9,7 +9,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.dp
@@ -53,11 +53,7 @@ private data class CountUnit(
 @Composable
 internal fun PlayCountBadge(playCount: Long) {
     val normalizedPlayCount = playCount.coerceAtLeast(0)
-    val description = pluralStringResource(
-        R.plurals.play_count_description,
-        normalizedPlayCount.coerceAtMost(Int.MAX_VALUE.toLong()).toInt(),
-        normalizedPlayCount,
-    )
+    val description = LocalResources.current.countLabel(CountNoun.PLAYS, normalizedPlayCount)
     // A never-played track keeps the real badge invisible and silent so the duration
     // stays aligned; unlike a fixed-height box, this slot follows font scaling.
     val modifier = if (normalizedPlayCount == 0L) {

@@ -41,6 +41,7 @@ internal class CountNoun(@StringRes val singular: Int, @StringRes val plural: In
     companion object {
         val ALBUMS = CountNoun(R.string.library_albums_one, R.string.library_albums_other)
         val ARTISTS = CountNoun(R.string.library_artists_one, R.string.library_artists_other)
+        val PLAYS = CountNoun(R.string.play_count_description_one, R.string.play_count_description_other)
         val TITLES = CountNoun(R.string.library_titles_one, R.string.library_titles_other)
         val TRACKS = CountNoun(R.string.library_tracks_one, R.string.library_tracks_other)
         val UPCOMING_TRACKS =

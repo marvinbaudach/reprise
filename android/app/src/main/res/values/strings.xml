@@ -1,10 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Reprise</string>
-    <plurals name="play_count_description">
-        <item quantity="one">%d play</item>
-        <item quantity="other">%d plays</item>
-    </plurals>
+    <string name="play_count_description_one">%1$s play</string>
+    <string name="play_count_description_other">%1$s plays</string>
 
     <!-- Strings shared by several screens. -->
     <string name="common_back">Back</string>
