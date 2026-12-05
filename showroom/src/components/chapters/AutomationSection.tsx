@@ -1,17 +1,17 @@
 import { CLI_COMMANDS, MCP_CAPABILITIES } from '../../data/headless';
-import './ChapterFour.css';
+import './AutomationSection.css';
 
-export function ChapterFour() {
+export function AutomationSection() {
   return (
     <section
-      id="ch-04"
+      id="automation"
       className="chapter-four"
       data-ground="oklch(13% 0.016 269)"
-      aria-labelledby="ch-04-heading"
+      aria-labelledby="automation-heading"
     >
       <div className="chapter-four__frame">
         <div className="chapter__split">
-          <h2 id="ch-04-heading" className="chapter-four__title" data-reveal>
+          <h2 id="automation-heading" className="chapter-four__title" data-reveal>
             The same library, ready for automation.
           </h2>
           <p className="chapter-four__intro" data-reveal>
@@ -30,7 +30,7 @@ export function ChapterFour() {
                   <span />
                   <span />
                 </span>
-                <span>reprise-cli · frontend 03</span>
+                <span>reprise-cli</span>
               </figcaption>
               <div className="terminal-card__commands">
                 {CLI_COMMANDS.map(({ command, nowrap }) => (
@@ -50,7 +50,7 @@ export function ChapterFour() {
 
             <figure className="headless-card headless-card--mcp" data-reveal>
               <figcaption className="mcp-card__caption">
-                <span>reprise-mcp · frontend 04</span>
+                <span>reprise-mcp</span>
                 <span>read is safe, writes are opt-in</span>
               </figcaption>
               <ul className="capability-list">

@@ -9,33 +9,7 @@
   padding: 0 clamp(1.25rem, 0.6rem + 3vw, 4rem);
 }
 
-.site-footer__honesty {
-  max-width: 68ch;
-  margin: 0 0 26px;
-  color: oklch(74% 0.009 269);
-  text-wrap: pretty;
-}
-
-.site-footer__honesty code {
-  font-family: var(--font-mono);
-  font-size: 0.86em;
-}
-
-.site-footer__honesty strong {
-  font-weight: 500;
-  color: oklch(94% 0.004 269);
-}
-
-.site-footer__links {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 14px 26px;
-  font-family: var(--font-mono);
-  font-size: var(--text-data);
-}
-
-.site-footer__links img {
+.colophon > img {
   display: block;
   width: 24px;
   height: 24px;
@@ -47,7 +21,7 @@
   flex-direction: column;
   gap: 12px;
   align-items: flex-start;
-  margin-top: clamp(3rem, 2.4rem + 2.4vw, 5rem);
+  margin-top: 0;
 }
 
 .colophon__source {
@@ -90,10 +64,4 @@
   margin: 4px 0 0;
   font-size: 0.875rem;
   color: oklch(72% 0.011 269);
-}
-
-/* The footer's own rule already opens it; the first disclosure needs no second. */
-.site-footer__frame > .evidence-details:first-child {
-  margin-top: 0;
-  border-top: 0;
 }

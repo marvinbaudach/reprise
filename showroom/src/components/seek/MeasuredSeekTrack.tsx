@@ -266,7 +266,7 @@ export function HeroSeekTrack({ reducedMotion }: { readonly reducedMotion: boole
       </div>
       <p className="hero-seek__caption">
         <span>The seek bar, shaped by reprise-view</span>
-        <a href="#ch-03">What the colours mean ↓</a>
+        <a href="#details">What the colours mean ↓</a>
       </p>
     </div>
   );

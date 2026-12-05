@@ -22,13 +22,17 @@ export function usePageChoreography(still: boolean): void {
       const max = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
       if (progress) progress.style.width = `${Math.min(100, (top / max) * 100)}%`;
       if (header) header.dataset.lifted = String(top > HEADER_SCROLL_PX);
+      // The navigation need not list the sections in page order, so the current
+      // one is the section whose top passed the line last, not the last link.
       let active: HTMLAnchorElement | null = null;
+      let activeTop = Number.NEGATIVE_INFINITY;
       for (const { link, target } of links) {
-        if (
-          target &&
-          target.getBoundingClientRect().top <= window.innerHeight * NAV_ACTIVE_FRACTION
-        )
+        if (!target) continue;
+        const targetTop = target.getBoundingClientRect().top;
+        if (targetTop <= window.innerHeight * NAV_ACTIVE_FRACTION && targetTop > activeTop) {
           active = link;
+          activeTop = targetTop;
+        }
       }
       for (const { link } of links) {
         link.dataset.current = String(link === active);

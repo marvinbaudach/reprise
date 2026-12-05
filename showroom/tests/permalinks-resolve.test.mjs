@@ -38,9 +38,9 @@ async function sourceFiles() {
 }
 
 async function pinnedCommit() {
-  const source = await readFile(join(showroomRoot, 'src', 'data', 'measurements.ts'), 'utf8');
-  const commit = source.match(/commit:\s*'([0-9a-f]{7,40})'/)?.[1];
-  assert.ok(commit, 'measurements.ts must pin a commit');
+  const source = await readFile(join(showroomRoot, 'src', 'data', 'links.ts'), 'utf8');
+  const commit = source.match(/BASELINE_COMMIT\s*=\s*'([0-9a-f]{7,40})'/)?.[1];
+  assert.ok(commit, 'links.ts must pin a commit');
   return commit;
 }
 
@@ -143,7 +143,7 @@ test('show-17 every permalinked path exists at the commit the page pins', async 
 
   assert.deepEqual(unresolved, [], 'a cited path could not be resolved, so it went unchecked');
   // Positive control: an empty list would satisfy the loop below in silence.
-  assert.ok(paths.length >= 5, `expected the page to cite several paths, found ${paths.length}`);
+  assert.ok(paths.length >= 3, `expected the page to cite several paths, found ${paths.length}`);
 
   const missing = [];
   for (const path of paths) {

@@ -31,7 +31,7 @@ picture yet. The showroom should show the current highlights, not the state of a
 
 The showroom page is a pitch, not a changelog. A newly landed feature enters it as one line in an
 existing feature list, never as a new paragraph, and only when it is worth more than the line it
-displaces; depth goes inside a `<details>` disclosure. `showroom/tests/portfolio-reading.test.mjs`
+displaces; depth goes inside a `<details>` disclosure. `showroom/tests/project-reading.test.mjs`
 enforces a word budget for the prose visible without a disclosure and a length cap per paragraph.
 
 Treat the player as the fastest-ageing screenshot: its layout, visualizer, and controls keep

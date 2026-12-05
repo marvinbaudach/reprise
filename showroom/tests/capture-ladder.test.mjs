@@ -16,7 +16,7 @@ const showroomRoot = new URL('..', import.meta.url).pathname;
 const captures = [...HERO_CAPTURES, ...GALLERY_CAPTURES];
 
 test('every step of every capture ladder is a real file of the promised width', async () => {
-  assert.equal(captures.length, 11);
+  assert.equal(captures.length, 9);
   for (const capture of captures) {
     const widths = captureWidths(capture);
     assert.equal(widths.at(-1), capture.width, `${capture.id} tops out at its own width`);
@@ -33,7 +33,7 @@ test('every step of every capture ladder is a real file of the promised width', 
 test('a capture names the layout width it really occupies', () => {
   for (const capture of captures) {
     // A bare `100vw` would defeat the ladder: the widest step wins everywhere.
-    assert.match(capture.sizes, /\d+vw/, `${capture.id} states no width`);
+    assert.match(capture.sizes, /\d+(?:vw|rem|px)/, `${capture.id} states no width`);
     assert.doesNotMatch(capture.sizes, /100vw/, `${capture.id} claims the whole viewport`);
   }
   assert.equal(LIGHTBOX_SIZES, '92vw');
@@ -50,10 +50,10 @@ test('the built page ships the ladder, not one file per picture', async () => {
       `the hero is served without its ${width}w step`,
     );
   }
-  assert.ok(srcset.includes('2400w'));
+  // The hero is the whole 2000 px window: it tops its own ladder instead of being upscaled.
+  assert.ok(srcset.includes('2000w'));
+  assert.ok(!srcset.includes('2400w'));
   assert.match(html, /sizes="\(max-width: 900px\) 90vw, 43vw"/);
-  // The mosaic used to carry the lazy half of the ladder; the film replaced it,
-  // so the built page is the hero pair and nothing below it. The ladders on disk
-  // are still asserted above — the pictures stayed, only the section left.
-  assert.doesNotMatch(html, /gnome-listening-stats-1200\.webp 1200w/);
+  // The features grid carries the lazy half of the ladder, below the hero pair.
+  assert.match(html, /gnome-listening-stats-1200\.webp 1200w/);
 });

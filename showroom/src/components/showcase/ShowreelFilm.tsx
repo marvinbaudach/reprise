@@ -1,18 +1,12 @@
 import { type CSSProperties, type KeyboardEvent, useCallback, useRef, useState } from 'react';
+import { END_CARD_HOLD_SECONDS, FILM_DURATION_LABEL, timeLabel } from '../../data/film';
 import { PlayerIcon } from './PlayerIcon';
 import './showreel.css';
 
 const BASE_URL = import.meta.env?.BASE_URL ?? '/reprise/';
 const FILM_BASE = `${BASE_URL}media/showreel/`;
 const SMALL_VIEWPORT = '(max-width: 900px)';
-// The encode fades to black after its end card. Rest just before that fade.
-const END_CARD_HOLD_SECONDS = 0.7;
 const CONTROLS_IDLE_MS = 2400;
-
-function timeLabel(seconds: number): string {
-  const whole = Math.max(0, Math.floor(seconds));
-  return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, '0')}`;
-}
 
 export function ShowreelFilm() {
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -157,8 +151,8 @@ export function ShowreelFilm() {
   return (
     <section id="film" className="frame film-frame" aria-labelledby="film-heading">
       <header className="film-heading">
-        <h2 id="film-heading">Reprise in 58 seconds.</h2>
-        <p>The desktop, the phone, and the sync between them. Recorded in the running apps.</p>
+        <h2 id="film-heading">Reprise in 90 seconds.</h2>
+        <p>The desktop, the phone, and the sync between them.</p>
       </header>
       <figure className="film" data-showcase="showreel-film" aria-labelledby="film-heading">
         {/* biome-ignore lint/a11y/useSemanticElements: A media control group is not a form fieldset. */}
@@ -250,7 +244,7 @@ export function ShowreelFilm() {
                   </span>
                 )}
               </button>
-              {!started && <span className="film__badge">0:58</span>}
+              {!started && <span className="film__badge">{FILM_DURATION_LABEL}</span>}
               {waiting && (
                 <span className="film__loading" role="status">
                   Loading film…
@@ -330,8 +324,8 @@ export function ShowreelFilm() {
           )}
         </div>
         <figcaption className="film__caption">
-          Browse music and podcasts, discover releases and concerts, then sync the library to
-          Android, with the same visualizer on both platforms.
+          Search the library, follow the lyrics, see what you really listen to, keep podcasts and
+          YouTube channels beside your albums, then take it all to your phone.
         </figcaption>
       </figure>
     </section>

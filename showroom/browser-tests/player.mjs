@@ -163,12 +163,12 @@ try {
   );
   assert.equal(
     await evaluate('document.querySelector(".film__badge")?.textContent ?? null'),
-    '0:58',
+    '1:31',
     'before the first play the duration badge names the length',
   );
   assert.ok(
     await evaluate(
-      'document.querySelector("#film").getBoundingClientRect().top < document.querySelector("#ch-01").getBoundingClientRect().top',
+      'document.querySelector("#film").getBoundingClientRect().top < document.querySelector("#features").getBoundingClientRect().top',
     ),
   );
   await assertPhoneAnimates('desktop');
@@ -275,9 +275,15 @@ try {
     ),
     'film rests before the black fade',
   );
+  assert.ok(
+    await evaluate(
+      'document.querySelector("video").duration - document.querySelector("video").currentTime > 1',
+    ),
+    'film rests on the lit end card, not on the fade',
+  );
   assert.equal(
     await evaluate('document.querySelector(".film__time").textContent.trim()'),
-    '0:58 / 0:58',
+    '1:31 / 1:31',
     'finished playback reports the full duration while holding the end card',
   );
   await evaluate('document.querySelector(\'button[aria-label="Watch again"]\').click()');
@@ -315,14 +321,6 @@ try {
     assert.ok(
       await evaluate('document.documentElement.scrollWidth <= innerWidth'),
       `no horizontal overflow at ${width}`,
-    );
-    assert.ok(
-      await evaluate(`(() => {
-        const table = document.querySelector('.ledger').getBoundingClientRect();
-        const caption = document.querySelector('.ledger caption').getBoundingClientRect();
-        return caption.width >= table.width * 0.95;
-      })()`),
-      `measurement explanation uses the reading width at ${width}`,
     );
     if (width === 390) {
       assert.ok(
@@ -396,7 +394,8 @@ try {
       await call('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
       await until(
         () => evaluate('document.querySelector("video").currentTime'),
-        (value) => value > 30 && value < 45,
+        // The drag ends at 65% of the 91.9 s trailer, about 60 s.
+        (value) => value > 50 && value < 70,
         'finger drag seeks',
       );
       assert.ok(
@@ -448,17 +447,26 @@ try {
     deviceScaleFactor: 1,
     mobile: false,
   });
-  await evaluate('document.querySelector("#ch-01 details").open=true');
-  await evaluate('document.querySelector("#ch-01").scrollIntoView({behavior:"instant"})');
+  await evaluate('document.querySelector("#features").scrollIntoView({behavior:"instant"})');
   await delay(250);
+  assert.equal(
+    await evaluate('document.querySelectorAll("#features .feature").length'),
+    8,
+    'the feature grid lists every view',
+  );
   assert.ok(
     await evaluate(
-      '[...document.querySelectorAll("[data-ratio] > span")].every(x => x.getBoundingClientRect().width > 0)',
+      '[...document.querySelectorAll("#features .feature")].every(x => x.getBoundingClientRect().width > 0)',
     ),
-    'source-derived ratio is drawn when opened',
+    'every feature tile is laid out',
   );
-  await screenshot('architecture.png');
-  await evaluate('document.querySelector("#ch-03").scrollIntoView({behavior:"instant"})');
+  await until(
+    () => evaluate('document.querySelector("[data-navlink][aria-current]")?.hash'),
+    (hash) => hash === '#features',
+    'navigation follows the features, although the film link comes later in the bar',
+  );
+  await screenshot('features.png');
+  await evaluate('document.querySelector("#details").scrollIntoView({behavior:"instant"})');
   // The still redraws when its width settles, so wait for the drawing to settle
   // too: two identical reads in a row from a canvas of the same size, and not a
   // blank canvas of that size.
@@ -484,13 +492,13 @@ try {
   );
   await delay(400);
   assert.equal((await stillRead())?.key, settledStill.key, 'the seek bar at rest does not move');
-  await evaluate('document.querySelector("#ch-05").scrollIntoView({behavior:"instant"})');
+  await evaluate('document.querySelector("#install").scrollIntoView({behavior:"instant"})');
   await until(
     () => evaluate('document.querySelector("[data-navlink][aria-current]")?.hash'),
-    (hash) => hash === '#ch-05',
-    'navigation follows the reordered performance chapter',
+    (hash) => hash === '#install',
+    'navigation follows the install section',
   );
-  await screenshot('performance.png');
+  await screenshot('install.png');
   await call('Emulation.setEmulatedMedia', {
     features: [{ name: 'prefers-reduced-motion', value: 'reduce' }],
   });
@@ -538,7 +546,7 @@ try {
   await evaluate('document.querySelector("video").pause()');
   assert.deepEqual(errors, []);
   console.log(
-    'PASS: responsive layout at 320, 390, 768 and 1440 px, static figures and reduced motion',
+    'PASS: responsive layout at 320, 390, 768 and 1440 px, feature grid and reduced motion',
   );
 } finally {
   socket?.close();

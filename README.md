@@ -9,8 +9,7 @@ Rhythmbox, it imports your library with play counts, ratings and playlists.
 </p>
 
 **[Explore the interactive showcase](https://marvinbaudach.github.io/reprise/)**
-— animated desktop and mobile scenes, a short product film, and the engineering
-behind them.
+— what the app does on GNOME and Android, how to install it, and how to help.
 
 ## Downloads
 
