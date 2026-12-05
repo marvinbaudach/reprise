@@ -62,7 +62,10 @@ test('the measured canvases draw only through the shared visible-frame owner', a
   ]);
 
   assert.match(choreography, /drawSeekTracks\(timestamp, still\)/);
-  assert.match(choreography, /addEventListener\(SEEK_FRAME_EVENT, schedule\)/);
+  assert.match(choreography, /addEventListener\(SEEK_FRAME_EVENT, scheduleFrame\)/);
+  // A seek frame redraws; only scroll, resize and growth also rescan the navigation.
+  assert.match(choreography, /if \(navigationStale\) \{/);
+  assert.doesNotMatch(choreography, /addEventListener\(SEEK_FRAME_EVENT, scheduleScan\)/);
   assert.doesNotMatch(renderer, /requestAnimationFrame/);
   assert.match(renderer, /if \(!renderer\.isVisible\(\)\) continue/);
   assert.doesNotMatch(renderer, /selectedMode|SINGLE_COLOUR|'marks'|setMode/);

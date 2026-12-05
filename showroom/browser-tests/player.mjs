@@ -511,6 +511,22 @@ try {
     (now) => now !== firstSeek.now,
     'an unfocused slider is refreshed on its coarse tick',
   );
+  // The bar's own animation redraws it every frame, and must not drag the
+  // navigation scan along: that one is for scrolling and resizing. Count the
+  // scan by the reads it makes of a section's position, over two idle seconds.
+  const scansWhileSeekRuns = await evaluate(`(async () => {
+    const target = document.getElementById(document.querySelector('[data-navlink]').hash.slice(1));
+    const read = target.getBoundingClientRect.bind(target);
+    let scans = 0;
+    target.getBoundingClientRect = () => { scans += 1; return read(); };
+    await new Promise((resolve) => setTimeout(resolve, 2000));
+    target.getBoundingClientRect = read;
+    return scans;
+  })()`);
+  assert.ok(
+    scansWhileSeekRuns <= 2,
+    `a running seek bar does not rescan the navigation every frame (${scansWhileSeekRuns} scans in 2 s)`,
+  );
   const seekPoint = await evaluate(`(() => {
     const r = document.querySelector('${seekSlider}').getBoundingClientRect();
     return { x: r.x + r.width * 0.2, y: r.y + r.height / 2 };
