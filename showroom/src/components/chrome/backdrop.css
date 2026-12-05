@@ -56,6 +56,31 @@
   }
 }
 
+/*
+ * On a phone the tiles cover most of the ground and the 23-second drift read
+ * as a still glow: measured on a device, the eye got about one level of change
+ * per second. A narrow screen gets brighter lights on a much shorter clock.
+ */
+@media (max-width: 720px) {
+  .backdrop-ground__light--teal {
+    background: radial-gradient(
+      ellipse 30% 22% at 30% 30%,
+      oklch(46% 0.11 195 / 0.62),
+      transparent 100%
+    );
+    animation-duration: 8s;
+  }
+
+  .backdrop-ground__light--violet {
+    background: radial-gradient(
+      ellipse 28% 21% at 70% 68%,
+      oklch(42% 0.15 310 / 0.56),
+      transparent 100%
+    );
+    animation-duration: 11s;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .backdrop-ground .backdrop-ground__light {
     animation: none;
