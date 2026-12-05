@@ -2,25 +2,26 @@ import { SpectralSeekTrack } from '../seek/MeasuredSeekTrack';
 import { SeekStill } from '../seek/SeekStill';
 import './chapters.css';
 
-interface ChapterThreeProps {
+interface DetailsSectionProps {
   readonly reducedMotion: boolean;
 }
 
-export function ChapterThree({ reducedMotion }: ChapterThreeProps) {
+export function DetailsSection({ reducedMotion }: DetailsSectionProps) {
   return (
     <section
-      id="ch-03"
+      id="details"
       className="chapter chapter--design"
       data-ground="oklch(12.5% 0.024 302)"
-      aria-labelledby="ch-03-heading"
+      aria-labelledby="details-heading"
     >
       <div className="frame">
-        <h2 id="ch-03-heading" className="chapter__title" data-reveal>
-          The desktop follows GNOME and the phone follows Material, and both draw the same seek bar.
+        <h2 id="details-heading" className="chapter__title" data-reveal>
+          The shape of a track, at a glance.
         </h2>
 
         <p className="chapter__intro" data-reveal>
-          The spectral seek bar is the signature they share: the shape of a track, at a glance.
+          The desktop follows GNOME and the phone follows Material. Both draw the same spectral seek
+          bar.
         </p>
 
         <SeekStill />

@@ -24,16 +24,29 @@ function capture(
   return value;
 }
 
+/**
+ * The width a feature-grid image really occupies, read from `features.css` and
+ * measured at 1440 px (354 px). The section's own padding sits inside the frame,
+ * so a column is narrower than the frame divided by its count: one column below
+ * 40rem (about 80% of the viewport), two from 40rem (about 40%), three from 64rem
+ * (about 26%), and from 84rem the frame stops growing, which fixes a column at
+ * 22.5rem. The phone grid keeps its tracks at 13rem at every width.
+ */
+export const FEATURE_SIZES = {
+  desktop: '(min-width: 84rem) 22.5rem, (min-width: 64rem) 26vw, (min-width: 40rem) 40vw, 82vw',
+  phone: '13rem',
+} as const;
+
 export const HERO_CAPTURES: readonly [ProductCapture, ProductCapture] = [
   capture({
     id: 'gnome-library',
     title: 'Music library',
     platform: 'GNOME',
     description: 'The music library with a looping song visualization and rotating cover glow.',
-    alt: 'Reprise on GNOME playing Elevator Operator, with cover glow and a neon song visualization',
+    alt: 'Reprise on GNOME playing Harbour Clock by Pelmore & Haig, with cover glow and a neon song visualization',
     filename: 'gnome-visualizer.webp',
-    width: 2400,
-    height: 1456,
+    width: 2000,
+    height: 1760,
     sizes: '(max-width: 900px) 90vw, 43vw',
     desktopScene: true,
   }),
@@ -53,6 +66,17 @@ export const HERO_CAPTURES: readonly [ProductCapture, ProductCapture] = [
 
 export const GALLERY_CAPTURES: readonly ProductCapture[] = [
   capture({
+    id: 'gnome-library-list',
+    title: 'Library',
+    platform: 'GNOME',
+    description: 'The sortable music library with playlists, smart playlists and the player bar.',
+    alt: 'The Reprise Music view listing 121 tracks by artist and album, with playlists and smart playlists in the sidebar, an empty queue panel beside the cover of the current song and the player bar below',
+    filename: 'gnome-library.webp',
+    width: 2400,
+    height: 1350,
+    sizes: FEATURE_SIZES.desktop,
+  }),
+  capture({
     id: 'gnome-podcasts',
     title: 'Podcasts',
     platform: 'GNOME',
@@ -60,8 +84,8 @@ export const GALLERY_CAPTURES: readonly ProductCapture[] = [
     alt: 'The Reprise Podcasts view with grouped shows and episode download actions',
     filename: 'gnome-podcasts.webp',
     width: 2400,
-    height: 1456,
-    sizes: '(max-width: 700px) 90vw, 60vw',
+    height: 1350,
+    sizes: FEATURE_SIZES.desktop,
   }),
   capture({
     id: 'gnome-youtube',
@@ -71,31 +95,8 @@ export const GALLERY_CAPTURES: readonly ProductCapture[] = [
     alt: 'The Reprise YouTube view with channels and playable videos grouped in the library',
     filename: 'gnome-youtube.webp',
     width: 2400,
-    height: 1456,
-    sizes: '(max-width: 700px) 90vw, 45vw',
-  }),
-  capture({
-    id: 'gnome-radio',
-    title: 'Radio discovery',
-    platform: 'GNOME',
-    description: 'Search, country-aware discovery and live streams share one native dialogue.',
-    alt: 'The Reprise radio station discovery dialogue over the native Radio view',
-    filename: 'gnome-radio.webp',
-    width: 2400,
-    height: 1456,
-    sizes: '(max-width: 700px) 90vw, 45vw',
-  }),
-  capture({
-    id: 'gnome-library-doctor',
-    title: 'Library Doctor',
-    platform: 'GNOME',
-    description:
-      'Remote evidence stays reviewable: current, proposed, source and confidence together.',
-    alt: 'The Reprise Library Doctor review with grouped metadata proposals and apply controls',
-    filename: 'gnome-library-doctor.webp',
-    width: 2400,
-    height: 1456,
-    sizes: '(max-width: 700px) 90vw, 62vw',
+    height: 1350,
+    sizes: FEATURE_SIZES.desktop,
   }),
   capture({
     id: 'gnome-device-sync',
@@ -105,20 +106,8 @@ export const GALLERY_CAPTURES: readonly ProductCapture[] = [
     alt: 'The Reprise device page showing a connected Android phone and playlist sync controls',
     filename: 'gnome-device-sync.webp',
     width: 2400,
-    height: 1456,
-    sizes: '(max-width: 700px) 90vw, 45vw',
-  }),
-  capture({
-    id: 'gnome-layout-controls',
-    title: 'Layout controls',
-    platform: 'GNOME',
-    description:
-      'The desktop adapts without abandoning GNOME: player placement, panels and columns.',
-    alt: 'Reprise layout preferences shown over the listening statistics page',
-    filename: 'gnome-layout-controls.webp',
-    width: 2400,
-    height: 1456,
-    sizes: '(max-width: 700px) 90vw, 45vw',
+    height: 1350,
+    sizes: FEATURE_SIZES.desktop,
   }),
   capture({
     id: 'gnome-listening-stats',
@@ -128,8 +117,8 @@ export const GALLERY_CAPTURES: readonly ProductCapture[] = [
     alt: 'The Reprise My Stats page with artist portraits rankings and listening totals',
     filename: 'gnome-listening-stats.webp',
     width: 2400,
-    height: 1456,
-    sizes: '90vw',
+    height: 1350,
+    sizes: FEATURE_SIZES.desktop,
   }),
   capture({
     id: 'android-library',
@@ -141,7 +130,7 @@ export const GALLERY_CAPTURES: readonly ProductCapture[] = [
     filename: 'android-library.webp',
     width: 1080,
     height: 2404,
-    sizes: '(max-width: 700px) 70vw, 29vw',
+    sizes: FEATURE_SIZES.phone,
   }),
   capture({
     id: 'android-cover',
@@ -153,7 +142,7 @@ export const GALLERY_CAPTURES: readonly ProductCapture[] = [
     filename: 'android-cover.webp',
     width: 1080,
     height: 2404,
-    sizes: '(max-width: 700px) 70vw, 28vw',
+    sizes: FEATURE_SIZES.phone,
   }),
 ] as const;
 
@@ -172,8 +161,14 @@ export function captureUrl(capture: ProductCapture): string {
 export const DESKTOP_CAPTURE_WIDTHS = [800, 1200, 1600, 2400] as const;
 export const PHONE_CAPTURE_WIDTHS = [360, 540, 810, 1080] as const;
 
+/**
+ * The steps below the capture's own width, then the capture itself. A capture
+ * narrower than the top step (the 2000 px hero window) is never upscaled: it
+ * tops its own ladder instead.
+ */
 export function captureWidths(capture: ProductCapture): readonly number[] {
-  return capture.width === 1080 ? PHONE_CAPTURE_WIDTHS : DESKTOP_CAPTURE_WIDTHS;
+  const steps = capture.platform === 'Android' ? PHONE_CAPTURE_WIDTHS : DESKTOP_CAPTURE_WIDTHS;
+  return [...steps.filter((step) => step < capture.width), capture.width];
 }
 
 export function captureVariantFilename(capture: ProductCapture, width: number): string {

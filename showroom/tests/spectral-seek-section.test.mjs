@@ -14,12 +14,12 @@ async function builtCss() {
   return readFile(join(assets, stylesheet), 'utf8');
 }
 
-test('CH.03 exposes the rendering, a readout and two legends', async () => {
+test('the details section exposes the rendering, a readout and two legends', async () => {
   const [html, css] = await Promise.all([
     readFile(join(showroomRoot, 'dist', 'index.html'), 'utf8'),
     builtCss(),
   ]);
-  const chapter = html.match(/<section id="ch-03"[\s\S]+?<section id="ch-04"/)?.[0];
+  const chapter = html.match(/<section id="details"[\s\S]+?<section id="install"/)?.[0];
 
   assert.ok(chapter);
   assert.match(chapter, /data-ground="oklch\(12\.5% 0\.024 302\)"/);
@@ -36,7 +36,7 @@ test('CH.03 exposes the rendering, a readout and two legends', async () => {
   // The bar below the fold is operable too, and it takes its slider role only
   // once the track is loaded — so the prerendered chapter carries none.
   assert.doesNotMatch(chapter, /role="slider"|aria-valuemin|aria-valuemax/);
-  // The chapter calls the seek bar its signature, so a still rendering of it
+  // The section calls the seek bar a shared signature, so a still rendering of it
   // is visible without opening anything; the interactive one stays folded.
   const atRest = chapter.slice(0, chapter.indexOf('<details'));
   assert.match(atRest, /data-showcase="seek-still"/);

@@ -16,7 +16,7 @@ test('the prerendered page opens with real GNOME and Android product media', asy
   assert.match(html, /data-showcase="hero-product"/);
   assert.match(
     html,
-    /Reprise on GNOME playing Elevator Operator, with cover glow and a neon song visualization/,
+    /Reprise on GNOME playing Harbour Clock by Pelmore &amp; Haig, with cover glow and a neon song visualization/,
   );
   assert.match(html, /Reprise on Android showing the audio-reactive Now Playing scene/);
 });
@@ -24,9 +24,8 @@ test('the prerendered page opens with real GNOME and Android product media', asy
 test('the screenshot mosaic is gone from the page and from the tree', async () => {
   const html = await prerenderedPage();
 
-  // CH.03 used to close on nine screenshots of the same surfaces the film now
-  // walks through. Keeping both would say it twice, once in stills and once in
-  // motion, so the mosaic and its component were deleted.
+  // The features section is a captioned grid, one title and one sentence per
+  // view. The old uncaptioned mosaic and its component stay deleted.
   assert.doesNotMatch(html, /data-showcase="product-gallery"/);
   assert.doesNotMatch(html, /data-layout="design-mosaic"/);
   assert.match(html, /data-showcase="showreel-film"/);
@@ -42,8 +41,9 @@ test('every screenshot the page ships is copied into the build and stays below o
     ([tag]) => tag,
   );
 
-  // The hero pair, and nothing under it any more.
-  assert.equal(screenshots.length, 2);
+  // The hero pair, then the eight feature views. The Now Playing view appears in
+  // both places, so ten tags name nine files.
+  assert.equal(screenshots.length, 10);
   for (const tag of screenshots) {
     assert.match(tag, /\balt="[^"]{12,}"/);
     assert.match(tag, /\bwidth="\d+"/);
@@ -54,7 +54,7 @@ test('every screenshot the page ships is copied into the build and stays below o
     ...html.matchAll(/<img\b[^>]*class="[^"]*product-shot[^"]*"[^>]*src="([^"]+)"/g),
   ].map((match) => match[1]);
 
-  assert.equal(new Set(sources).size, 2);
+  assert.equal(new Set(sources).size, 9);
   for (const source of sources) {
     const relativePath = source.replace(/^\/reprise\//, '');
     const assetPath = join(showroomRoot, 'dist', relativePath);

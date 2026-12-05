@@ -6,10 +6,9 @@
  * family narrow and light. One family, two voices, no second display font.
  *
  * Martian Mono carries data: labels, commits, units, and every figure that sits
- * in a column beside others of its kind — the ledger, the code census, the
- * timeline spans. Tabular figures line up there, and a measured number reads as
- * a measurement. Figures inside a sentence, such as the highlights under the
- * hero, stay in the display face of that sentence.
+ * in a column beside others of its kind. Tabular figures line up there, and a
+ * measured number reads as a measurement. Figures inside a sentence stay in the
+ * display face of that sentence.
  *
  * No text is set below 11px. `--text-eyebrow` and `--text-data` are the floor
  * for labels and anything a reader clicks; `--text-micro` is the 11px floor for
@@ -45,18 +44,6 @@
   font-size: var(--text-chapter);
   color: var(--text-strong);
   margin: 0;
-}
-
-.figure-value {
-  font-family: var(--font-display);
-  font-variation-settings:
-    "wdth" 112,
-    "wght" 700;
-  font-size: var(--text-figure);
-  line-height: 0.9;
-  letter-spacing: -0.03em;
-  color: var(--text-strong);
-  font-variant-numeric: tabular-nums;
 }
 
 .lead {

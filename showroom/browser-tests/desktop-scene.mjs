@@ -36,7 +36,7 @@ export async function verifyDesktopScene({ evaluate, until, screenshot }, mode =
     const scene = document.querySelector('.hero-product__desktop .desktop-scene canvas').getBoundingClientRect();
     const picture = document.querySelector('.hero-product__desktop .shot-tile__picture').getBoundingClientRect();
     const phone = document.querySelector('.hero-product__phone').getBoundingClientRect();
-    return scene.width > 0 && scene.height > 0 && scene.left > picture.left + picture.width * .8
+    return scene.width > 0 && scene.height > 0 && scene.left > picture.left + picture.width * .7
       && scene.right <= picture.right + 1 && scene.bottom <= picture.bottom
       && (phone.right <= scene.left || phone.left >= scene.right || phone.top >= scene.bottom);
   })()`),
