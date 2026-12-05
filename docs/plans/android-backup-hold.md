@@ -2,7 +2,7 @@
 slug: android-backup-hold
 worktree: /home/marvin/Projects/reprise/.worktrees/android-backup
 branch: chore/android-backup-rules
-phase: refactored
+phase: shipped
 codex_session:
 created: 2026-12-05
 ---
