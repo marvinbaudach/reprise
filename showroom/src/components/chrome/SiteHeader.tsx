@@ -1,15 +1,11 @@
 import './chrome.css';
 
-/**
- * One link per chapter heading, in page order. The film needs none: it sits
- * directly under the hero, whose first button scrolls to it.
- */
-const CHAPTERS: readonly { id: string; label: string }[] = [
-  { id: 'ch-01', label: 'Architecture' },
-  { id: 'ch-05', label: 'Performance' },
-  { id: 'ch-02', label: 'Quality' },
-  { id: 'ch-03', label: 'Design' },
-  { id: 'ch-04', label: 'Automation' },
+/** One link per section a visitor looks for, in page order. */
+const SECTIONS: readonly { id: string; label: string }[] = [
+  { id: 'features', label: 'Features' },
+  { id: 'film', label: 'Film' },
+  { id: 'install', label: 'Install' },
+  { id: 'automation', label: 'Automation' },
 ];
 
 const MARK = `${import.meta.env.BASE_URL}brand/reprise-mark.svg`;
@@ -29,10 +25,10 @@ export function SiteHeader() {
         <span className="site-header__state">Beta</span>
       </a>
 
-      <nav className="site-header__nav" aria-label="Chapters">
-        {CHAPTERS.map((chapter) => (
-          <a key={chapter.id} data-navlink data-current="false" href={`#${chapter.id}`}>
-            {chapter.label}
+      <nav className="site-header__nav" aria-label="Sections">
+        {SECTIONS.map((section) => (
+          <a key={section.id} data-navlink data-current="false" href={`#${section.id}`}>
+            {section.label}
           </a>
         ))}
         <a className="site-header__source" href="https://github.com/marvinbaudach/reprise">

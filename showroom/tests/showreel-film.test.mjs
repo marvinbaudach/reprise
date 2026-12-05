@@ -19,12 +19,12 @@ const filmFiles = [
   'showreel-poster.webp',
 ];
 
-test('the product film appears before the engineering chapters', async () => {
+test('the product film follows the hero and comes before the features', async () => {
   const html = await readFile(join(showroomRoot, 'dist', 'index.html'), 'utf8');
-  const chapter = html.match(/<section id="film"[\s\S]+?<section id="ch-01"/)?.[0];
+  const chapter = html.match(/<section id="film"[\s\S]+?<section id="features"/)?.[0];
   assert.ok(chapter);
 
-  // The approved redesign brings the film forward and retains one product film.
+  // One product film, directly under the hero.
   assert.match(chapter, /data-showcase="showreel-film"/);
   assert.match(chapter, /<video/);
   assert.doesNotMatch(chapter, /data-layout="design-mosaic"/);
@@ -65,6 +65,12 @@ test('the film runs once, with sound, and offers itself again', async () => {
   // The cut fades its end card to black, so the true last frame is an empty
   // rectangle. Coming to rest has to mean the card, not the black after it.
   assert.match(source, /duration - END_CARD_HOLD_SECONDS/);
+  // The new encode fades to black over its last 0.9 s, so the hold has to be
+  // longer than that fade to land on the lit card.
+  const film = await readFile(join(showroomRoot, 'src', 'data', 'film.ts'), 'utf8');
+  const hold = Number(film.match(/END_CARD_HOLD_SECONDS = ([\d.]+);/)?.[1]);
+  assert.ok(hold > 0.9, `the end-card hold of ${hold} s does not clear the 0.9 s fade`);
+  assert.equal(hold, 1.2);
 });
 
 test('nothing is left of the caption track', async () => {
@@ -112,8 +118,13 @@ test('the ladder stays a ladder, and no step of it runs away', async () => {
   // the smaller step has to stay the smaller step, or the ladder is decoration.
   const weigh = async (name) => (await stat(join(filmDir, name))).size;
 
-  for (const name of ['showreel-1080.mp4', 'showreel-1080.webm']) {
+  // The trailer runs 91.9 s, so the caps scale with it: the phone-sized steps
+  // stay under eight megabytes, the 1080p steps under thirty-two.
+  for (const name of ['showreel-720.mp4', 'showreel-720.webm']) {
     assert.ok((await weigh(name)) < 8_000_000, `${name} exceeds eight megabytes`);
+  }
+  for (const name of ['showreel-1080.mp4', 'showreel-1080.webm']) {
+    assert.ok((await weigh(name)) < 32_000_000, `${name} exceeds thirty-two megabytes`);
   }
   assert.ok((await weigh('showreel-720.mp4')) < (await weigh('showreel-1080.mp4')));
   assert.ok((await weigh('showreel-720.webm')) < (await weigh('showreel-1080.webm')));

@@ -1,4 +1,33 @@
-# A calmer portfolio and a familiar film player
+# The showroom: a project page, a calm design and a familiar film player
+
+## Project-first page (2026-12-05)
+
+This supersedes the portfolio purpose and the chapter order below. The page
+promotes the project to people who might use, test or contribute to a music
+player; it no longer shows the author or the engineering process. Everything is
+plain, factual English, with no first person and no author name.
+
+Order: hero (heading "A music player for GNOME and Android.", film and install
+buttons, a licence and stage byline), the film (`#film`, "Reprise in 90 seconds.",
+the 91.9-second trailer with an end-card hold of 1.2 s so it rests on the lit card
+before the 0.9 s fade), features (`#features`, a captioned grid of eight
+screenshots, five desktop and three phone, each with a title and one sentence,
+opened in the same lightbox), design details (`#details`, the still and the
+interactive spectral seek bar), install (`#install`: the Flatpak repository, the
+Android release and the Rhythmbox import), automation (`#automation`), get
+involved (`#contribute`: feedback, translation, beginner issues), under the hood
+(`#under-the-hood`: three sentences and the source, rulebook, testing and
+measurements links), then the footer. The header names Features, Film, Install
+and Automation; the current link is the section whose top passed the reading
+line last, because the bar is not in page order.
+
+Removed: the author note, the three highlights, the architecture, performance
+and quality chapters, the timeline, the code census, the gate strip, the
+methodology disclosure and everything the build derived for them. The merge-gate
+check count is the one derived figure left. Records under `docs/` stay.
+
+The rest of this file is the earlier design. Where it names the removed chapters
+or the author, read it as history.
 
 Approved in the conversation on 2026-09-09. This supersedes the older showroom
 entrance choreography and chapter order for this local preview.
@@ -17,7 +46,7 @@ entrances, count-ups, pointer parallax and background drift. The phone keeps its
 recorded visualization moving inside its display on desktop and mobile. Keep one
 interactive spectral example in the design details, honouring reduced motion.
 
-The existing 58-second film uses a central play button, duration badge, seek bar,
+The 91.9-second trailer (shown as 1:31) uses a central play button, duration badge, seek bar,
 elapsed/total time, mute/volume, fullscreen and replay. Playback only follows an
 explicit action, never loops, and rests on the end card. Before the first play
 the poster shows only the play button and the duration badge. From then on,
@@ -112,7 +141,7 @@ content visibility. Browser tests use an isolated Chromium profile and local med
   player, architecture and performance sections.
 - Adversarial review caught three regressions and fixed them: an unfilled code
   ratio after removing the counter animation, indefinitely pending playback when
-  every source fails, and the held end card displaying 0:57 instead of 0:58.
+  every source fails, and the held end card displaying 0:57 instead of 0:58 (the earlier 58-second film). The player floors to whole seconds and shows the full duration, not the held position, once the film has ended; the trailer's 91.9 s floors to 1:31 either way.
 - Repository checks passed: project/showroom/Android source quality, shell
   and script self-tests, worktree maintenance tests, gettext, architecture,
   GStreamer availability, accessibility/input/listen-report parity, frontend
@@ -187,20 +216,21 @@ does not claim a hosted CI result or permission to push, merge or deploy.
 
 ## Desktop song scene — local preview
 
-The supplied GNOME capture replaces the desktop hero image. A segmented spectrum
+The GNOME capture replaces the desktop hero image. A segmented spectrum
 and a slowly rotating, cover-derived color disc bring the right sidebar to life.
 The sharp cover stays stationary and readable. The phone moves to the lower left
 so both visualizations remain visible. The hero screenshots carry no caption
 or platform label over the product UI. The enlarged screenshot carries the same
 scene and zoom geometry.
 
-The source is the user-supplied 3456 × 2096 screenshot dated 2026-09-09 15:26:27.
-The `gnome-visualizer` WebP ladder contains 800, 1200, 1600 and 2400 pixel widths.
+The source is a 2000 × 1760 capture of the demo library playing Harbour Clock.
+The `gnome-visualizer` WebP ladder contains 800, 1200, 1600 and 2000 pixel widths;
+the capture is never upscaled, so it tops its own ladder.
 `desktop-cover.webp` crops its existing artwork; `desktop-cover-glow.webp` is a
 small, preblurred derivative, rotated by CSS every 25 seconds. No full-frame
 video or external player is loaded for this effect. The bars reuse the existing
 recorded visualization loop; they are illustrative and are not an analysis of
-Elevator Operator. The screenshot's track metadata remains part of the capture.
+Harbour Clock. The screenshot's track metadata remains part of the capture.
 
 Both canvas scenes and the disc stop outside the viewport, in a hidden document,
 under reduced motion, and when the hero is covered by its modal. The static

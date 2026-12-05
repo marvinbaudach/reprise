@@ -8,6 +8,8 @@ interface ShotTileProps {
   readonly className?: string;
   readonly eager?: boolean;
   readonly reveal?: string;
+  /** Overrides the capture's own layout width, for a grid that sizes its tiles itself. */
+  readonly sizes?: string;
   readonly variant: 'desktop' | 'phone';
   readonly children?: ReactNode;
   readonly onOpen: (trigger: HTMLButtonElement) => void;
@@ -18,6 +20,7 @@ export function ShotTile({
   className = '',
   eager = false,
   reveal,
+  sizes,
   variant,
   children,
   onOpen,
@@ -26,11 +29,14 @@ export function ShotTile({
   // A tile fades its picture in when the file arrives — a reveal that belongs to
   // the tiles a reader scrolls onto. The two above the fold are loaded eagerly
   // and are the first thing painted: fading them in only delays the largest
-  // paint by the length of the fade, so they start settled.
-  const [loading, setLoading] = useState(!eager);
+  // paint by the length of the fade, so they start settled. Every other tile
+  // starts undecided, which is also what the prerendered HTML carries: the
+  // picture stays visible until script has taken over, so a reader without
+  // JavaScript still sees it. Only the effect below may hide it.
+  const [loading, setLoading] = useState<boolean | undefined>(eager ? false : undefined);
 
   useEffect(() => {
-    if (imageRef.current?.complete) setLoading(false);
+    setLoading((current) => current ?? !imageRef.current?.complete);
   }, []);
 
   return (
@@ -39,7 +45,7 @@ export function ShotTile({
       type="button"
       data-shot=""
       data-reveal={reveal}
-      data-loading={loading ? 'true' : 'false'}
+      data-loading={loading === undefined ? undefined : String(loading)}
       aria-label={`Open screenshot: ${capture.title} (${capture.platform})`}
       onClick={(event) => onOpen(event.currentTarget)}
     >
@@ -53,6 +59,7 @@ export function ShotTile({
         <ProductShot
           capture={capture}
           eager={eager}
+          sizes={sizes}
           imageRef={imageRef}
           onLoad={() => setLoading(false)}
           onError={() => setLoading(false)}

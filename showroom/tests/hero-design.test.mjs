@@ -20,8 +20,6 @@ test('the design hero opens with two screenshot buttons', async () => {
   assert.ok(hero);
   assert.match(hero, /A music player for GNOME and Android/);
   assert.match(hero, /href="#film"/);
-  // The hero says who built it and that the work was AI-assisted, in one plain line.
-  assert.match(hero, /quality by one engineer, AI-assisted\./);
   assert.doesNotMatch(hero, /data-showcase="scroll-cue"/);
   assert.equal((hero.match(/<button[^>]+type="button"[^>]+data-shot=""/g) ?? []).length, 2);
   assert.match(css, /\.hero__actions/);
@@ -47,7 +45,7 @@ test('the design hero opens with two screenshot buttons', async () => {
   }
 });
 
-test('the header and hero carry no call to action, only the chapter nav and the source link', async () => {
+test('the header and hero carry no hire link, only the section nav and the source link', async () => {
   const [html, chromeCss] = await Promise.all([
     readFile(join(showroomRoot, 'dist', 'index.html'), 'utf8'),
     readFile(join(showroomRoot, 'src', 'components', 'chrome', 'chrome.css'), 'utf8'),
@@ -64,16 +62,15 @@ test('the header and hero carry no call to action, only the chapter nav and the 
   );
 
   const normalizedHero = hero.replace(/<!-- -->/g, '').replace(/\s+/g, ' ');
-  assert.match(normalizedHero, /Marvin Baudach/);
-  assert.match(normalizedHero, /Product design, architecture and quality/);
-  // The hero byline names the stack and offers no link.
+  assert.doesNotMatch(normalizedHero, /Marvin Baudach|one engineer|AI-assisted/);
+  // The hero byline names the licence and the stage, and offers no link.
   assert.doesNotMatch(
     normalizedHero,
     /href="#availability"|Work with me|Open to (?:work|opportunities)/,
   );
   assert.match(
     normalizedHero,
-    /<div class="hero__byline frame"><span>Rust · GTK4 · Kotlin · Compose<\/span><\/div>/,
+    /<div class="hero__byline frame"><span>Free software · GPL-3\.0-or-later · Beta<\/span><\/div>/,
   );
   // The showroom is about the project: nothing on the page may say its author
   // is looking for work, and nothing may point at the removed availability block.

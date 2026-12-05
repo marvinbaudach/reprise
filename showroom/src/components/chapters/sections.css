@@ -1,0 +1,94 @@
+/* The plain sections: features, install, get involved, under the hood. */
+
+.section {
+  padding-block: 3.5rem;
+  scroll-margin-top: 4rem;
+  border-top: 1px solid var(--surface-line-soft);
+}
+
+.section__title {
+  margin: 0 0 1.5rem;
+  max-width: 34ch;
+  font-size: var(--text-h2);
+  line-height: 1.18;
+  letter-spacing: -0.025em;
+  color: oklch(97% 0.004 269);
+  text-wrap: balance;
+  font-variation-settings:
+    "wdth" 106,
+    "wght" 580;
+}
+
+.section__subhead {
+  margin: clamp(2.5rem, 2rem + 2vw, 3.5rem) 0 1.5rem;
+  font-size: 1.05rem;
+  line-height: 1.3;
+  color: var(--text-strong);
+  font-variation-settings:
+    "wdth" 102,
+    "wght" 560;
+}
+
+.facts {
+  display: grid;
+  gap: 0.6rem;
+  max-width: 62ch;
+  margin: 0 0 2rem;
+  padding-left: 1.2rem;
+  color: var(--text-body);
+  line-height: 1.6;
+}
+
+/* A short stack of links, each with one line saying where it leads. */
+.link-rows {
+  display: grid;
+  max-width: 46rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.link-rows > li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.25rem 1.5rem;
+  padding-block: 0.9rem;
+  border-top: 1px solid var(--surface-line-soft);
+}
+
+.link-rows > li:last-child {
+  border-bottom: 1px solid var(--surface-line-soft);
+}
+
+.link-rows a {
+  font-weight: 500;
+}
+
+.link-rows span {
+  color: var(--text-muted);
+  font-size: 0.9rem;
+}
+
+.install__block + .install__block {
+  margin-top: 2.5rem;
+}
+
+.install__block > p {
+  max-width: 62ch;
+  color: var(--text-body);
+  line-height: 1.6;
+}
+
+.install__block > p + p {
+  margin-top: 1rem;
+}
+
+.inline-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.9rem 1.6rem;
+  font-family: var(--font-mono);
+  font-size: var(--text-data);
+}

@@ -8686,42 +8686,42 @@ rule here is phrased as something a stylesheet either states or does not.
   has no transform transitions; the cue may appear at once.
 - **SHOW-5** [active] [web] — Without hover capability there is no hover
   state, so none can stick after a tap.
-- **SHOW-6** [active] [web] — The gate wall names the checks the merge gate
+- **SHOW-6** [replaced by SHOW-23] [web] — The gate wall names the checks the merge gate
   script actually runs, in script order; the list and the number shown come from
   the same derivation out of that script.
-- **SHOW-7** [active] [web] — No lane of the pipeline figure carries marks in
+- **SHOW-7** [replaced by SHOW-23] [web] — No lane of the pipeline figure carries marks in
   both a writing and a judging step, and the human lane carries exactly one
   mark.
-- **SHOW-8** [active] [web] — A failed gate cell blocks the readout and names
+- **SHOW-8** [replaced by SHOW-23] [web] — A failed gate cell blocks the readout and names
   how many checks are failing; with every cell cleared it reads ready again.
-- **SHOW-9** [active] [web] — Under `prefers-reduced-motion: reduce` marks and
+- **SHOW-9** [replaced by SHOW-23] [web] — Under `prefers-reduced-motion: reduce` marks and
   gate cells stand in their end state, with no sequence.
 - **SHOW-10** [active] [web] — The gate count appears nowhere as a literal;
   every place that shows it reads the derivation.
-- **SHOW-11** [active] [web] — The tempo timeline names its weeks from a
+- **SHOW-11** [replaced by SHOW-23] [web] — The tempo timeline names its weeks from a
   checked-in record. Neither a week's name, nor a date span, nor how many weeks
   there are appears as a literal in a `.tsx`.
-- **SHOW-12** [active] [web] — No line count and no share appears as a literal
+- **SHOW-12** [replaced by SHOW-23] [web] — No line count and no share appears as a literal
   beside the words that would claim it; the page reads them from the build's own
   count of the tree.
-- **SHOW-13** [active] [web] — The performance figures quote a checked-in
+- **SHOW-13** [replaced by SHOW-23] [web] — The performance figures quote a checked-in
   measurement record carrying a commit and a date; none of them appears as a
   literal in a `.tsx`.
-- **SHOW-14** [active] [web] — The footer says, for every group of figures,
+- **SHOW-14** [replaced by SHOW-23] [web] — The footer says, for every group of figures,
   whether it is counted, quoted or stated. It no longer claims the measurement
   is still to come.
-- **SHOW-15** [active] [web] — Under `prefers-reduced-motion: reduce` the
+- **SHOW-15** [replaced by SHOW-23] [web] — Under `prefers-reduced-motion: reduce` the
   timeline's rail stands still.
 - **SHOW-17** [active] [web] — Every source permalink the page offers names a
   path that exists at the revision the page pins.
-- **SHOW-18** [active] [web] — The six coverage groups account for every merge
+- **SHOW-18** [replaced by SHOW-23] [web] — The six coverage groups account for every merge
   check exactly once, and their displayed counts add up to the derived total.
 - **SHOW-19** [active] [web] — The gate list and count remain complete across
   harmless shell formatting; when the source cannot be read with certainty,
   the page fails to build instead of publishing an incomplete figure.
-- **SHOW-20** [active] [web] — Each merge check appears in one coverage group:
+- **SHOW-20** [replaced by SHOW-23] [web] — Each merge check appears in one coverage group:
   never twice within a group and never in two groups.
-- **SHOW-21** [active] [web] — Chapter two's incident, merge and coverage
+- **SHOW-21** [replaced by SHOW-23] [web] — Chapter two's incident, merge and coverage
   figures reach the same column edge as their neighbours while the incident
   charts keep the measure, gaps and bar dimensions they report.
 - **SHOW-22** [active] [web] — Every permalink the showroom pins resolves for
@@ -8733,3 +8733,20 @@ rule here is phrased as something a stylesheet either states or does not.
   way in `a776f8a963`. The check errors rather than skips when the branch is
   unavailable — a skip is the hole it was written to close — and it carries a
   positive control against a commit no branch carries.
+- **SHOW-23** [active] [web] — The page presents the project to people who
+  might use, test or contribute to it, and its sections run in that order:
+  hero, film, features, design details, install, automation, get involved,
+  under the hood, footer. The header names Features, Film, Install and
+  Automation. The install section links the Flatpak repository and the Android
+  release, the get-involved section links feedback, translation and beginner
+  issues, and the film's duration badge is the whole-second length of the
+  encode. It replaces the engineering-portfolio sections that SHOW-6 to
+  SHOW-9, SHOW-11 to SHOW-15, SHOW-18, SHOW-20 and SHOW-21 governed: gate wall,
+  pipeline figure, tempo timeline, line census, performance ledger, quality
+  case study and methodology footer.
+  <!-- REVIEW: rule proposal -->
+- **SHOW-24** [active] [web] — The page speaks about the project, not about
+  its author or its process: no author name, no first person, no line counts,
+  and no case study of how the project was built. The AI assistance is stated
+  once, in one plain sentence under "Under the hood".
+  <!-- REVIEW: rule proposal -->
