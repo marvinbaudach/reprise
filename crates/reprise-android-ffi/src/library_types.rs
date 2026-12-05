@@ -8,7 +8,7 @@ use reprise_core::db::Db;
 use reprise_core::library::scanner::{PreviousRoot, ScanProgress};
 use reprise_core::library::settings;
 
-use crate::source::BridgedSource;
+use crate::source::{tree_roots_overlap, BridgedSource};
 use crate::track_analysis::{
     AnalysisContext, AnalysisInFlight, TrackAnalysisBackfill, TrackPcmDecoder,
 };
@@ -78,7 +78,10 @@ impl MusicLibrary {
     }
 
     /// The root an earlier `set_tree_uri` left behind because it was no longer
-    /// readable, when it still differs from the tree being scanned.
+    /// readable, when it still differs from the tree being scanned. A tree
+    /// that contains or lies inside the new one is never a previous root: its
+    /// keys are relative to a different folder, so a file could take over a
+    /// row that belongs to another file.
     pub(crate) fn previous_root(
         &self,
         tree_uri: &Path,
@@ -92,6 +95,7 @@ impl MusicLibrary {
         Ok(previous
             .map(PathBuf::from)
             .filter(|previous| previous != tree_uri)
+            .filter(|previous| !tree_roots_overlap(previous, tree_uri))
             .map(|path| PreviousRoot { path }))
     }
 

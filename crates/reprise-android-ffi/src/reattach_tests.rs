@@ -247,3 +247,62 @@ fn start_11_a_readable_previous_tree_is_a_deliberate_switch_and_keeps_its_own_ro
     assert_ne!(rows[1].0, track_id);
     assert_eq!(rows[1].2, 0);
 }
+
+const MUSIC_TREE: &str = OLD_TREE;
+const MUSIC_ROCK_TREE: &str =
+    "content://com.android.externalstorage.documents/tree/primary%3AMusic%2FRock";
+const MUSIC_UNESCAPED_TREE: &str =
+    "content://com.android.externalstorage.documents/tree/primary:Music";
+const MUSIC_TWO_TREE: &str =
+    "content://com.android.externalstorage.documents/tree/primary%3AMusic2";
+
+/// The previous root the next scan would use after choosing `old` and then,
+/// with the old grant gone, `new`.
+fn previous_root_after_choosing(
+    old: &str,
+    new: &str,
+) -> Option<reprise_core::library::scanner::PreviousRoot> {
+    let directory = tempfile::tempdir().unwrap();
+    let library = MusicLibrary::open(
+        directory.path().to_str().unwrap(),
+        directory.path().join("cache").to_str().unwrap(),
+    )
+    .unwrap();
+    library
+        .set_tree_uri(old.to_owned(), Box::new(OLD_SOURCE), true)
+        .unwrap();
+    library
+        .set_tree_uri(new.to_owned(), Box::new(OLD_SOURCE), false)
+        .unwrap();
+    library.previous_root(std::path::Path::new(new)).unwrap()
+}
+
+#[test]
+fn start_11_a_new_tree_inside_the_previous_one_never_reattaches() {
+    assert_eq!(
+        previous_root_after_choosing(MUSIC_TREE, MUSIC_ROCK_TREE),
+        None
+    );
+}
+
+#[test]
+fn start_11_a_new_tree_around_the_previous_one_never_reattaches() {
+    assert_eq!(
+        previous_root_after_choosing(MUSIC_ROCK_TREE, MUSIC_TREE),
+        None
+    );
+}
+
+#[test]
+fn start_11_the_same_tree_spelled_differently_never_reattaches() {
+    assert_eq!(
+        previous_root_after_choosing(MUSIC_TREE, MUSIC_UNESCAPED_TREE),
+        None
+    );
+}
+
+#[test]
+fn start_11_a_sibling_folder_sharing_a_name_prefix_still_reattaches() {
+    let previous = previous_root_after_choosing(MUSIC_TREE, MUSIC_TWO_TREE).unwrap();
+    assert_eq!(previous.path, std::path::PathBuf::from(MUSIC_TREE));
+}

@@ -305,6 +305,24 @@ fn path_uri(path: &Path) -> String {
     path.to_string_lossy().into_owned()
 }
 
+/// Whether two tree roots overlap: the same tree document id, or one inside
+/// the other. Document ids are compared percent-decoded, as `adoption_key`
+/// reads them, so `primary:Music` and `primary:Music/Rock` overlap while
+/// `primary:Music` and `primary:Music2` do not. A root whose id cannot be
+/// read overlaps nothing.
+pub(crate) fn tree_roots_overlap(first: &Path, second: &Path) -> bool {
+    let decoded_id = |root: &Path| decode_percent(encoded_tree_document_id(root)?);
+    let (Some(first), Some(second)) = (decoded_id(first), decoded_id(second)) else {
+        return false;
+    };
+    let contains = |outer: &str, inner: &str| {
+        inner
+            .strip_prefix(outer)
+            .is_some_and(|rest| rest.is_empty() || rest.starts_with('/'))
+    };
+    contains(&first, &second) || contains(&second, &first)
+}
+
 fn encoded_tree_document_id(tree_root: &Path) -> Option<&str> {
     let (_, document_id) = tree_root.to_str()?.rsplit_once("/tree/")?;
     (!document_id.is_empty() && !document_id.contains('/')).then_some(document_id)
