@@ -32,6 +32,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import io.github.marvinbaudach.reprise.settings.SettingsSwitchRow
 import java.util.Locale
@@ -410,11 +411,12 @@ private fun EqualizerBandRow(
 ) {
     val frequency = frequencyLabel(band.frequencyHz)
     val bandDescription = stringResource(R.string.settings_equalizer_band_description, frequency)
+    val gainText = stringResource(R.string.settings_equalizer_gain_db, formatGain(band.gainDb))
     Column {
         Row(modifier = Modifier.fillMaxWidth()) {
             Text(frequency, modifier = Modifier.weight(1f))
             Text(
-                stringResource(R.string.settings_equalizer_gain_db, formatGain(band.gainDb)),
+                gainText,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
@@ -423,8 +425,11 @@ private fun EqualizerBandRow(
             onValueChange = { change(it.toDouble()) },
             valueRange = band.minimumGainDb.toFloat()..band.maximumGainDb.toFloat(),
             enabled = editing,
+            // The range info a slider carries says a percentage, which is not
+            // what the visible label says. Say the gain instead.
             modifier = Modifier.semantics {
                 contentDescription = bandDescription
+                stateDescription = gainText
             },
         )
     }
