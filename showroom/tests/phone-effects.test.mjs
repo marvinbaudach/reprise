@@ -110,3 +110,13 @@ test('show-28 frame-driven motion lives only in the gated phone effect layer', a
   assert.match(fog, /observeSceneActivity\(fog,/);
   assert.doesNotMatch(fog, /requestAnimationFrame|setInterval/);
 });
+
+test('the phone feature grid centres its tiles instead of leaving the row lopsided', async () => {
+  // The columns stop growing at 13rem, so three phone tiles fill only part of a
+  // wide row; the leftover space is shared by both sides, not left on the right.
+  const rule = ruleBody(await builtCss(), '.feature-grid--phone');
+  assert.match(rule, /justify-content:center/);
+  // `auto-fill` would keep a fourth, empty column at wide widths and the three
+  // tiles would sit centred among four; `auto-fit` collapses the empty one.
+  assert.match(rule, /repeat\(auto-fit,/);
+});

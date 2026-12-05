@@ -27,9 +27,10 @@
   }
 }
 
-/* Phone captures are tall; narrower columns keep the three of them level. */
+/* Phone captures are tall; narrower columns keep the three of them level, centred in the row. */
 .feature-grid--phone {
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 11rem), 13rem));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 13rem));
+  justify-content: center;
 }
 
 /*
