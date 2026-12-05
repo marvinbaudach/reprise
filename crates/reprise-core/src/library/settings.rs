@@ -163,7 +163,7 @@ fn set_library_root_previous_in(conn: &Connection, root: &str) -> Result<(), rus
     set_setting_in(conn, LIBRARY_ROOT_PREVIOUS_KEY, root)
 }
 
-fn clear_library_root_previous_in(conn: &Connection) -> Result<(), rusqlite::Error> {
+pub(crate) fn clear_library_root_previous_in(conn: &Connection) -> Result<(), rusqlite::Error> {
     if conn.is_autocommit() && get_setting_in(conn, LIBRARY_ROOT_PREVIOUS_KEY)?.is_none() {
         return Ok(());
     }

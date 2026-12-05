@@ -17,7 +17,8 @@ use entry::EntryOutcome;
 #[path = "scanner_types.rs"]
 mod scanner_types;
 pub use scanner_types::{
-    finalize_completed_scan, ScanError, ScanOutcome, ScanProgress, ScanReport, ScanResult,
+    finalize_completed_scan, PreviousRoot, ScanError, ScanOutcome, ScanProgress, ScanReport,
+    ScanResult,
 };
 
 #[path = "scan_writer.rs"]
@@ -170,6 +171,16 @@ pub fn scan_folder_with_source_and_progress(
     scan_folder_with_writer_and_progress(source, db, root, &mut on_progress)
 }
 
+pub fn scan_folder_with_previous_root(
+    source: &dyn LibrarySource,
+    db: &Db,
+    root: &Path,
+    previous_root: Option<&PreviousRoot>,
+) -> Result<ScanOutcome, ScanError> {
+    let mut progress = BatchProgress::new(None);
+    run_tracked_scan(source, db, root, previous_root, &mut progress)
+}
+
 pub fn scan_folder_with_writer_and_progress(
     source: &dyn LibrarySource,
     writer: &dyn ScanWriter,
@@ -178,7 +189,7 @@ pub fn scan_folder_with_writer_and_progress(
 ) -> Result<ScanOutcome, ScanError> {
     on_progress(ScanProgress::Discovering);
     let mut progress = BatchProgress::new(Some(&mut on_progress));
-    run_tracked_scan(source, writer, root, &mut progress)
+    run_tracked_scan(source, writer, root, None, &mut progress)
 }
 
 fn scan_folder_with_writer(
@@ -187,17 +198,18 @@ fn scan_folder_with_writer(
     root: &Path,
 ) -> Result<ScanOutcome, ScanError> {
     let mut progress = BatchProgress::new(None);
-    run_tracked_scan(source, writer, root, &mut progress)
+    run_tracked_scan(source, writer, root, None, &mut progress)
 }
 
 fn run_tracked_scan(
     source: &dyn LibrarySource,
     writer: &dyn ScanWriter,
     root: &Path,
+    previous_root: Option<&PreviousRoot>,
     progress: &mut BatchProgress<'_>,
 ) -> Result<ScanOutcome, ScanError> {
     let mut leases = LeaseMetrics::default();
-    let result = scan_folder_inner(source, writer, root, progress, &mut leases);
+    let result = scan_folder_inner(source, writer, root, previous_root, progress, &mut leases);
     tracing::debug!(
         longest_lease_ms = leases.longest.as_millis() as u64,
         leases = leases.count,
@@ -484,6 +496,7 @@ fn scan_folder_inner(
     source: &dyn LibrarySource,
     writer: &dyn ScanWriter,
     root: &Path,
+    previous_root: Option<&PreviousRoot>,
     progress: &mut BatchProgress<'_>,
     leases: &mut LeaseMetrics,
 ) -> Result<ScanOutcome, ScanError> {
@@ -511,6 +524,7 @@ fn scan_folder_inner(
         source,
         writer,
         root,
+        previous_root,
         &mut state,
         &mut mobile_sync,
         &mut mount_cache,
@@ -553,6 +567,7 @@ fn scan_folder_inner(
             &plan,
             std::mem::take(&mut state.report),
         )?);
+        super::settings::clear_library_root_previous_in(&tx)?;
         tx.commit()?;
         Ok(())
     })?;
@@ -602,6 +617,9 @@ mod mobile_sync;
 // is production code, always compiled.
 #[path = "scanner_vanish.rs"]
 mod vanish;
+
+#[path = "scanner_reroot.rs"]
+mod reroot;
 
 // The scan's tail: the verdicts about files the walk did not find, asked of the
 // source before the write lock and applied under it. See `scanner_reconcile.rs`.
@@ -678,6 +696,10 @@ mod untagged_tests;
 #[cfg(test)]
 #[path = "scanner_tombstone_tests.rs"]
 mod tombstone_tests;
+
+#[cfg(test)]
+#[path = "scanner_reroot_tests.rs"]
+mod reroot_tests;
 
 #[cfg(test)]
 #[path = "scanner_exclusion_tests.rs"]

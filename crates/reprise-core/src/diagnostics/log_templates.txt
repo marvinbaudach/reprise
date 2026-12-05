@@ -56,6 +56,7 @@ crates/reprise-core/src/library/scanner_move.rs	ambiguous fingerprint move candi
 crates/reprise-core/src/library/scanner_reconcile.rs	scan: marked vanished track missing
 crates/reprise-core/src/library/scanner_reconcile.rs	scan: marked vanished track missing (mount currently absent)
 crates/reprise-core/src/library/scanner_reconcile.rs	scan: walk found no audio files and no known track under root confirms the root's current device; reporting RootUnavailable instead of marking tracks missing
+crates/reprise-core/src/library/scanner_reroot.rs	ambiguous previous-root candidates; not guessing
 crates/reprise-core/src/library/scanner_segments.rs	embedded CUE sheet ignored
 crates/reprise-core/src/library/session.rs	could not read UI session; using defaults
 crates/reprise-core/src/library/session.rs	invalid UI session JSON; using defaults
