@@ -95,3 +95,9 @@ fn relative_time_buckets_minutes_hours_and_days() {
     );
     assert_eq!(relative_time(now, shift_days(now, -2)), "2 d ago");
 }
+
+#[test]
+fn pinned_1460_date_and_time_join_through_one_translatable_template() {
+    assert_eq!(DATE_AT_TIME, "{date} at {time}");
+    assert_eq!(date_at_time("4 Dec 2026", "14:05"), "4 Dec 2026 at 14:05");
+}
