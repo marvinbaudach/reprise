@@ -176,6 +176,18 @@ fn another_write_transaction_makes_acquire_fail_after_the_wait() {
 }
 
 #[test]
+fn an_unbounded_wait_is_clamped_instead_of_panicking() {
+    let directory = tempfile::tempdir().unwrap();
+    let (path, _conn) = seeded(directory.path());
+
+    let hold = BackupHold::acquire(&path, Duration::from_millis(u64::MAX))
+        .unwrap()
+        .unwrap();
+
+    hold.release().unwrap();
+}
+
+#[test]
 fn release_lets_a_writer_commit_again() {
     let directory = tempfile::tempdir().unwrap();
     let (path, conn) = seeded(directory.path());

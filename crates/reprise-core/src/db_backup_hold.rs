@@ -10,6 +10,10 @@ use super::DbError;
 /// caller's overall wait is: it is a bonus, not the guarantee.
 const CHECKPOINT_WAIT: Duration = Duration::from_secs(5);
 
+/// The longest busy timeout SQLite takes (an `i32` of milliseconds); rusqlite
+/// panics above it, and the caller's wait is unbounded.
+const MAX_WAIT: Duration = Duration::from_millis(i32::MAX as u64);
+
 /// Keeps the database file pair still while someone copies it.
 ///
 /// The hold owns its own connection and keeps `BEGIN IMMEDIATE` open on it, so
@@ -35,6 +39,7 @@ impl BackupHold {
     /// or failed checkpoint is logged and ignored. Failing to take the write
     /// lock is the error result.
     pub fn acquire(path: &Path, wait: Duration) -> Result<Option<Self>, DbError> {
+        let wait = wait.min(MAX_WAIT);
         if !path.is_file() {
             return Ok(None);
         }
