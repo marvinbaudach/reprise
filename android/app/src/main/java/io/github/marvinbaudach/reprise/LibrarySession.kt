@@ -21,7 +21,12 @@ internal interface LibrarySessionPort {
 
     fun isTreeReadable(treeUri: String): Boolean
 
-    fun configureTree(treeUri: String)
+    /**
+     * Points the library at [treeUri]. [previousTreeReadable] says whether the
+     * tree the library used before can still be read: when it cannot, the
+     * library reattaches that tree's tracks to the same files under [treeUri].
+     */
+    fun configureTree(treeUri: String, previousTreeReadable: Boolean = true)
 
     fun scan(report: (LibraryScreenState.Scanning) -> Unit)
 
@@ -121,9 +126,15 @@ internal class LibrarySession(
         treeUri: String,
         report: (LibraryScreenState.Scanning) -> Unit,
     ): LibraryScreenState = synchronized(scanMonitor) {
+        // A restored backup remembers a tree whose grant is gone; asking before
+        // the new choice overwrites it tells the library to adopt that tree's rows.
+        val previousTreeReadable = port.rememberedTreeUri()
+            ?.takeIf { it != treeUri }
+            ?.let(port::isTreeReadable)
+            ?: true
         port.persistTreePermission(treeUri)
         port.rememberTreeUri(treeUri)
-        scanTree(treeUri, report, newTree = true)
+        scanTree(treeUri, report, newTree = true, previousTreeReadable = previousTreeReadable)
     }
 
     fun rescan(report: (LibraryScreenState.Scanning) -> Unit): LibraryScreenState =
@@ -346,11 +357,12 @@ internal class LibrarySession(
         treeUri: String,
         report: (LibraryScreenState.Scanning) -> Unit,
         newTree: Boolean,
+        previousTreeReadable: Boolean = true,
     ): LibraryScreenState {
         if (!port.isTreeReadable(treeUri)) {
             return LibraryScreenState.TreeUnreadable
         }
-        port.configureTree(treeUri)
+        port.configureTree(treeUri, previousTreeReadable)
         report(LibraryScreenState.Scanning())
         port.scan(report)
         port.rememberScanCompletedAtMs(nowMillis())

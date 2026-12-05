@@ -531,7 +531,7 @@ internal fun fakeLibrarySessionPort(
     override fun rememberTreeUri(treeUri: String) = Unit
     override fun persistTreePermission(treeUri: String) = Unit
     override fun isTreeReadable(treeUri: String): Boolean = false
-    override fun configureTree(treeUri: String) = Unit
+    override fun configureTree(treeUri: String, previousTreeReadable: Boolean) = Unit
     override fun scan(report: (LibraryScreenState.Scanning) -> Unit) = Unit
     override fun searchTracks(text: String, window: LibraryWindowRange) = LibraryWindow.empty<LibraryTrack>()
     override fun searchAlbums(text: String, window: LibraryWindowRange) = LibraryWindow.empty<LibraryAlbum>()
