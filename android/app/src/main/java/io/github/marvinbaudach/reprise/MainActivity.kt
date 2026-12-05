@@ -649,16 +649,17 @@ class MainActivity : ComponentActivity() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
             return
         }
-        val preferences = getSharedPreferences(PREFERENCES_NAME, MODE_PRIVATE)
-        if (preferences.getBoolean(NOTIFICATION_PERMISSION_ASKED, false)) {
+        val memory = NotificationPromptMemory(
+            deviceState = getSharedPreferences(DEVICE_STATE_PREFERENCES_NAME, MODE_PRIVATE),
+            carriedOver = getSharedPreferences(PREFERENCES_NAME, MODE_PRIVATE),
+        )
+        if (memory.alreadyAsked()) {
             return
         }
         runCatching { notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS) }
             // Remembered only once the question was really put, so a launcher
             // that refused to fire does not count as an answer.
-            .onSuccess {
-                preferences.edit().putBoolean(NOTIFICATION_PERMISSION_ASKED, true).apply()
-            }
+            .onSuccess { memory.markAsked() }
             .onFailure { error -> Log.w(TAG, "Could not ask about notifications", error) }
     }
 

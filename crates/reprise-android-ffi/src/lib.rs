@@ -31,6 +31,7 @@ mod appearance;
 mod artist_portrait;
 #[cfg(test)]
 mod artwork_tests;
+mod backup_hold;
 mod browse;
 #[cfg(test)]
 mod cue_album_test_support;

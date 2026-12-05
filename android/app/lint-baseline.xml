@@ -827,17 +827,6 @@
 
     <issue
         id="UseKtx"
-        message="Use the KTX extension function `SharedPreferences.edit` instead?"
-        errorLine1="                preferences.edit().putBoolean(NOTIFICATION_PERMISSION_ASKED, true).apply()"
-        errorLine2="                ~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/io/github/marvinbaudach/reprise/MainActivity.kt"
-            line="639"
-            column="17"/>
-    </issue>
-
-    <issue
-        id="UseKtx"
         message="Use the KTX extension function `String.toUri` instead?"
         errorLine1="        Uri.parse(path)"
         errorLine2="        ~~~~~~~~~~~~~~~">
