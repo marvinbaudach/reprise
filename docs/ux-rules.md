@@ -8744,9 +8744,7 @@ rule here is phrased as something a stylesheet either states or does not.
   SHOW-9, SHOW-11 to SHOW-15, SHOW-18, SHOW-20 and SHOW-21 governed: gate wall,
   pipeline figure, tempo timeline, line census, performance ledger, quality
   case study and methodology footer.
-  <!-- REVIEW: rule proposal -->
 - **SHOW-24** [active] [web] — The page speaks about the project, not about
   its author or its process: no author name, no first person, no line counts,
   and no case study of how the project was built. The AI assistance is stated
   once, in one plain sentence under "Under the hood".
-  <!-- REVIEW: rule proposal -->

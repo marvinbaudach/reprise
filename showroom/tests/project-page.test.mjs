@@ -87,13 +87,13 @@ test('show-23 the page presents the project in the order a visitor looks for thi
   const features = section(html, 'features');
   assert.match(features, /<h2[^>]*>Everything you listen to, in one place\.<\/h2>/);
   assert.match(features, />On your phone<\/h3>/);
-  // Five desktop views and three phone views, each with a title and one sentence.
-  assert.equal((features.match(/<li class="feature"/g) ?? []).length, 8);
-  assert.equal((features.match(/<button[^>]+data-shot=""/g) ?? []).length, 8);
-  assert.equal((features.match(/class="feature__summary"/g) ?? []).length, 8);
+  // Eight desktop views and three phone views, each with a title and one sentence.
+  assert.equal((features.match(/<li class="feature"/g) ?? []).length, 11);
+  assert.equal((features.match(/<button[^>]+data-shot=""/g) ?? []).length, 11);
+  assert.equal((features.match(/class="feature__summary"/g) ?? []).length, 11);
   // The tile titles nest under their heading: h3 under the section's h2, and h4
   // under "On your phone".
-  assert.equal((features.match(/<h3 class="feature__title"/g) ?? []).length, 5);
+  assert.equal((features.match(/<h3 class="feature__title"/g) ?? []).length, 8);
   assert.equal((features.match(/<h4 class="feature__title"/g) ?? []).length, 3);
 
   // The dialog renders the capture's own description, so the grid's wording has

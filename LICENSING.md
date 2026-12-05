@@ -21,7 +21,16 @@ permissive so a proprietary port stayed possible. That option was deliberately g
 2026-08-11, before the repository became public.
 
 ## License text
-- GPL-3.0-or-later — [`LICENSE`](LICENSE), applying to the entire workspace.
+- GPL-3.0-or-later — [`LICENSE`](LICENSE), applying to the entire workspace, with the one
+  exception below.
+
+## Exception — the Showroom trailer media
+
+The trailer files under `showroom/public/media/showreel/` are not licensed under the GPL.
+Their music and narration were generated with ElevenLabs, and the album covers and portraits
+they show are generated images; the terms those come under do not allow passing them on for
+reuse. The files are in the repository only so the Showroom can show the project. They may be
+viewed and linked, but not extracted, redistributed or reused in other works.
 
 ## Third-party SDK note — rmcp (Apache-2.0)
 `reprise-mcp` depends on the official MCP Rust SDK `rmcp` (and `rmcp-macros`), which is

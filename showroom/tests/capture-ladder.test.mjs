@@ -16,7 +16,7 @@ const showroomRoot = new URL('..', import.meta.url).pathname;
 const captures = [...HERO_CAPTURES, ...GALLERY_CAPTURES];
 
 test('every step of every capture ladder is a real file of the promised width', async () => {
-  assert.equal(captures.length, 9);
+  assert.equal(captures.length, 12);
   for (const capture of captures) {
     const widths = captureWidths(capture);
     assert.equal(widths.at(-1), capture.width, `${capture.id} tops out at its own width`);

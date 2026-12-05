@@ -6,7 +6,7 @@
 - [Engineering showcase](showcase.md) — how Reprise is built and verified.
 - [Architecture decisions](adr/) — durable technical decisions and their context.
 - [Project assets](assets/) — diagrams and graphics used by the reader documentation.
-- [Showroom timeline](showroom/) — the project story published by the showroom.
+- [Idea to alpha](showroom/timeline.md) — the weeks of the project's early history, kept as a record; the Showroom no longer publishes it.
 - [Android release guide](releasing-android.md) — how Android releases are prepared.
 
 ## Internal working notes

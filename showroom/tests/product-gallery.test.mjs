@@ -41,9 +41,9 @@ test('every screenshot the page ships is copied into the build and stays below o
     ([tag]) => tag,
   );
 
-  // The hero pair, then the eight feature views. The Now Playing view appears in
-  // both places, so ten tags name nine files.
-  assert.equal(screenshots.length, 10);
+  // The hero pair, then the eleven feature views. The Now Playing view appears in
+  // both places, so thirteen tags name twelve files.
+  assert.equal(screenshots.length, 13);
   for (const tag of screenshots) {
     assert.match(tag, /\balt="[^"]{12,}"/);
     assert.match(tag, /\bwidth="\d+"/);
@@ -54,7 +54,7 @@ test('every screenshot the page ships is copied into the build and stays below o
     ...html.matchAll(/<img\b[^>]*class="[^"]*product-shot[^"]*"[^>]*src="([^"]+)"/g),
   ].map((match) => match[1]);
 
-  assert.equal(new Set(sources).size, 9);
+  assert.equal(new Set(sources).size, 12);
   for (const source of sources) {
     const relativePath = source.replace(/^\/reprise\//, '');
     const assetPath = join(showroomRoot, 'dist', relativePath);

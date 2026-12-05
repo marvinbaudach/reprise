@@ -5,8 +5,9 @@ It records communication and visual decisions, not product behavior.
 
 ## Positioning
 
-- Present Reprise as a polished native product and an evidence-led engineering
-  portfolio project.
+- Present Reprise as a polished native product. The Showroom page speaks about
+  the project, not its author or process (SHOW-23, SHOW-24); this note covers the
+  repository's own documents.
 - Lead with the product and the strongest technical proof. Avoid a wall of
   implementation detail before the reader understands why the project matters.
 - Use calm, precise language. Prefer a small number of defensible claims over
@@ -92,7 +93,7 @@ marker to its end, so treat the split as an estimate, not a counted figure).
 
 ## Verified engineering detail map
 
-Use this map when deeper portfolio copy is needed. Re-check live repository
+Use this map when deeper engineering copy is needed. Re-check live repository
 state before publishing changing counts or branch status.
 
 | Story | Verified implementation detail | Primary evidence |

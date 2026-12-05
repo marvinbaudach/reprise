@@ -82,7 +82,7 @@ test('the prerendered HTML does not hide the feature images', async () => {
   // A tile hides its picture only while script waits for the file, so without
   // JavaScript the server's markup must not carry that state at all.
   const tiles = [...features.matchAll(/<button\b[^>]*data-shot=""[^>]*>/g)].map(([tag]) => tag);
-  assert.equal(tiles.length, 8);
+  assert.equal(tiles.length, 11);
   for (const tile of tiles) assert.doesNotMatch(tile, /data-loading=/);
   assert.match(css, /\.shot-tile\[data-loading=["']?true["']?\]/);
 });
@@ -93,7 +93,7 @@ test('the feature grid sizes its images for its own columns', async () => {
   assert.ok(features);
 
   const sizes = [...features.matchAll(/<img\b[^>]*\bsizes="([^"]+)"/g)].map((match) => match[1]);
-  assert.equal(sizes.length, 8);
+  assert.equal(sizes.length, 11);
   assert.equal(sizes.filter((value) => value === '13rem').length, 3);
-  assert.equal(sizes.filter((value) => value.startsWith('(min-width: 84rem) 22.5rem,')).length, 5);
+  assert.equal(sizes.filter((value) => value.startsWith('(min-width: 84rem) 22.5rem,')).length, 8);
 });
