@@ -533,11 +533,12 @@ fn scan_folder_inner(
         cues.load_applied(conn, root)?;
         Ok(())
     })?;
+    let reattach = previous_root.map(reroot::Reattach::new);
     batches::walk_root_in_batches(
         source,
         writer,
         root,
-        previous_root,
+        reattach.as_ref(),
         &mut state,
         &mut mobile_sync,
         &mut mount_cache,
