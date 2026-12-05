@@ -186,6 +186,35 @@ class PlayCountBadgeTest {
         compose.onNodeWithText("27", useUnmergedTree = true).assertDoesNotExist()
     }
 
+    // The app ships English only, so the description must not depend on the
+    // device locale's plural categories or digits: Russian treats 21 as "one"
+    // and Arabic has its own digits.
+    private fun assertEnglishPlayCountDescriptions() {
+        val playCount = mutableStateOf(1L)
+        compose.setContent {
+            RepriseTheme(theme, darkPalette = true) {
+                PlayCountBadge(playCount.value)
+            }
+        }
+        mapOf(1L to "1 play", 2L to "2 plays", 21L to "21 plays", 101L to "101 plays")
+            .forEach { (count, expected) ->
+                playCount.value = count
+                compose.waitForIdle()
+                compose.onNodeWithContentDescription(expected).assertExists()
+            }
+        playCount.value = 0
+        compose.waitForIdle()
+        compose.onNodeWithContentDescription("0 plays").assertDoesNotExist()
+    }
+
+    @Test
+    @Config(qualifiers = "ru-w500dp-h1000dp")
+    fun theBadgeDescriptionStaysEnglishOnRussian() = assertEnglishPlayCountDescriptions()
+
+    @Test
+    @Config(qualifiers = "ar-w500dp-h1000dp")
+    fun theBadgeDescriptionStaysEnglishOnArabic() = assertEnglishPlayCountDescriptions()
+
     private fun showTrackRows(
         fontScale: Float? = null,
         fontScaleSource: (() -> Float?)? = null,
