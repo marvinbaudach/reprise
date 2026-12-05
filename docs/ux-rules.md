@@ -8748,3 +8748,13 @@ rule here is phrased as something a stylesheet either states or does not.
   its author or its process: no author name, no first person, no line counts,
   and no case study of how the project was built. The AI assistance is stated
   once, in one plain sentence under "Under the hood".
+- **SHOW-25** [active] [web] — The page ground moves on its own clock: two
+  soft lights drift behind the content, each by `transform` alone on a layer
+  painted once, never led by the pointer or the scroll position, and at rest
+  under `prefers-reduced-motion: reduce`. It reverses the static backdrop of
+  the September review at the owner's request (2026-12-05); the cost rule of
+  that review stays.
+- **SHOW-26** [active] [web] — A screenshot opened from a tile grows out of
+  that tile into the lightbox, measured from the tile's own rectangle. The
+  flight leaves no transform behind, so the click zoom keeps working, and
+  under `prefers-reduced-motion: reduce` there is no flight.

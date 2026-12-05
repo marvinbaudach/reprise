@@ -38,8 +38,10 @@ test('reading never depends on entrances or count-up effects', async () => {
     source,
     /prepareReveals|sweepReveals|prepareCounter|runCounter|moveOil|onPointerMove/,
   );
-  const backdrop = await readFile(new URL('src/components/chrome/backdrop.css', root), 'utf8');
-  assert.doesNotMatch(backdrop, /animation:|transition:|@keyframes/);
+  // The backdrop drifts again (SHOW-25), but it is decoration behind the text:
+  // nothing a reader needs waits for it.
+  const backdrop = await readFile(new URL('src/components/chrome/Backdrop.tsx', root), 'utf8');
+  assert.match(backdrop, /aria-hidden="true"/);
 });
 
 /**
