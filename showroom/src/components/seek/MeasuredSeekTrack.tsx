@@ -24,7 +24,11 @@ interface SeekCanvasProps {
   /** Names the control for anyone who cannot see the bar it draws. */
   readonly label: string;
   readonly onSample: (sample: SeekSample) => void;
+  /** How long the playhead takes across the bar; the track's length when absent. */
+  readonly passMs?: number;
   readonly reducedMotion: boolean;
+  /** Where the playhead rests when motion is off and nobody has moved it. */
+  readonly restAt?: number;
   readonly state: TrackState;
 }
 
@@ -51,7 +55,15 @@ export function useMeasuredSeekTrack(): TrackState {
 const SEEK_STEP_MS = 5_000;
 const SEEK_PAGE_MS = 30_000;
 
-function SeekCanvas({ hero = false, label, onSample, reducedMotion, state }: SeekCanvasProps) {
+function SeekCanvas({
+  hero = false,
+  label,
+  onSample,
+  passMs,
+  reducedMotion,
+  restAt,
+  state,
+}: SeekCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const frameRef = useRef<HTMLSpanElement>(null);
 
@@ -84,6 +96,8 @@ function SeekCanvas({ hero = false, label, onSample, reducedMotion, state }: See
       canvas,
       track: state.track,
       hero,
+      passMs,
+      restAt,
       onSample: publish,
     });
 
@@ -187,7 +201,7 @@ function SeekCanvas({ hero = false, label, onSample, reducedMotion, state }: See
       observer?.disconnect();
       unregister();
     };
-  }, [hero, onSample, reducedMotion, state]);
+  }, [hero, onSample, passMs, reducedMotion, restAt, state]);
 
   if (state.status === 'failed') {
     return <p className="seek-track__unavailable">Measured track unavailable.</p>;
@@ -272,6 +286,16 @@ export function HeroSeekTrack({ reducedMotion }: { readonly reducedMotion: boole
   );
 }
 
+/**
+ * The section's bar plays on its own, as if the track were running: one pass in
+ * under a minute, where the measured track itself is six minutes long, so a
+ * reader who looks for a moment sees the playhead cross the strip. With motion
+ * off it rests well past the middle, where most bars show the spectral colour
+ * they earn once played and the rest the grey the apps draw ahead of the playhead.
+ */
+const SECTION_PASS_MS = 50_000;
+const SECTION_REST_AT = 0.68;
+
 export function SpectralSeekTrack({ reducedMotion }: { readonly reducedMotion: boolean }) {
   const state = useMeasuredSeekTrack();
   const elapsedRef = useRef<HTMLSpanElement>(null);
@@ -302,10 +326,17 @@ export function SpectralSeekTrack({ reducedMotion }: { readonly reducedMotion: b
         <SeekCanvas
           label="Seek through the spectral track"
           onSample={updateSample}
+          passMs={SECTION_PASS_MS}
           reducedMotion={reducedMotion}
+          restAt={SECTION_REST_AT}
           state={state}
         />
       </div>
+
+      <p className="seek-card__caption">
+        Bar height is the level and colour the frequency, from coral for low and weighty to teal for
+        high and airy.
+      </p>
 
       <div className="seek-readout" aria-live="off">
         <span ref={elapsedRef}>0:00</span>
@@ -319,41 +350,46 @@ export function SpectralSeekTrack({ reducedMotion }: { readonly reducedMotion: b
         <span ref={remainingRef}>{remainingText(state)}</span>
       </div>
 
-      <p className="seek-card__note" data-reveal="">
-        The bars are shaped by the same functions the apps use, in{' '}
-        <a href="https://github.com/marvinbaudach/reprise/blob/main/crates/reprise-core/src/visuals/modes/bars.rs">
-          bars.rs
-        </a>
-        ,{' '}
-        <a href="https://github.com/marvinbaudach/reprise/blob/main/crates/reprise-view/src/waveform.rs">
-          waveform.rs
-        </a>{' '}
-        and{' '}
-        <a href="https://github.com/marvinbaudach/reprise/blob/main/crates/reprise-view/src/spectral_colour.rs">
-          spectral_colour.rs
-        </a>
-        . Only the band values stand in for live PCM.
-      </p>
+      {/* The page's reading budget keeps depth inside a disclosure: the bar, its
+          one-line caption and its readout are what a reader sees without opening. */}
+      <details className="evidence-details seek-card__more">
+        <summary>How the bars are shaped and coloured</summary>
+        <p className="seek-card__note" data-reveal="">
+          The bars are shaped by the same functions the apps use, in{' '}
+          <a href="https://github.com/marvinbaudach/reprise/blob/main/crates/reprise-core/src/visuals/modes/bars.rs">
+            bars.rs
+          </a>
+          ,{' '}
+          <a href="https://github.com/marvinbaudach/reprise/blob/main/crates/reprise-view/src/waveform.rs">
+            waveform.rs
+          </a>{' '}
+          and{' '}
+          <a href="https://github.com/marvinbaudach/reprise/blob/main/crates/reprise-view/src/spectral_colour.rs">
+            spectral_colour.rs
+          </a>
+          . Only the band values stand in for live PCM.
+        </p>
 
-      <div className="seek-legends">
-        <article data-reveal="" data-seek-legend="height">
-          <h4>Height shows the level</h4>
-          <p>
-            Every bar is the RMS of its slice, mapped through the track's own p10–p95 window and
-            smoothed against flicker. A compressed master still shows verse against chorus instead
-            of one loud wall.
-          </p>
-        </article>
-        <article data-reveal="" data-seek-legend="colour">
-          <h4>Colour shows the frequency</h4>
-          <p>The tint is the spectral centroid: coral is low and weighty, teal high and airy.</p>
-          <div className="seek-legends__axis" aria-hidden="true" />
-          <div className="seek-legends__ends">
-            <span>#FF6F5E · low</span>
-            <span>high · #4FDBD4</span>
-          </div>
-        </article>
-      </div>
+        <div className="seek-legends">
+          <article data-reveal="" data-seek-legend="height">
+            <h4>Height shows the level</h4>
+            <p>
+              Every bar is the RMS of its slice, mapped through the track's own p10–p95 window and
+              smoothed against flicker. A compressed master still shows verse against chorus instead
+              of one loud wall.
+            </p>
+          </article>
+          <article data-reveal="" data-seek-legend="colour">
+            <h4>Colour shows the frequency</h4>
+            <p>The tint is the spectral centroid: coral is low and weighty, teal high and airy.</p>
+            <div className="seek-legends__axis" aria-hidden="true" />
+            <div className="seek-legends__ends">
+              <span>#FF6F5E · low</span>
+              <span>high · #4FDBD4</span>
+            </div>
+          </article>
+        </div>
+      </details>
     </figure>
   );
 }

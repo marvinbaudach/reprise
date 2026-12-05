@@ -8758,3 +8758,15 @@ rule here is phrased as something a stylesheet either states or does not.
   that tile into the lightbox, measured from the tile's own rectangle. The
   flight leaves no transform behind, so the click zoom keeps working, and
   under `prefers-reduced-motion: reduce` there is no flight.
+- **SHOW-27** [active] [web] — The seek bar in the design-details section is
+  live and operable in place, not folded away: while it is in view and the tab
+  is visible its playhead advances on its own, one pass in under a minute, and
+  starts again at the end. A click, a drag or a key moves the playhead where the
+  reader puts it; while a drag is held the advance is suspended, and afterwards
+  the playhead carries on from the new position. Out of view, in a hidden tab
+  and under `prefers-reduced-motion: reduce` nothing advances: the bar rests
+  about two thirds along, drawn complete, and can still be scrubbed. Tests:
+  `show-27 the seek bar in the details section plays on its own and can still be scrubbed`,
+  `show-27 a still seek bar rests at two thirds and a scrub still holds under reduced motion`,
+  and the browser check in `showroom/browser-tests/player.mjs`.
+  <!-- REVIEW: rule proposal -->

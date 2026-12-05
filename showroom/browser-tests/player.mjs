@@ -467,31 +467,60 @@ try {
   );
   await screenshot('features.png');
   await evaluate('document.querySelector("#details").scrollIntoView({behavior:"instant"})');
-  // The still redraws when its width settles, so wait for the drawing to settle
-  // too: two identical reads in a row from a canvas of the same size, and not a
-  // blank canvas of that size.
-  const stillRead = () =>
+  // The seek bar in the section is drawn, non-blank and live: its picture
+  // changes while time passes, and a click scrubs it, after which it carries on.
+  const seekRead = () =>
     evaluate(`(() => {
-      const canvas = document.querySelector('.seek-still__canvas');
-      if (!canvas) return null;
+      const canvas = document.querySelector('[data-showcase="spectral-seek-track"] canvas');
+      if (!canvas || canvas.width === 0) return null;
       const copy = document.createElement('canvas');
       copy.width = canvas.width;
       copy.height = canvas.height;
       const url = canvas.toDataURL();
-      return { size: \`\${canvas.width}x\${canvas.height}\`, url, blank: url === copy.toDataURL() };
-    })()`).then((read) => (read ? { ...read, key: `${read.size}:${read.url}` } : null));
-  let previousKey = null;
-  const settledStill = await until(
-    stillRead,
-    (read) => {
-      const settled = read !== null && !read.blank && read.key === previousKey;
-      previousKey = read?.key ?? null;
-      return settled;
-    },
-    'still seek bar drawn and settled',
+      const slider = canvas.closest('[role="slider"]');
+      return { url, blank: url === copy.toDataURL(),
+        now: slider ? Number(slider.getAttribute('aria-valuenow')) : null };
+    })()`);
+  const firstSeek = await until(
+    seekRead,
+    (read) => read !== null && !read.blank && read.now !== null,
+    'seek bar drawn and operable',
   );
-  await delay(400);
-  assert.equal((await stillRead())?.key, settledStill.key, 'the seek bar at rest does not move');
+  await until(
+    seekRead,
+    (read) => read !== null && read.url !== firstSeek.url,
+    'live seek bar keeps changing while motion is allowed',
+  );
+  const seekPoint = await evaluate(`(() => {
+    const r = document.querySelector('[data-showcase="spectral-seek-track"] [role="slider"]').getBoundingClientRect();
+    return { x: r.x + r.width * 0.2, y: r.y + r.height / 2 };
+  })()`);
+  await call('Input.dispatchMouseEvent', { type: 'mouseMoved', ...seekPoint });
+  await call('Input.dispatchMouseEvent', {
+    type: 'mousePressed',
+    ...seekPoint,
+    button: 'left',
+    buttons: 1,
+    clickCount: 1,
+  });
+  await delay(150);
+  const held = (await seekRead()).now;
+  assert.ok(Math.abs(held / 369.786 - 0.2) < 0.03, `a click scrubs to about 20%, read ${held} s`);
+  await delay(500);
+  assert.equal((await seekRead()).now, held, 'a held drag suspends the auto-advance');
+  await call('Input.dispatchMouseEvent', {
+    type: 'mouseReleased',
+    ...seekPoint,
+    button: 'left',
+    buttons: 0,
+    clickCount: 1,
+  });
+  await call('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 1, y: 1 });
+  await until(
+    async () => (await seekRead()).now,
+    (now) => now > held + 5,
+    'the playhead carries on from where the scrub left it',
+  );
   await evaluate('document.querySelector("#install").scrollIntoView({behavior:"instant"})');
   await until(
     () => evaluate('document.querySelector("[data-navlink][aria-current]")?.hash'),
@@ -508,6 +537,23 @@ try {
   await delay(350);
   assert.equal(await phoneFrame(), reducedPhone, 'reduced motion keeps a still phone frame');
   await verifyPhoneEffects({ call, evaluate, until }, 'reduced');
+  await evaluate('document.querySelector("#details").scrollIntoView({behavior:"instant"})');
+  const restingSeek = await until(
+    seekRead,
+    (read) =>
+      read !== null &&
+      !read.blank &&
+      read.now !== null &&
+      Math.abs(read.now / 369.786 - 0.68) < 0.02,
+    'reduced-motion seek bar drawn at its resting position',
+  );
+  await delay(500);
+  const stillSeek = await seekRead();
+  assert.equal(stillSeek.url, restingSeek.url, 'reduced motion keeps the seek bar still');
+  assert.ok(
+    Math.abs(stillSeek.now / 369.786 - 0.68) < 0.02,
+    `reduced motion rests the seek bar at about two thirds, read ${stillSeek.now} s`,
+  );
   await verifyDesktopScene({ evaluate, until, screenshot }, 'reduced');
   assert.ok(
     await evaluate(

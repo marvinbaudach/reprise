@@ -33,15 +33,19 @@ test('the details section exposes the rendering, a readout and two legends', asy
   for (const heading of ['Height shows the level', 'Colour shows the frequency']) {
     assert.match(chapter, new RegExp(heading));
   }
-  // The bar below the fold is operable too, and it takes its slider role only
-  // once the track is loaded — so the prerendered chapter carries none.
+  // The bar is operable in place, and it takes its slider role only once the
+  // track is loaded — so the prerendered chapter carries none.
   assert.doesNotMatch(chapter, /role="slider"|aria-valuemin|aria-valuemax/);
-  // The section calls the seek bar a shared signature, so a still rendering of it
-  // is visible without opening anything; the interactive one stays folded.
-  const atRest = chapter.slice(0, chapter.indexOf('<details'));
-  assert.match(atRest, /data-showcase="seek-still"/);
-  assert.doesNotMatch(atRest, /data-showcase="spectral-seek-track"/);
-  assert.match(chapter.slice(chapter.indexOf('<details')), /data-showcase="spectral-seek-track"/);
+  // The section calls the seek bar a shared signature, so the interactive bar
+  // itself stands in the section: no fold to open, and no still copy beside it.
+  assert.doesNotMatch(chapter, /data-showcase="seek-still"/);
+  assert.ok(
+    chapter.indexOf('class="seek-track__canvas-frame"') < chapter.indexOf('<details'),
+    'the bar and its caption come before the one disclosure, which holds the explanation',
+  );
+  assert.equal((chapter.match(/<details/g) ?? []).length, 1);
+  assert.match(chapter, /Bar height is the level and colour the frequency/);
+  assert.match(chapter, /class="seek-track__canvas-frame"/);
   assert.match(css, /\.seek-track__canvas-frame\{[^}]*height:148px/);
   assert.match(css, /\.seek-track__canvas-frame\{[^}]*touch-action:pan-y/);
   assert.match(css, /\.seek-track__canvas-frame:focus-visible\{outline:/);
@@ -71,7 +75,7 @@ test('the measured canvases draw only through the shared visible-frame owner', a
   // renderer asks it rather than keeping a second copy of the rule.
   assert.match(renderer, /const position = clock\.advance\(timestamp, still\)/);
   assert.match(clock, /position = scrub \?\? \(still \? held : clock\)/);
-  assert.match(clock, /startedAt = now - scrub \* durationMs/);
+  assert.match(clock, /startedAt = now - scrub \* passMs/);
   assert.match(loader, /fetch\(SEEK_TRACK_PATH\)/);
   assert.match(loader, /buffer\.byteLength !== SEEK_TRACK_BYTE_COUNT/);
 });
