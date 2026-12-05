@@ -14,10 +14,12 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import io.github.marvinbaudach.reprise.MobileTheme
 import io.github.marvinbaudach.reprise.MobileThemeSelection
+import io.github.marvinbaudach.reprise.R
 
 @Composable
 internal fun AppearanceSettingsPage(
@@ -27,8 +29,8 @@ internal fun AppearanceSettingsPage(
 ) {
     Column(modifier = Modifier.fillMaxSize()) {
         SettingsTopAppBar(
-            title = "Appearance",
-            backContentDescription = "Back to Settings",
+            title = stringResource(R.string.settings_appearance_title),
+            backContentDescription = stringResource(R.string.settings_back_to_settings),
             back = back,
         )
         LazyColumn(
@@ -36,7 +38,7 @@ internal fun AppearanceSettingsPage(
                 .fillMaxSize()
                 .padding(horizontal = 16.dp),
         ) {
-            item { SettingsSectionTitle("Theme") }
+            item { SettingsSectionTitle(stringResource(R.string.settings_appearance_theme)) }
             items(themeSelection.availableThemes) { theme ->
                 ThemeChoiceRow(
                     theme = theme,
@@ -61,12 +63,14 @@ private fun ThemeChoiceRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(modifier = Modifier.weight(1f)) {
-            Text(theme.displayName())
+            Text(stringResource(theme.displayNameRes()))
             Text(
-                when (theme) {
-                    MobileTheme.NOCTURNE -> "Reprise's dark palette"
-                    MobileTheme.DYNAMIC -> "Colours from this device"
-                },
+                stringResource(
+                    when (theme) {
+                        MobileTheme.NOCTURNE -> R.string.settings_theme_nocturne_summary
+                        MobileTheme.DYNAMIC -> R.string.settings_theme_dynamic_summary
+                    },
+                ),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 style = MaterialTheme.typography.bodyMedium,
             )

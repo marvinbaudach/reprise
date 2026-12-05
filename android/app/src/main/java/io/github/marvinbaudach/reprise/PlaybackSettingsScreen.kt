@@ -1,5 +1,6 @@
 package io.github.marvinbaudach.reprise
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -28,6 +29,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -86,9 +88,13 @@ internal fun PlaybackSettingsLoading(close: () -> Unit) {
             .fillMaxSize()
             .padding(horizontal = 16.dp),
     ) {
-        SettingsHeader("Settings", "Back to Library", close)
+        SettingsHeader(
+            stringResource(R.string.settings_title),
+            stringResource(R.string.settings_back_to_library),
+            close,
+        )
         Text(
-            "Reading playback settings…",
+            stringResource(R.string.settings_audio_loading),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             style = MaterialTheme.typography.bodyMedium,
         )
@@ -105,8 +111,8 @@ internal fun PlaybackSettingsScreen(
     setGaplessEnabled: (Boolean) -> Unit,
     selectTheme: (MobileTheme) -> Unit,
     setVolumeKeySkipGestureEnabled: (Boolean) -> Unit = {},
-    pageTitle: String = "Audio",
-    backContentDescription: String = "Back to Library",
+    pageTitle: String = stringResource(R.string.settings_audio_title),
+    backContentDescription: String = stringResource(R.string.settings_back_to_library),
     setReplayGainMode: (AndroidReplayGainMode) -> Unit = {},
     draftResetKey: Int = 0,
 ) {
@@ -132,11 +138,11 @@ internal fun PlaybackSettingsScreen(
             modifier = Modifier.fillMaxSize(),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            item { SettingsSectionTitle("Playback") }
+            item { SettingsSectionTitle(stringResource(R.string.settings_audio_playback)) }
             item {
                 SettingsSwitchRow(
-                    title = "Gapless playback",
-                    supporting = "Move between supported tracks without an added pause.",
+                    title = stringResource(R.string.settings_audio_gapless),
+                    supporting = stringResource(R.string.settings_audio_gapless_supporting),
                     checked = state.gaplessEnabled,
                     onCheckedChange = setGaplessEnabled,
                 )
@@ -146,20 +152,18 @@ internal fun PlaybackSettingsScreen(
             }
             item {
                 SettingsSwitchRow(
-                    title = "Skip tracks with the volume keys",
-                    supporting = "Tap up then down for the next track, down then up for the " +
-                        "previous one. Works with the screen off or another app in front, " +
-                        "while playing.",
+                    title = stringResource(R.string.settings_audio_volume_keys),
+                    supporting = stringResource(R.string.settings_audio_volume_keys_supporting),
                     checked = state.volumeKeySkipGestureEnabled,
                     onCheckedChange = setVolumeKeySkipGestureEnabled,
                 )
             }
             item { HorizontalDivider() }
-            item { SettingsSectionTitle("Equalizer") }
+            item { SettingsSectionTitle(stringResource(R.string.settings_equalizer)) }
             item {
                 SettingsSwitchRow(
-                    title = "Equalizer",
-                    supporting = "Use this device's live audio bands.",
+                    title = stringResource(R.string.settings_equalizer),
+                    supporting = stringResource(R.string.settings_equalizer_supporting),
                     checked = state.equalizerEnabled,
                     onCheckedChange = setEqualizerEnabled,
                 )
@@ -176,20 +180,21 @@ internal fun PlaybackSettingsScreen(
                 }
             }
             item {
+                val bandsToggleLabel = stringResource(
+                    if (bandsExpanded) {
+                        R.string.settings_equalizer_collapse_bands
+                    } else {
+                        R.string.settings_equalizer_expand_bands
+                    },
+                )
                 TextButton(
                     onClick = { bandsExpanded = !bandsExpanded },
                     modifier = Modifier
                         .fillMaxWidth()
-                        .semantics {
-                            contentDescription = if (bandsExpanded) {
-                                "Collapse manual equalizer bands"
-                            } else {
-                                "Expand manual equalizer bands"
-                            }
-                        },
+                        .semantics { contentDescription = bandsToggleLabel },
                 ) {
                     Text(
-                        "Adjust bands manually",
+                        stringResource(R.string.settings_equalizer_adjust_bands),
                         modifier = Modifier.weight(1f),
                     )
                     MaterialSymbol(if (bandsExpanded) "expand_less" else "expand_more", "")
@@ -198,12 +203,14 @@ internal fun PlaybackSettingsScreen(
             if (bandsExpanded && bands.isEmpty()) {
                 item {
                     Text(
-                        when (state.equalizerBandsAbsence) {
-                            EqualizerBandsAbsence.NO_PLAYBACK_YET ->
-                                "Start playback to read this device's equalizer bands."
-                            EqualizerBandsAbsence.NO_EQUALIZER_ON_THIS_DEVICE ->
-                                "This device provided no equalizer for what is playing."
-                        },
+                        stringResource(
+                            when (state.equalizerBandsAbsence) {
+                                EqualizerBandsAbsence.NO_PLAYBACK_YET ->
+                                    R.string.settings_equalizer_no_playback
+                                EqualizerBandsAbsence.NO_EQUALIZER_ON_THIS_DEVICE ->
+                                    R.string.settings_equalizer_none_on_device
+                            },
+                        ),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         style = MaterialTheme.typography.bodyMedium,
                     )
@@ -230,7 +237,15 @@ internal fun PlaybackSettingsScreen(
                         onClick = { confirmEdit = true },
                         enabled = !editing,
                     ) {
-                        Text(if (editing) "Editing this device's bands" else "Edit equalizer")
+                        Text(
+                            stringResource(
+                                if (editing) {
+                                    R.string.settings_equalizer_editing
+                                } else {
+                                    R.string.settings_equalizer_edit
+                                },
+                            ),
+                        )
                     }
                 }
             }
@@ -250,9 +265,9 @@ internal fun PlaybackSettingsScreen(
     if (confirmEdit) {
         AlertDialog(
             onDismissRequest = { confirmEdit = false },
-            title = { Text("Replace equalizer curve?") },
+            title = { Text(stringResource(R.string.settings_equalizer_replace_title)) },
             text = {
-                Text("Editing here replaces the saved equalizer curve with this device's bands.")
+                Text(stringResource(R.string.settings_equalizer_replace_message))
             },
             confirmButton = {
                 TextButton(
@@ -261,12 +276,12 @@ internal fun PlaybackSettingsScreen(
                         editing = true
                     },
                 ) {
-                    Text("Continue")
+                    Text(stringResource(R.string.common_continue))
                 }
             },
             dismissButton = {
                 TextButton(onClick = { confirmEdit = false }) {
-                    Text("Cancel")
+                    Text(stringResource(R.string.common_cancel))
                 }
             },
         )
@@ -284,20 +299,23 @@ private fun ReplayGainModePicker(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(modifier = Modifier.weight(1f)) {
-            Text("Volume Normalization", style = MaterialTheme.typography.bodyLarge)
             Text(
-                "Match loudness between tracks during playback.",
+                stringResource(R.string.settings_audio_normalization),
+                style = MaterialTheme.typography.bodyLarge,
+            )
+            Text(
+                stringResource(R.string.settings_audio_normalization_supporting),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 style = MaterialTheme.typography.bodyMedium,
             )
         }
         TextButton(onClick = { expanded = true }) {
-            Text(replayGainModeLabel(selected))
+            Text(stringResource(replayGainModeLabelRes(selected)))
         }
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             AndroidReplayGainMode.entries.forEach { mode ->
                 DropdownMenuItem(
-                    text = { Text(replayGainModeLabel(mode)) },
+                    text = { Text(stringResource(replayGainModeLabelRes(mode))) },
                     onClick = {
                         expanded = false
                         select(mode)
@@ -308,10 +326,11 @@ private fun ReplayGainModePicker(
     }
 }
 
-private fun replayGainModeLabel(mode: AndroidReplayGainMode): String = when (mode) {
-    AndroidReplayGainMode.OFF -> "Off"
-    AndroidReplayGainMode.TRACK -> "Per Track"
-    AndroidReplayGainMode.ALBUM -> "Per Album"
+@StringRes
+private fun replayGainModeLabelRes(mode: AndroidReplayGainMode): Int = when (mode) {
+    AndroidReplayGainMode.OFF -> R.string.settings_replaygain_off
+    AndroidReplayGainMode.TRACK -> R.string.settings_replaygain_track
+    AndroidReplayGainMode.ALBUM -> R.string.settings_replaygain_album
 }
 
 @Composable
@@ -322,15 +341,19 @@ private fun EqualizerPresetPicker(
 ) {
     var expanded by rememberSaveable { mutableStateOf(false) }
     Column {
-        Text("Preset", style = MaterialTheme.typography.bodyLarge)
+        Text(
+            stringResource(R.string.settings_equalizer_preset),
+            style = MaterialTheme.typography.bodyLarge,
+        )
+        val chooseLabel = stringResource(R.string.settings_equalizer_choose_preset)
         androidx.compose.foundation.layout.Box {
             Button(
                 onClick = { expanded = true },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .semantics { contentDescription = "Choose equalizer preset" },
+                    .semantics { contentDescription = chooseLabel },
             ) {
-                Text(selected?.name ?: "Custom")
+                Text(selected?.name ?: stringResource(R.string.settings_equalizer_custom))
             }
             DropdownMenu(
                 expanded = expanded,
@@ -386,10 +409,14 @@ private fun EqualizerBandRow(
     change: (Double) -> Unit,
 ) {
     val frequency = frequencyLabel(band.frequencyHz)
+    val bandDescription = stringResource(R.string.settings_equalizer_band_description, frequency)
     Column {
         Row(modifier = Modifier.fillMaxWidth()) {
             Text(frequency, modifier = Modifier.weight(1f))
-            Text("${formatGain(band.gainDb)} dB", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(
+                stringResource(R.string.settings_equalizer_gain_db, formatGain(band.gainDb)),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
         Slider(
             value = band.gainDb.toFloat(),
@@ -397,15 +424,16 @@ private fun EqualizerBandRow(
             valueRange = band.minimumGainDb.toFloat()..band.maximumGainDb.toFloat(),
             enabled = editing,
             modifier = Modifier.semantics {
-                contentDescription = "$frequency equalizer band"
+                contentDescription = bandDescription
             },
         )
     }
 }
 
+@Composable
 private fun frequencyLabel(frequencyHz: Double): String =
     if (frequencyHz < 1_000.0) {
-        "${frequencyHz.roundToInt()} Hz"
+        stringResource(R.string.settings_equalizer_frequency_hz, frequencyHz.roundToInt().toString())
     } else {
         val kilohertz = frequencyHz / 1_000.0
         val rendered = if (kilohertz == kilohertz.roundToInt().toDouble()) {
@@ -413,7 +441,7 @@ private fun frequencyLabel(frequencyHz: Double): String =
         } else {
             "%.1f".format(Locale.ROOT, kilohertz)
         }
-        "$rendered kHz"
+        stringResource(R.string.settings_equalizer_frequency_khz, rendered)
     }
 
 private fun formatGain(gainDb: Double): String = if (gainDb >= 0.0) {

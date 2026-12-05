@@ -1,5 +1,6 @@
 package io.github.marvinbaudach.reprise.settings
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -17,10 +18,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.github.marvinbaudach.reprise.MaterialSymbol
 import io.github.marvinbaudach.reprise.MobileTheme
 import io.github.marvinbaudach.reprise.MobileThemeSelection
+import io.github.marvinbaudach.reprise.R
 
 internal enum class SettingsRoute(val route: String) {
     OVERVIEW("overview"),
@@ -46,38 +49,44 @@ internal fun SettingsOverview(
     close: () -> Unit,
     open: (SettingsRoute) -> Unit,
 ) {
-    val titleNoun = if (titleCount == 1L) "title" else "titles"
     val sections = listOf(
         SettingsSection(
             destination = SettingsRoute.LIBRARY,
             symbol = "library_music",
-            title = "Library & scan folder",
-            subtitle = "$titleCount $titleNoun · 1 folder",
+            title = stringResource(R.string.settings_library_title),
+            subtitle = stringResource(
+                if (titleCount == 1L) {
+                    R.string.settings_library_subtitle_one
+                } else {
+                    R.string.settings_library_subtitle_other
+                },
+                titleCount.toString(),
+            ),
         ),
         SettingsSection(
             destination = SettingsRoute.AUDIO,
             symbol = "equalizer",
-            title = "Audio",
-            subtitle = "Gapless, Equalizer",
+            title = stringResource(R.string.settings_audio_title),
+            subtitle = stringResource(R.string.settings_audio_subtitle),
         ),
         SettingsSection(
             destination = SettingsRoute.APPEARANCE,
             symbol = "palette",
-            title = "Appearance",
-            subtitle = themeSelection.palette.displayName(),
+            title = stringResource(R.string.settings_appearance_title),
+            subtitle = stringResource(themeSelection.palette.displayNameRes()),
         ),
         SettingsSection(
             destination = SettingsRoute.ABOUT,
             symbol = "info",
-            title = "About Reprise",
+            title = stringResource(R.string.settings_about_title),
             subtitle = versionName,
         ),
     )
 
     Column(modifier = Modifier.fillMaxSize()) {
         SettingsTopAppBar(
-            title = "Settings",
-            backContentDescription = "Back to Library",
+            title = stringResource(R.string.settings_title),
+            backContentDescription = stringResource(R.string.settings_back_to_library),
             back = close,
         )
         LazyColumn(modifier = Modifier.fillMaxSize()) {
@@ -105,7 +114,10 @@ private fun SettingsOverviewRow(section: SettingsSection, open: () -> Unit) {
             .fillMaxWidth()
             .height(72.dp)
             .testTag("settings-overview-row")
-            .clickable(onClickLabel = "Open ${section.title}", onClick = open),
+            .clickable(
+                onClickLabel = stringResource(R.string.settings_open_section, section.title),
+                onClick = open,
+            ),
     ) {
         Row(
             modifier = Modifier
@@ -127,7 +139,7 @@ private fun SettingsOverviewRow(section: SettingsSection, open: () -> Unit) {
                     style = MaterialTheme.typography.bodyMedium,
                 )
             }
-            MaterialSymbol("chevron_right", "Open ${section.title}")
+            MaterialSymbol("chevron_right", stringResource(R.string.settings_open_section, section.title))
         }
         HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
     }
@@ -163,7 +175,8 @@ internal fun SettingsSectionTitle(title: String) {
     )
 }
 
-internal fun MobileTheme.displayName(): String = when (this) {
-    MobileTheme.NOCTURNE -> "Nocturne"
-    MobileTheme.DYNAMIC -> "Dynamic colour"
+@StringRes
+internal fun MobileTheme.displayNameRes(): Int = when (this) {
+    MobileTheme.NOCTURNE -> R.string.settings_theme_nocturne
+    MobileTheme.DYNAMIC -> R.string.settings_theme_dynamic
 }

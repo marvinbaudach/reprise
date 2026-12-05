@@ -6,6 +6,7 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.ServiceConnection
+import android.content.res.Resources
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -16,6 +17,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.viewModels
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -69,7 +71,7 @@ class MainActivity : ComponentActivity() {
     private val playbackSettings by lazy {
         PlaybackSettingsAccess(
             store = AndroidPlaybackSettingsStore(library),
-            presets = equalizerPresetUi(),
+            presets = equalizerPresetUi(resources),
             settingsChanged = playbackSettingsChanges()::announce,
             equalizerSnapshot = { boundService.value?.equalizerSnapshot() },
         )
@@ -173,7 +175,7 @@ class MainActivity : ComponentActivity() {
             if (DocumentsContract.deleteDocument(contentResolver, Uri.parse(uri))) {
                 null
             } else {
-                "The document provider refused to delete this file."
+                getString(R.string.library_delete_refused)
             }
         }.getOrElse { error -> error.detail() }
     }
@@ -568,7 +570,7 @@ class MainActivity : ComponentActivity() {
                 }
             }
             val state = outcome.getOrElse { error ->
-                val message = "Could not update the library: ${error.detail()}"
+                val message = getString(R.string.library_update_failed, error.detail())
                 Log.e(TAG, message, error)
                 session.stateAfterFailure(message)
             }
@@ -686,7 +688,7 @@ class MainActivity : ComponentActivity() {
         ratings.setFavourite(trackId, favourite) { outcome ->
             val message = outcome.fold(
                 onSuccess = { null },
-                onFailure = { error -> "Could not save rating: ${error.detail()}" },
+                onFailure = { error -> getString(R.string.library_rating_failed, error.detail()) },
             )
             message?.let { Log.w(TAG, it) }
             report(message)
@@ -710,27 +712,28 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-internal fun equalizerPresetUi(): List<EqualizerPresetUi> =
+internal fun equalizerPresetUi(resources: Resources): List<EqualizerPresetUi> =
     standardEqualizerPresets().map { definition ->
         EqualizerPresetUi(
-            name = definition.preset.displayName(),
+            name = resources.getString(definition.preset.displayNameRes()),
             curve = definition.curve.map { point ->
                 EqualizerCurvePoint(point.frequencyHz, point.gainDb)
             },
         )
     }
 
-internal fun AndroidEqualizerPreset.displayName(): String = when (this) {
-    AndroidEqualizerPreset.FLAT -> "Flat"
-    AndroidEqualizerPreset.ROCK -> "Rock"
-    AndroidEqualizerPreset.POP -> "Pop"
-    AndroidEqualizerPreset.BASS -> "Bass"
-    AndroidEqualizerPreset.CLASSICAL -> "Classical"
-    AndroidEqualizerPreset.JAZZ -> "Jazz"
-    AndroidEqualizerPreset.ELECTRONIC -> "Electronic"
-    AndroidEqualizerPreset.VOCAL -> "Vocal & Podcast"
-    AndroidEqualizerPreset.HEADPHONES -> "Headphones"
-    AndroidEqualizerPreset.LATE_NIGHT -> "Late Night"
+@StringRes
+internal fun AndroidEqualizerPreset.displayNameRes(): Int = when (this) {
+    AndroidEqualizerPreset.FLAT -> R.string.equalizer_preset_flat
+    AndroidEqualizerPreset.ROCK -> R.string.equalizer_preset_rock
+    AndroidEqualizerPreset.POP -> R.string.equalizer_preset_pop
+    AndroidEqualizerPreset.BASS -> R.string.equalizer_preset_bass
+    AndroidEqualizerPreset.CLASSICAL -> R.string.equalizer_preset_classical
+    AndroidEqualizerPreset.JAZZ -> R.string.equalizer_preset_jazz
+    AndroidEqualizerPreset.ELECTRONIC -> R.string.equalizer_preset_electronic
+    AndroidEqualizerPreset.VOCAL -> R.string.equalizer_preset_vocal
+    AndroidEqualizerPreset.HEADPHONES -> R.string.equalizer_preset_headphones
+    AndroidEqualizerPreset.LATE_NIGHT -> R.string.equalizer_preset_late_night
 }
 
 internal class UiProgress(

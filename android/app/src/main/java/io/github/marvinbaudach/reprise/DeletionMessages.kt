@@ -23,6 +23,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -49,8 +50,6 @@ internal const val TRACK_ID_QUERY_LIMIT = 10_000
  * finish.
  */
 internal const val DELETION_STILL_RUNNING_MS = 30_000L
-
-internal const val DELETION_STILL_RUNNING_TEXT = "Still deleting…"
 
 internal const val DELETION_LINE_FADE_MS = 150
 
@@ -156,7 +155,11 @@ internal fun DeletionMessageLine(
                         stale = true
                     }
                     Text(
-                        text = if (stale) DELETION_STILL_RUNNING_TEXT else shownProgress.text,
+                        text = if (stale) {
+                            stringResource(R.string.deletion_still_running)
+                        } else {
+                            shownProgress.text
+                        },
                         color = MaterialTheme.colorScheme.onSurface,
                         style = MaterialTheme.typography.bodyMedium,
                         textAlign = TextAlign.Center,

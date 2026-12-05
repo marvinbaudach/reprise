@@ -87,7 +87,7 @@ class SettingsContentTest {
 
     @Test
     fun thePickerOffersEverySharedPreset() {
-        val presets = equalizerPresetUi()
+        val presets = equalizerPresetUi(compose.activity.resources)
 
         assertEquals(standardEqualizerPresets().size, presets.size)
         assertTrue(presets.all { preset -> preset.name.isNotBlank() })

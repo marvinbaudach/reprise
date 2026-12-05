@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Now Playing, the mini player, dock mode and the sleep timer. -->
+    <string name="dock_enter">Dock mode</string>
+    <string name="dock_exit">Exit dock mode</string>
+    <string name="player_next_track">Next track</string>
+    <string name="player_pause">Pause</string>
+    <string name="player_play">Play</string>
+    <string name="player_previous_track">Previous track</string>
+    <string name="player_repeat_all">Repeat all</string>
+    <string name="player_repeat_off">Repeat off</string>
+    <string name="player_repeat_one">Repeat one</string>
+    <string name="player_seek">Seek</string>
+    <string name="player_seek_back_marker">−10 s</string>
+    <string name="player_seek_forward_marker">+10 s</string>
+    <string name="player_seek_position">%1$s of %2$s</string>
+    <string name="player_shuffle_off">Turn shuffle off</string>
+    <string name="player_shuffle_on">Turn shuffle on</string>
+    <string name="sleep_timer_active">Sleep timer, %1$s</string>
+    <string name="sleep_timer_active_remaining">Sleep timer, %1$s remaining</string>
+    <string name="sleep_timer_cancel">Cancel timer</string>
+    <string name="sleep_timer_end_of_track">End of track</string>
+    <string name="sleep_timer_minutes">%1$s minutes</string>
+    <string name="sleep_timer_running_end_of_track">end of track</string>
+    <string name="sleep_timer_set">Set sleep timer</string>
+</resources>

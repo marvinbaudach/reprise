@@ -11,6 +11,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.NavHost
@@ -23,6 +24,7 @@ import io.github.marvinbaudach.reprise.MobileTheme
 import io.github.marvinbaudach.reprise.MobileThemeSelection
 import io.github.marvinbaudach.reprise.PlaybackSettingsScreen
 import io.github.marvinbaudach.reprise.PlaybackSettingsUiState
+import io.github.marvinbaudach.reprise.R
 import uniffi.reprise_android_ffi.AndroidReplayGainMode
 
 /** How long a settings page takes to slide in or out, in milliseconds. */
@@ -164,8 +166,8 @@ internal fun SettingsNavigation(
                 setVolumeKeySkipGestureEnabled = setVolumeKeySkipGestureEnabled,
                 setReplayGainMode = setReplayGainMode,
                 draftResetKey = draftResetKey,
-                pageTitle = "Audio",
-                backContentDescription = "Back to Settings",
+                pageTitle = stringResource(R.string.settings_audio_title),
+                backContentDescription = stringResource(R.string.settings_back_to_settings),
             )
         }
         page(SettingsRoute.APPEARANCE) {

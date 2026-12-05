@@ -92,7 +92,7 @@ class ArtistPhotoProgressBarTest {
         show(update)
 
         compose.onNodeWithTag("artist-photo-progress-track").assertProgress(1f)
-        assertEquals(" · 2 without a photo", artistPhotoProgressSummarySuffix(update))
+        assertEquals(" · 2 without a photo", artistPhotoProgressSummarySuffix(compose.activity.resources, update))
     }
 
     @Test

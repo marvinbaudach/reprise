@@ -22,6 +22,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import uniffi.reprise_android_ffi.AndroidColorScheme
+import uniffi.reprise_android_ffi.AndroidPlaybackState
 
 /**
  * The system's gesture handle must never be drawn over the mini-player (#1074).
@@ -120,7 +121,25 @@ class MiniPlayerSystemInsetTest {
         .onNodeWithTag("library-mini-player-cover", useUnmergedTree = true)
         .getUnclippedBoundsInRoot()
 
-    private fun showFrame(surfaceLayout: SurfaceLayout) {
+    @Test
+    @Config(sdk = [36], qualifiers = "w412dp-h916dp-port")
+    fun theMiniPlayerNamesItsControlsInEnglish() {
+        showFrame(SurfaceLayout.STACKED)
+
+        compose.onNodeWithContentDescription("Previous track").assertExists()
+        compose.onNodeWithContentDescription("Play").assertExists()
+        compose.onNodeWithContentDescription("Next track").assertExists()
+    }
+
+    @Test
+    @Config(sdk = [36], qualifiers = "w412dp-h916dp-port")
+    fun aPlayingMiniPlayerOffersPause() {
+        showFrame(SurfaceLayout.STACKED, LibraryPlayback(state = AndroidPlaybackState.PLAYING))
+
+        compose.onNodeWithContentDescription("Pause").assertExists()
+    }
+
+    private fun showFrame(surfaceLayout: SurfaceLayout, playback: LibraryPlayback = LibraryPlayback()) {
         compose.setContent {
             RepriseTheme(theme, darkPalette = true) {
                 Box(
@@ -130,7 +149,7 @@ class MiniPlayerSystemInsetTest {
                     LibraryBottomFrame(
                         surfaceLayout = surfaceLayout,
                         currentTrack = track,
-                        playback = LibraryPlayback(),
+                        playback = playback,
                         progress = { 0f },
                         shownTab = { BrowseTab.TITLES },
                         selectTab = {},
