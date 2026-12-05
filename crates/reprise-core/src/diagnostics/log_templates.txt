@@ -24,6 +24,8 @@ crates/reprise-core/src/concerts/similar.rs	similar artist discovery failed
 crates/reprise-core/src/cover_writeback.rs	could not write album cover into the library
 crates/reprise-core/src/crash_report.rs	could not remove the running marker
 crates/reprise-core/src/crash_report.rs	could not write the running marker
+crates/reprise-core/src/db_backup_hold.rs	backup hold: the WAL checkpoint failed
+crates/reprise-core/src/db_backup_hold.rs	backup hold: the WAL checkpoint was busy and was skipped
 crates/reprise-core/src/db_equalizer.rs	invalid equalizer bands; using flat preset
 crates/reprise-core/src/db_equalizer.rs	wrong equalizer band count; using flat preset
 crates/reprise-core/src/device_sync/device_case.rs	ambiguous device directory spelling; keeping the track's inventory path
