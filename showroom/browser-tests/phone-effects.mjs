@@ -180,5 +180,42 @@ export async function verifyFeatureTileEffects({ evaluate, until }, mode = 'desk
   await delay(400);
   assert.equal(await fog(), parkedFog, 'the cover fog stops out of view');
   assert.equal(await plate(), parkedPlate, 'the visualizer tile stops out of view');
+  // The enlargement flies out of a tile that carries a live layer: the flight
+  // must land and leave no transform behind, and the tile's motion must not
+  // keep the opened picture from settling.
+  await evaluate(
+    `document.querySelector('${grid}').scrollIntoView({behavior:'instant',block:'center'})`,
+  );
+  await delay(300);
+  await evaluate(
+    `document.querySelector('${grid} canvas[data-showcase="visualizer-plate"]').closest('button').click()`,
+  );
+  // The flight really ran: it was seen in the air, not merely landed.
+  await until(
+    () =>
+      evaluate(
+        'document.querySelector(".lightbox__zoom")?.getAnimations().some((a) => a.playState === "running") ?? false',
+      ),
+    Boolean,
+    'the picture flies out of the animated tile',
+  );
+  await until(
+    () => evaluate('document.querySelector(".lightbox__zoom")?.dataset.flight ?? null'),
+    (value) => value === 'landed',
+    'the picture flies out of the animated tile and lands',
+  );
+  assert.equal(
+    await evaluate('getComputedStyle(document.querySelector(".lightbox__zoom")).transform'),
+    'none',
+    'a landed flight leaves no transform behind',
+  );
+  await evaluate(
+    'document.querySelector(".lightbox").dispatchEvent(new KeyboardEvent("keydown", {key:"Escape",bubbles:true}))',
+  );
+  await until(
+    () => evaluate('!document.querySelector(".lightbox")'),
+    Boolean,
+    'tile lightbox closed',
+  );
   console.log('PASS: phone tiles move in view and stop out of view');
 }
