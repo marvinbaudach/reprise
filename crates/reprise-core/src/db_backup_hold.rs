@@ -17,11 +17,14 @@ const MAX_WAIT: Duration = Duration::from_millis(i32::MAX as u64);
 /// Keeps the database file pair still while someone copies it.
 ///
 /// The hold owns its own connection and keeps `BEGIN IMMEDIATE` open on it, so
-/// it owns the write lock. In WAL mode the WAL is appended only by the writer,
-/// and a checkpoint is triggered only by a commit, an explicit call or the last
-/// connection's close, and this connection is open. While the hold lives, the
-/// main file and the WAL therefore do not change: the pair on disk is what a
-/// crash at that instant would leave, a state SQLite recovers by design.
+/// it owns the write lock. Only the writer appends to or resets the WAL, and a
+/// WAL-truncating checkpoint or the last connection's close needs what the hold
+/// prevents, so the WAL does not change. The main file can still receive a
+/// passive backfill from a checkpoint another connection began just before the
+/// hold took the lock (the auto-checkpoint runs after the commit released the
+/// write lock and needs only the checkpoint lock). That only copies frames that
+/// stay in the WAL, so the pair on disk is at worst what a crash mid-checkpoint
+/// leaves, a state SQLite recovers by design.
 ///
 /// Dropping the hold rolls the empty transaction back and closes the
 /// connection, the same as [`BackupHold::release`].
@@ -34,10 +37,12 @@ impl BackupHold {
     /// Takes the write lock of the database at `path`, waiting up to `wait`.
     ///
     /// Returns `Ok(None)` when there is no database file at `path` (and creates
-    /// none). Before locking it tries a truncating checkpoint, so that on
-    /// success the main file is the whole database and the WAL is empty; a busy
-    /// or failed checkpoint is logged and ignored. Failing to take the write
-    /// lock is the error result.
+    /// none). Before locking it tries a truncating checkpoint, best effort: on
+    /// success the WAL is usually empty, but a commit between checkpoint and
+    /// lock, or a busy or failed checkpoint (logged and ignored), leaves frames
+    /// in it. The total wait is up to `wait` for the lock after a checkpoint
+    /// that may add up to 5 s. Failing to take the write lock is the error
+    /// result.
     pub fn acquire(path: &Path, wait: Duration) -> Result<Option<Self>, DbError> {
         let wait = wait.min(MAX_WAIT);
         if !path.is_file() {
