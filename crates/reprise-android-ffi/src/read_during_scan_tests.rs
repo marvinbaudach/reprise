@@ -203,7 +203,7 @@ fn read_while_scanning() -> (Option<Result<TrackWindow, LibraryError>>, TrackWin
         .unwrap(),
     );
     library
-        .set_tree_uri(TREE_URI.to_owned(), Box::new(FixtureSource::plain(1)))
+        .set_tree_uri(TREE_URI.to_owned(), Box::new(FixtureSource::plain(1)), true)
         .unwrap();
     library.scan(Box::new(QuietProgress)).unwrap();
 
@@ -219,6 +219,7 @@ fn read_while_scanning() -> (Option<Result<TrackWindow, LibraryError>>, TrackWin
                 answer_rx,
                 Arc::clone(&observed_answer),
             )),
+            true,
         )
         .unwrap();
 
@@ -260,7 +261,7 @@ fn artwork_while_scanning() -> Option<Result<Option<String>, LibraryError>> {
         .unwrap(),
     );
     library
-        .set_tree_uri(TREE_URI.to_owned(), Box::new(FixtureSource::plain(1)))
+        .set_tree_uri(TREE_URI.to_owned(), Box::new(FixtureSource::plain(1)), true)
         .unwrap();
     library.scan(Box::new(QuietProgress)).unwrap();
 
@@ -276,6 +277,7 @@ fn artwork_while_scanning() -> Option<Result<Option<String>, LibraryError>> {
                 answer_rx,
                 Arc::clone(&observed_answer),
             )),
+            true,
         )
         .unwrap();
 
@@ -405,7 +407,7 @@ fn playback_session_while_scanning() -> Option<Result<(), AndroidPlaybackError>>
         .unwrap(),
     );
     library
-        .set_tree_uri(TREE_URI.to_owned(), Box::new(FixtureSource::plain(1)))
+        .set_tree_uri(TREE_URI.to_owned(), Box::new(FixtureSource::plain(1)), true)
         .unwrap();
     library.scan(Box::new(QuietProgress)).unwrap();
 
@@ -421,6 +423,7 @@ fn playback_session_while_scanning() -> Option<Result<(), AndroidPlaybackError>>
                 answer_rx,
                 Arc::clone(&observed_answer),
             )),
+            true,
         )
         .unwrap();
 

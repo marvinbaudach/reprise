@@ -194,6 +194,7 @@ fn net_7e_a_second_start_after_a_settled_run_shows_nothing() {
         .set_tree_uri(
             music.to_string_lossy().into_owned(),
             Box::new(CountingTree(Arc::clone(&saf_calls))),
+            true,
         )
         .unwrap();
     let updates = Arc::new(Mutex::new(Vec::new()));

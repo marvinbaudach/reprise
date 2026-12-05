@@ -126,6 +126,7 @@ fn net_7e_local_art_is_recorded_and_excluded_before_the_cover_pass_counts_work()
         .set_tree_uri(
             music.to_string_lossy().into_owned(),
             Box::new(ChainFsSource),
+            true,
         )
         .unwrap();
     let writer = library.writer().unwrap();
@@ -245,6 +246,7 @@ fn net_7e_fresh_portraits_still_chain_one_album_request_and_terminal_snapshot_is
         .set_tree_uri(
             music.to_string_lossy().into_owned(),
             Box::new(ChainFsSource),
+            true,
         )
         .unwrap();
     let writer = library.writer().unwrap();
@@ -335,6 +337,7 @@ fn stopping_portraits_does_not_block_a_later_cover_pass() {
         .set_tree_uri(
             music.to_string_lossy().into_owned(),
             Box::new(ChainFsSource),
+            true,
         )
         .unwrap();
     let writer = library.writer().unwrap();
@@ -522,6 +525,7 @@ fn stopping_between_portrait_completion_and_cover_start_reports_idle() {
         .set_tree_uri(
             music.to_string_lossy().into_owned(),
             Box::new(ChainFsSource),
+            true,
         )
         .unwrap();
 
@@ -636,6 +640,7 @@ fn the_forward_closure_never_pushes_complete_before_the_chained_cover_pass_repor
         .set_tree_uri(
             music.to_string_lossy().into_owned(),
             Box::new(ChainFsSource),
+            true,
         )
         .unwrap();
     let writer = library.writer().unwrap();

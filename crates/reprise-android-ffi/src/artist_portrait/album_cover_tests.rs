@@ -171,7 +171,11 @@ fn library_with_one_album(
     )
     .unwrap();
     library
-        .set_tree_uri(music.to_string_lossy().into_owned(), Box::new(RealFsSource))
+        .set_tree_uri(
+            music.to_string_lossy().into_owned(),
+            Box::new(RealFsSource),
+            true,
+        )
         .unwrap();
     let writer = library.writer().unwrap();
     reprise_core::library::scanner::scan_folder(&writer, &music).unwrap();

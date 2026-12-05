@@ -185,11 +185,24 @@ pub fn scan_folder_with_writer_and_progress(
     source: &dyn LibrarySource,
     writer: &dyn ScanWriter,
     root: &Path,
+    on_progress: impl FnMut(ScanProgress),
+) -> Result<ScanOutcome, ScanError> {
+    scan_folder_with_writer_previous_root_and_progress(source, writer, root, None, on_progress)
+}
+
+/// [`scan_folder_with_writer_and_progress`] for a scan that follows a root
+/// change: rows under `previous_root` may be reattached to the files found
+/// under `root`. A successful scan clears the remembered previous root.
+pub fn scan_folder_with_writer_previous_root_and_progress(
+    source: &dyn LibrarySource,
+    writer: &dyn ScanWriter,
+    root: &Path,
+    previous_root: Option<&PreviousRoot>,
     mut on_progress: impl FnMut(ScanProgress),
 ) -> Result<ScanOutcome, ScanError> {
     on_progress(ScanProgress::Discovering);
     let mut progress = BatchProgress::new(Some(&mut on_progress));
-    run_tracked_scan(source, writer, root, None, &mut progress)
+    run_tracked_scan(source, writer, root, previous_root, &mut progress)
 }
 
 fn scan_folder_with_writer(
