@@ -81,3 +81,14 @@
   color: var(--text-muted);
   text-wrap: pretty;
 }
+
+/*
+ * Under reduced motion the plate would show its first engine frame, a nearly
+ * silent one, over the screenshot's own full bars. The grid shows the
+ * screenshot itself instead, which is a complete still.
+ */
+@media (prefers-reduced-motion: reduce) {
+  .feature-grid--phone .hero-product__visualizer {
+    display: none;
+  }
+}

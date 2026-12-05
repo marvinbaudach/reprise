@@ -5,7 +5,7 @@ import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { verifyDesktopScene } from './desktop-scene.mjs';
-import { verifyPhoneEffects } from './phone-effects.mjs';
+import { verifyFeatureTileEffects, verifyPhoneEffects } from './phone-effects.mjs';
 
 // Browser verification is opt-in: serve the showroom first, then run this file.
 // No dependency or personal browser profile is used.
@@ -465,6 +465,7 @@ try {
     (hash) => hash === '#features',
     'navigation follows the features, although the film link comes later in the bar',
   );
+  await verifyFeatureTileEffects({ evaluate, until });
   await screenshot('features.png');
   await evaluate('document.querySelector("#details").scrollIntoView({behavior:"instant"})');
   // The seek bar in the section is drawn, non-blank and live: its picture
@@ -537,6 +538,7 @@ try {
   await delay(350);
   assert.equal(await phoneFrame(), reducedPhone, 'reduced motion keeps a still phone frame');
   await verifyPhoneEffects({ call, evaluate, until }, 'reduced');
+  await verifyFeatureTileEffects({ evaluate, until }, 'reduced');
   await evaluate('document.querySelector("#details").scrollIntoView({behavior:"instant"})');
   const restingSeek = await until(
     seekRead,

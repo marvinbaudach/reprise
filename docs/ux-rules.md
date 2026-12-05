@@ -8770,3 +8770,18 @@ rule here is phrased as something a stylesheet either states or does not.
   `show-27 a still seek bar rests at two thirds and a scrub still holds under reduced motion`,
   and the browser check in `showroom/browser-tests/player.mjs`.
   <!-- REVIEW: rule proposal -->
+- **SHOW-28** [active] [web] — The phone tiles of the feature grid carry the
+  ambient motion their own screenshot supports and no other: the visualizer
+  tile draws the recorded visualizer over the bars the screenshot shows, the
+  cover tile drifts a fog in the cover's colours around the artwork without
+  covering it, and a tile whose screenshot shows nothing in motion, such as
+  the paused library, stays still. The motion is time-driven, never led by the
+  pointer. It runs only while the tile is in view, the tab is visible and
+  `prefers-reduced-motion` is not `reduce`; under reduced motion each tile
+  rests as a complete still. Frame-driven drawing exists only in the visualizer
+  plate, started through the page's activity rule; no tile component calls
+  `requestAnimationFrame`. Tests:
+  `show-28 the phone tiles carry the effect their screenshot supports and no other`,
+  `show-28 frame-driven motion lives only in the gated phone effect layer`,
+  and the browser check in `showroom/browser-tests/phone-effects.mjs`.
+  <!-- REVIEW: rule proposal -->

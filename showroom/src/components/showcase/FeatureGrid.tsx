@@ -7,6 +7,7 @@ import {
 } from '../../data/features';
 import { FEATURE_SIZES } from '../../data/showcase';
 import { Lightbox } from './Lightbox';
+import { PhoneEffects } from './PhoneEffects';
 import { ShotTile } from './ShotTile';
 import './features.css';
 
@@ -29,7 +30,9 @@ function FeatureList({ features, offset, variant, onOpen }: FeatureListProps) {
             sizes={FEATURE_SIZES[variant]}
             variant={variant}
             onOpen={(trigger) => onOpen(offset + index, trigger)}
-          />
+          >
+            {variant === 'phone' && <PhoneEffects capture={entry.capture} />}
+          </ShotTile>
           <Title className="feature__title">{entry.title}</Title>
           <p className="feature__summary">{entry.summary}</p>
         </li>
