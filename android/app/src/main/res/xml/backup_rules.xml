@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Android 6-11 (auto backup), equal to data_extraction_rules.xml, whose
+    comment says what travels, what stays behind and why. In short: the
+    database and its WAL, the journal and snapshot files and `reprise_android`
+    travel; the widget preferences, `reprise_device_state`, `reprise.db-shm`,
+    lock and temp files and the cache do not.
+    An include list, so a file added to `filesDir` later stays out until named.
+-->
+<full-backup-content>
+    <include domain="file" path="reprise.db" />
+    <include domain="file" path="reprise.db-wal" />
+    <include domain="file" path="android-play-count.journal" />
+    <include domain="file" path="android-listens-back-export.journal" />
+    <include domain="file" path="android-queue-snapshot.v1" />
+    <include domain="sharedpref" path="reprise_android.xml" />
+</full-backup-content>
