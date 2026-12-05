@@ -76,8 +76,17 @@
   background: oklch(18% 0.016 269 / 0.8);
   color: oklch(90% 0.006 269);
   cursor: pointer;
-  font-size: 1rem;
-  line-height: 1;
+  /* A grid cell centres the drawn icon on both axes; the padding a button
+     brings along would push it off the middle. */
+  display: grid;
+  place-items: center;
+  padding: 0;
+}
+
+.lightbox__icon {
+  display: block;
+  width: 18px;
+  height: 18px;
 }
 
 .lightbox__viewport {

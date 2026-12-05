@@ -294,3 +294,20 @@ test('show-26 an opened picture flies out of its tile and leaves no transform be
     /\.lightbox__viewport:has\(\.lightbox__zoom\[data-flight="flying"\]\)\s*\{\s*overflow: visible;/,
   );
 });
+
+test('the lightbox controls draw their icons and centre them in the button', async () => {
+  const lightbox = await readFile(
+    join(showroomRoot, 'src/components/showcase/Lightbox.tsx'),
+    'utf8',
+  );
+  // A typed arrow sits on its font's baseline, below the middle of the button.
+  assert.doesNotMatch(lightbox, /[←→✕]/u);
+  for (const name of ['previous', 'next', 'close']) {
+    assert.match(lightbox, new RegExp(`<LightboxIcon name="${name}" />`));
+  }
+  const css = await readFile(join(showroomRoot, 'src/components/showcase/lightbox.css'), 'utf8');
+  const button = css.match(/\.lightbox__controls button\s*\{[^}]*\}/)?.[0] ?? '';
+  assert.match(button, /display: grid;/);
+  assert.match(button, /place-items: center;/);
+  assert.match(button, /padding: 0;/);
+});

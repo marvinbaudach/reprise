@@ -15,6 +15,7 @@ import {
 } from '../../data/showcase';
 import { VisualizerPlate } from '../../visualizer/VisualizerPlate';
 import { DesktopScene } from './DesktopScene';
+import { LightboxIcon } from './LightboxIcon';
 import { flyFromTile } from './lightboxFlight';
 import { PhoneAtmosphere } from './PhoneAtmosphere';
 import './lightbox.css';
@@ -235,13 +236,13 @@ export function Lightbox({
             {counter}
           </span>
           <button type="button" onClick={onPrevious} aria-label="Previous screenshot">
-            ←
+            <LightboxIcon name="previous" />
           </button>
           <button type="button" onClick={onNext} aria-label="Next screenshot">
-            →
+            <LightboxIcon name="next" />
           </button>
           <button ref={closeRef} type="button" onClick={onClose} aria-label="Close">
-            ✕
+            <LightboxIcon name="close" />
           </button>
         </div>
       </header>
