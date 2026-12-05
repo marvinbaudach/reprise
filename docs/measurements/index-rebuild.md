@@ -1,16 +1,16 @@
 # The index rebuild — what it cost and what it bought
 
-The four before/after figures the showroom prints, with the provenance they were
-missing while they were typed into a TypeScript module.
+The four before/after figures the showroom printed until it became a project
+page (SHOW-23), with the provenance they were missing while they were typed into
+a TypeScript module.
 
 **Nothing here was measured for this record.** These are exactly the values the
 page already showed; what they gained is a commit, a date and a method beside
 each one. Re-measuring is a separate job, and doing it silently while writing
 down provenance would have produced a record that looks sourced and is not.
 
-`showroom/vite.config.ts` reads the table below through `readLedger()` and serves
-it as `virtual:measurements`. Changing a value here changes the page; deleting
-the table fails the build rather than shrinking it.
+The Showroom no longer reads or prints this table; it stays the provenance
+record behind these figures.
 
 ## Results
 

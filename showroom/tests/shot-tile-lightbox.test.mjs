@@ -30,8 +30,8 @@ test('ShotTile owns the still frame the loading sweep and the zoom cue', async (
     'utf8',
   );
 
-  // The hero pair, then the eight tiles of the features grid.
-  assert.equal((html.match(/<button[^>]+class="[^"]*shot-tile[^"]*"/g) ?? []).length, 10);
+  // The hero pair, then the eleven tiles of the features grid.
+  assert.equal((html.match(/<button[^>]+class="[^"]*shot-tile[^"]*"/g) ?? []).length, 13);
   for (const attribute of ['data-shot', 'data-sweep', 'data-zoom']) {
     assert.match(html, new RegExp(`${attribute}=""`));
   }
@@ -67,7 +67,7 @@ test('a ShotTile has no visible text, so its aria-label names the view and the p
   // The hero pair comes first, in page order, then the features grid. The label
   // is the tile's only accessible name: the picture's alt text describes the
   // image, not the action.
-  assert.equal(tiles.length, 10);
+  assert.equal(tiles.length, 13);
   for (const tile of tiles)
     assert.match(tile, /\baria-label="Open screenshot: [^"]+ \((?:GNOME|Android)\)"/);
   assert.match(tiles[0], /\baria-label="Open screenshot: Music library \(GNOME\)"/);

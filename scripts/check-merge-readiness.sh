@@ -45,8 +45,8 @@ if ! git merge-base --is-ancestor "$base_ref" HEAD; then
   exit 1
 fi
 
-# Every check below runs through `gate`, so the wall in the showroom's chapter
-# two can derive its cells from this file with one anchored expression instead
+# Every check below runs through `gate`, so the showroom can derive the gate
+# count from this file with one anchored expression instead
 # of guessing which lines are checks. The preparation steps above stay outside
 # it deliberately: they are preconditions, not checks, and counting them would
 # inflate the number the page shows.

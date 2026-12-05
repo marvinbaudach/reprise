@@ -55,8 +55,12 @@ test('reading never depends on entrances or count-up effects', async () => {
  * gone, and eight one-sentence feature tiles, the install and get-involved
  * sections took their place. The copy measured 502 words, so the budget is that
  * plus a small margin. Raising it needs a reason, not a new feature paragraph.
+ *
+ * Raised to 540 on 2026-12-05 when the Radio, Library Doctor and Layout controls
+ * tiles came back: three more titles and one-sentence summaries took the copy
+ * to 528 words.
  */
-const VISIBLE_PROSE_BUDGET = 520;
+const VISIBLE_PROSE_BUDGET = 540;
 const PARAGRAPH_WORD_LIMIT = 30;
 
 function visibleText(html) {

@@ -51,14 +51,29 @@ export const DESKTOP_FEATURES: readonly Feature[] = [
     'Subscribe to YouTube channels and play their audio from the same library.',
   ),
   feature(
+    'gnome-radio',
+    'Radio',
+    'Find stations in the open radio-browser directory or paste a stream URL, and keep them as favourites.',
+  ),
+  feature(
     'gnome-listening-stats',
     'Listening statistics',
     'Rankings and totals from your own play history, stored on your computer.',
   ),
   feature(
+    'gnome-library-doctor',
+    'Library Doctor',
+    'Fixes stray spaces and casing in your tags, asks about the spellings it cannot decide, and can undo it all in one step.',
+  ),
+  feature(
     'gnome-device-sync',
     'Device sync',
     'Copy playlists to an Android phone over USB, with a capacity bar for Music, Other and Free space.',
+  ),
+  feature(
+    'gnome-layout-controls',
+    'Layout controls',
+    'Put the player bar at the top or bottom and switch the navigation sidebar, filter bar and details sidebar on or off.',
   ),
 ];
 
