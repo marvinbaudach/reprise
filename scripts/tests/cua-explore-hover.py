@@ -763,6 +763,60 @@ class HoverSweepExplorerTests(unittest.TestCase):
         self.assertEqual(first["skipped_budget"], 40 - limit)
         self.assertEqual(first["skipped_without_geometry"], 1)
 
+    def _propose_until_hover(self, observation):
+        for index in range(self.mission.budgets.actions):
+            action = self.explorer.propose(
+                {**observation, "state_id": f"s-{index}", "state_signature": f"sig-{index}"}
+            )
+            if action["kind"] == "hover":
+                return action
+        self.fail("the sweep never proposed a hover")
+
+    def test_a_queued_hover_whose_label_vanished_is_dropped_and_counted(self) -> None:
+        elements = [
+            self._element(label, role="push button", y=index)
+            for index, label in enumerate(("Alpha", "Bravo", "Charlie"))
+        ]
+        labels = [item["label"] for item in elements]
+        observation = {"elements": elements, "actionable_labels": labels}
+        first = self._propose_until_hover(observation)
+        self.assertEqual(first["target"]["label"], "Alpha")
+
+        # Bravo disappears (a popover closed, a row was replaced) while it waits.
+        shrunk = {
+            "elements": elements,
+            "actionable_labels": [label for label in labels if label != "Bravo"],
+        }
+        second = self.explorer.propose({**shrunk, "state_id": "s-x", "state_signature": "x"})
+
+        self.assertEqual(second["kind"], "hover")
+        self.assertEqual(second["target"]["label"], "Charlie")
+        entry = self.explorer.hover_coverage[0]
+        self.assertEqual(entry["skipped_vanished"], 1)
+        self.assertEqual(entry["hovered"], 2)
+        self.assertEqual(entry["candidates"], 3)
+
+    def test_a_queue_that_vanished_completely_moves_on_to_the_next_section(self) -> None:
+        elements = [
+            self._element("Alpha", role="push button", y=0),
+            self._element("Bravo", role="push button", y=1),
+        ]
+        observation = {"elements": elements, "actionable_labels": ["Alpha", "Bravo"]}
+        self._propose_until_hover(observation)
+        # Bravo is still queued and nothing on screen is reachable any more. The
+        # sweep carries on to its next section; it neither hovers a ghost nor
+        # falls back to free exploration.
+        workload = self.mission.workloads[0]
+        handle = section_handle(workload, self.mission.fixture_tokens, workload["sections"][0])
+        gone = {"elements": [], "actionable_labels": [handle]}
+
+        action = self.explorer.propose({**gone, "state_id": "s-y", "state_signature": "y"})
+
+        self.assertEqual(action["kind"], "activate")
+        self.assertEqual(action["target"]["label"], handle)
+        self.assertEqual(self.explorer.hover_coverage[0]["skipped_vanished"], 1)
+        self.assertEqual(self.explorer.hover_coverage[0]["hovered"], 1)
+
     def test_a_small_budget_lowers_the_cap_instead_of_overrunning(self) -> None:
         mission = dataclasses.replace(
             self.mission,
@@ -801,9 +855,9 @@ class HoverSweepExplorerTests(unittest.TestCase):
             )
             self.assertEqual(summary["hover_candidates"], 40 * 8)
             self.assertEqual(summary["hover_reached"], limit * 8)
-            self.assertIn(
-                "Hover coverage", (output / "report.md").read_text(encoding="utf-8")
-            )
+            written = (output / "report.md").read_text(encoding="utf-8")
+            self.assertIn("Hover coverage", written)
+            self.assertIn("0 vanished before the hover", written)
 
     def _drive(self, elements):
         """Go through propose(), the way the runner does.

@@ -147,8 +147,11 @@ reserve is the free exploration before the workload starts, one activation per
 reachable section, the checkpoint and the finish, plus a small margin. On the
 recorded snapshot that is 31 distinct targets in 44 actions against a budget of
 220, so the mission budget already covers the surface; `summary.json` records
-`hover_coverage` per section - candidates, reached, and how many were left to
-the budget - so a partial sweep is a stated result and never a silent one.
+`hover_coverage` per section - candidates, reached, how many were left to
+the budget, how many had no measured geometry, and how many vanished from the
+window between being queued and being hovered (`skipped_vanished`; a target that
+is no longer offered is dropped, not sent to the gateway) - so a partial sweep
+is a stated result and never a silent one.
 
 The cursor exclusion box is switched by measurement, not by assumption. Once
 per launch the runner parks the pointer, moves it away and parks it again,

@@ -62,6 +62,9 @@ class DeterministicExplorer:
         self._hover_seen: set[tuple[str, str]] = set()
         # What the sweep actually covered, so a truncated sweep is visible.
         self.hover_coverage: list[dict[str, Any]] = []
+        # Which coverage entry the hovers still waiting in the workload queue
+        # were counted in; they are queued only while their section is current.
+        self._hover_queue_coverage: int | None = None
         # Stays None while every route was provable; the runner reports it.
         self.dispatch_policy: dict[str, Any] | None = None
         self._hover_swept_current = False
@@ -201,6 +204,7 @@ class DeterministicExplorer:
     def _next_workload_action(
         self, state_id: str, observation: Mapping[str, Any]
     ) -> dict[str, Any] | None:
+        self._drop_vanished_hovers(observation)
         if not self._workload_queue and self._workload_index < len(self.mission.workloads):
             workload = self.mission.workloads[self._workload_index]
             kind = workload.get("kind")
@@ -294,6 +298,40 @@ class DeterministicExplorer:
             for item in observation.get("elements", [])
         )
 
+    def _drop_vanished_hovers(self, observation: Mapping[str, Any]) -> None:
+        """Forget queued hovers whose label the fresh observation no longer offers.
+
+        The queue is filled from one snapshot and drained over many steps, so a
+        popover that closed or a row that was replaced in between would
+        otherwise make the gateway reject the whole action as not actionable
+        and end the run. Each dropped target moves from `hovered` to
+        `skipped_vanished`, so the coverage still adds up. An observation that
+        carries no label list says nothing about vanishing.
+        """
+        offered = observation.get("actionable_labels")
+        if not isinstance(offered, (list, tuple, set, frozenset)):
+            return
+        reachable = {str(label) for label in offered}
+        kept = []
+        dropped = 0
+        for entry in self._workload_queue:
+            label = (entry.get("target") or {}).get("label")
+            if entry.get("kind") == "hover" and str(label) not in reachable:
+                dropped += 1
+            else:
+                kept.append(entry)
+        if not dropped:
+            return
+        self._workload_queue = kept
+        index = self._hover_queue_coverage
+        if index is not None and index < len(self.hover_coverage):
+            coverage = self.hover_coverage[index]
+            self.hover_coverage[index] = {
+                **coverage,
+                "hovered": coverage["hovered"] - dropped,
+                "skipped_vanished": coverage.get("skipped_vanished", 0) + dropped,
+            }
+
     def hover_budget_per_section(self, sections: int) -> int:
         """Spread the action budget over the sections that can actually be swept.
 
@@ -379,11 +417,14 @@ class DeterministicExplorer:
                     "hovered": len(selected),
                     "skipped_budget": len(ordered) - len(selected),
                     "skipped_without_geometry": without_geometry,
+                    "skipped_vanished": 0,
                     "limit_per_section": limit,
                     "planned_sections": self._hover_planned_sections,
                 }
             )
+            self._hover_queue_coverage = len(self.hover_coverage) - 1
             self._hover_pending_section = None
+            self._drop_vanished_hovers(observation)
             if self._workload_queue:
                 action = self._workload_queue.pop(0)
                 return {"schema_version": SCHEMA_VERSION, "state_id": state_id, **action}
@@ -420,6 +461,7 @@ class DeterministicExplorer:
                     "hovered": 0,
                     "skipped_budget": 0,
                     "skipped_without_geometry": 0,
+                    "skipped_vanished": 0,
                     "limit_per_section": 0,
                 }
             )
