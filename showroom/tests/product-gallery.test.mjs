@@ -16,7 +16,7 @@ test('the prerendered page opens with real GNOME and Android product media', asy
   assert.match(html, /data-showcase="hero-product"/);
   assert.match(
     html,
-    /Reprise on GNOME playing Copper Hours by Dahlia Reyes, with the full sidebar, the music library and synchronized lyrics beside it/,
+    /Reprise on GNOME playing Copper Hours by Dahlia Reyes, with the full sidebar, the music library and a song visualization beside it/,
   );
   assert.match(html, /Reprise on Android showing the audio-reactive Now Playing scene/);
 });

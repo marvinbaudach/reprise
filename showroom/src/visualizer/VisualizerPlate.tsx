@@ -18,7 +18,7 @@ function fitCanvasToPlate(canvas: HTMLCanvasElement): void {
   if (canvas.height !== height) canvas.height = height;
 }
 
-export function VisualizerPlate() {
+export function VisualizerPlate({ variant = 'phone' }: { readonly variant?: 'phone' | 'desktop' }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
@@ -42,7 +42,13 @@ export function VisualizerPlate() {
     };
     const draw = () => {
       fitCanvasToPlate(canvas);
-      drawBars(context, canvas.width, canvas.height, engine.frame(), '#000');
+      drawBars(
+        context,
+        canvas.width,
+        canvas.height,
+        engine.frame(),
+        variant === 'desktop' ? '#30281e' : '#000',
+      );
     };
     const stopAnimation = () => {
       if (animationFrame !== undefined) window.cancelAnimationFrame(animationFrame);
@@ -99,13 +105,13 @@ export function VisualizerPlate() {
       stopAnimation();
       stopObserving();
     };
-  }, []);
+  }, [variant]);
 
   return (
     <span aria-hidden="true">
       <canvas
         ref={canvasRef}
-        className="hero-product__visualizer"
+        className={variant === 'desktop' ? 'desktop-scene__visualizer' : 'hero-product__visualizer'}
         data-showcase="visualizer-plate"
       />
     </span>

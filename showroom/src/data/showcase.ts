@@ -15,6 +15,7 @@ export interface ProductCapture {
   readonly sizes: string;
   /** Carries the live visualizer plate wherever the capture is shown. */
   readonly visualizer?: boolean;
+  readonly desktopScene?: boolean;
   /** Lays a slowly drifting fog in the cover's colours around the artwork. */
   readonly coverFog?: boolean;
 }
@@ -44,12 +45,13 @@ export const HERO_CAPTURES: readonly [ProductCapture, ProductCapture] = [
     title: 'Music library',
     platform: 'GNOME',
     description:
-      'The music library with every module in the sidebar and the lyrics of the playing song.',
-    alt: 'Reprise on GNOME playing Copper Hours by Dahlia Reyes, with the full sidebar, the music library and synchronized lyrics beside it',
-    filename: 'gnome-lyrics.webp',
+      'The music library with every module in the sidebar and a looping song visualization.',
+    alt: 'Reprise on GNOME playing Copper Hours by Dahlia Reyes, with the full sidebar, the music library and a song visualization beside it',
+    filename: 'gnome-visualizer.webp',
     width: 2560,
     height: 1440,
     sizes: '(max-width: 900px) 90vw, 43vw',
+    desktopScene: true,
   }),
   capture({
     id: 'android-visualizer',

@@ -15,6 +15,7 @@ import {
   type ProductCapture,
 } from '../../data/showcase';
 import { VisualizerPlate } from '../../visualizer/VisualizerPlate';
+import { DesktopScene } from './DesktopScene';
 import { LightboxIcon } from './LightboxIcon';
 import { flyFromTile, flyToTile } from './lightboxFlight';
 import { PhoneAtmosphere } from './PhoneAtmosphere';
@@ -310,6 +311,7 @@ export function Lightbox({
             />
             {capture.visualizer && <PhoneAtmosphere />}
             {capture.visualizer && <VisualizerPlate />}
+            {capture.desktopScene && <DesktopScene />}
           </span>
         </button>
       </div>

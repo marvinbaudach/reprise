@@ -323,15 +323,15 @@ Showroom lint, TypeScript, all 101 tests and the complete browser suite passed.
 The enlarged result was visually compared with the original Android screenshot.
 Native sources remain unchanged; their preceding full gate evidence still applies.
 
-## Desktop hero — lyrics capture (2026-12-06)
+## Desktop hero — Copper Hours capture (2026-12-06)
 
 The desktop hero is now a 2560 × 1440 capture of the fictional demo library
 playing Copper Hours by Dahlia Reyes: the full sidebar with every module enabled
-and the Lyrics tab in the right panel. Its `gnome-lyrics` WebP ladder contains
-800, 1200, 1600, 2400 and 2560 pixel widths.
+and the Visualizer tab in the right panel. The phone beside it plays the same
+song. The `gnome-visualizer` WebP ladder contains 800, 1200, 1600, 2400 and
+2560 pixel widths.
 
-This retires the desktop song scene described above. Its overlay coordinates
-belonged to the 2000 × 1760 Harbour Clock capture, and the new right panel shows
-lyrics rather than a cover, so the scene, its cover derivatives and its browser
-checks were removed rather than re-aligned. The phone visualization is
-unchanged.
+The desktop song scene described above stays, re-aligned to this capture: the
+coordinates in `desktop-scene.css` name the new pixel rects, and the three
+`desktop-cover*` derivatives are made from the Copper Hours cover. The hero phone
+moves beside the sidebar so it no longer covers it on the flatter 16:9 frame.
