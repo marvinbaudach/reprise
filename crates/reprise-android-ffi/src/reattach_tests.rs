@@ -25,6 +25,8 @@ impl ScanProgressListener for QuietProgress {
 struct VolumeSource {
     tree: &'static str,
     volume: &'static str,
+    /// The one audio file below `Artist/`.
+    file_name: &'static str,
     /// The tree used before. With a grant its documents keep answering
     /// probes (a user who switches collections on purpose); without one the
     /// provider refuses, which the scanner can only read as "unknown".
@@ -37,7 +39,7 @@ impl VolumeSource {
     }
 
     fn track_uri(&self) -> String {
-        format!("{}%2Fsine.flac", self.directory_uri())
+        format!("{}%2F{}", self.directory_uri(), self.file_name)
     }
 
     fn directory_facts(&self, name: &str, document_id: String) -> SourceFacts {
@@ -52,7 +54,7 @@ impl VolumeSource {
     }
 
     fn track_document_id(&self) -> String {
-        format!("{}:Music/Artist/sine.flac", self.volume)
+        format!("{}:Music/Artist/{}", self.volume, self.file_name)
     }
 }
 
@@ -83,7 +85,7 @@ impl SafSource for VolumeSource {
             Some(self.directory_facts("Artist", format!("{}:Music/Artist", self.volume)))
         } else if uri == self.track_uri() {
             Some(SourceFacts {
-                display_name: Some("sine.flac".to_owned()),
+                display_name: Some(self.file_name.to_owned()),
                 is_file: true,
                 is_directory: false,
                 size_bytes: Some(FILE_SIZE),
@@ -109,7 +111,7 @@ impl SafSource for VolumeSource {
         } else if uri == self.directory_uri() {
             vec![SourceChild {
                 uri: self.track_uri(),
-                display_name: Some("sine.flac".to_owned()),
+                display_name: Some(self.file_name.to_owned()),
                 is_file: true,
                 is_directory: false,
                 size_bytes: Some(FILE_SIZE),
@@ -140,16 +142,19 @@ impl SafSource for VolumeSource {
 const OLD_SOURCE: VolumeSource = VolumeSource {
     tree: OLD_TREE,
     volume: "primary",
+    file_name: "sine.flac",
     previous: None,
 };
 const NEW_SOURCE: VolumeSource = VolumeSource {
     tree: NEW_TREE,
     volume: "1234-ABCD",
+    file_name: "sine.flac",
     previous: Some((&OLD_SOURCE, false)),
 };
 const NEW_SOURCE_WITH_OLD_GRANT: VolumeSource = VolumeSource {
     tree: NEW_TREE,
     volume: "1234-ABCD",
+    file_name: "sine.flac",
     previous: Some((&OLD_SOURCE, true)),
 };
 
@@ -246,6 +251,35 @@ fn start_11_a_readable_previous_tree_is_a_deliberate_switch_and_keeps_its_own_ro
     assert_eq!(rows[1].1, NEW_SOURCE.track_uri());
     assert_ne!(rows[1].0, track_id);
     assert_eq!(rows[1].2, 0);
+}
+
+/// The new tree holds a different file, so the old tree's row has no partner.
+const NEW_SOURCE_WITHOUT_THE_OLD_FILE: VolumeSource = VolumeSource {
+    tree: NEW_TREE,
+    volume: "1234-ABCD",
+    file_name: "other.flac",
+    previous: Some((&OLD_SOURCE, false)),
+};
+
+#[test]
+fn start_11_a_previous_row_with_no_partner_is_reported_missing_after_the_scan() {
+    let (_directory, library, track_id) = library_scanned_under_the_old_tree();
+
+    library
+        .set_tree_uri(
+            NEW_TREE.to_owned(),
+            Box::new(NEW_SOURCE_WITHOUT_THE_OLD_FILE),
+            false,
+        )
+        .unwrap();
+    library.scan(Box::new(QuietProgress)).unwrap();
+
+    let rows = track_rows(&library);
+    assert_eq!(rows.len(), 1, "{rows:?}");
+    assert_eq!(rows[0].1, NEW_SOURCE_WITHOUT_THE_OLD_FILE.track_uri());
+    assert_ne!(rows[0].0, track_id);
+    let reader = library.reader().unwrap();
+    assert_eq!(reprise_core::queries::count_missing(&reader).unwrap(), 1);
 }
 
 const MUSIC_TREE: &str = OLD_TREE;

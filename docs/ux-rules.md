@@ -2501,7 +2501,10 @@ result.
   two would not name the same files. The old folder is remembered until a scan
   of the new one has run cleanly: a scan that met an unreadable folder, saw no
   music at all or found the folder unavailable keeps it for the next try.
-  Tracks of the old folder that find no partner stay as they are (#1467).
+  After that clean scan, tracks of the old folder that found no partner are
+  shown as missing (reason unknown, so never deleted automatically) and are
+  picked up again, with everything the listener did to them, by a later scan
+  that finds the files (#1467).
   *Tests:*
   `start_11_an_unreadable_previous_tree_hands_its_rows_to_the_same_files_under_the_new_tree`,
   `start_11_the_previous_tree_survives_a_restart_between_choosing_and_scanning`,
@@ -2516,7 +2519,12 @@ result.
   `start_11_a_clean_scan_of_the_new_root_forgets_the_previous_root`,
   `start_11_a_scan_that_met_a_walk_error_keeps_the_previous_root`,
   `start_11_a_scan_that_saw_no_audio_keeps_the_previous_root`,
-  `start_11_a_scan_that_reports_the_root_unavailable_keeps_the_previous_root`.
+  `start_11_a_scan_that_reports_the_root_unavailable_keeps_the_previous_root`,
+  `start_11_a_clean_scan_marks_unmatched_previous_rows_missing_as_unknown`,
+  `start_11_a_walk_error_leaves_unmatched_previous_rows_present`,
+  `start_11_a_marked_previous_row_is_adopted_by_a_later_scan_that_finds_the_file`,
+  `start_11_a_row_outside_the_previous_root_is_not_marked`,
+  `start_11_a_previous_row_with_no_partner_is_reported_missing_after_the_scan`.
 
 ## J. Queue view
 

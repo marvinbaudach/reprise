@@ -339,6 +339,9 @@ test('show-29 a closed picture flies back into the tile it was opened from', asy
   assert.match(back, /picture\.getBoundingClientRect\(\)/);
   assert.match(back, /tile\.getBoundingClientRect\(\)/);
   // The dialog must close whether the flight finishes or is cancelled.
+  // It lands opaque: the tile underneath shows the same picture, so a
+  // half-faded landing would end in a blink instead of a hand-over.
+  assert.doesNotMatch(back, /opacity/);
   assert.match(back, /addEventListener\('finish', land\)/);
   assert.match(back, /addEventListener\('cancel', land\)/);
 
@@ -360,6 +363,10 @@ test('show-29 a closed picture flies back into the tile it was opened from', asy
   );
 
   const css = await readFile(join(showroomRoot, 'src/components/showcase/lightbox.css'), 'utf8');
+  // The scroll lock must not move the page: the tile the flight is measured
+  // against would sit elsewhere once the scrollbar comes back.
+  const global = await readFile(join(showroomRoot, 'src/styles/global.css'), 'utf8');
+  assert.match(global, /^html \{[^}]*scrollbar-gutter: stable;/m);
   assert.match(css, /\.lightbox\[data-closing\] \.lightbox__viewport\s*\{\s*overflow: visible;/);
   assert.match(css, /\.lightbox\[data-closing\]\s*\{[^}]*background-color: transparent;/);
 });
