@@ -17,6 +17,8 @@ ASYNC_WORDS = ("refresh", "scan", "sync", "download", "analyze", "import", "save
 # mission's action budget is what really bounds the sweep.
 MAX_HOVER_TARGETS_PER_SECTION = 200
 CURRENT_VIEW_SECTION = "(view on entry)"
+# The page whose list a scroll sweep scrolls.
+SCROLL_PAGE_LABEL = "Music"
 # Free exploration happens before the workload phase starts; those actions are
 # spent either way, so the hover budget has to account for them.
 EXPLORATION_PROPOSALS = 12
@@ -190,6 +192,12 @@ class DeterministicExplorer:
             workload = self.mission.workloads[self._workload_index]
             kind = workload.get("kind")
             if kind == "scroll-sweep":
+                # Free exploration may have left the list page; Queue and My Stats
+                # have nothing to scroll, which made the sweep's moved-rows audit fail.
+                if not self._selected(observation, SCROLL_PAGE_LABEL):
+                    self._workload_queue.append(
+                        {"kind": "activate", "target": {"label": SCROLL_PAGE_LABEL}}
+                    )
                 pages = int(workload.get("pages", 1))
                 for direction in workload.get("directions", []):
                     remaining = pages
@@ -263,6 +271,13 @@ class DeterministicExplorer:
                 "reason": "Bounded deterministic workload coverage is complete",
             }
         return None
+
+    @staticmethod
+    def _selected(observation: Mapping[str, Any], label: str) -> bool:
+        return any(
+            isinstance(item, dict) and item.get("label") == label and item.get("selected")
+            for item in observation.get("elements", [])
+        )
 
     def hover_budget_per_section(self, sections: int) -> int:
         """Spread the action budget over the sections that can actually be swept.

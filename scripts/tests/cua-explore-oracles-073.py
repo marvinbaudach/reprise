@@ -285,6 +285,37 @@ class ExplorerTargetChoiceTests(unittest.TestCase):
         self.assertGreaterEqual(len(set(labels)), 8)
 
 
+class ScrollSweepPageTests(unittest.TestCase):
+    """Free exploration no longer parks on Music, so the sweep goes back to it."""
+
+    def setUp(self) -> None:
+        self.mission = load_mission(EXPLORE_ROOT / "missions" / "first-time-exploration.json")
+        self.observation = observe(load(LANDING))
+
+    def _first_workload_action(self, observation: dict) -> dict:
+        explorer = DeterministicExplorer(self.mission, 11)
+        action = explorer._next_workload_action("state", observation)
+        assert action is not None
+        return action
+
+    def test_the_sweep_starts_on_the_music_list_when_it_is_selected(self) -> None:
+        self.assertTrue(
+            any(e["label"] == "Music" and e["selected"] for e in self.observation["elements"])
+        )
+        self.assertEqual(self._first_workload_action(self.observation)["kind"], "scroll")
+
+    def test_the_sweep_returns_to_music_from_another_page(self) -> None:
+        elsewhere = copy.deepcopy(self.observation)
+        for element in elsewhere["elements"]:
+            if element["label"] == "Music":
+                element["selected"] = False
+
+        action = self._first_workload_action(elsewhere)
+
+        self.assertEqual(action["kind"], "activate")
+        self.assertEqual(action["target"], {"label": "Music"})
+
+
 class ActionVocabularyTests(unittest.TestCase):
     """Every action name the 0.73 recording carries is classified."""
 
