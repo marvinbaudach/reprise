@@ -335,3 +335,16 @@ The desktop song scene described above stays, re-aligned to this capture: the
 coordinates in `desktop-scene.css` name the new pixel rects, and the three
 `desktop-cover*` derivatives are made from the Copper Hours cover. The hero phone
 moves beside the sidebar so it no longer covers it on the flatter 16:9 frame.
+
+## Desktop hero — double scaling (2026-12-06)
+
+The Copper Hours capture above was shot at scaling 1, so the 2560 px frame held a
+2560 px wide window: on the page the type was tiny, the sidebar and the Now
+Playing panel were narrow strips and the title column was mostly empty. It is
+re-shot at double scaling with a 1760 × 990 logical window and reduced to the
+same 2560 × 1440 frame. Type and controls are about 1.45 times larger, every
+column through Rating is in view, and the sidebar still shows every module.
+
+The song scene's rects are re-measured on the new frame, and the hero phone
+moves to `left: 15%`, right of the wider sidebar. The ladder widths and the
+cover derivatives are unchanged.
