@@ -125,11 +125,15 @@ pub(super) fn plan(source: &dyn LibrarySource, root: &Path, facts: TailFacts) ->
 }
 
 /// Applies the plan inside the tail transaction and returns the outcome it
-/// commits.
+/// commits. `unreached_previous` is the previous root whose rows no file of
+/// this clean walk took over: they are marked missing after the planned marks
+/// (so a row whose file is provably gone keeps its precise reason) and counted
+/// in the report's `vanished`, which the change-log decision reads.
 pub(super) fn apply(
     tx: &rusqlite::Transaction,
     root: &Path,
     plan: &TailPlan,
+    unreached_previous: Option<&Path>,
     mut report: ScanReport,
 ) -> Result<ScanOutcome, ScanError> {
     if plan.root_unavailable {
@@ -140,6 +144,12 @@ pub(super) fn apply(
     let now = now_unix();
     let reclassified = apply_corrections(tx, root, &plan.corrections, now)?;
     report.vanished = apply_marks(tx, root, &plan.marks, now)?;
+    if let Some(previous) = unreached_previous {
+        let unreached = super::reroot::mark_unreached_previous_rows(tx, previous, now)?;
+        report.vanished = report
+            .vanished
+            .saturating_add(u32::try_from(unreached).unwrap_or(u32::MAX));
+    }
     // T0.3: one collective change-log row per scan that actually touched
     // the catalog (never per track, never for a no-op reconcile), inside
     // the same tail transaction as the final scan decisions. Foreign scanners
