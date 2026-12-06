@@ -25,6 +25,15 @@ fn swiped_in_panel_holding(engine: &AndroidVisualEngine) {
     engine.set_playing(true);
 }
 
+/// A song that has been playing for a while, so the engine has the live
+/// processor the swiped-in shape is seeded into.
+fn warmed_engine() -> (AndroidVisualEngine, Arc<FakeMonotonicClock>) {
+    let (engine, clock) = engine_with_clock();
+    engine.set_playing(true);
+    run_ticks(&engine, &clock, TONE_TICKS, false);
+    (engine, clock)
+}
+
 fn event_texts(engine: &AndroidVisualEngine) -> Vec<String> {
     engine
         .frame()
@@ -71,7 +80,7 @@ fn a_quiet_engine_reports_no_events() {
 }
 
 #[test]
-fn resetting_history_while_the_hold_awaits_a_signal_names_the_hold_and_its_release() {
+fn resetting_history_while_the_hold_awaits_a_signal_names_the_hold_and_keeps_it() {
     let (engine, _clock) = engine_with_clock();
     swiped_in_panel_holding(&engine);
     event_texts(&engine);
@@ -79,8 +88,59 @@ fn resetting_history_while_the_hold_awaits_a_signal_names_the_hold_and_its_relea
     engine.reset_audio_history();
     let texts = event_texts(&engine);
 
+    assert_eq!(
+        texts,
+        vec!["resetAudioHistory hold=awaiting_signal hasLiveAudio=false".to_owned()],
+        "the resume after buffering is the new stream starting, not the end of the hold"
+    );
+}
+
+#[test]
+fn a_hold_kept_through_a_history_reset_still_ends_when_the_new_stream_stays_silent() {
+    let (engine, clock) = warmed_engine();
+    swiped_in_panel_holding(&engine);
+    engine.reset_audio_history();
+    event_texts(&engine);
+
+    let texts = run_ticks(&engine, &clock, SILENT_TICKS, true);
+
+    let released = releases(&texts);
+    assert_eq!(released.len(), 1, "once per release, got: {texts:?}");
     assert!(
-        texts.contains(&"resetAudioHistory hold=awaiting_signal hasLiveAudio=false".to_owned()),
+        released[0].starts_with("holdReleased reason=silence_exceeded "),
+        "got: {released:?}"
+    );
+}
+
+#[test]
+fn a_hold_kept_through_a_history_reset_still_ends_when_the_boundary_window_completes() {
+    let (engine, clock) = warmed_engine();
+    swiped_in_panel_holding(&engine);
+    engine.reset_audio_history();
+    event_texts(&engine);
+
+    let texts = run_ticks(&engine, &clock, TONE_TICKS, false);
+
+    let released = releases(&texts);
+    assert_eq!(released.len(), 1, "once per release, got: {texts:?}");
+    assert!(
+        released[0].starts_with("holdReleased reason=boundary_complete "),
+        "got: {released:?}"
+    );
+}
+
+#[test]
+fn resetting_history_after_the_new_stream_spoke_names_the_hold_and_its_release() {
+    let (engine, clock) = engine_with_clock();
+    swiped_in_panel_holding(&engine);
+    run_ticks(&engine, &clock, 1, false);
+    event_texts(&engine);
+
+    engine.reset_audio_history();
+    let texts = event_texts(&engine);
+
+    assert!(
+        texts.contains(&"resetAudioHistory hold=signal_arrived hasLiveAudio=true".to_owned()),
         "got: {texts:?}"
     );
     let released = releases(&texts);

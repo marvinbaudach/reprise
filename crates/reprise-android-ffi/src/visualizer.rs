@@ -466,7 +466,7 @@ impl AndroidVisualEngine {
         // processor keeps its gain and shape and nothing is measured again.
         reset_live_history(&mut live_audio, stream_generation);
         state.stream_generation = stream_generation;
-        let hold = state.adopted_shape_hold.clear();
+        let hold = state.adopted_shape_hold.phase();
         let has_live_audio = state.has_live_audio;
         state.diagnostics.record(
             now,
@@ -475,7 +475,13 @@ impl AndroidVisualEngine {
                 has_live_audio,
             },
         );
-        if hold != HoldPhase::Inactive {
+        // A swiped-in shape still waiting for the new stream's first sound
+        // outlives the resume that follows its buffering: that gap is the new
+        // stream starting, not another boundary, and the hold ends on its own
+        // window of the stream's audio. Once the stream has spoken, a gap does
+        // end it.
+        if !matches!(hold, HoldPhase::Inactive | HoldPhase::AwaitingSignal) {
+            state.adopted_shape_hold.clear();
             state.report_hold_release(ReleaseReason::HistoryReset, now, smoother_mean);
         }
         state.last_live_audio_at = state.has_live_audio.then_some(now);

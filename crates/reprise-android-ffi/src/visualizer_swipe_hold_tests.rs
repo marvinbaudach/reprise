@@ -237,3 +237,81 @@ fn ac_29_a_swipe_after_a_user_pause_adopts_the_paused_display() {
         "a swipe from a paused song must not pop the minutes-old live shape back on screen"
     );
 }
+
+/// What the phone does for a swipe to the next song: the old stream's
+/// boundary, the track change, the adopted shape, and then the resume after
+/// the new stream's buffering, which drops the decoder history before any PCM
+/// of the new song has been heard (#1091).
+fn swipe_then_resume_after_buffering(engine: &AndroidVisualEngine) -> Vec<f32> {
+    let shown = engine.adoptable_bands();
+    engine.reset_audio_stream();
+    engine.note_track_changed();
+    engine.adopt_shape(shown.clone());
+    engine.set_playing(true);
+    engine.reset_audio_history();
+    shown
+}
+
+/// Device ticks, of 800 frames at 48 kHz, that still lie inside the boundary
+/// window the hold waits out.
+const HELD_TICKS: usize = 8;
+/// A held shape does not move; this allows for rounding only. Left to the
+/// smoother's gravity instead, the tallest bar is below it after five ticks.
+const HELD_SHAPE_FLOOR: f32 = 0.99;
+
+fn silent_device_tick(engine: &AndroidVisualEngine, clock: &FakeMonotonicClock) {
+    let pcm = vec![0; DEVICE_TICK_FRAMES * 2 * size_of::<i16>()];
+    ingest_one_live_block(engine, clock, &pcm, 48_000);
+}
+
+/// The tallest bar: a single tone lights few bars, so a mean over all of them
+/// hardly moves when that one bar collapses.
+fn tallest(bands: &[f32]) -> f32 {
+    bands.iter().copied().fold(0.0, f32::max)
+}
+
+#[test]
+fn ac_29_a_swiped_in_shape_survives_the_resume_after_buffering_while_the_new_song_is_silent() {
+    let clock = Arc::new(FakeMonotonicClock::default());
+    let engine = AndroidVisualEngine::with_clock(clock.clone());
+    play_live_tone(&engine, &clock);
+    let shown = swipe_then_resume_after_buffering(&engine);
+    let shown_tallest = tallest(&shown);
+    assert!(
+        shown_tallest > 0.5,
+        "setup: a live shape was adopted: {shown:?}"
+    );
+
+    // The new song opens on a quiet lead-in: its first blocks are silent.
+    let mut lowest_tallest = f32::MAX;
+    for _ in 0..HELD_TICKS {
+        silent_device_tick(&engine, &clock);
+        lowest_tallest = lowest_tallest.min(tallest(&engine.current_bands()));
+    }
+
+    assert!(
+        lowest_tallest >= shown_tallest * HELD_SHAPE_FLOOR,
+        "the resume let go of the adopted shape: its tallest bar fell from {shown_tallest} to {lowest_tallest}"
+    );
+}
+
+#[test]
+fn ac_29_a_swiped_in_shape_kept_through_the_resume_is_still_let_go_when_the_new_song_stays_silent()
+{
+    let clock = Arc::new(FakeMonotonicClock::default());
+    let engine = AndroidVisualEngine::with_clock(clock.clone());
+    play_live_tone(&engine, &clock);
+    let shown = swipe_then_resume_after_buffering(&engine);
+
+    // Far beyond the boundary window: a hold that survived the resume must
+    // still end, or a silent song would freeze the previous song's bars.
+    for _ in 0..200 {
+        silent_device_tick(&engine, &clock);
+    }
+
+    assert!(
+        tallest(&engine.current_bands()) < tallest(&shown) * 0.1,
+        "the kept hold never ended: {:?}",
+        engine.current_bands()
+    );
+}
