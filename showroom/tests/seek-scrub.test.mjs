@@ -1,19 +1,8 @@
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
-import { join } from 'node:path';
 import { test } from 'node:test';
 
 import { createSeekClock, positionInStrip } from '../src/lib/seekClock.ts';
-import { parseSeekTrack } from '../src/lib/seekTrack.ts';
-
-const showroomRoot = new URL('..', import.meta.url).pathname;
-
-async function measuredDuration() {
-  const binary = await readFile(join(showroomRoot, 'public/media/showroom/seek-track.bin'));
-  return parseSeekTrack(
-    binary.buffer.slice(binary.byteOffset, binary.byteOffset + binary.byteLength),
-  ).durationMs;
-}
+import { measuredDuration } from './seek-track-duration.mjs';
 
 // The bar is drawn as a centred strip, so the canvas box alone is the wrong
 // ruler: a click maps through the strip inside it.
@@ -88,4 +77,29 @@ test('releasing without a drag leaves the clock alone', async () => {
   clock.advance(0, false);
   clock.releaseScrub(duration / 2);
   assert.ok(Math.abs(clock.advance(duration / 4, false) - 0.25) < 0.001);
+});
+
+test('a release stamped after the next frame never draws the playhead left of the strip', () => {
+  const clock = createSeekClock(369_786, 50_000);
+  clock.advance(1_000, false);
+  clock.scrubTo(0);
+  // performance.now() in an event handler can be later than the rAF timestamp
+  // of the frame that follows it.
+  clock.releaseScrub(2_000);
+  assert.equal(clock.advance(1_995, false), 0);
+  assert.ok(Math.abs(clock.advance(2_000 + 25_000, false) - 0.5) < 0.001);
+});
+
+test('a cancelled scrub puts the playhead back where the clock or the rest value had it', () => {
+  const playing = createSeekClock(369_786, 50_000, 0.68);
+  playing.advance(0, false);
+  playing.scrubTo(0.9);
+  assert.equal(playing.advance(10_000, false), 0.9);
+  playing.cancelScrub();
+  assert.ok(Math.abs(playing.advance(10_000, false) - 0.2) < 0.001);
+
+  const still = createSeekClock(369_786, 50_000, 0.68);
+  still.scrubTo(0.1);
+  still.cancelScrub();
+  assert.equal(still.advance(0, true), 0.68);
 });

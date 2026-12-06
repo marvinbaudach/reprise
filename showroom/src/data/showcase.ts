@@ -15,6 +15,8 @@ export interface ProductCapture {
   readonly sizes: string;
   /** Carries the live visualizer plate wherever the capture is shown. */
   readonly visualizer?: boolean;
+  /** Lays a slowly drifting fog in the cover's colours around the artwork. */
+  readonly coverFog?: boolean;
   readonly desktopScene?: boolean;
 }
 
@@ -177,6 +179,7 @@ export const GALLERY_CAPTURES: readonly ProductCapture[] = [
     width: 1080,
     height: 2404,
     sizes: FEATURE_SIZES.phone,
+    coverFog: true,
   }),
 ] as const;
 

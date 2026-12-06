@@ -31,6 +31,10 @@ interface SeekRendererOptions {
   readonly canvas: HTMLCanvasElement;
   readonly track: MeasuredSeekTrack;
   readonly hero: boolean;
+  /** How long the playhead takes across the strip; the track's length when absent. */
+  readonly passMs?: number;
+  /** Where the playhead stands while motion is off and nobody has moved it. */
+  readonly restAt?: number;
   readonly onSample: (sample: SeekSample) => void;
 }
 
@@ -43,6 +47,8 @@ export interface SeekCanvasRenderer {
   scrubTo(position: number): void;
   /** Drops the hold and lets the clock run on from wherever the playhead is. */
   releaseScrub(): void;
+  /** Drops the hold and puts the playhead back where it was before the scrub. */
+  cancelScrub(): void;
   /** Where the playhead stands right now, 0 to 1. */
   position(): number;
 }
@@ -77,6 +83,8 @@ export function createSeekRenderer({
   canvas,
   track,
   hero,
+  passMs,
+  restAt,
   onSample,
 }: SeekRendererOptions): SeekCanvasRenderer {
   const durationS = track.durationMs / 1_000;
@@ -87,7 +95,7 @@ export function createSeekRenderer({
   );
   let prepared: PreparedTrack | null = null;
   let hover: number | null = null;
-  const clock = createSeekClock(track.durationMs);
+  const clock = createSeekClock(track.durationMs, passMs, restAt);
   let strip: SeekStrip = { left: 0, width: 0 };
   // Reused between frames: the bar count only changes when the canvas resizes.
   let colours: string[] = [];
@@ -242,6 +250,9 @@ export function createSeekRenderer({
     },
     releaseScrub() {
       clock.releaseScrub(performance.now());
+    },
+    cancelScrub() {
+      clock.cancelScrub();
     },
     position() {
       return clock.position();

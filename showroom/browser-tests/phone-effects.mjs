@@ -105,3 +105,117 @@ export async function verifyPhoneEffects({ call, evaluate, until, screenshot }, 
   );
   console.log('PASS: matching hover edges and phone oil motion, enlargement and pauses');
 }
+
+/**
+ * The phone tiles of the feature grid: the visualizer tile draws, the cover tile
+ * drifts, both only while in view and motion is allowed, and the library tile is
+ * left alone because its screenshot shows a paused player.
+ */
+export async function verifyFeatureTileEffects({ evaluate, until }, mode = 'desktop') {
+  const grid = '.feature-grid--phone';
+  const fog = () =>
+    evaluate(
+      `getComputedStyle(document.querySelector('${grid} .cover-fog__bloom--sea')).transform`,
+    );
+  const plate = () =>
+    evaluate(
+      `document.querySelector('${grid} canvas[data-showcase="visualizer-plate"]')?.toDataURL() ?? null`,
+    );
+  await evaluate(
+    `document.querySelector('${grid}').scrollIntoView({behavior:'instant',block:'center'})`,
+  );
+  await delay(300);
+  assert.equal(
+    await evaluate(
+      `document.querySelectorAll('${grid} .feature canvas, ${grid} .feature .cover-fog').length`,
+    ),
+    2,
+    'only the visualizer and cover tiles carry an effect',
+  );
+  const firstFog = await fog();
+  if (mode === 'reduced') {
+    await delay(400);
+    assert.equal(await fog(), firstFog, 'reduced motion holds the cover fog still');
+    assert.equal(
+      await evaluate(
+        `getComputedStyle(document.querySelector('${grid} canvas[data-showcase="visualizer-plate"]')).display`,
+      ),
+      'none',
+      'reduced motion shows the screenshot instead of the visualizer plate',
+    );
+    assert.equal(
+      await evaluate(
+        `getComputedStyle(document.querySelector('${grid} .phone-atmosphere')).display`,
+      ),
+      'none',
+      'reduced motion paints no frozen atmosphere over the screenshot',
+    );
+    console.log('PASS: phone tiles rest under reduced motion');
+    return;
+  }
+  await until(
+    () => fog(),
+    (value) => value !== firstFog,
+    'cover fog drifts',
+  );
+  const firstPlate = await plate();
+  await until(
+    () => plate(),
+    (value) => value !== firstPlate,
+    'visualizer tile keeps moving',
+  );
+  assert.ok(
+    await evaluate(`(() => {
+      const tile = document.querySelector('${grid} canvas[data-showcase="visualizer-plate"]').closest('button').getBoundingClientRect();
+      const canvas = document.querySelector('${grid} canvas[data-showcase="visualizer-plate"]').getBoundingClientRect();
+      return canvas.width > 0 && canvas.left >= tile.left && canvas.right <= tile.right
+        && canvas.top >= tile.top && canvas.bottom <= tile.bottom;
+    })()`),
+    'the visualizer stays inside its tile',
+  );
+  await evaluate('document.querySelector("#film").scrollIntoView({behavior:"instant"})');
+  await delay(300);
+  const parkedFog = await fog();
+  const parkedPlate = await plate();
+  await delay(400);
+  assert.equal(await fog(), parkedFog, 'the cover fog stops out of view');
+  assert.equal(await plate(), parkedPlate, 'the visualizer tile stops out of view');
+  // The enlargement flies out of a tile that carries a live layer: the flight
+  // must land and leave no transform behind, and the tile's motion must not
+  // keep the opened picture from settling.
+  await evaluate(
+    `document.querySelector('${grid}').scrollIntoView({behavior:'instant',block:'center'})`,
+  );
+  await delay(300);
+  await evaluate(
+    `document.querySelector('${grid} canvas[data-showcase="visualizer-plate"]').closest('button').click()`,
+  );
+  // The flight really ran: it was seen in the air, not merely landed.
+  await until(
+    () =>
+      evaluate(
+        'document.querySelector(".lightbox__zoom")?.getAnimations().some((a) => a.playState === "running") ?? false',
+      ),
+    Boolean,
+    'the picture flies out of the animated tile',
+  );
+  await until(
+    () => evaluate('document.querySelector(".lightbox__zoom")?.dataset.flight ?? null'),
+    (value) => value === 'landed',
+    'the picture flies out of the animated tile and lands',
+  );
+  assert.equal(
+    await evaluate('getComputedStyle(document.querySelector(".lightbox__zoom")).transform'),
+    'none',
+    'a landed flight leaves no transform behind',
+  );
+  await evaluate(
+    'document.querySelector(".lightbox").dispatchEvent(new KeyboardEvent("keydown", {key:"Escape",bubbles:true}))',
+  );
+  await until(
+    () => evaluate('!document.querySelector(".lightbox")'),
+    Boolean,
+    'tile lightbox closed',
+  );
+  console.log('PASS: phone tiles move in view and stop out of view');
+}

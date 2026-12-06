@@ -1,5 +1,4 @@
 import { SpectralSeekTrack } from '../seek/MeasuredSeekTrack';
-import { SeekStill } from '../seek/SeekStill';
 import './chapters.css';
 
 interface DetailsSectionProps {
@@ -24,7 +23,7 @@ export function DetailsSection({ reducedMotion }: DetailsSectionProps) {
           bar.
         </p>
 
-        <SeekStill />
+        <SpectralSeekTrack reducedMotion={reducedMotion} />
 
         <h3 className="chapter__subhead">Smaller details across both apps</h3>
         <ul className="point-list point-list--flow">
@@ -57,10 +56,6 @@ export function DetailsSection({ reducedMotion }: DetailsSectionProps) {
             credited Commons portraits.
           </li>
         </ul>
-        <details className="evidence-details">
-          <summary>Explore the interactive seek bar</summary>
-          <SpectralSeekTrack reducedMotion={reducedMotion} />
-        </details>
       </div>
     </section>
   );

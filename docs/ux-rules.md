@@ -8758,3 +8758,36 @@ rule here is phrased as something a stylesheet either states or does not.
   that tile into the lightbox, measured from the tile's own rectangle. The
   flight leaves no transform behind, so the click zoom keeps working, and
   under `prefers-reduced-motion: reduce` there is no flight.
+- **SHOW-27** [active] [web] — The seek bar in the design-details section is
+  live and operable in place, not folded away: while it is in view and the tab
+  is visible its playhead advances on its own, one pass in under a minute, and
+  starts again at the end. A click, a drag or a key moves the playhead where the
+  reader puts it; while a drag is held the advance is suspended, and afterwards
+  the playhead carries on from the new position. Out of view, in a hidden tab
+  and under `prefers-reduced-motion: reduce` nothing advances: the bar rests
+  about two thirds along, drawn complete, and can still be scrubbed. The same
+  holds while the page is inert behind an enlarged view. A touch that turns into
+  a page scroll cancels the seek and the playhead goes back where it was. The
+  slider reports its position when a reader moves it or arrives on it, and a
+  clock that outruns the music does not stream its position to a focused
+  slider. Tests:
+  `show-27 the seek bar in the details section plays on its own and can still be scrubbed`,
+  `show-27 a still seek bar rests at two thirds and a scrub still holds under reduced motion`,
+  and the browser check in `showroom/browser-tests/player.mjs`.
+  <!-- REVIEW: rule proposal -->
+- **SHOW-28** [active] [web] — The phone tiles of the feature grid carry the
+  ambient motion their own screenshot supports and no other: the visualizer
+  tile draws the recorded visualizer over the bars the screenshot shows, the
+  cover tile drifts a fog in the cover's colours around the artwork without
+  covering it, and a tile whose screenshot shows nothing in motion, such as
+  the paused library, stays still. The motion is time-driven, never led by the
+  pointer. It runs only while the tile is in view, the tab is visible and
+  `prefers-reduced-motion` is not `reduce`; under reduced motion each tile
+  rests as a complete still, and no effect layer is left painting over the
+  screenshot in the grid. Frame-driven drawing exists only in the visualizer
+  plate, started through the page's activity rule; no tile component calls
+  `requestAnimationFrame`. Tests:
+  `show-28 the phone tiles carry the effect their screenshot supports and no other`,
+  `show-28 frame-driven motion lives only in the gated phone effect layer`,
+  and the browser check in `showroom/browser-tests/phone-effects.mjs`.
+  <!-- REVIEW: rule proposal -->

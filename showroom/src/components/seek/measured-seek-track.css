@@ -162,6 +162,14 @@
   box-shadow: 0 0 14px oklch(70% 0.14 30 / 0.5);
 }
 
+.seek-card__caption {
+  margin: 14px 0 0;
+  max-width: 68ch;
+  font-size: 0.9rem;
+  color: oklch(74% 0.009 269);
+  text-wrap: pretty;
+}
+
 .seek-card__note {
   margin: 22px 0 0;
   max-width: 72ch;
@@ -220,31 +228,4 @@
   font-family: var(--font-mono);
   font-size: var(--text-eyebrow);
   color: oklch(68% 0.011 269);
-}
-
-/*
- * The bar at rest, shown without opening anything. Its height is reserved so
- * the chapter does not move when the measured track arrives.
- */
-.seek-still {
-  margin: clamp(2rem, 1.5rem + 2vw, 3rem) 0 0;
-  padding: clamp(1rem, 0.7rem + 1.2vw, 1.75rem) clamp(1rem, 0.6rem + 1.6vw, 2rem);
-  border: 1px solid oklch(30% 0.02 300);
-  border-radius: 14px;
-  background: linear-gradient(160deg, oklch(13% 0.026 300 / 0.78), oklch(10% 0.014 269 / 0.88));
-}
-
-.seek-still__canvas,
-.seek-still .seek-track__unavailable {
-  display: block;
-  width: 100%;
-  height: clamp(72px, 4rem + 4vw, 120px);
-}
-
-.seek-still__caption {
-  margin-top: 14px;
-  max-width: 68ch;
-  font-size: 0.9rem;
-  color: oklch(74% 0.009 269);
-  text-wrap: pretty;
 }
