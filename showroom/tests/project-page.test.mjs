@@ -78,7 +78,7 @@ test('show-23 the page presents the project in the order a visitor looks for thi
   const hero = section(html, 'rp-top');
   const heroText = readableText(hero);
   assert.match(heroText, /^\s*A music player for GNOME and Android\./);
-  assert.match(heroText, /Your whole library on the desktop and in your pocket/);
+  assert.match(heroText, /Your library on the desktop and in your pocket, written in Rust/);
   assert.match(heroText, /Free software · GPL-3\.0-or-later · Beta/);
   assert.match(hero, /href="#film"/);
   assert.match(hero, /href="#install"/);
@@ -176,7 +176,7 @@ test('show-24 the page speaks about the project, never about its author or its p
   assert.match(head, /<title>Reprise: a music player for GNOME and Android<\/title>/);
   assert.match(head, /property="og:title" content="Reprise: a music player for GNOME and Android"/);
   const description =
-    'A native music player for GNOME and Android: your library, lyrics, podcasts, YouTube channels, radio and phone sync. Free software, in beta.';
+    'A native music player for GNOME and Android, written in Rust: your library, lyrics, podcasts, YouTube channels, radio and phone sync. Free software, in beta.';
   assert.match(head, new RegExp(`name="description"\\s+content="${description}"`));
   assert.match(head, new RegExp(`property="og:description"\\s+content="${description}"`));
 });
