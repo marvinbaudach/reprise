@@ -579,11 +579,17 @@ fn scan_folder_inner(
             &tx,
             &mut state.report,
         )?;
-        let applied = reconcile::apply(&tx, root, &plan, std::mem::take(&mut state.report))?;
+        let unreached_previous = previous_root
+            .filter(|_| walk_clean)
+            .map(|previous| previous.path.as_path());
+        let applied = reconcile::apply(
+            &tx,
+            root,
+            &plan,
+            unreached_previous,
+            std::mem::take(&mut state.report),
+        )?;
         if walk_clean && matches!(applied, ScanOutcome::Completed(_)) {
-            if let Some(previous) = previous_root {
-                reroot::mark_unreached_previous_rows(&tx, &previous.path, now_unix())?;
-            }
             super::settings::clear_library_root_previous_in(&tx)?;
         }
         outcome = Some(applied);

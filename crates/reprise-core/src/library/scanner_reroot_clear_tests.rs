@@ -135,8 +135,17 @@ fn start_11_a_clean_scan_marks_unmatched_previous_rows_missing_as_unknown() {
     let (matched, unmatched) = previous_tree_with_one_unmatched_row(&roots);
     let matched_id = row_by_path(roots.db.conn(), &matched).0;
 
-    roots.reattach();
+    let report = completed(
+        scan_folder_with_previous_root(
+            &UnixLibrarySource,
+            &roots.db,
+            &roots.new,
+            Some(&roots.previous()),
+        )
+        .unwrap(),
+    );
 
+    assert_eq!(report.vanished, 1, "the marked row must be reported");
     let adopted = row_by_path(roots.db.conn(), &roots.new.join("Artist/track.flac")).0;
     assert_eq!(adopted, matched_id);
     let (since, reason) = missing_state(&roots, &unmatched);
