@@ -179,14 +179,22 @@ jobs:
       - name: cargo check reprise-core for x86_64-pc-windows-msvc
         run: cargo xwin check --locked -p reprise-core --target x86_64-pc-windows-msvc
 
-      # The GitHub-hosted runner ships the Android NDK; point the cc crate and
-      # the Rust linker at its clang so the bundled SQLite C compiles for the
-      # target.
+      # The runner's preinstalled NDK moves with its image, so the one pinned in
+      # android/ndk-version.txt is installed (a no-op where it is already
+      # there) and used instead.
+      - name: Install the pinned Android NDK
+        run: |
+          printf 'y\n' | "${ANDROID_HOME:?}/cmdline-tools/latest/bin/sdkmanager" \
+            --install "ndk;$(tr -d '[:space:]' < android/ndk-version.txt)"
+
+      # Point the cc crate and the Rust linker at the pinned NDK's clang so the
+      # bundled SQLite C compiles for the target.
       - name: cargo check reprise-core and reprise-android-ffi for aarch64-linux-android
         env:
           ANDROID_API: "21"
         run: |
-          toolchain="$ANDROID_NDK_LATEST_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin"
+          ndk_version=$(tr -d '[:space:]' < android/ndk-version.txt)
+          toolchain="$ANDROID_HOME/ndk/$ndk_version/toolchains/llvm/prebuilt/linux-x86_64/bin"
           export CC_aarch64_linux_android="$toolchain/aarch64-linux-android${ANDROID_API}-clang"
           export AR_aarch64_linux_android="$toolchain/llvm-ar"
           export CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER="$toolchain/aarch64-linux-android${ANDROID_API}-clang"
