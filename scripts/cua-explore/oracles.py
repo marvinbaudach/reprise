@@ -156,20 +156,8 @@ class Snapshot:
 
     @property
     def actionable_labels(self) -> tuple[str, ...]:
-        """Labels a user can act on right now: a disabled control offers nothing.
-
-        The "Search all fields" toggle stays in the tree with `enabled: false`
-        ("Nothing to filter in My Stats"); listing it here made the section-search
-        audit read an honest app as one that still offered a search.
-        """
         return tuple(
-            sorted(
-                {
-                    element.label
-                    for element in self.elements
-                    if element.actionable and element.enabled and element.label
-                }
-            )
+            sorted({element.label for element in self.elements if element.actionable and element.label})
         )
 
     @property

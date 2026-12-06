@@ -70,7 +70,14 @@ class TransitionAssertions:
                         )
                     )
         if kind == "activate" and action.get("target", {}).get("label") == "My Stats":
-            if "Search all fields" in after.get("actionable_labels", []):
+            # The toggle stays in the tree disabled ("Nothing to filter in My Stats").
+            if any(
+                isinstance(item, dict)
+                and item.get("label") == "Search all fields"
+                and item.get("actionable")
+                and item.get("enabled") is not False
+                for item in after.get("elements", [])
+            ):
                 self.add_note(
                     Note(
                         "agent-fake-search-affordance",

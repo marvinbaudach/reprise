@@ -32,7 +32,7 @@ MY_STATS = FIXTURES / "cua073-my-stats-search-disabled.json"
 sys.path.insert(0, str(EXPLORE_ROOT))
 sys.path.insert(0, str(TEST_ROOT))
 
-from agents.agent_core import AgentSession  # noqa: E402
+from agents.agent_core import AgentSession, observation_to_trace  # noqa: E402
 from cua_explore_png import write_png  # noqa: E402
 from driver import CuaExecutor  # noqa: E402
 from explorer import DeterministicExplorer  # noqa: E402
@@ -186,8 +186,21 @@ class DisabledSearchToggleTests(unittest.TestCase):
         self.assertEqual(toggle["role"], "toggle button")
 
     def test_an_enabled_toggle_is_offered_and_a_disabled_one_is_not(self) -> None:
-        self.assertIn("Search all fields", self.music["actionable_labels"])
-        self.assertNotIn("Search all fields", self.my_stats["actionable_labels"])
+        action = {"kind": "activate", "target_label": "My Stats"}
+
+        offered = _trace_from_observations(action, self.my_stats, self.music)
+        withheld = _trace_from_observations(action, self.music, self.my_stats)
+
+        self.assertIn("Search all fields", offered.after_actionable_labels)
+        self.assertNotIn("Search all fields", withheld.after_actionable_labels)
+
+    def test_the_agents_own_trace_agrees_with_the_runners(self) -> None:
+        action = {"kind": "activate", "target": {"label": "My Stats"}}
+
+        trace = observation_to_trace(self.music, self.my_stats, action)
+
+        self.assertNotIn("Search all fields", trace.after_actionable_labels)
+        self.assertIn("Music", trace.after_actionable_labels)
 
     def test_the_section_search_audit_reads_a_disabled_toggle_as_unavailable(
         self,
