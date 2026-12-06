@@ -209,8 +209,16 @@ export async function verifyFeatureTileEffects({ evaluate, until }, mode = 'desk
     'none',
     'a landed flight leaves no transform behind',
   );
-  await evaluate(
-    'document.querySelector(".lightbox").dispatchEvent(new KeyboardEvent("keydown", {key:"Escape",bubbles:true}))',
+  // The way out is a flight too: the dialog stays for it, then goes.
+  assert.equal(
+    await evaluate(`(() => {
+      const dialog = document.querySelector('.lightbox');
+      dialog.dispatchEvent(new KeyboardEvent('keydown', {key:'Escape',bubbles:true}));
+      return dialog.isConnected && dialog.dataset.closing === ''
+        && document.querySelector('.lightbox__zoom').getAnimations().length === 1;
+    })()`),
+    true,
+    'closing sends the picture back to its tile',
   );
   await until(
     () => evaluate('!document.querySelector(".lightbox")'),

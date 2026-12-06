@@ -8791,3 +8791,12 @@ rule here is phrased as something a stylesheet either states or does not.
   `show-28 frame-driven motion lives only in the gated phone effect layer`,
   and the browser check in `showroom/browser-tests/phone-effects.mjs`.
   <!-- REVIEW: rule proposal -->
+- **SHOW-29** [active] [web] — Closing the lightbox sends the picture back
+  into the tile it was opened from, measured to that tile's own rectangle,
+  while the ground clears under it; Escape, the close button and a click on
+  the ground all take this way. After an arrow press the shown picture no
+  longer belongs to that tile and the lightbox closes without a flight, as it
+  does under `prefers-reduced-motion: reduce`. Tests:
+  `show-29 a closed picture flies back into the tile it was opened from`
+  and the browser check in `showroom/browser-tests/phone-effects.mjs`.
+  <!-- REVIEW: rule proposal -->

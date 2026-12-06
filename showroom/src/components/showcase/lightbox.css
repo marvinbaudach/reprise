@@ -181,6 +181,25 @@
   text-wrap: pretty;
 }
 
+/* Closing, the picture flies back into its tile (SHOW-29): the ground clears
+   under it and the words step aside, so the page is there to land on. */
+.lightbox[data-closing] {
+  background-color: transparent;
+  backdrop-filter: none;
+  transition:
+    background-color 300ms ease,
+    backdrop-filter 300ms ease;
+}
+
+.lightbox[data-closing] .lightbox__viewport {
+  overflow: visible;
+}
+
+.lightbox[data-closing] .lightbox__header,
+.lightbox[data-closing] .lightbox__description {
+  animation: rp-fade-out 140ms ease both;
+}
+
 @keyframes rp-lb-in {
   from {
     opacity: 0;
@@ -190,6 +209,12 @@
   to {
     opacity: 1;
     transform: none;
+  }
+}
+
+@keyframes rp-fade-out {
+  to {
+    opacity: 0;
   }
 }
 
