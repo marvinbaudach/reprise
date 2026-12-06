@@ -139,10 +139,10 @@
     <!-- One entry per promoted release, not per merge into dev. Every merge
          raises the workspace version; only a promotion to main ships one.
          See docs/agents/branching.md and RELEASING.md. -->
-    <release version="0.1.386" date="2026-12-06" type="stable">
+    <release version="0.1.387" date="2026-12-06" type="stable">
       <description>
-        <p>On Android, backup and device transfer carry the library, settings, queue and resume position to a new device, and choosing the music folder again after a restore keeps ratings, play counts and playlists. TalkBack announces an equalizer band's gain in dB. The date and time of the last device sync follow the language's own wording and order.</p>
-        <p xml:lang="de">Unter Android nehmen Sicherung und Geräteumzug die Bibliothek, die Einstellungen, die Warteschlange und die Wiedergabeposition auf ein neues Gerät mit, und nach einer Wiederherstellung bleiben Bewertungen, Wiedergabezähler und Wiedergabelisten erhalten, wenn der Musikordner erneut gewählt wird. TalkBack sagt die Verstärkung eines Equalizer-Bands in dB an. Datum und Uhrzeit der letzten Gerätesynchronisierung folgen Wortlaut und Reihenfolge der jeweiligen Sprache.</p>
+        <p>On Android, backup and device transfer carry the library, settings, queue and resume position to a new device, and choosing the music folder again after a restore keeps ratings, play counts and playlists, while tracks of the old folder that no chosen file takes over are shown as missing. TalkBack announces an equalizer band's gain in dB. The date and time of the last device sync follow the language's own wording and order.</p>
+        <p xml:lang="de">Unter Android nehmen Sicherung und Geräteumzug die Bibliothek, die Einstellungen, die Warteschlange und die Wiedergabeposition auf ein neues Gerät mit, und nach einer Wiederherstellung bleiben Bewertungen, Wiedergabezähler und Wiedergabelisten erhalten, wenn der Musikordner erneut gewählt wird; Titel des alten Ordners, die keine gewählte Datei übernimmt, werden als fehlend angezeigt. TalkBack sagt die Verstärkung eines Equalizer-Bands in dB an. Datum und Uhrzeit der letzten Gerätesynchronisierung folgen Wortlaut und Reihenfolge der jeweiligen Sprache.</p>
       </description>
     </release>
     <release version="0.1.380" date="2026-12-04" type="stable">
