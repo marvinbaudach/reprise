@@ -39,7 +39,18 @@ test('ShotTile owns the still frame the loading sweep and the zoom cue', async (
   // The picture wrap keeps the hero phone's visualizer canvas — a sibling of
   // the image — on the same geometry as the screenshot.
   assert.match(source, /className="shot-tile__picture"[\s\S]*?<ProductShot[\s\S]*?\{children\}/);
+  // No tile component drives frames. The one frame-driven layer over a phone
+  // screenshot is the visualizer plate, which lives outside the tiles and is
+  // gated by the page's activity rule; the phone-effects test holds that line.
   assert.doesNotMatch(source, /requestAnimationFrame/);
+  const tiles = join(showroomRoot, 'src', 'components', 'showcase');
+  for (const entry of (await readdir(tiles)).filter((name) => name.endsWith('.tsx'))) {
+    assert.doesNotMatch(
+      await readFile(join(tiles, entry), 'utf8'),
+      /requestAnimationFrame/,
+      `${entry} must not drive frames`,
+    );
+  }
   assert.match(css, /@keyframes rp-sweep/);
   // Lightning CSS rewrites the `animation` shorthand into its canonical order, so
   // the parts are asserted, not the sequence they were authored in.

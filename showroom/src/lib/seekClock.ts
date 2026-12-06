@@ -30,19 +30,33 @@ export interface SeekClock {
   scrubTo(at: number): void;
   /** Drops the hold and lets the clock run on from wherever the playhead is. */
   releaseScrub(now: number): void;
+  /** Drops the hold as if it never happened: the playhead goes back to where it was. */
+  cancelScrub(): void;
   position(): number;
 }
 
-export function createSeekClock(durationMs: number): SeekClock {
+/**
+ * `passMs` is how long the playhead takes from one end to the other. It is the
+ * track's own length unless a surface wants a quicker pass than the music has.
+ * `restAt` is where the playhead stands while motion is off and nobody has
+ * moved it.
+ */
+export function createSeekClock(
+  durationMs: number,
+  passMs: number = durationMs,
+  restAt = 0,
+): SeekClock {
   let startedAt: number | null = null;
   let scrub: number | null = null;
-  let held = 0;
-  let position = 0;
+  let held = clampUnit(restAt);
+  let position = held;
 
   return {
     advance(timestamp, still) {
       startedAt ??= timestamp;
-      const clock = ((timestamp - startedAt) % durationMs) / durationMs;
+      // A release is stamped with performance.now(), which can be later than the
+      // frame timestamp that follows it; the elapsed time never runs backwards.
+      const clock = (Math.max(0, timestamp - startedAt) % passMs) / passMs;
       position = scrub ?? (still ? held : clock);
       return position;
     },
@@ -55,7 +69,12 @@ export function createSeekClock(durationMs: number): SeekClock {
       held = scrub;
       // The clock is rewound so playback carries on from where the seek left
       // it, rather than jumping to wherever it would have reached by now.
-      startedAt = now - scrub * durationMs;
+      startedAt = now - scrub * passMs;
+      scrub = null;
+    },
+    cancelScrub() {
+      // The clock and the held value are untouched by a scrub until it is
+      // released, so dropping it is enough to restore what was there before.
       scrub = null;
     },
     position() {

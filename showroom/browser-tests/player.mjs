@@ -5,7 +5,7 @@ import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { verifyDesktopScene } from './desktop-scene.mjs';
-import { verifyPhoneEffects } from './phone-effects.mjs';
+import { verifyFeatureTileEffects, verifyPhoneEffects } from './phone-effects.mjs';
 
 // Browser verification is opt-in: serve the showroom first, then run this file.
 // No dependency or personal browser profile is used.
@@ -16,6 +16,7 @@ const browser = spawn(
   process.env.CHROMIUM ?? '/usr/bin/chromium',
   [
     '--headless=new',
+    '--mute-audio',
     '--disable-gpu',
     '--no-first-run',
     '--disable-extensions',
@@ -465,33 +466,144 @@ try {
     (hash) => hash === '#features',
     'navigation follows the features, although the film link comes later in the bar',
   );
+  await verifyFeatureTileEffects({ evaluate, until });
   await screenshot('features.png');
   await evaluate('document.querySelector("#details").scrollIntoView({behavior:"instant"})');
-  // The still redraws when its width settles, so wait for the drawing to settle
-  // too: two identical reads in a row from a canvas of the same size, and not a
-  // blank canvas of that size.
-  const stillRead = () =>
+  // The seek bar in the section is drawn, non-blank and live: its readout runs
+  // while time passes, and a click scrubs it, after which it carries on.
+  const seekSlider = '[data-showcase="spectral-seek-track"] [role="slider"]';
+  await evaluate(
+    `document.querySelector('${seekSlider}').scrollIntoView({behavior:'instant',block:'center'})`,
+  );
+  await delay(250);
+  // The readout follows the playhead frame by frame; the canvas picture alone
+  // would change with the playhead's pulsing halo even if nothing advanced.
+  const seekRead = () =>
     evaluate(`(() => {
-      const canvas = document.querySelector('.seek-still__canvas');
-      if (!canvas) return null;
+      const canvas = document.querySelector('[data-showcase="spectral-seek-track"] canvas');
+      if (!canvas || canvas.width === 0) return null;
       const copy = document.createElement('canvas');
       copy.width = canvas.width;
       copy.height = canvas.height;
       const url = canvas.toDataURL();
-      return { size: \`\${canvas.width}x\${canvas.height}\`, url, blank: url === copy.toDataURL() };
-    })()`).then((read) => (read ? { ...read, key: `${read.size}:${read.url}` } : null));
-  let previousKey = null;
-  const settledStill = await until(
-    stillRead,
-    (read) => {
-      const settled = read !== null && !read.blank && read.key === previousKey;
-      previousKey = read?.key ?? null;
-      return settled;
-    },
-    'still seek bar drawn and settled',
+      const slider = canvas.closest('[role="slider"]');
+      const [minutes, seconds] = document
+        .querySelector('[data-showcase="spectral-seek-track"] .seek-readout > span')
+        .textContent.split(':').map(Number);
+      return { url, blank: url === copy.toDataURL(), elapsed: minutes * 60 + seconds,
+        now: slider ? Number(slider.getAttribute('aria-valuenow')) : null,
+        max: slider ? Number(slider.getAttribute('aria-valuemax')) : null };
+    })()`);
+  const firstSeek = await until(
+    seekRead,
+    (read) => read !== null && !read.blank && read.now !== null,
+    'seek bar drawn and operable',
   );
+  const trackSeconds = firstSeek.max;
+  assert.ok(trackSeconds > 0, 'the slider reports the track length');
+  await until(
+    seekRead,
+    (read) => read !== null && Math.abs(read.elapsed - firstSeek.elapsed) > 3,
+    'live seek bar advances while motion is allowed',
+  );
+  await until(
+    async () => (await seekRead()).now,
+    (now) => now !== firstSeek.now,
+    'an unfocused slider is refreshed on its coarse tick',
+  );
+  // The bar's own animation redraws it every frame, and must not drag the
+  // navigation scan along: that one is for scrolling and resizing. Count the
+  // scan by the reads it makes of a section's position, over two idle seconds.
+  const scansWhileSeekRuns = await evaluate(`(async () => {
+    const target = document.getElementById(document.querySelector('[data-navlink]').hash.slice(1));
+    const read = target.getBoundingClientRect.bind(target);
+    let scans = 0;
+    target.getBoundingClientRect = () => { scans += 1; return read(); };
+    await new Promise((resolve) => setTimeout(resolve, 2000));
+    target.getBoundingClientRect = read;
+    return scans;
+  })()`);
+  assert.ok(
+    scansWhileSeekRuns <= 2,
+    `a running seek bar does not rescan the navigation every frame (${scansWhileSeekRuns} scans in 2 s)`,
+  );
+  // The readout is written only when what it shows has changed, not at every
+  // frame: rewriting an unchanged string still replaces the text node. Five
+  // fields at 60 frames a second would be about 600 writes in two seconds; the
+  // time fields change once a second and the others only as the track moves.
+  const readoutWrites = await evaluate(`(async () => {
+    const section = document.querySelector('[data-showcase="spectral-seek-track"]');
+    let writes = 0;
+    const watch = new MutationObserver((records) => { writes += records.length; });
+    watch.observe(section, { subtree: true, childList: true, characterData: true, attributes: true });
+    await new Promise((resolve) => setTimeout(resolve, 2000));
+    watch.disconnect();
+    return writes;
+  })()`);
+  assert.ok(
+    readoutWrites <= 200,
+    `the seek readout is not rewritten at every frame (${readoutWrites} writes in 2 s)`,
+  );
+  const seekPoint = await evaluate(`(() => {
+    const r = document.querySelector('${seekSlider}').getBoundingClientRect();
+    return { x: r.x + r.width * 0.2, y: r.y + r.height / 2 };
+  })()`);
+  await call('Input.dispatchMouseEvent', { type: 'mouseMoved', ...seekPoint });
+  await call('Input.dispatchMouseEvent', {
+    type: 'mousePressed',
+    ...seekPoint,
+    button: 'left',
+    buttons: 1,
+    clickCount: 1,
+  });
+  await delay(150);
+  const held = (await seekRead()).now;
+  assert.ok(
+    Math.abs(held / trackSeconds - 0.2) < 0.03,
+    `a click scrubs to about 20%, read ${held} s`,
+  );
+  await delay(500);
+  assert.equal((await seekRead()).now, held, 'a held drag suspends the auto-advance');
+  await call('Input.dispatchMouseEvent', {
+    type: 'mouseReleased',
+    ...seekPoint,
+    button: 'left',
+    buttons: 0,
+    clickCount: 1,
+  });
+  await call('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 1, y: 1 });
+  await until(
+    async () => (await seekRead()).elapsed,
+    (elapsed) => elapsed > held + 5,
+    'the playhead carries on from where the scrub left it',
+  );
+  // The clock moves the playhead several seconds per second, which a screen
+  // reader focused on the slider must not be told about; a key press it must.
+  assert.equal(
+    await evaluate(`document.activeElement === document.querySelector('${seekSlider}')`),
+    true,
+    'the scrubbed slider keeps focus',
+  );
+  const quiet = (await seekRead()).now;
+  await delay(1500);
+  assert.equal((await seekRead()).now, quiet, 'a focused slider is not rewritten by the clock');
+  await call('Input.dispatchKeyEvent', { type: 'keyDown', key: 'ArrowRight', code: 'ArrowRight' });
+  await call('Input.dispatchKeyEvent', { type: 'keyUp', key: 'ArrowRight', code: 'ArrowRight' });
+  assert.notEqual((await seekRead()).now, quiet, 'a key press announces the new position');
+  // Behind an enlarged view the page is inert and the bar stops drawing.
+  const seekCanvas = () =>
+    evaluate(`document.querySelector('[data-showcase="spectral-seek-track"] canvas').toDataURL()`);
+  await evaluate('document.getElementById("showroom-root").setAttribute("inert", "")');
+  await delay(250);
+  const covered = await seekCanvas();
   await delay(400);
-  assert.equal((await stillRead())?.key, settledStill.key, 'the seek bar at rest does not move');
+  assert.equal(await seekCanvas(), covered, 'the seek bar stops drawing while the page is inert');
+  await evaluate('document.getElementById("showroom-root").removeAttribute("inert")');
+  await until(
+    seekCanvas,
+    (url) => url !== covered,
+    'the seek bar draws again once the page is back',
+  );
   await evaluate('document.querySelector("#install").scrollIntoView({behavior:"instant"})');
   await until(
     () => evaluate('document.querySelector("[data-navlink][aria-current]")?.hash'),
@@ -508,6 +620,57 @@ try {
   await delay(350);
   assert.equal(await phoneFrame(), reducedPhone, 'reduced motion keeps a still phone frame');
   await verifyPhoneEffects({ call, evaluate, until }, 'reduced');
+  await verifyFeatureTileEffects({ evaluate, until }, 'reduced');
+  await evaluate('document.querySelector("#details").scrollIntoView({behavior:"instant"})');
+  const restingSeek = await until(
+    seekRead,
+    (read) =>
+      read !== null &&
+      !read.blank &&
+      read.now !== null &&
+      Math.abs(read.now / trackSeconds - 0.68) < 0.02,
+    'reduced-motion seek bar drawn at its resting position',
+  );
+  await delay(500);
+  const stillSeek = await seekRead();
+  assert.equal(stillSeek.url, restingSeek.url, 'reduced motion keeps the seek bar still');
+  assert.ok(
+    Math.abs(stillSeek.now / trackSeconds - 0.68) < 0.02,
+    `reduced motion rests the seek bar at about two thirds, read ${stillSeek.now} s`,
+  );
+  // A finger that lands on the bar and then swipes up to scroll the page is
+  // not seeking: the browser takes the gesture for panning and cancels the
+  // pointer, and the playhead goes back to where it rested.
+  await evaluate(
+    `document.querySelector('${seekSlider}').scrollIntoView({behavior:'instant',block:'center'})`,
+  );
+  await delay(250);
+  const swipe = await evaluate(`(() => {
+    const r = document.querySelector('${seekSlider}').getBoundingClientRect();
+    return { x: r.x + r.width * 0.2, y: r.y + r.height / 2 };
+  })()`);
+  await call('Emulation.setTouchEmulationEnabled', { enabled: true });
+  await call('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [swipe] });
+  await delay(100);
+  assert.ok(
+    Math.abs((await seekRead()).now / trackSeconds - 0.2) < 0.03,
+    'a touch on the bar seeks at once',
+  );
+  for (let step = 1; step <= 8; step += 1) {
+    await call('Input.dispatchTouchEvent', {
+      type: 'touchMove',
+      touchPoints: [{ x: swipe.x, y: swipe.y - step * 12 }],
+    });
+    await delay(25);
+  }
+  await call('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await delay(300);
+  const swiped = await seekRead();
+  assert.ok(
+    Math.abs(swiped.now / trackSeconds - 0.68) < 0.02,
+    `a swipe that scrolls the page leaves the playhead at rest, read ${swiped.now} s`,
+  );
+  await call('Emulation.setTouchEmulationEnabled', { enabled: false });
   await verifyDesktopScene({ evaluate, until, screenshot }, 'reduced');
   assert.ok(
     await evaluate(
