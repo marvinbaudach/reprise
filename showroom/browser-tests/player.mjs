@@ -4,7 +4,6 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
-import { verifyDesktopScene } from './desktop-scene.mjs';
 import { verifyLightboxLift } from './lightbox-lift.mjs';
 import { verifyFeatureTileEffects, verifyPhoneEffects } from './phone-effects.mjs';
 
@@ -175,7 +174,6 @@ try {
   );
   await assertPhoneAnimates('desktop');
   await verifyPhoneEffects({ call, evaluate, until, screenshot });
-  await verifyDesktopScene({ evaluate, until, screenshot });
   await screenshot('desktop.png');
   console.log('PASS: player is discoverable and waits for an explicit start');
   await evaluate('document.querySelector("#film").scrollIntoView({behavior:"instant"})');
@@ -333,7 +331,6 @@ try {
       );
       await assertPhoneAnimates('mobile');
       await verifyPhoneEffects({ call, evaluate, until }, 'mobile');
-      await verifyDesktopScene({ evaluate, until, screenshot }, 'mobile');
       await screenshot('mobile.png');
     }
     if (width === 390 || width === 1440) {
@@ -675,7 +672,6 @@ try {
     `a swipe that scrolls the page leaves the playhead at rest, read ${swiped.now} s`,
   );
   await call('Emulation.setTouchEmulationEnabled', { enabled: false });
-  await verifyDesktopScene({ evaluate, until, screenshot }, 'reduced');
   assert.ok(
     await evaluate(
       '[...document.querySelectorAll("h1, h2, [data-counter]")].filter(x => x.getClientRects().length).every(x => getComputedStyle(x).opacity === "1")',
