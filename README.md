@@ -4,7 +4,7 @@ Reprise is a GTK4/libadwaita music player for people who manage a real library. 
 Rhythmbox, it imports your library with play counts, ratings and playlists.
 
 <p align="center">
-  <img src="showroom/public/media/showroom/gnome-visualizer.webp" width="77%" alt="Reprise on GNOME with a sortable music library, album artwork, spectrum visualizer, and waveform playback controls." />
+  <img src="showroom/public/media/showroom/gnome-visualizer.webp" width="77%" alt="Reprise on GNOME playing Copper Hours by Dahlia Reyes, with the full sidebar, the music library and a song visualization beside it." />
   <img src="showroom/public/media/showroom/android-visualizer.webp" width="20%" alt="Reprise on Android showing the audio-reactive Now Playing scene." />
 </p>
 

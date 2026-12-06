@@ -15,9 +15,9 @@ export interface ProductCapture {
   readonly sizes: string;
   /** Carries the live visualizer plate wherever the capture is shown. */
   readonly visualizer?: boolean;
+  readonly desktopScene?: boolean;
   /** Lays a slowly drifting fog in the cover's colours around the artwork. */
   readonly coverFog?: boolean;
-  readonly desktopScene?: boolean;
 }
 
 function capture(
@@ -44,11 +44,12 @@ export const HERO_CAPTURES: readonly [ProductCapture, ProductCapture] = [
     id: 'gnome-library',
     title: 'Music library',
     platform: 'GNOME',
-    description: 'The music library with a looping song visualization and rotating cover glow.',
-    alt: 'Reprise on GNOME playing Harbour Clock by Pelmore & Haig, with cover glow and a neon song visualization',
+    description:
+      'The music library with every module in the sidebar and a looping song visualization.',
+    alt: 'Reprise on GNOME playing Copper Hours by Dahlia Reyes, with the full sidebar, the music library and a song visualization beside it',
     filename: 'gnome-visualizer.webp',
-    width: 2000,
-    height: 1760,
+    width: 2560,
+    height: 1440,
     sizes: '(max-width: 900px) 90vw, 43vw',
     desktopScene: true,
   }),
@@ -200,7 +201,7 @@ export const PHONE_CAPTURE_WIDTHS = [360, 540, 810, 1080] as const;
 
 /**
  * The steps below the capture's own width, then the capture itself. A capture
- * narrower than the top step (the 2000 px hero window) is never upscaled: it
+ * narrower than the top step is never upscaled: it
  * tops its own ladder instead.
  */
 export function captureWidths(capture: ProductCapture): readonly number[] {
