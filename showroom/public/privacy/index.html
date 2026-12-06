@@ -291,16 +291,27 @@
       </p>
       <p>
         To let the desktop app import what you listened to, Reprise writes a small report file
-        (<code>reprise-listens-back.rpl</code>) with your plays and ratings into the music folder
-        you chose. If another app synchronises that folder to a cloud service, that service can
-        see the file. Reprise itself does not upload it.
+        (<code>reprise-listens-back.rpl</code>) into the music folder you chose. For every play it
+        holds the location of the track file on the device, when it was played and for how many
+        milliseconds; for every rating it holds the location of the file, the rating and when you
+        set it. It carries no tags, titles or account data. The file lives in your music folder,
+        not in the app’s private storage, so it stays there when you uninstall the app: delete it
+        yourself if you no longer want it. If another app synchronises that folder to a cloud
+        service, that service can see the file. Reprise itself does not upload it. Apart from this
+        file, Reprise removes a track file from that folder only when you explicitly delete it in
+        the app.
       </p>
 
       <h3>Permissions</h3>
       <ul>
         <li>
-          <strong>Internet</strong> for the artwork downloads described below. Traffic is HTTPS
-          only; the app does not allow plain HTTP.
+          <strong>Internet</strong> for the artwork downloads described below. Every address the
+          app contacts is an HTTPS address.
+        </li>
+        <li>
+          <strong>Network state</strong> to notice when the device is online again, so that
+          artwork downloads that failed can be retried. It reads only whether a connection is
+          available, nothing about which network it is.
         </li>
         <li>
           <strong>Foreground service and notifications</strong> to play music in the background and
@@ -312,8 +323,8 @@
       <h3>Services the app contacts</h3>
       <p>
         The app downloads artist photos and album covers for your library. There is no switch for
-        this: it starts after a scan or a restore, and only for artists and albums without local
-        artwork. The app never sends file names, file paths, your play history or your ratings. A
+        this: downloads happen when the app opens with your music folder, after a scan, and when an
+        album without a cover is shown, and only for artists and albums without local artwork. The app never sends file names, file paths, your play history or your ratings. A
         request does reveal your IP address to the service, as every connection does, and carries
         the user agent <code>Reprise/&lt;version&gt; ( https://github.com/marvinbaudach )</code>.
       </p>
@@ -340,6 +351,12 @@
           <strong>Cover Art Archive</strong>
           <code>coverartarchive.org</code>. Receives the MusicBrainz release ID of an album to
           download its front cover.
+        </li>
+        <li>
+          <strong>Internet Archive</strong>
+          <code>archive.org</code>. The Cover Art Archive redirects cover downloads to the
+          Internet Archive, which stores the images, so it also receives your IP address, the user
+          agent and the MusicBrainz release ID.
         </li>
       </ul>
       <p>
@@ -372,14 +389,51 @@
       <p>
         The Flatpak desktop app follows the same principles: no account, no analytics, no ads and a
         local library. It offers more optional online features, and none of them contacts a
-        service until you agree to online sources in the first-run consent or the module settings:
-        artwork, lyrics lookup, new releases, concerts, podcast and YouTube channel feeds, radio
-        stations, MusicBrainz and AcoustID matching in Library Doctor, and scrobbling to
-        ListenBrainz or Last.fm with your own account. A request carries only what the feature
-        needs, such as an artist name, a search term or a feed address, never your file paths. The
-        desktop build includes API keys for some of these services. The Android app does not
-        include them, so those features are not part of the Android app.
+        service until you agree to online sources in the first-run consent or the module settings.
+        A request carries only what the feature needs, listed below, never your file paths. Every
+        request reveals your IP address to the service. The desktop build includes API keys for
+        some of these services. The Android app does not include them, so those features are not
+        part of the Android app. On top of the services Android uses (Deezer, MusicBrainz,
+        Wikidata and Wikimedia Commons, Cover Art Archive and the Internet Archive, listed
+        above), the desktop app can contact:
       </p>
+      <ul class="services">
+        <li>
+          <strong>AcoustID</strong>
+          <code>api.acoustid.org</code>. Library Doctor sends an audio fingerprint and the track
+          duration to identify a recording.
+        </li>
+        <li>
+          <strong>OpenStreetMap Nominatim</strong>
+          <code>nominatim.openstreetmap.org</code>. Receives the location you enter for concerts,
+          to turn it into coordinates.
+        </li>
+        <li>
+          <strong>Ticketmaster and Bandsintown</strong>
+          <code>app.ticketmaster.com</code>, <code>rest.bandsintown.com</code>. Receive artist
+          names from your library to find concerts.
+        </li>
+        <li>
+          <strong>LRCLIB and NetEase Cloud Music</strong>
+          <code>lrclib.net</code>, <code>music.163.com</code>. Receive the title and artist of a
+          track (LRCLIB also its album and duration) to look up lyrics.
+        </li>
+        <li>
+          <strong>Last.fm and ListenBrainz</strong>
+          <code>ws.audioscrobbler.com</code>, <code>api.listenbrainz.org</code>,
+          <code>labs.api.listenbrainz.org</code>. With an account you connect, they receive your
+          listening history (artist, title, album, duration and time of each scrobble) and your
+          user name for statistics. Similar-artist lookups send an artist name or MusicBrainz ID.
+        </li>
+        <li>
+          <strong>Podcast, radio and YouTube sources</strong>
+          <code>itunes.apple.com</code>, <code>rss.marketingtools.apple.com</code>,
+          <code>all.api.radio-browser.info</code>, <code>www.youtube.com</code>. Apple’s podcast
+          directory receives your search terms, radio-browser.info receives station searches and
+          a click report when you play a station, and YouTube receives the channel you add. The
+          podcast feed and radio stream hosts you add yourself also receive requests from you.
+        </li>
+      </ul>
 
       <h2>This website</h2>
       <p>
@@ -390,10 +444,15 @@
 
       <h2>Your data and your rights</h2>
       <p>
-        The project holds no personal data about you. Data on your device is yours: uninstalling
-        the app deletes its private storage, and Android’s storage settings clear the cache.
-        Questions about this policy go to the issue tracker below. Issues are public, so do not include personal
-        details in one.
+        Because nothing is collected on a server, the developer holds no personal data about you,
+        so there is nothing to access, correct or delete on request. Data on your device is
+        yours: uninstalling the app deletes its private storage, and Android’s storage settings
+        clear the cache. The one exception is the listens-back file described above, which stays
+        in your music folder until you delete it. The services listed above process the requests
+        they receive under their own privacy policies, which you find on their websites; to
+        exercise your rights with them, contact them directly. You also have the right to lodge a
+        complaint with a data-protection supervisory authority. Questions about this policy go to
+        the contact below.
       </p>
 
       <h2>Changes</h2>
@@ -404,9 +463,17 @@
 
       <h2>Contact</h2>
       <p>
+        Reprise is developed by Marvin Baudach, the developer responsible for this policy.
+        Questions go to the public issue tracker, so do not include personal details in one:
         <a href="https://github.com/marvinbaudach/reprise/issues"
           >github.com/marvinbaudach/reprise/issues</a
         >
+      </p>
+      <p>
+        For requests you do not want to make in public, contact the developer through the address
+        on their GitHub profile (<a href="https://github.com/marvinbaudach"
+          >https://github.com/marvinbaudach</a
+        >).
       </p>
     </main>
 

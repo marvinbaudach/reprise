@@ -57,27 +57,75 @@ async function rustSources(dir) {
   for (const entry of await readdir(dir, { withFileTypes: true })) {
     const full = join(dir, entry.name);
     if (entry.isDirectory()) files.push(...(await rustSources(full)));
-    else if (entry.name.endsWith('.rs') && !/tests?\.rs$|_tests?\.rs$/.test(entry.name)) {
+    else if (
+      entry.name.endsWith('.rs') &&
+      !/tests?\.rs$|_tests?\.rs$|fixtures?\.rs$/.test(entry.name)
+    ) {
       files.push(full);
     }
   }
   return files;
 }
 
+/** A source file without its unit-test module, so a fixture URL proves nothing. */
+async function productionText(file) {
+  const text = await readFile(file, 'utf8');
+  const cut = text.indexOf('#[cfg(test)]');
+  return cut === -1 ? text : text.slice(0, cut);
+}
+
+const coreSrc = join(repoRoot, 'crates', 'reprise-core', 'src');
+
+/**
+ * Hosts the production code never spells out in full, each with the reason and
+ * the evidence the test still demands. Everything else must appear verbatim.
+ */
+const INDIRECT_HOSTS = {
+  // Deezer's API returns the image URL; the code only accepts the `.dzcdn.net` suffix.
+  'cdn-images.dzcdn.net': (code) => code.includes('.dzcdn.net'),
+  // coverartarchive.org answers with a redirect to the Internet Archive.
+  'archive.org': (code) => code.includes('coverartarchive.org'),
+};
+
 test('priv-4 every service host the policy names is requested by the shipped code', async () => {
   const html = await readFile(privacyPath, 'utf8');
-  const services = html.match(/<ul class="services">[\s\S]*?<\/ul>/)?.[0];
-  assert.ok(services);
-  const hosts = [...services.matchAll(/<code>([a-z0-9.-]+\.[a-z]{2,})<\/code>/g)].map((m) => m[1]);
-  assert.ok(hosts.length >= 6, `expected the service hosts, found ${hosts.length}`);
-
-  const sources = await Promise.all(
-    (await rustSources(join(repoRoot, 'crates', 'reprise-core', 'src'))).map((file) =>
-      readFile(file, 'utf8'),
-    ),
+  const lists = html.match(/<ul class="services">[\s\S]*?<\/ul>/g) ?? [];
+  const hosts = lists.flatMap((list) =>
+    [...list.matchAll(/<code>([a-z0-9.-]+\.[a-z]{2,})<\/code>/g)].map((m) => m[1]),
   );
-  const code = sources.join('\n');
+  assert.ok(hosts.length >= 15, `expected the service hosts, found ${hosts.length}`);
+
+  const code = (await Promise.all((await rustSources(coreSrc)).map(productionText))).join('\n');
   for (const host of hosts) {
-    assert.ok(code.includes(host), `${host} is named on the policy but not in reprise-core`);
+    const proven = INDIRECT_HOSTS[host] ?? ((text) => text.includes(host));
+    assert.ok(
+      proven(code),
+      `${host} is named on the policy but not in the shipped reprise-core code`,
+    );
+  }
+});
+
+test('priv-5 every https host the Android-reachable code spells out is named on the policy', async () => {
+  // Deliberately limited to the files the Android app reaches and to `https://`
+  // literals: a bare host string or a suffix check (see INDIRECT_HOSTS) cannot be
+  // told from a comparison, so those stay on the explicit list above.
+  const html = await readFile(privacyPath, 'utf8');
+  const files = [
+    ...(await rustSources(join(coreSrc, 'artist_portrait'))),
+    ...(await rustSources(join(coreSrc, 'net'))),
+    join(coreSrc, 'cover_download.rs'),
+  ];
+  const hosts = new Set();
+  for (const file of files) {
+    for (const match of (await productionText(file)).matchAll(/https:\/\/([a-z0-9.-]+)/g)) {
+      hosts.add(match[1].replace(/\.$/, ''));
+    }
+  }
+  assert.ok(hosts.size >= 5, `expected the Android hosts, found ${hosts.size}`);
+  for (const host of hosts) {
+    assert.ok(
+      html.includes(host),
+      `${host} is requested by the Android-reachable code but not named on the policy`,
+    );
   }
 });
