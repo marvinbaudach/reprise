@@ -52,6 +52,9 @@ android {
         version = release(37) { minorApiLevel = 1 }
     }
 
+    // The same pin scripts/android-build.sh and the release workflow use.
+    ndkVersion = rootProject.file("ndk-version.txt").readText().trim()
+
     defaultConfig {
         applicationId = "io.github.marvinbaudach.reprise"
         minSdk = 26

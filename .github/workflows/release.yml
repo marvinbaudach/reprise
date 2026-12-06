@@ -511,10 +511,18 @@ jobs:
             ~/.cargo/git
           key: release-android-cargo-${{ hashFiles('Cargo.lock') }}
 
+      # The runner image's preinstalled NDK moves with the image, and a
+      # different NDK builds a different `.so`. android/ndk-version.txt pins
+      # one; installing it is a no-op where it is already there.
+      - name: Install the pinned Android NDK
+        run: |
+          printf 'y\n' | "${ANDROID_HOME:?}/cmdline-tools/latest/bin/sdkmanager" \
+            --install "ndk;$(tr -d '[:space:]' < android/ndk-version.txt)"
+
       - name: Build both native ABIs and generate bindings
         run: |
           export ANDROID_HOME="${ANDROID_SDK_ROOT:-${ANDROID_HOME:?}}"
-          export ANDROID_NDK_HOME="${ANDROID_NDK_LATEST_HOME:?}"
+          export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/$(tr -d '[:space:]' < android/ndk-version.txt)"
           ANDROID_TARGET=aarch64-linux-android ANDROID_ABI=arm64-v8a ANDROID_API=26 scripts/android-build.sh
           ANDROID_TARGET=x86_64-linux-android ANDROID_ABI=x86_64 ANDROID_API=26 scripts/android-build.sh
 
