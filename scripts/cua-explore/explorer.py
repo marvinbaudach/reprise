@@ -120,6 +120,8 @@ class DeterministicExplorer:
                 # the oracles would book that no-op as a missing handler.
                 if self._selected(self._latest_observation, label):
                     continue
+                if self._placeholder_without_action(label):
+                    continue
                 self._tried.add(key)
                 self._seen_labels.add(label)
                 return self._activate(state_id, label)
@@ -133,6 +135,7 @@ class DeterministicExplorer:
             for label in labels
             if label != "Search all fields"
             and (signature, "activate", label) not in self._tried
+            and not self._placeholder_without_action(label)
         ]
         if not candidates:
             return None
@@ -473,21 +476,12 @@ class DeterministicExplorer:
     def _activate(self, state_id: str, label: str) -> dict[str, Any]:
         if any(word in label.casefold() for word in ASYNC_WORDS):
             self._pending_status_probe = True
-        dispatch = "px" if self.mission.mission_id == "pointer-layout-reachability" else "ax"
-        elements = getattr(self, "_latest_observation", {}).get("elements", [])
-        matches = [
-            item
-            for item in elements
-            if isinstance(item, dict) and item.get("label") == label
-        ]
-        target = next(
-            (
-                item
-                for item in matches
-                if invocable_actions(item.get("actions") or ())
-            ),
-            matches[0] if matches else {},
-        )
+        dispatch = self._declared_dispatch()
+        target = self._target_for(label)
+        if dispatch == "px" and target.get("geometry_trusted") is False:
+            # The frame is the driver's placeholder at the window origin, so a
+            # pixel click would land on some other widget. Stay semantic.
+            dispatch = "ax"
         if "actions" in target and not invocable_actions(target.get("actions") or ()):
             frame = target.get("frame", {})
             width = frame.get("width", frame.get("w", 0)) if isinstance(frame, dict) else 0
@@ -505,8 +499,46 @@ class DeterministicExplorer:
             "expect_effect": "required",
         }
 
+    def _declared_dispatch(self) -> str:
+        return "px" if self.mission.mission_id == "pointer-layout-reachability" else "ax"
+
+    def _target_for(self, label: str) -> Mapping[str, Any]:
+        elements = getattr(self, "_latest_observation", {}).get("elements", [])
+        matches = [
+            item
+            for item in elements
+            if isinstance(item, dict) and item.get("label") == label
+        ]
+        return next(
+            (
+                item
+                for item in matches
+                if invocable_actions(item.get("actions") or ())
+            ),
+            matches[0] if matches else {},
+        )
+
+    def _placeholder_without_action(self, label: str) -> bool:
+        """True when the pointer route is the only one and its frame is a placeholder.
+
+        A target with no accessibility action needs a pixel click, and a frame
+        the harness could not measure would aim that click at whatever sits at
+        the window origin. Such a target is left alone and recorded.
+        """
+        if self._declared_dispatch() != "px":
+            return False
+        target = self._target_for(label)
+        if (
+            target.get("geometry_trusted") is not False
+            or "actions" not in target
+            or invocable_actions(target.get("actions") or ())
+        ):
+            return False
+        self._note_unmeasured_dispatch(label, target, skipped=True)
+        return True
+
     def _note_unmeasured_dispatch(
-        self, label: str, target: Mapping[str, Any]
+        self, label: str, target: Mapping[str, Any], *, skipped: bool = False
     ) -> None:
         """Keep an unproven route visible.
 
@@ -516,12 +548,17 @@ class DeterministicExplorer:
         coordinate must not be invented - so the run stays semantic and says so
         through the record the runner already reads.
         """
+        # A skipped target was never dispatched, so it says nothing about the
+        # route the rest of the run took; only a semantic fallback does.
+        declared = self._declared_dispatch()
         policy = self.dispatch_policy or {
-            "declared": "ax",
-            "effective": "ax",
+            "declared": declared,
+            "effective": declared if skipped else "ax",
             "reason": UNMEASURED_DISPATCH_REASON,
             "targets": [],
         }
+        if not skipped:
+            policy = {**policy, "effective": "ax"}
         targets = list(policy["targets"])
         known = any(item["target"] == label for item in targets)
         if not known and len(targets) < MAX_UNMEASURED_DISPATCH_TARGETS:
@@ -531,6 +568,7 @@ class DeterministicExplorer:
                     "role": str(target.get("role", "")),
                     "actions": list(target.get("actions") or ()),
                     "geometry_trusted": target.get("geometry_trusted"),
+                    "skipped": skipped,
                 }
             )
         self.dispatch_policy = {**policy, "targets": targets}
