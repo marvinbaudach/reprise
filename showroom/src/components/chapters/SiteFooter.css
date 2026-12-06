@@ -65,3 +65,13 @@
   font-size: 0.875rem;
   color: oklch(72% 0.011 269);
 }
+
+.colophon__privacy {
+  font-size: 0.875rem;
+  color: oklch(72% 0.011 269);
+  text-underline-offset: 0.2em;
+}
+
+.colophon__privacy:hover {
+  color: oklch(97% 0.004 269);
+}
