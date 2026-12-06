@@ -70,11 +70,7 @@ export function flyToTile(
   const dy = to.top + to.height / 2 - (from.top + from.height / 2);
   const scale = to.width / from.width;
   const flight = picture.animate(
-    [
-      { transform: 'none', opacity: 1 },
-      { opacity: 1, offset: 0.6 },
-      { transform: `translate(${dx}px, ${dy}px) scale(${scale})`, opacity: 0.4 },
-    ],
+    [{ transform: 'none' }, { transform: `translate(${dx}px, ${dy}px) scale(${scale})` }],
     { duration: RETURN_MS, easing: RETURN_EASING },
   );
   // Unfilled like the way in, so the landed picture is hidden by hand: it must
