@@ -4,7 +4,7 @@ Reprise release notes are curated from the changes that reached the stable
 branch. They describe user-visible changes rather than reproducing commit
 messages.
 
-## [0.1.385] - 2026-12-06
+## [0.1.386] - 2026-12-06
 
 ### Android
 
