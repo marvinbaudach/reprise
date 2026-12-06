@@ -40,3 +40,50 @@ export function flyFromTile(picture: HTMLElement, tile: HTMLElement | null): () 
   flight.addEventListener('cancel', land);
   return () => flight.cancel();
 }
+
+const RETURN_MS = 300;
+const RETURN_EASING = 'cubic-bezier(0.5, 0, 0.2, 1)';
+
+/**
+ * The way back: the picture shrinks onto the tile it was opened from, and
+ * `onLanded` closes the dialog once it is there. Returns false when there is
+ * no flight to wait for, so the caller closes at once.
+ */
+export function flyToTile(
+  picture: HTMLElement,
+  tile: HTMLElement | null,
+  onLanded: () => void,
+): boolean {
+  if (!tile || typeof picture.animate !== 'function') return false;
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return false;
+  // Only a picture at rest at 1x has a rectangle worth flying from: one still
+  // on its way in would jump to full size first, a zoomed one would land
+  // oversized.
+  if (picture.dataset.flight !== 'landed') return false;
+  if (picture.querySelector('[data-zoomed="true"]')) return false;
+
+  const from = picture.getBoundingClientRect();
+  const to = tile.getBoundingClientRect();
+  if (from.width === 0 || to.width === 0) return false;
+
+  const dx = to.left + to.width / 2 - (from.left + from.width / 2);
+  const dy = to.top + to.height / 2 - (from.top + from.height / 2);
+  const scale = to.width / from.width;
+  const flight = picture.animate(
+    [
+      { transform: 'none', opacity: 1 },
+      { opacity: 1, offset: 0.6 },
+      { transform: `translate(${dx}px, ${dy}px) scale(${scale})`, opacity: 0.4 },
+    ],
+    { duration: RETURN_MS, easing: RETURN_EASING },
+  );
+  // Unfilled like the way in, so the landed picture is hidden by hand: it must
+  // not show at full size for the frame before the dialog is gone.
+  const land = () => {
+    picture.style.visibility = 'hidden';
+    onLanded();
+  };
+  flight.addEventListener('finish', land);
+  flight.addEventListener('cancel', land);
+  return true;
+}
