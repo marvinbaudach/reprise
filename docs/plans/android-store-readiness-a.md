@@ -2,7 +2,7 @@
 slug: android-store-readiness-a
 worktree: /home/marvin/Projects/reprise-android-store-readiness-a
 branch: feature/android-store-readiness-a
-phase: refactored
+phase: shipped
 codex_session:
 created: 2026-12-06
 ---
