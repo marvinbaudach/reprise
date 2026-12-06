@@ -5,6 +5,15 @@ use crate::{LibraryError, MusicLibrary};
 
 #[uniffi::export]
 impl MusicLibrary {
+    /// The document URI of the desktop mirror the last scan followed, or `None`
+    /// when the last scan found none. The phone writes its listens-back report
+    /// into this folder and reads the desktop's acknowledgement from it; with
+    /// no mirror the report belongs in the granted tree's root, as before.
+    pub fn mirror_root_uri(&self) -> Result<Option<String>, LibraryError> {
+        let reader = self.reader()?;
+        reprise_core::library::scanner::followed_mirror_root(&reader).map_err(database_error)
+    }
+
     /// Imports desktop rendering data for the track being presented, or —
     /// when no usable sidecar exists — computes it from the file itself
     /// (decision 5 of the mother plan). A tree that is not registered yet,
@@ -116,7 +125,11 @@ mod tests {
             uri: String,
             _follow_links: bool,
         ) -> Result<Option<SourceFacts>, SafSourceError> {
-            assert_eq!(uri, ROOT);
+            if uri != ROOT {
+                // The scan looks for a desktop mirror before it walks.
+                assert!(uri.contains("reprise-track-metadata.rpl"), "{uri}");
+                return Ok(None);
+            }
             Ok(Some(SourceFacts {
                 display_name: Some("Music".into()),
                 is_file: false,

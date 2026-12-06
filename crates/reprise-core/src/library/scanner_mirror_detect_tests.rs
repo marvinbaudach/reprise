@@ -36,7 +36,7 @@ fn detect(root: &Path, previous: Option<&Path>) -> MirrorDetection {
 }
 
 #[test]
-fn a_list_at_the_tree_root_makes_the_tree_the_mirror() {
+fn mtp_70_a_list_at_the_tree_root_makes_the_tree_the_mirror() {
     let tmp = tempfile::tempdir().unwrap();
     touch(&tmp.path().join(FILE_NAME));
     touch(&tmp.path().join("Reprise").join(FILE_NAME));
@@ -45,7 +45,7 @@ fn a_list_at_the_tree_root_makes_the_tree_the_mirror() {
 }
 
 #[test]
-fn a_mirror_folder_inside_the_tree_is_followed() {
+fn mtp_70_a_mirror_folder_inside_the_tree_is_followed() {
     let tmp = tempfile::tempdir().unwrap();
     touch(&tmp.path().join("Own").join("song.flac"));
     touch(&tmp.path().join("Reprise").join(FILE_NAME));
@@ -57,7 +57,7 @@ fn a_mirror_folder_inside_the_tree_is_followed() {
 }
 
 #[test]
-fn a_storage_root_tree_finds_music_reprise() {
+fn mtp_70_a_storage_root_tree_finds_music_reprise() {
     let tmp = tempfile::tempdir().unwrap();
     touch(&tmp.path().join("Music").join("Reprise").join(FILE_NAME));
 
@@ -68,7 +68,7 @@ fn a_storage_root_tree_finds_music_reprise() {
 }
 
 #[test]
-fn no_list_anywhere_is_an_ordinary_library() {
+fn mtp_70_no_list_anywhere_is_an_ordinary_library() {
     let tmp = tempfile::tempdir().unwrap();
     touch(&tmp.path().join("Own").join("song.flac"));
     std::fs::create_dir_all(tmp.path().join("Reprise")).unwrap();
@@ -77,7 +77,7 @@ fn no_list_anywhere_is_an_ordinary_library() {
 }
 
 #[test]
-fn a_decoy_list_elsewhere_is_never_looked_at() {
+fn mtp_70_a_decoy_list_elsewhere_is_never_looked_at() {
     let tmp = tempfile::tempdir().unwrap();
     touch(&tmp.path().join("Own").join("Reprise").join(FILE_NAME));
     touch(&tmp.path().join("Elsewhere").join(FILE_NAME));
@@ -131,7 +131,7 @@ impl LibrarySource for Flaky {
 }
 
 #[test]
-fn an_unreadable_tree_root_is_not_guessed_about() {
+fn mtp_70_an_unreadable_tree_root_is_not_guessed_about() {
     let tmp = tempfile::tempdir().unwrap();
     let source = Flaky {
         unknown_under: vec![tmp.path().to_owned()],
@@ -143,7 +143,7 @@ fn an_unreadable_tree_root_is_not_guessed_about() {
 }
 
 #[test]
-fn a_candidate_that_was_never_the_mirror_may_answer_oddly() {
+fn mtp_70_a_candidate_that_was_never_the_mirror_may_answer_oddly() {
     let tmp = tempfile::tempdir().unwrap();
     let source = Flaky {
         unknown_under: vec![tmp.path().join("Reprise"), tmp.path().join("Music")],
@@ -155,7 +155,7 @@ fn a_candidate_that_was_never_the_mirror_may_answer_oddly() {
 }
 
 #[test]
-fn the_mirror_the_last_scan_followed_is_never_skipped_when_it_cannot_be_probed() {
+fn mtp_70_the_mirror_the_last_scan_followed_is_never_skipped_when_it_cannot_be_probed() {
     let tmp = tempfile::tempdir().unwrap();
     let source = Flaky {
         unknown_under: vec![tmp.path().join("Reprise")],
