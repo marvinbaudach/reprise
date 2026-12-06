@@ -511,10 +511,18 @@ jobs:
             ~/.cargo/git
           key: release-android-cargo-${{ hashFiles('Cargo.lock') }}
 
+      # The runner image's preinstalled NDK moves with the image, and a
+      # different NDK builds a different `.so`. android/ndk-version.txt pins
+      # one; installing it is a no-op where it is already there.
+      - name: Install the pinned Android NDK
+        run: |
+          printf 'y\n' | "${ANDROID_HOME:?}/cmdline-tools/latest/bin/sdkmanager" \
+            --install "ndk;$(tr -d '[:space:]' < android/ndk-version.txt)"
+
       - name: Build both native ABIs and generate bindings
         run: |
           export ANDROID_HOME="${ANDROID_SDK_ROOT:-${ANDROID_HOME:?}}"
-          export ANDROID_NDK_HOME="${ANDROID_NDK_LATEST_HOME:?}"
+          export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/$(tr -d '[:space:]' < android/ndk-version.txt)"
           ANDROID_TARGET=aarch64-linux-android ANDROID_ABI=arm64-v8a ANDROID_API=26 scripts/android-build.sh
           ANDROID_TARGET=x86_64-linux-android ANDROID_ABI=x86_64 ANDROID_API=26 scripts/android-build.sh
 
@@ -559,6 +567,13 @@ jobs:
         env:
           REPRISE_REQUIRE_RELEASE_SIGNING: ${{ steps.signing.outputs.require }}
         run: android/gradlew -p android --no-daemon :app:assembleRelease
+
+      # Google Play takes only bundles. Same upload key and the same signing
+      # requirement as the APK; pull requests keep the debug fallback.
+      - name: Bundle the minified release AAB
+        env:
+          REPRISE_REQUIRE_RELEASE_SIGNING: ${{ steps.signing.outputs.require }}
+        run: android/gradlew -p android --no-daemon :app:bundleRelease
 
       - name: Verify signature, certificate, and versions
         id: package
@@ -633,6 +648,67 @@ jobs:
           printf 'Built %s (%s bytes), versionCode %s.\n' \
             "$apk" "$(stat -c %s "$apk")" "$gradle_code" >> "$GITHUB_STEP_SUMMARY"
 
+      # apksigner does not read bundles, so jarsigner checks the signature and
+      # keytool reads the signer certificate, which is then compared with the
+      # upload key exactly as the APK's is.
+      - name: Verify the bundle signature and name it
+        id: bundle
+        env:
+          PRODUCTION_SIGNING: ${{ steps.signing.outputs.production }}
+          ANDROID_VERSION: ${{ steps.package.outputs.version }}
+        run: |
+          set -euo pipefail
+          source_aab=android/app/build/outputs/bundle/release/app-release.aab
+          [[ -s $source_aab ]]
+
+          # Without -strict: a self-signed upload key draws warnings that
+          # -strict would turn into a failure. An unsigned bundle exits 0 with
+          # "jar is unsigned", so the verdict is the literal line, not the status.
+          verdict=$(jarsigner -verify -verbose -certs "$source_aab")
+          grep -q '^jar verified\.' <<< "$verdict" || {
+            echo "jarsigner did not verify $source_aab" >&2
+            tail -20 <<< "$verdict" >&2
+            exit 1
+          }
+
+          certificate=$(keytool -printcert -jarfile "$source_aab")
+          printf '%s\n' "$certificate"
+
+          if [[ $PRODUCTION_SIGNING == true ]]; then
+            fingerprint_file=android/signing/upload-key-sha256.txt
+            expected=$(grep -E '^[0-9A-Fa-f]{2}(:[0-9A-Fa-f]{2}){31}$' "$fingerprint_file" || true)
+            if [[ -z $expected ]]; then
+              echo "android/signing/upload-key-sha256.txt still contains its placeholder; " \
+                "add the upload certificate SHA-256" >&2
+              exit 1
+            fi
+            mapfile -t actual < <(
+              sed -n 's/^[[:space:]]*SHA256:[[:space:]]*//p' <<< "$certificate" |
+                tr -d ':' | tr 'A-F' 'a-f' | sort -u
+            )
+            if (( ${#actual[@]} == 0 )); then
+              echo "Could not read any certificate SHA-256 from keytool output" >&2
+              exit 1
+            fi
+            if (( ${#actual[@]} > 1 )); then
+              echo "AAB carries more than one signer certificate: ${actual[*]}" >&2
+              exit 1
+            fi
+            expected=${expected//:/}
+            if [[ ${actual[0]} != "${expected,,}" ]]; then
+              echo "AAB certificate SHA-256 does not match android/signing/upload-key-sha256.txt" >&2
+              echo "  expected ${expected,,}" >&2
+              echo "  actual   ${actual[0]}" >&2
+              exit 1
+            fi
+          fi
+
+          aab="Reprise-Android-$ANDROID_VERSION.aab"
+          cp "$source_aab" "$aab"
+          sha256sum "$aab" > "$aab.sha256"
+          echo "aab=$aab" >> "$GITHUB_OUTPUT"
+          printf 'Built %s (%s bytes).\n' "$aab" "$(stat -c %s "$aab")" >> "$GITHUB_STEP_SUMMARY"
+
       - name: Upload universal APK
         uses: actions/upload-artifact@v7
         with:
@@ -640,6 +716,8 @@ jobs:
           path: |
             ${{ steps.package.outputs.apk }}
             ${{ steps.package.outputs.apk }}.sha256
+            ${{ steps.bundle.outputs.aab }}
+            ${{ steps.bundle.outputs.aab }}.sha256
           if-no-files-found: error
           retention-days: 14
 
@@ -766,7 +844,8 @@ jobs:
             --target "$GITHUB_SHA" \
             --title "Reprise $DESKTOP_VERSION" \
             --notes-file release-notes.md \
-            dist/*.flatpak dist/*.flatpak.sha256 dist/*.apk dist/*.apk.sha256
+            dist/*.flatpak dist/*.flatpak.sha256 dist/*.apk dist/*.apk.sha256 \
+            dist/*.aab dist/*.aab.sha256
 
       - name: Verify every draft asset is present and non-empty
         run: |
@@ -777,7 +856,9 @@ jobs:
             "Reprise-$DESKTOP_VERSION.flatpak" \
             "Reprise-$DESKTOP_VERSION.flatpak.sha256" \
             "Reprise-Android-$ANDROID_VERSION.apk" \
-            "Reprise-Android-$ANDROID_VERSION.apk.sha256"
+            "Reprise-Android-$ANDROID_VERSION.apk.sha256" \
+            "Reprise-Android-$ANDROID_VERSION.aab" \
+            "Reprise-Android-$ANDROID_VERSION.aab.sha256"
           do
             size=$(jq -r --arg name "$asset" '.assets[] | select(.name == $name) | .size' <<< "$release")
             [[ $size =~ ^[1-9][0-9]*$ ]] || {
