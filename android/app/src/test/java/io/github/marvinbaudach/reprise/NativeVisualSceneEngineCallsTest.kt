@@ -10,9 +10,11 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowLog
 import uniffi.reprise_android_ffi.AndroidBassPressure
 import uniffi.reprise_android_ffi.AndroidVisualEngineInterface
 import uniffi.reprise_android_ffi.AndroidVisualFrame
+import uniffi.reprise_android_ffi.AndroidVisualizerEvent
 
 /** Every call across the FFI boundary costs main-thread time, so the calls themselves are the contract. */
 @RunWith(RobolectricTestRunner::class)
@@ -234,10 +236,46 @@ class NativeVisualSceneEngineCallsTest {
         assertEquals(listOf("close"), native.calls)
     }
 
+    @Test
+    fun anEngineEventIsLoggedWithThePhonesMonotonicTimeOfItsOccurrence() {
+        nowNanos = 9_000L * NANOS_PER_MILLI
+        native.frame = liveFrame(kick = 0.5f).copy(
+            nowMs = 1_250uL,
+            events = listOf(AndroidVisualizerEvent(atMs = 1_000uL, text = "holdReleased x")),
+        )
+
+        engine.tick()
+
+        assertEquals(listOf("holdReleased x monoMs=8750"), visualizerLog())
+    }
+
+    @Test
+    fun aFrameWithoutEventsLogsNothing() {
+        native.frame = liveFrame(kick = 0.5f)
+
+        engine.tick()
+
+        assertEquals(emptyList<String>(), visualizerLog())
+    }
+
+    @Test
+    fun theKotlinEndOfAHistoryResetIsLoggedWithTheMonotonicTime() {
+        nowNanos = 4_200L * NANOS_PER_MILLI
+
+        engine.resetAudioHistory()
+
+        assertEquals(listOf("resetAudioHistoryCall monoMs=4200"), visualizerLog())
+    }
+
+    private fun visualizerLog(): List<String> =
+        ShadowLog.getLogsForTag("RepriseVisualizer").map { it.msg }
+
     private fun liveFrame(kick: Float) = AndroidVisualFrame(
         advanced = true,
         hasLiveAudio = true,
         bassPressure = pressure(kick),
+        nowMs = 0uL,
+        events = emptyList(),
     )
 
     private fun pressure(kick: Float) = AndroidBassPressure(
@@ -250,6 +288,7 @@ class NativeVisualSceneEngineCallsTest {
     )
 
     private companion object {
+        const val NANOS_PER_MILLI = 1_000_000L
         const val FRAME_NANOS = 16_666_667L
         const val STALE_NANOS = 60_000_000L
         const val FRAMES = 5

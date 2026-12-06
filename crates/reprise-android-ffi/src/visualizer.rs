@@ -5,10 +5,12 @@
 
 mod adopted_shape_hold;
 mod clock;
+mod diagnostics;
 mod frame;
 mod live_audio;
 mod scene_encoding;
 mod stored_frame_grace;
+mod stream_boundary;
 
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError, TryLockError};
@@ -17,12 +19,17 @@ use std::time::Duration;
 use reprise_core::playback::{BassPressure, BassPressureDetector, SPECTRUM_BAND_COUNT};
 use reprise_core::visuals::{spectrum_frame_from_bands, VisualEngine};
 
-use adopted_shape_hold::AdoptedShapeHold;
+use adopted_shape_hold::{AdoptedShapeHold, HoldPhase, HoldVerdict, ReleaseReason};
 pub(crate) use clock::MonotonicClock;
 use clock::SystemMonotonicClock;
+pub use diagnostics::AndroidVisualizerEvent;
+use diagnostics::{EventLog, FirstPcmProbe, VisualizerEvent};
 pub use frame::AndroidVisualFrame;
 pub(crate) use scene_encoding::encode_scene;
 use stored_frame_grace::StoredFrameGrace;
+use stream_boundary::{
+    expire_stale_live_audio, reconcile_stream_generation, reset_live_presentation,
+};
 
 #[cfg(test)]
 pub(crate) use live_audio::TARGET_PCM_BUFFER_DURATION;
@@ -38,7 +45,10 @@ const TRANSPORT_ANSWER_GRACE: Duration = Duration::from_millis(1_500);
 /// How long the last live shape stays adoptable: the old stream goes stale
 /// after [`LIVE_AUDIO_STALE_AFTER`], and the swipe's new panel may compose up
 /// to [`TRANSPORT_ANSWER_GRACE`] after that. A shape older than this is one the
-/// viewer saw fall away long ago, which must not pop back on screen.
+/// viewer saw fall away long ago, which must not pop back on screen. The same
+/// span bounds an adopted shape that waits for PCM which never comes, when no
+/// stored analysis frames arrive: with them, the stored-frame grace
+/// (`ADOPTED_SHAPE_STORED_FRAME_GRACE`, 500 ms) replaces the shape first.
 pub(crate) const ADOPTABLE_SHAPE_MAX_AGE: Duration =
     LIVE_AUDIO_STALE_AFTER.saturating_add(TRANSPORT_ANSWER_GRACE);
 
@@ -78,6 +88,7 @@ struct VisualState {
     has_ingested: bool,
     has_analysis: bool,
     adopted_shape_hold: AdoptedShapeHold,
+    diagnostics: EventLog,
     // Own deadline, independent of the PCM hold phase, so a stream reset cannot
     // end it; also holds the latest stored frame it blocked.
     stored_frame_grace: StoredFrameGrace,
@@ -157,6 +168,7 @@ pub struct AndroidVisualEngine {
     pending_shape_seed: Mutex<Option<[f32; SPECTRUM_BAND_COUNT]>>,
     stream_generation: AtomicU64,
     dropped_audio_frames: AtomicU64,
+    first_pcm: FirstPcmProbe,
     clock: Arc<dyn MonotonicClock>,
 }
 
@@ -358,7 +370,7 @@ impl AndroidVisualEngine {
         state.set_engine_playing(playing, now);
         state.engine.adopt_shape(&frame);
         state.has_ingested = true;
-        state.adopted_shape_hold.begin();
+        state.adopted_shape_hold.begin(now);
         state.stored_frame_grace.begin(now);
         state.awaiting_stream_after_reset = false;
     }
@@ -413,6 +425,7 @@ impl AndroidVisualEngine {
             reset_live_processor(&mut live_audio_slot, current_generation);
             return false;
         }
+        self.first_pcm.observe(stream_generation, &*self.clock);
         true
     }
 
@@ -444,15 +457,38 @@ impl AndroidVisualEngine {
         // before display. Taking both before the generation changes keeps a
         // later reconciliation from mistaking this reset for a stream boundary.
         let mut live_audio = self.lock_live_audio();
-        *self.lock_pending_shape_seed() = None;
+        // A shape parked by `adopt_shape` stays: the resume before the first
+        // PCM is the same adoption, and only a stream boundary drops the seed.
         let mut state = self.lock();
+        let now = self.clock.now();
+        // Read before the history reset below zeroes the smoother's output.
+        let smoother_mean = live_audio
+            .as_ref()
+            .map(|live_audio| diagnostics::mean(&live_audio.bands));
         let stream_generation = self.advance_stream_generation();
         // The same stream resumes: this is a gap, not a boundary, so the
         // processor keeps its gain and shape and nothing is measured again.
         reset_live_history(&mut live_audio, stream_generation);
         state.stream_generation = stream_generation;
-        state.adopted_shape_hold.clear();
-        state.last_live_audio_at = state.has_live_audio.then(|| self.clock.now());
+        let hold = state.adopted_shape_hold.phase();
+        let has_live_audio = state.has_live_audio;
+        state.diagnostics.record(
+            now,
+            VisualizerEvent::HistoryReset {
+                hold,
+                has_live_audio,
+            },
+        );
+        // A swiped-in shape still waiting for the new stream's first sound
+        // outlives the resume that follows its buffering: that gap is the new
+        // stream starting, not another boundary, and the hold ends on its own
+        // window of the stream's audio. Once the stream has spoken, a gap does
+        // end it.
+        if !matches!(hold, HoldPhase::Inactive | HoldPhase::AwaitingSignal) {
+            state.adopted_shape_hold.clear();
+            state.report_hold_release(ReleaseReason::HistoryReset, now, smoother_mean);
+        }
+        state.last_live_audio_at = state.has_live_audio.then_some(now);
         state.live_pressure = silent_pressure();
     }
 
@@ -514,13 +550,18 @@ impl AndroidVisualEngine {
             state.engine.set_has_track(true);
             let playing = state.playing;
             state.set_engine_playing(playing, now);
-            let hold_adopted_shape = state.adopted_shape_hold.should_hold(
+            let hold = state.adopted_shape_hold.evaluate(
                 live_frame.boundary_waiting,
                 live_frame.signal_present,
                 live_frame.analyzed_samples,
                 live_frame.boundary_window_samples,
             );
-            if !hold_adopted_shape {
+            if let HoldVerdict::Released(reason) = hold {
+                // Before the ingest below: the display is what was on screen.
+                let smoother_mean = diagnostics::mean(live_frame.frame.bands());
+                state.report_hold_release(reason, now, Some(smoother_mean));
+            }
+            if !hold.holds() {
                 state.engine.ingest(&live_frame.frame);
                 state.has_ingested = true;
                 ingested_live_frame = true;
@@ -533,6 +574,22 @@ impl AndroidVisualEngine {
         } else {
             false
         };
+
+        if !analyzed_live_frame
+            && state
+                .adopted_shape_hold
+                .expire_unheard(now, ADOPTABLE_SHAPE_MAX_AGE)
+        {
+            // A new stream that delivers no PCM never runs the window that
+            // `evaluate` counts in samples, so the clock ends the hold.
+            let smoother_mean = live_audio_slot
+                .as_ref()
+                .map(|live_audio| diagnostics::mean(&live_audio.bands));
+            state.report_hold_release(ReleaseReason::NoSignalTimeout, now, smoother_mean);
+            let playing = state.playing;
+            let has_audio = state.has_audio(now);
+            state.set_engine_playing(playing && has_audio, now);
+        }
 
         let ingested_stored_frame = !analyzed_live_frame
             && (state.ingest_remembered_stored_frame(now)
@@ -581,59 +638,6 @@ fn silent_pressure() -> BassPressure {
     BassPressureDetector::new(1).observe(&[])
 }
 
-/// Resets CAVA/bass-detector bookkeeping shared by two different callers: a
-/// genuine decoded-stream boundary (`reset_audio_stream`, `note_track_changed`,
-/// or any state catching up to one of those through
-/// [`reconcile_stream_generation`] — `reset_audio_history` deliberately does
-/// not go through here at all, so a later reconciliation cannot mistake its
-/// own generation bump for one) and ordinary live-audio staleness
-/// (`expire_stale_live_audio`), which bumps nothing and calls this with the
-/// same generation. Only the former holds the display
-/// (see `awaiting_stream_after_reset`'s doc): staleness during otherwise
-/// uninterrupted live playback keeps its existing paused/idle fallback
-/// instead, exactly as before this fix — a stall that never speaks again
-/// must not freeze the screen forever just because live audio happened to go
-/// quiet for one measurement.
-fn reset_live_presentation(
-    state: &mut VisualState,
-    stream_generation: u64,
-    now: Duration,
-    holds_display: bool,
-) {
-    state.stream_generation = stream_generation;
-    state.adopted_shape_hold.clear();
-    state.has_live_audio = false;
-    state.last_live_audio_at = None;
-    state.live_pressure = silent_pressure();
-    state.engine.set_retain_paused_live_shape(false);
-    // Only a stream that is playing has a picture worth holding: a boundary
-    // that lands while paused or stopped must let the resting projection show,
-    // or a later resume would snap the old picture back on screen.
-    state.awaiting_stream_after_reset = holds_display && state.playing;
-    let has_audio = state.has_audio(now);
-    state.set_engine_playing(state.playing && has_audio, now);
-}
-
-fn reconcile_stream_generation(state: &mut VisualState, stream_generation: u64, now: Duration) {
-    if state.stream_generation != stream_generation {
-        reset_live_presentation(state, stream_generation, now, true);
-    }
-}
-
-fn expire_stale_live_audio(state: &mut VisualState, now: Duration) {
-    if state.has_live_audio && !live_audio_is_current(state, now) {
-        reset_live_presentation(state, state.stream_generation, now, false);
-    }
-}
-
-fn live_audio_is_current(state: &VisualState, now: Duration) -> bool {
-    state.has_live_audio
-        && (state.playback_intent == PlaybackIntent::Paused
-            || state
-                .last_live_audio_at
-                .is_some_and(|last| now.saturating_sub(last) < LIVE_AUDIO_STALE_AFTER))
-}
-
 impl Default for AndroidVisualEngine {
     fn default() -> Self {
         Self::new()
@@ -651,6 +655,7 @@ impl AndroidVisualEngine {
                 has_ingested: false,
                 has_analysis: false,
                 adopted_shape_hold: AdoptedShapeHold::default(),
+                diagnostics: EventLog::default(),
                 stored_frame_grace: StoredFrameGrace::default(),
                 has_live_audio: false,
                 awaiting_stream_after_reset: false,
@@ -665,6 +670,7 @@ impl AndroidVisualEngine {
             pending_shape_seed: Mutex::new(None),
             stream_generation: AtomicU64::new(0),
             dropped_audio_frames: AtomicU64::new(0),
+            first_pcm: FirstPcmProbe::default(),
             clock,
         }
     }
