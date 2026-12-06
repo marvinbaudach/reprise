@@ -237,3 +237,203 @@ fn ac_29_a_swipe_after_a_user_pause_adopts_the_paused_display() {
         "a swipe from a paused song must not pop the minutes-old live shape back on screen"
     );
 }
+
+/// What the phone does for a swipe to the next song: the old stream's
+/// boundary, the track change, the adopted shape, and then the resume after
+/// the new stream's buffering, which drops the decoder history before any PCM
+/// of the new song has been heard (#1091).
+fn swipe_then_resume_after_buffering(engine: &AndroidVisualEngine) -> Vec<f32> {
+    let shown = engine.adoptable_bands();
+    engine.reset_audio_stream();
+    engine.note_track_changed();
+    engine.adopt_shape(shown.clone());
+    engine.set_playing(true);
+    engine.reset_audio_history();
+    shown
+}
+
+/// Device ticks, of 800 frames at 48 kHz, that still lie inside the boundary
+/// window the hold waits out.
+const HELD_TICKS: usize = 8;
+/// A held shape does not move; this allows for rounding only. Left to the
+/// smoother's gravity instead, the tallest bar is below it after five ticks.
+const HELD_SHAPE_FLOOR: f32 = 0.99;
+
+fn silent_device_tick(engine: &AndroidVisualEngine, clock: &FakeMonotonicClock) {
+    let pcm = vec![0; DEVICE_TICK_FRAMES * 2 * size_of::<i16>()];
+    ingest_one_live_block(engine, clock, &pcm, 48_000);
+}
+
+/// The tallest bar: a single tone lights few bars, so a mean over all of them
+/// hardly moves when that one bar collapses.
+fn tallest(bands: &[f32]) -> f32 {
+    bands.iter().copied().fold(0.0, f32::max)
+}
+
+#[test]
+fn ac_29_a_swiped_in_shape_survives_the_resume_after_buffering_while_the_new_song_is_silent() {
+    let clock = Arc::new(FakeMonotonicClock::default());
+    let engine = AndroidVisualEngine::with_clock(clock.clone());
+    play_live_tone(&engine, &clock);
+    let shown = swipe_then_resume_after_buffering(&engine);
+    let shown_tallest = tallest(&shown);
+    assert!(
+        shown_tallest > 0.5,
+        "setup: a live shape was adopted: {shown:?}"
+    );
+
+    // The new song opens on a quiet lead-in: its first blocks are silent.
+    let mut lowest_tallest = f32::MAX;
+    for _ in 0..HELD_TICKS {
+        silent_device_tick(&engine, &clock);
+        lowest_tallest = lowest_tallest.min(tallest(&engine.current_bands()));
+    }
+
+    assert!(
+        lowest_tallest >= shown_tallest * HELD_SHAPE_FLOOR,
+        "the resume let go of the adopted shape: its tallest bar fell from {shown_tallest} to {lowest_tallest}"
+    );
+}
+
+#[test]
+fn ac_29_a_swiped_in_shape_kept_through_the_resume_is_still_let_go_when_the_new_song_stays_silent()
+{
+    let clock = Arc::new(FakeMonotonicClock::default());
+    let engine = AndroidVisualEngine::with_clock(clock.clone());
+    play_live_tone(&engine, &clock);
+    let shown = swipe_then_resume_after_buffering(&engine);
+
+    // Far beyond the boundary window: a hold that survived the resume must
+    // still end, or a silent song would freeze the previous song's bars.
+    for _ in 0..200 {
+        silent_device_tick(&engine, &clock);
+    }
+
+    assert!(
+        tallest(&engine.current_bands()) < tallest(&shown) * 0.1,
+        "the kept hold never ended: {:?}",
+        engine.current_bands()
+    );
+}
+
+/// Float noise the resting projection may leave just below zero.
+const SCENE_NOISE: f32 = 1e-6;
+
+fn bare_display_tick(engine: &AndroidVisualEngine, clock: &FakeMonotonicClock) {
+    clock.advance(Duration::from_millis(16));
+    engine.tick();
+}
+
+#[test]
+fn ac_29_a_swiped_in_shape_is_held_until_the_adoption_bound_when_no_pcm_comes() {
+    let clock = Arc::new(FakeMonotonicClock::default());
+    let engine = AndroidVisualEngine::with_clock(clock.clone());
+    play_live_tone(&engine, &clock);
+    let shown = swipe_then_resume_after_buffering(&engine);
+
+    // The resume came and went, and the new stream has said nothing at all.
+    let held_ticks = ADOPTABLE_SHAPE_MAX_AGE.as_millis() as usize / 16 - 1;
+    for _ in 0..held_ticks {
+        bare_display_tick(&engine, &clock);
+    }
+
+    assert!(
+        tallest(&engine.current_bands()) >= tallest(&shown) * HELD_SHAPE_FLOOR,
+        "the shape was let go before the bound: {:?}",
+        engine.current_bands()
+    );
+}
+
+#[test]
+fn ac_29_a_swiped_in_shape_is_let_go_after_the_adoption_bound_when_no_pcm_ever_comes() {
+    let clock = Arc::new(FakeMonotonicClock::default());
+    let engine = AndroidVisualEngine::with_clock(clock.clone());
+    play_live_tone(&engine, &clock);
+    let shown = swipe_then_resume_after_buffering(&engine);
+
+    clock.advance(ADOPTABLE_SHAPE_MAX_AGE + Duration::from_millis(1));
+    engine.tick();
+    for _ in 0..120 {
+        bare_display_tick(&engine, &clock);
+    }
+
+    assert!(
+        tallest(&engine.current_bands()) < tallest(&shown) * 0.5,
+        "a stream that never speaks pinned the adopted shape: {:?}",
+        engine.current_bands()
+    );
+}
+
+#[test]
+fn ac_29_a_shape_adopted_by_a_fresh_engine_survives_the_resume_before_the_first_pcm() {
+    // Each Now Playing panel has a fresh engine: no live processor exists when
+    // the shape is adopted, so it is parked for the first PCM block to seed.
+    let clock = Arc::new(FakeMonotonicClock::default());
+    let engine = AndroidVisualEngine::with_clock(clock.clone());
+    engine.set_playback_intended(true);
+    engine.adopt_shape(vec![0.9; SPECTRUM_BAND_COUNT]);
+    engine.set_playing(true);
+    let adopted = tallest(&engine.current_bands());
+    assert!(adopted > 0.5, "setup: a shape is on screen: {adopted}");
+
+    // The resume after the new stream's buffering comes before any PCM.
+    engine.reset_audio_history();
+
+    let mut lowest = f32::MAX;
+    for chunk in 0..HELD_TICKS {
+        let pcm = stereo_sine_pcm16(200.0, 48_000, chunk, DEVICE_TICK_FRAMES);
+        ingest_one_live_block(&engine, &clock, &pcm, 48_000);
+        lowest = lowest.min(tallest(&engine.current_bands()));
+    }
+
+    assert!(
+        lowest >= adopted * 0.9,
+        "the resume dropped the parked seed, so the first PCM drew an unseeded ramp: \
+         the tallest bar fell from {adopted} to {lowest}"
+    );
+}
+
+#[test]
+fn a_paused_swiped_in_hold_ends_by_the_clock_and_a_later_resume_draws_a_sane_scene() {
+    let clock = Arc::new(FakeMonotonicClock::default());
+    let engine = AndroidVisualEngine::with_clock(clock.clone());
+    play_live_tone(&engine, &clock);
+    let shown = engine.adoptable_bands();
+    engine.reset_audio_stream();
+    engine.note_track_changed();
+    engine.adopt_shape(shown.clone());
+
+    // The user pauses on the swiped-in song and leaves it past the bound.
+    engine.set_playback_intended(false);
+    engine.set_playing(false);
+    for _ in 0..(ADOPTABLE_SHAPE_MAX_AGE.as_millis() as usize / 16 + 10) {
+        bare_display_tick(&engine, &clock);
+    }
+    engine.set_playback_intended(true);
+    engine.set_playing(true);
+    for _ in 0..30 {
+        bare_display_tick(&engine, &clock);
+    }
+
+    let texts: Vec<String> = engine.frame().events.into_iter().map(|e| e.text).collect();
+    let released: Vec<&String> = texts
+        .iter()
+        .filter(|text| text.starts_with("holdReleased"))
+        .collect();
+    assert_eq!(released.len(), 1, "got: {texts:?}");
+    assert!(
+        released[0].starts_with("holdReleased reason=no_signal_timeout "),
+        "got: {released:?}"
+    );
+    let bands = engine.current_bands();
+    assert!(
+        bands
+            .iter()
+            .all(|band| band.is_finite() && (-SCENE_NOISE..=1.0).contains(band)),
+        "a resumed scene must stay drawable: {bands:?}"
+    );
+    assert!(
+        tallest(&bands) < tallest(&shown),
+        "the resumed scene must not pin the long-gone adopted shape: {bands:?}"
+    );
+}
