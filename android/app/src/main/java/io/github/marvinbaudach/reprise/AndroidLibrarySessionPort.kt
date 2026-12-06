@@ -70,7 +70,27 @@ internal class AndroidLibrarySessionPort(
             "Scan completed: added=${summary.added} updated=${summary.updated} " +
                 "errors=${summary.errors}",
         )
+        rememberMirrorRoot()
         afterScan(summary)
+    }
+
+    /**
+     * Remembers the desktop mirror this scan followed, for the listen report's
+     * location (MTP-71), and publishes the report there: the first scan that
+     * follows a mirror moves the report into it.
+     */
+    private fun rememberMirrorRoot() {
+        val mirrorRoot = runCatching { library.mirrorRootUri() }
+            .onFailure { error -> Log.w(TAG, "Could not read the followed desktop mirror", error) }
+            .getOrNull()
+        preferences.edit(commit = true) {
+            if (mirrorRoot == null) {
+                remove(MIRROR_ROOT_URI_PREFERENCE)
+            } else {
+                putString(MIRROR_ROOT_URI_PREFERENCE, mirrorRoot)
+            }
+        }
+        rememberedTreeUri()?.let { treeUri -> publishListenReport(Uri.parse(treeUri)) }
     }
 
     override fun lastScanCompletedAtMs(): Long =
@@ -167,7 +187,11 @@ internal class AndroidLibrarySessionPort(
     }
 
     private fun publishListenReport(treeUri: Uri) {
-        val files = AndroidListenReportFiles(resolver, treeUri)
+        val files = listenReportFiles(
+            resolver,
+            treeUri,
+            preferences.getString(MIRROR_ROOT_URI_PREFERENCE, null),
+        )
         ListenReportWriter(
             readAcknowledgement = files::readAcknowledgement,
             produceReport = library::prepareListenReport,

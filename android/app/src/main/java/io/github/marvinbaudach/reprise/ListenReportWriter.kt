@@ -11,6 +11,9 @@ import java.io.IOException
 internal const val LISTEN_REPORT_FILE_NAME = "reprise-listens-back.rpl"
 internal const val LISTEN_REPORT_ACKNOWLEDGEMENT_FILE_NAME = "reprise-listens-back-ack.rpl"
 
+/** The desktop mirror the last scan followed, as a document URI inside the granted tree. */
+internal const val MIRROR_ROOT_URI_PREFERENCE = "library_mirror_root_uri"
+
 /**
  * Moves Core-produced report bytes across the Android storage boundary.
  *
@@ -29,10 +32,33 @@ internal class ListenReportWriter(
     }
 }
 
-/** Kotlin's read/write ownership of the selected DocumentsProvider tree. */
+/**
+ * The files of the listen report, in the folder the desktop reads them from:
+ * the mirror root when the last scan followed a mirror inside [treeUri]
+ * (MTP-71), else the root of the tree. A remembered mirror that does not lie in
+ * this tree is a leftover of an earlier folder choice and is ignored.
+ */
+internal fun listenReportFiles(
+    resolver: ContentResolver,
+    treeUri: Uri,
+    mirrorRootUri: String?,
+): AndroidListenReportFiles = AndroidListenReportFiles(
+    resolver,
+    treeUri,
+    mirrorRootUri
+        ?.takeIf { it.startsWith("$treeUri/document/") }
+        ?.let { runCatching { DocumentsContract.getDocumentId(Uri.parse(it)) }.getOrNull() }
+        ?: DocumentsContract.getTreeDocumentId(treeUri),
+)
+
+/**
+ * Kotlin's read/write ownership of one folder of the selected DocumentsProvider
+ * tree: the document [directoryDocumentId], the tree's root unless told otherwise.
+ */
 internal class AndroidListenReportFiles(
     private val resolver: ContentResolver,
     private val treeUri: Uri,
+    private val directoryDocumentId: String = DocumentsContract.getTreeDocumentId(treeUri),
 ) {
     fun readAcknowledgement(): ByteArray? {
         val document = child(LISTEN_REPORT_ACKNOWLEDGEMENT_FILE_NAME) ?: return null
@@ -54,8 +80,10 @@ internal class AndroidListenReportFiles(
     }
 
     private fun child(displayName: String): Uri? {
-        val rootId = DocumentsContract.getTreeDocumentId(treeUri)
-        val children = DocumentsContract.buildChildDocumentsUriUsingTree(treeUri, rootId)
+        val children = DocumentsContract.buildChildDocumentsUriUsingTree(
+            treeUri,
+            directoryDocumentId,
+        )
         return resolver.query(children, CHILD_PROJECTION, Bundle.EMPTY, null)?.use { cursor ->
             val idColumn = cursor.getColumnIndexOrThrow(
                 DocumentsContract.Document.COLUMN_DOCUMENT_ID,
@@ -76,13 +104,10 @@ internal class AndroidListenReportFiles(
     }
 
     private fun createReport(): Uri {
-        val root = DocumentsContract.buildDocumentUriUsingTree(
-            treeUri,
-            DocumentsContract.getTreeDocumentId(treeUri),
-        )
+        val directory = DocumentsContract.buildDocumentUriUsingTree(treeUri, directoryDocumentId)
         return DocumentsContract.createDocument(
             resolver,
-            root,
+            directory,
             "application/octet-stream",
             LISTEN_REPORT_FILE_NAME,
         ) ?: throw FileNotFoundException("The provider did not create the listen report")

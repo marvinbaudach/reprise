@@ -730,10 +730,13 @@ open class ReprisePlaybackService : MediaLibraryService() {
 
     private fun publishListenReport() {
         val session = coreSession ?: return
-        val treeUri = getSharedPreferences("reprise_android", MODE_PRIVATE)
-            .getString(TREE_URI_PREFERENCE, null)
-            ?: return
-        val files = AndroidListenReportFiles(contentResolver, Uri.parse(treeUri))
+        val preferences = getSharedPreferences("reprise_android", MODE_PRIVATE)
+        val treeUri = preferences.getString(TREE_URI_PREFERENCE, null) ?: return
+        val files = listenReportFiles(
+            contentResolver,
+            Uri.parse(treeUri),
+            preferences.getString(MIRROR_ROOT_URI_PREFERENCE, null),
+        )
         ListenReportWriter(
             readAcknowledgement = files::readAcknowledgement,
             produceReport = session::prepareListenReport,
