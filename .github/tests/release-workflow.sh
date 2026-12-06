@@ -309,6 +309,21 @@ apk_upload = named_step("apk", "Upload universal APK")
 assert apk_upload.get("with", {}).get("name") == (
     "reprise-apk-${{ steps.package.outputs.version }}"
 ), "APK upload artifact name must use the package step version"
+mapping_upload = named_step("apk", "Upload R8 mapping")
+mapping_with = mapping_upload.get("with", {})
+assert mapping_upload.get("uses") == "actions/upload-artifact@v7"
+assert mapping_with.get("name") == (
+    "reprise-apk-mapping-${{ steps.package.outputs.version }}"
+), "R8 mapping artifact name must use the package step version"
+assert mapping_with.get("path") == (
+    "android/app/build/outputs/mapping/release/mapping.txt"
+), "R8 mapping upload must take the release build's mapping.txt"
+assert mapping_with.get("if-no-files-found") == "error", (
+    "a minified release without its mapping cannot be deobfuscated, so a missing file must fail"
+)
+assert mapping_with.get("retention-days") == 90, (
+    "the mapping must outlive the APK artifact, for traces taken on a released build"
+)
 
 publish = jobs["publish"]
 assert "gate" in publish.get("needs", []), "publish job must have gate outputs in scope"

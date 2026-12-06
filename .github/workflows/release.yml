@@ -643,6 +643,16 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
+      # The release build is minified, so a heap profile or stack trace taken on
+      # a released APK names obfuscated classes. This mapping turns them back.
+      - name: Upload R8 mapping
+        uses: actions/upload-artifact@v7
+        with:
+          name: reprise-apk-mapping-${{ steps.package.outputs.version }}
+          path: android/app/build/outputs/mapping/release/mapping.txt
+          if-no-files-found: error
+          retention-days: 90
+
       - name: Remove decoded upload keystore
         if: always()
         run: |
