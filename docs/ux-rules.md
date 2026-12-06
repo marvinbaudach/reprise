@@ -220,6 +220,14 @@ result.
   `nav_14_escape_discards_the_new_playlist_row_and_the_playlist`,
   `nav_14_an_empty_name_keeps_the_untitled_playlist`,
   `nav_14_import_playlist_lives_in_the_overflow_menu`.
+- **NAV-14a** [active] [gtk] — **Naming a new playlist does not move the view.**
+  Committing the inline name, whether by Enter, Tab, or focus moving away,
+  saves the name and nothing else: the content stays on the view the user was
+  on, or on the place a click elsewhere led to. The new row stays in the
+  sidebar, not selected; opening the playlist takes an ordinary click on its
+  row. *Tests:*
+  `nav_14a_clicking_away_from_a_new_playlist_name_keeps_the_place_the_click_led_to`,
+  `nav_14a_enter_on_a_new_playlist_name_keeps_the_current_view`.
 - **NAV-15** [active] [gtk] — **The primary menu offers decisions, not
   housekeeping.** Its sections contain Compact Mode; Library Doctor and
   Import playlist…; then Preferences, Keyboard Shortcuts, Help, and About
