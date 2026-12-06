@@ -95,6 +95,11 @@ class RepriseBackupAgent : BackupAgent() {
         newState: ParcelFileDescriptor?,
     ) = Unit
 
+    /**
+     * Takes the hold in the measure pass and in the write pass on purpose: the two passes cannot
+     * be told apart without reflection, and a refusal only in the write pass would report
+     * success with a manifest-only set (#1470, see docs/plans/android-backup-hold.md).
+     */
     override fun onFullBackup(data: FullBackupDataOutput?) {
         withDatabaseHeld(
             acquire = { holdDatabase() },
