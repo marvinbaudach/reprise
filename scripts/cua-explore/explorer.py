@@ -113,6 +113,10 @@ class DeterministicExplorer:
             # offers it everywhere, and revisiting it in every state kept the run
             # on three pages.
             if label in labels and key not in self._tried and label not in self._seen_labels:
+                # Activating the row that is already selected changes nothing, and
+                # the oracles would book that no-op as a missing handler.
+                if self._selected(self._latest_observation, label):
+                    continue
                 self._tried.add(key)
                 self._seen_labels.add(label)
                 return self._activate(state_id, label)

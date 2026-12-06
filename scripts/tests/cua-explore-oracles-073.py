@@ -297,7 +297,8 @@ class ExplorerRevisitTests(unittest.TestCase):
             action = explorer.propose(page)
             labels.append(action["target"]["label"])
 
-        self.assertEqual(labels.count("Music"), 1)
+        # The landing page has Music selected, so it is never activated at all.
+        self.assertEqual(labels.count("Music"), 0)
         self.assertEqual(labels.count("Queue"), 1)
         self.assertEqual(len(set(labels)), 6)
 

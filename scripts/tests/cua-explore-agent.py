@@ -310,7 +310,8 @@ class AgentAcceptanceTests(unittest.TestCase):
         explorer_action = DeterministicExplorer(
             self._mission("first-time-exploration"), 11
         ).propose(closed)
-        self.assertEqual((explorer_action["target"], explorer_action["dispatch"]), ({"label": "Music"}, "px"))
+        # Music is the page the recording is on, so the explorer moves to the next row.
+        self.assertEqual((explorer_action["target"], explorer_action["dispatch"]), ({"label": "Queue"}, "px"))
         opener, type_step = _search_type("search-Music", "MUSIC_ONLY_NEEDLE")
         self.assertFalse(step_is_satisfied(opener, closed))
         self.assertTrue(step_is_satisfied(opener, opened))
@@ -345,16 +346,18 @@ class AgentAcceptanceTests(unittest.TestCase):
         measured = self._recorded_observation("postfix-2026-08-10-sidebar-open.json")
         explorer = DeterministicExplorer(self._mission("first-time-exploration"), 11)
 
+        # The recording opens on Music, which is already selected, so the first
+        # section the explorer activates is the next one in its priority list.
         action = explorer.propose(self._without_geometry(measured))
 
         self.assertEqual(
-            (action["target"], action["dispatch"]), ({"label": "Music"}, "ax")
+            (action["target"], action["dispatch"]), ({"label": "Queue"}, "ax")
         )
         self.assertEqual(
             explorer.dispatch_policy["reason"], "activation-geometry-unmeasurable"
         )
         self.assertEqual(
-            [item["target"] for item in explorer.dispatch_policy["targets"]], ["Music"]
+            [item["target"] for item in explorer.dispatch_policy["targets"]], ["Queue"]
         )
 
     def test_a_measured_route_leaves_the_explorer_policy_empty(self) -> None:

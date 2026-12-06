@@ -1079,6 +1079,24 @@ class DeterministicExplorerTests(unittest.TestCase):
         self.assertNotIn("Delete Library", activated)
         self.assertTrue({"Music", "Queue"} & activated)
 
+    def test_a_section_row_that_is_already_selected_is_not_activated(self) -> None:
+        # The app opens on Music. Activating the row that is already selected
+        # changes nothing and was booked as a suspected-no-handler at step 1.
+        explorer = DeterministicExplorer(self.mission, seed=7)
+        observation = {
+            **self.observation,
+            "actionable_labels": ["Music", "Queue"],
+            "elements": [
+                {"label": "Music", "selected": True},
+                {"label": "Queue", "selected": False},
+            ],
+        }
+
+        action = explorer.propose(observation)
+
+        self.assertEqual(action["kind"], "activate")
+        self.assertEqual(action["target"]["label"], "Queue")
+
     def test_pointer_mission_uses_real_pixel_dispatch(self) -> None:
         mission = load_mission(
             EXPLORE_ROOT / "missions" / "pointer-layout-reachability.json"
