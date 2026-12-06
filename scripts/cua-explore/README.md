@@ -103,7 +103,10 @@ click therefore goes through `window_pointer_point`, which subtracts the window
 origin exactly once, asserts the point lands inside the target's own rectangle, and
 only then applies `frame_scale`. A point outside its target is a coordinate-space error in the
 harness, not a measurement, so it fails loudly rather than returning a number
-that looks like a finding.
+that looks like a finding. The retained screenshots are the same shrunken pixels, so every
+rectangle compared against them (hover oracle, hover probe, click probe) goes through
+`to_screenshot_rect` with the snapshot's `frame_scale`; an unscaled rectangle
+reported 39 `hover-affordance-missing` errors on 0.73, 37 of which were real hover changes.
 
 Positions are only ever compared where both sides were measured. An element
 whose geometry could not be resolved carries the driver's placeholder frame at
@@ -144,8 +147,11 @@ reserve is the free exploration before the workload starts, one activation per
 reachable section, the checkpoint and the finish, plus a small margin. On the
 recorded snapshot that is 31 distinct targets in 44 actions against a budget of
 220, so the mission budget already covers the surface; `summary.json` records
-`hover_coverage` per section - candidates, reached, and how many were left to
-the budget - so a partial sweep is a stated result and never a silent one.
+`hover_coverage` per section - candidates, reached, how many were left to
+the budget, how many had no measured geometry, and how many vanished from the
+window between being queued and being hovered (`skipped_vanished`; a target that
+is no longer offered is dropped, not sent to the gateway) - so a partial sweep
+is a stated result and never a silent one.
 
 The cursor exclusion box is switched by measurement, not by assumption. Once
 per launch the runner parks the pointer, moves it away and parks it again,
@@ -402,6 +408,11 @@ The rule lives in exactly one place, `ui_vocabulary.py`:
   has actually been observed (`click`, and nothing else across 1020 recorded
   snapshots of the 2026-08-10 night run).
 
+Reprise on cua-driver 0.73 adds `clipboard.*`, `selection.*`, `link.*`, `menu.popup`,
+`navigation.pop`, `tracklist.*`, `podcasts.*`, `radio.*` and `seek.*`: widget-scope GActions on
+headings, labels, the page group, the track list and the position slider, all structural.
+`activate` (a source card's header button) and `clear` (the search box) are invocable.
+
 An **unknown** name counts as invocable — the same choice `ROLE_ALIASES` makes
 for unknown role spellings: visibly wrong beats silently blind. Every unknown
 name is counted in `summary.json` under `unknown_action_names` and raises one
@@ -510,6 +521,10 @@ returns a partial tree flagged `truncated: true`, with every element after the c
 silently missing. Reprise's tree is 600-700 nodes and the walk took 1.0-1.2 s on a
 loaded host, so single snapshots lost the `Music` row at random and the run ended with
 `target is not actionable in fresh observation`. The budget is a ceiling, not a delay.
+
+Every `get_window_state` also carries `full_output: true` (`SNAPSHOT_FULL_OUTPUT`). cua-driver 0.73
+answers with a Markdown tree only, capped at 250 nodes, and no `elements` array; `full_output`
+restores the 0.33 response with the 5 000-node walker limit.
 
 The hover sweep's time budget is 2700 s for 220 actions. Each action costs a before
 snapshot, an after snapshot and three settling snapshots; with complete accessibility

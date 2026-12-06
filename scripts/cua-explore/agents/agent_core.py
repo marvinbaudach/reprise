@@ -142,7 +142,12 @@ def observation_to_trace(
             for item in after_elements
             if item.get("label") and item.get("selected")
         ),
-        after_actionable_labels=tuple(str(item) for item in after.get("actionable_labels", [])),
+        # A disabled control is in the tree but offers nothing to act on.
+        after_actionable_labels=tuple(
+            str(item["label"])
+            for item in after_elements
+            if item.get("actionable") and item.get("enabled") is not False and item.get("label")
+        ),
         before_values=tuple(
             (str(item["label"]), str(item.get("value", "")))
             for item in elements(before)

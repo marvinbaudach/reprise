@@ -32,6 +32,7 @@ from click_routing import (
 from driver_geometry import MeasuredGeometry
 from driver_transport import (
     RAW_INPUT_DELIVERY_MODE,
+    STALE_ELEMENT_TOKEN_CODE,
     CliTransport,
     DriverError,
     Transport,
@@ -211,7 +212,7 @@ class CuaExecutor(MeasuredGeometry):
         self._hover_cursor_disabled = True
 
     def execute_hover(self, action: HoverAction) -> StepResult:
-        from hover_geometry import element_center, park_point
+        from hover_geometry import element_center, park_point, snapshot_frame_scale
         from hover_oracle import HOVER_SETTLE_MS, analyze_hover
 
         if self.hover_geometry is None:
@@ -236,6 +237,9 @@ class CuaExecutor(MeasuredGeometry):
         finally:
             self._move_pointer(park)
         elapsed_ms = round((time.monotonic() - started) * 1000)
+        # The retained PNGs are the driver's screenshots, shrunk on 0.73 for a
+        # large window; the comparison rectangle has to be in the same pixels.
+        frame_scale = snapshot_frame_scale(before_raw)
         evidence = ActionEvidence(
             kind="hover",
             target_label=action.target_label,
@@ -253,6 +257,7 @@ class CuaExecutor(MeasuredGeometry):
                 origin=self.hover_geometry,
                 exclude_cursor=self.exclude_cursor,
                 screenshots_available=before.screenshot_available and after.screenshot_available,
+                frame_scale=frame_scale,
             )
         else:
             hover_findings = analyze_hover(
@@ -262,6 +267,7 @@ class CuaExecutor(MeasuredGeometry):
                 origin=self.hover_geometry,
                 exclude_cursor=self.exclude_cursor,
                 screenshots_available=before.screenshot_available and after.screenshot_available,
+                frame_scale=frame_scale,
             )
         findings.extend(hover_findings)
         result = StepResult(before, after, (after,), response, evidence, tuple(findings))
@@ -411,10 +417,7 @@ class CuaExecutor(MeasuredGeometry):
         if accepted is None:
             return self._dispatch_evidence(evidence, before_raw, base)
         if isinstance(accepted, ActivateAction):
-            target = self._target(before_raw, evidence.target_label)
-            return self.transport.call(
-                "click", self._click_payload(base, before_raw, target, evidence.dispatch)
-            )
+            return self._click_label(base, before_raw, evidence)
         if isinstance(accepted, TypeAction):
             try:
                 text = self.fixture_tokens[accepted.fixture_token]
@@ -485,10 +488,7 @@ class CuaExecutor(MeasuredGeometry):
         base: Mapping[str, Any],
     ) -> Mapping[str, Any]:
         if evidence.kind == "activate":
-            target = self._target(before_raw, evidence.target_label)
-            return self.transport.call(
-                "click", self._click_payload(base, before_raw, target, evidence.dispatch)
-            )
+            return self._click_label(base, before_raw, evidence)
         if evidence.kind == "scroll":
             payload = {
                 **base,
@@ -503,6 +503,36 @@ class CuaExecutor(MeasuredGeometry):
         if evidence.kind == "set-connectivity" and evidence.connectivity_state:
             return self.transport.set_connectivity(evidence.connectivity_state)
         raise DriverError(f"unsupported direct evidence action: {evidence.kind}")
+
+    def _click_label(
+        self,
+        base: Mapping[str, Any],
+        before_raw: Mapping[str, Any],
+        evidence: ActionEvidence,
+    ) -> Mapping[str, Any]:
+        """Click the evidence's target, once more if its token went stale.
+
+        A stale token means the click never ran (`effect: none`), so a second
+        attempt cannot double-click. The token belongs to the snapshot that
+        produced it, so the retry resolves the label again in a fresh one. A
+        label that no longer resolves leaves the undelivered answer standing,
+        which is booked as a harness note instead of ending the run.
+        """
+
+        target = self._target(before_raw, evidence.target_label)
+        response = self.transport.call(
+            "click", self._click_payload(base, before_raw, target, evidence.dispatch)
+        )
+        if response.get("code") != STALE_ELEMENT_TOKEN_CODE:
+            return response
+        fresh_raw, _fresh = self._snapshot(f"step-{self._step_counter:04}-retry")
+        try:
+            target = self._target(fresh_raw, evidence.target_label)
+        except DriverError:
+            return response
+        return self.transport.call(
+            "click", self._click_payload(base, fresh_raw, target, evidence.dispatch)
+        )
 
     def _snapshot(self, stem: str) -> tuple[Mapping[str, Any], Snapshot]:
         self._state_counter += 1
@@ -537,7 +567,7 @@ class CuaExecutor(MeasuredGeometry):
         return {
             "schema_version": SCHEMA_VERSION,
             "state_id": state.state_id,
-            "state_signature": state.raw_signature,
+            "state_signature": state.content_signature,
             "window": {"width": state.width, "height": state.height},
             "degraded": state.degraded,
             "geometry_trusted": state.geometry_trusted,

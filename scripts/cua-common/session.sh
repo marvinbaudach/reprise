@@ -62,11 +62,16 @@ cua_common_start_driver() {
   local log_prefix
   log_prefix=$(basename "$socket_path" -cua-driver.sock)
 
-  /usr/lib/at-spi-bus-launcher \
-    --launch-immediately --a11y=1 --screen-reader=1 \
+  # at-spi2-core 2.62 aborts on --a11y=1 and --screen-reader=1, so the status
+  # is set on the bus after the launcher is up.
+  /usr/lib/at-spi-bus-launcher --launch-immediately \
     >"$output_dir/$log_prefix-at-spi.log" 2>&1 &
   CUA_COMMON_ATSPI_PID=$!
   sleep 0.3
+  gdbus call --session --dest org.a11y.Bus --object-path /org/a11y/bus \
+    --method org.freedesktop.DBus.Properties.Set \
+    org.a11y.Status IsEnabled '<true>' \
+    >>"$output_dir/$log_prefix-at-spi.log" 2>&1
 
   /usr/lib/at-spi2-registryd \
     >"$output_dir/$log_prefix-at-spi-registryd.log" 2>&1 &

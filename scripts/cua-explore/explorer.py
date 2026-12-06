@@ -13,10 +13,16 @@ from ui_vocabulary import canonical_role, hover_strictness, invocable_actions
 
 DESTRUCTIVE_WORDS = ("delete", "remove", "forget", "eject", "trash", "erase")
 ASYNC_WORDS = ("refresh", "scan", "sync", "download", "analyze", "import", "save", "retry")
+# Window-manager chrome: the harness measures the window once per launch, and a
+# maximised window leaves every later pixel click and focus click aimed at the old
+# geometry; Close would end the run.
+WINDOW_CHROME_LABELS = frozenset({"Close", "Minimise", "Maximise", "Restore"})
 # A safety bound against a pathological tree, not the working limit: the
 # mission's action budget is what really bounds the sweep.
 MAX_HOVER_TARGETS_PER_SECTION = 200
 CURRENT_VIEW_SECTION = "(view on entry)"
+# The page whose list a scroll sweep scrolls.
+SCROLL_PAGE_LABEL = "Music"
 # Free exploration happens before the workload phase starts; those actions are
 # spent either way, so the hover budget has to account for them.
 EXPLORATION_PROPOSALS = 12
@@ -56,6 +62,9 @@ class DeterministicExplorer:
         self._hover_seen: set[tuple[str, str]] = set()
         # What the sweep actually covered, so a truncated sweep is visible.
         self.hover_coverage: list[dict[str, Any]] = []
+        # Which coverage entry the hovers still waiting in the workload queue
+        # were counted in; they are queued only while their section is current.
+        self._hover_queue_coverage: int | None = None
         # Stays None while every route was provable; the runner reports it.
         self.dispatch_policy: dict[str, Any] | None = None
         self._hover_swept_current = False
@@ -94,14 +103,25 @@ class DeterministicExplorer:
 
     def _safe_label(self, label: str) -> bool:
         folded = label.casefold()
-        return not any(word in folded for word in DESTRUCTIVE_WORDS)
+        return label not in WINDOW_CHROME_LABELS and not any(
+            word in folded for word in DESTRUCTIVE_WORDS
+        )
 
     def _novel_surface_action(
         self, state_id: str, signature: str, labels: list[str]
     ) -> dict[str, Any] | None:
         for label in SURFACE_PRIORITY:
             key = signature, "activate", label
-            if label in labels and key not in self._tried:
+            # A section already visited is not novel on the next page: the sidebar
+            # offers it everywhere, and revisiting it in every state kept the run
+            # on three pages.
+            if label in labels and key not in self._tried and label not in self._seen_labels:
+                # Activating the row that is already selected changes nothing, and
+                # the oracles would book that no-op as a missing handler.
+                if self._selected(self._latest_observation, label):
+                    continue
+                if self._placeholder_without_action(label):
+                    continue
                 self._tried.add(key)
                 self._seen_labels.add(label)
                 return self._activate(state_id, label)
@@ -115,6 +135,7 @@ class DeterministicExplorer:
             for label in labels
             if label != "Search all fields"
             and (signature, "activate", label) not in self._tried
+            and not self._placeholder_without_action(label)
         ]
         if not candidates:
             return None
@@ -186,10 +207,17 @@ class DeterministicExplorer:
     def _next_workload_action(
         self, state_id: str, observation: Mapping[str, Any]
     ) -> dict[str, Any] | None:
+        self._drop_vanished_hovers(observation)
         if not self._workload_queue and self._workload_index < len(self.mission.workloads):
             workload = self.mission.workloads[self._workload_index]
             kind = workload.get("kind")
             if kind == "scroll-sweep":
+                # Free exploration may have left the list page; Queue and My Stats
+                # have nothing to scroll, which made the sweep's moved-rows audit fail.
+                if not self._selected(observation, SCROLL_PAGE_LABEL):
+                    self._workload_queue.append(
+                        {"kind": "activate", "target": {"label": SCROLL_PAGE_LABEL}}
+                    )
                 pages = int(workload.get("pages", 1))
                 for direction in workload.get("directions", []):
                     remaining = pages
@@ -206,7 +234,9 @@ class DeterministicExplorer:
                         remaining -= amount
             elif kind == "restart":
                 section = workload.get("section")
-                if section:
+                # Activating the page that is already selected is a no-op the
+                # oracles would report as a dead control.
+                if section and not self._selected(observation, str(section)):
                     self._workload_queue.append(
                         {"kind": "activate", "target": {"label": str(section)}}
                     )
@@ -263,6 +293,47 @@ class DeterministicExplorer:
                 "reason": "Bounded deterministic workload coverage is complete",
             }
         return None
+
+    @staticmethod
+    def _selected(observation: Mapping[str, Any], label: str) -> bool:
+        return any(
+            isinstance(item, dict) and item.get("label") == label and item.get("selected")
+            for item in observation.get("elements", [])
+        )
+
+    def _drop_vanished_hovers(self, observation: Mapping[str, Any]) -> None:
+        """Forget queued hovers whose label the fresh observation no longer offers.
+
+        The queue is filled from one snapshot and drained over many steps, so a
+        popover that closed or a row that was replaced in between would
+        otherwise make the gateway reject the whole action as not actionable
+        and end the run. Each dropped target moves from `hovered` to
+        `skipped_vanished`, so the coverage still adds up. An observation that
+        carries no label list says nothing about vanishing.
+        """
+        offered = observation.get("actionable_labels")
+        if not isinstance(offered, (list, tuple, set, frozenset)):
+            return
+        reachable = {str(label) for label in offered}
+        kept = []
+        dropped = 0
+        for entry in self._workload_queue:
+            label = (entry.get("target") or {}).get("label")
+            if entry.get("kind") == "hover" and str(label) not in reachable:
+                dropped += 1
+            else:
+                kept.append(entry)
+        if not dropped:
+            return
+        self._workload_queue = kept
+        index = self._hover_queue_coverage
+        if index is not None and index < len(self.hover_coverage):
+            coverage = self.hover_coverage[index]
+            self.hover_coverage[index] = {
+                **coverage,
+                "hovered": coverage["hovered"] - dropped,
+                "skipped_vanished": coverage.get("skipped_vanished", 0) + dropped,
+            }
 
     def hover_budget_per_section(self, sections: int) -> int:
         """Spread the action budget over the sections that can actually be swept.
@@ -349,11 +420,14 @@ class DeterministicExplorer:
                     "hovered": len(selected),
                     "skipped_budget": len(ordered) - len(selected),
                     "skipped_without_geometry": without_geometry,
+                    "skipped_vanished": 0,
                     "limit_per_section": limit,
                     "planned_sections": self._hover_planned_sections,
                 }
             )
+            self._hover_queue_coverage = len(self.hover_coverage) - 1
             self._hover_pending_section = None
+            self._drop_vanished_hovers(observation)
             if self._workload_queue:
                 action = self._workload_queue.pop(0)
                 return {"schema_version": SCHEMA_VERSION, "state_id": state_id, **action}
@@ -390,6 +464,7 @@ class DeterministicExplorer:
                     "hovered": 0,
                     "skipped_budget": 0,
                     "skipped_without_geometry": 0,
+                    "skipped_vanished": 0,
                     "limit_per_section": 0,
                 }
             )
@@ -401,21 +476,12 @@ class DeterministicExplorer:
     def _activate(self, state_id: str, label: str) -> dict[str, Any]:
         if any(word in label.casefold() for word in ASYNC_WORDS):
             self._pending_status_probe = True
-        dispatch = "px" if self.mission.mission_id == "pointer-layout-reachability" else "ax"
-        elements = getattr(self, "_latest_observation", {}).get("elements", [])
-        matches = [
-            item
-            for item in elements
-            if isinstance(item, dict) and item.get("label") == label
-        ]
-        target = next(
-            (
-                item
-                for item in matches
-                if invocable_actions(item.get("actions") or ())
-            ),
-            matches[0] if matches else {},
-        )
+        dispatch = self._declared_dispatch()
+        target = self._target_for(label)
+        if dispatch == "px" and target.get("geometry_trusted") is False:
+            # The frame is the driver's placeholder at the window origin, so a
+            # pixel click would land on some other widget. Stay semantic.
+            dispatch = "ax"
         if "actions" in target and not invocable_actions(target.get("actions") or ()):
             frame = target.get("frame", {})
             width = frame.get("width", frame.get("w", 0)) if isinstance(frame, dict) else 0
@@ -433,8 +499,46 @@ class DeterministicExplorer:
             "expect_effect": "required",
         }
 
+    def _declared_dispatch(self) -> str:
+        return "px" if self.mission.mission_id == "pointer-layout-reachability" else "ax"
+
+    def _target_for(self, label: str) -> Mapping[str, Any]:
+        elements = getattr(self, "_latest_observation", {}).get("elements", [])
+        matches = [
+            item
+            for item in elements
+            if isinstance(item, dict) and item.get("label") == label
+        ]
+        return next(
+            (
+                item
+                for item in matches
+                if invocable_actions(item.get("actions") or ())
+            ),
+            matches[0] if matches else {},
+        )
+
+    def _placeholder_without_action(self, label: str) -> bool:
+        """True when the pointer route is the only one and its frame is a placeholder.
+
+        A target with no accessibility action needs a pixel click, and a frame
+        the harness could not measure would aim that click at whatever sits at
+        the window origin. Such a target is left alone and recorded.
+        """
+        if self._declared_dispatch() != "px":
+            return False
+        target = self._target_for(label)
+        if (
+            target.get("geometry_trusted") is not False
+            or "actions" not in target
+            or invocable_actions(target.get("actions") or ())
+        ):
+            return False
+        self._note_unmeasured_dispatch(label, target, skipped=True)
+        return True
+
     def _note_unmeasured_dispatch(
-        self, label: str, target: Mapping[str, Any]
+        self, label: str, target: Mapping[str, Any], *, skipped: bool = False
     ) -> None:
         """Keep an unproven route visible.
 
@@ -444,12 +548,17 @@ class DeterministicExplorer:
         coordinate must not be invented - so the run stays semantic and says so
         through the record the runner already reads.
         """
+        # A skipped target was never dispatched, so it says nothing about the
+        # route the rest of the run took; only a semantic fallback does.
+        declared = self._declared_dispatch()
         policy = self.dispatch_policy or {
-            "declared": "ax",
-            "effective": "ax",
+            "declared": declared,
+            "effective": declared if skipped else "ax",
             "reason": UNMEASURED_DISPATCH_REASON,
             "targets": [],
         }
+        if not skipped:
+            policy = {**policy, "effective": "ax"}
         targets = list(policy["targets"])
         known = any(item["target"] == label for item in targets)
         if not known and len(targets) < MAX_UNMEASURED_DISPATCH_TARGETS:
@@ -459,6 +568,7 @@ class DeterministicExplorer:
                     "role": str(target.get("role", "")),
                     "actions": list(target.get("actions") or ()),
                     "geometry_trusted": target.get("geometry_trusted"),
+                    "skipped": skipped,
                 }
             )
         self.dispatch_policy = {**policy, "targets": targets}

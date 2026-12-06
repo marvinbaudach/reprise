@@ -148,7 +148,11 @@ def probe_click(
         frame, measured, note = _measured_frame(
             before_raw, element, origin, geometry_provider
         )
-        rect = to_screenshot_rect(frame, origin) if measured else None
+        rect = (
+            to_screenshot_rect(frame, origin, snapshot_frame_scale(before_raw))
+            if measured
+            else None
+        )
         address: dict[str, Any] = {}
         if route == "ax":
             address = dict(snapshot_element_address(before_raw, element))

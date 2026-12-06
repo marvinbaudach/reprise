@@ -1079,6 +1079,24 @@ class DeterministicExplorerTests(unittest.TestCase):
         self.assertNotIn("Delete Library", activated)
         self.assertTrue({"Music", "Queue"} & activated)
 
+    def test_a_section_row_that_is_already_selected_is_not_activated(self) -> None:
+        # The app opens on Music. Activating the row that is already selected
+        # changes nothing and was booked as a suspected-no-handler at step 1.
+        explorer = DeterministicExplorer(self.mission, seed=7)
+        observation = {
+            **self.observation,
+            "actionable_labels": ["Music", "Queue"],
+            "elements": [
+                {"label": "Music", "selected": True},
+                {"label": "Queue", "selected": False},
+            ],
+        }
+
+        action = explorer.propose(observation)
+
+        self.assertEqual(action["kind"], "activate")
+        self.assertEqual(action["target"]["label"], "Queue")
+
     def test_pointer_mission_uses_real_pixel_dispatch(self) -> None:
         mission = load_mission(
             EXPLORE_ROOT / "missions" / "pointer-layout-reachability.json"
@@ -1095,6 +1113,71 @@ class DeterministicExplorerTests(unittest.TestCase):
 
         self.assertEqual(action["kind"], "activate")
         self.assertEqual(action["dispatch"], "px")
+
+    @staticmethod
+    def _pointer_element(label, *, actions, trusted):
+        return {
+            "label": label,
+            "role": "push button",
+            "actions": actions,
+            "geometry_trusted": trusted,
+            "frame": {"x": 0, "y": 0, "width": 1200, "height": 800},
+        }
+
+    def _pointer_observation(self, elements):
+        return {
+            "schema_version": 1,
+            "state_id": "state-1",
+            "actionable_labels": [item["label"] for item in elements],
+            "state_signature": "alpha",
+            "elements": elements,
+        }
+
+    def test_pointer_mission_never_clicks_a_placeholder_frame(self) -> None:
+        mission = load_mission(
+            EXPLORE_ROOT / "missions" / "pointer-layout-reachability.json"
+        )
+        explorer = DeterministicExplorer(mission, seed=7)
+        observation = self._pointer_observation(
+            [self._pointer_element("Retry", actions=["click"], trusted=False)]
+        )
+
+        action = explorer.propose(observation)
+
+        # Its frame is the window-origin placeholder, so the semantic route is
+        # the only one that can reach the element it names.
+        self.assertEqual(action["target"], {"label": "Retry"})
+        self.assertEqual(action["dispatch"], "ax")
+
+    def test_pointer_mission_skips_a_placeholder_target_it_has_no_action_for(
+        self,
+    ) -> None:
+        mission = load_mission(
+            EXPLORE_ROOT / "missions" / "pointer-layout-reachability.json"
+        )
+        explorer = DeterministicExplorer(mission, seed=7)
+        observation = self._pointer_observation(
+            [
+                self._pointer_element("Ghost", actions=[], trusted=False),
+                self._pointer_element("Solid", actions=[], trusted=True),
+            ]
+        )
+
+        actions = [explorer.propose(observation) for _ in range(2)]
+
+        self.assertEqual(actions[0]["target"], {"label": "Solid"})
+        self.assertEqual(actions[0]["dispatch"], "px")
+        self.assertNotIn(
+            "Ghost",
+            [item.get("target", {}).get("label") for item in actions],
+        )
+        skipped = [
+            item for item in explorer.dispatch_policy["targets"] if item.get("skipped")
+        ]
+        self.assertEqual([item["target"] for item in skipped], ["Ghost"])
+        # Nothing was dispatched on a different route, so none is claimed.
+        self.assertEqual(explorer.dispatch_policy["declared"], "px")
+        self.assertEqual(explorer.dispatch_policy["effective"], "px")
 
     def test_builtin_mission_schedules_every_declared_workload_before_finish(self) -> None:
         explorer = DeterministicExplorer(self.mission, seed=7)

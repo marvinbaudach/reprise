@@ -48,6 +48,7 @@ def analyze_hover(
     origin: Any,
     exclude_cursor: bool = True,
     screenshots_available: bool = True,
+    frame_scale: float = 1.0,
 ) -> tuple[Finding, ...]:
     """Return a finding only when hover is absent, weak, skipped, or unmeasurable."""
     label = str(element.get("label") or "")
@@ -79,13 +80,16 @@ def analyze_hover(
             ),
         )
     # Both the rectangle and the cursor box live in screenshot coordinates,
-    # translated from the element's screen coordinates at exactly one place.
+    # translated from the element's screen coordinates at exactly one place -
+    # and scaled by how far the driver shrank the screenshot.
     from driver import DriverError
     from hover_geometry import element_center, to_screenshot_point, to_screenshot_rect
 
     try:
-        rect = to_screenshot_rect(element.get("frame") or {}, origin)
-        pointer = to_screenshot_point(element_center(element.get("frame") or {}), origin)
+        rect = to_screenshot_rect(element.get("frame") or {}, origin, frame_scale)
+        pointer = to_screenshot_point(
+            element_center(element.get("frame") or {}), origin, frame_scale
+        )
     except DriverError:
         return (
             _info(
@@ -103,7 +107,7 @@ def analyze_hover(
                 {**evidence, "reason": "tiny-rectangle"},
             ),
         )
-    cursor_size = float(HOVER_CURSOR_EXCLUSION_PX)
+    cursor_size = float(HOVER_CURSOR_EXCLUSION_PX) * frame_scale
     cursor_box = (
         (
             pointer[0] - cursor_size / 2,

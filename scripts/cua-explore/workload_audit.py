@@ -521,7 +521,8 @@ def _audit_hover_sweep(
         action = trace.action
         if action.get("kind") == "activate" and action.get("target_label") in section_of:
             current_section = section_of[str(action.get("target_label"))]
-            if trace.state_changed:
+            # Activating the page that is already showing changes nothing.
+            if trace.state_changed or str(action.get("target_label")) in trace.after_selected_labels:
                 visited[current_section] = True
             continue
         if action.get("kind") != "hover" or current_section is None:

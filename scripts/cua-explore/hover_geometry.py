@@ -102,23 +102,30 @@ def element_center(frame: Mapping[str, Any]) -> tuple[float, float]:
 
 
 def to_screenshot_point(
-    point: tuple[float, float], origin: WindowGeometry
+    point: tuple[float, float], origin: WindowGeometry, frame_scale: float = 1.0
 ) -> tuple[float, float]:
-    """A screen point expressed relative to the window screenshot."""
-    return point[0] - origin.x, point[1] - origin.y
+    """A screen point expressed in pixels of the window screenshot.
+
+    `frame_scale` is how far the driver shrank that screenshot (see
+    `snapshot_frame_scale`); 1.0 keeps window pixels.
+    """
+    return (point[0] - origin.x) * frame_scale, (point[1] - origin.y) * frame_scale
 
 
 def to_screenshot_rect(
-    frame: Mapping[str, Any], origin: WindowGeometry
+    frame: Mapping[str, Any], origin: WindowGeometry, frame_scale: float = 1.0
 ) -> tuple[float, float, float, float]:
-    """An element rectangle expressed relative to the window screenshot.
+    """An element rectangle expressed in pixels of the window screenshot.
 
-    The screenshot is the window crop anchored at (0, 0); the frame is in
-    screen coordinates. This subtraction is the only bridge between the two.
+    The screenshot is the window crop anchored at (0, 0), shrunk by
+    `frame_scale` when the window is large; the frame is in unscaled screen
+    coordinates. This subtraction and scaling are the only bridge between them,
+    so a rectangle compared against screenshot pixels must go through here with
+    the snapshot's own scale.
     """
     x, y, width, height = frame_values(frame)
-    left, top = to_screenshot_point((x, y), origin)
-    return left, top, width, height
+    left, top = to_screenshot_point((x, y), origin, frame_scale)
+    return left, top, width * frame_scale, height * frame_scale
 
 
 def park_point(geometry: WindowGeometry) -> tuple[float, float]:
