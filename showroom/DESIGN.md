@@ -49,7 +49,8 @@ interactive spectral example in the design details, honouring reduced motion.
 The 91.9-second trailer (shown as 1:31) uses a central play button, duration badge, seek bar,
 elapsed/total time, mute/volume, fullscreen and replay. Playback only follows an
 explicit action, never loops, and rests on the end card. Before the first play
-the poster shows only the play button and the duration badge. From then on,
+the poster shows only the play button and the duration badge. The poster waits as a compact preview, centred at
+at most 44rem; the first play widens it to the full frame. From then on,
 controls reveal on pointer activity, touch or keyboard focus, and paused
 controls stay visible. Native controls are the fallback before enhancement. Preserve the existing source ladder
 and no-download-before-play behaviour. Explain loading and playback errors.

@@ -183,12 +183,27 @@ try {
   const offscreenPhone = await phoneFrame();
   await delay(350);
   assert.equal(await phoneFrame(), offscreenPhone, 'offscreen phone stops drawing');
+  assert.ok(
+    (await evaluate(
+      '(() => { const f = document.querySelector(".film").getBoundingClientRect().width; const r = document.querySelector(".film-heading").getBoundingClientRect().width; return f / r; })()',
+    )) < 0.75,
+    'before the first play the film waits as a compact preview',
+  );
   await evaluate('document.querySelector(\'button[aria-label="Play film"]\').click()');
   await until(
     () => evaluate('document.querySelector("video").currentTime'),
     (value) => value > 0.2,
     'film playing',
   );
+  await until(
+    () =>
+      evaluate(
+        '(() => { const f = document.querySelector(".film").getBoundingClientRect().width; const r = document.querySelector(".film-heading").getBoundingClientRect().width; return f / r; })()',
+      ),
+    (ratio) => ratio > 0.99,
+    'the first play widens the film to the full frame',
+  );
+  await screenshot('player-playing.png');
   assert.equal(
     await evaluate('!!document.querySelector(".film__badge")'),
     false,
