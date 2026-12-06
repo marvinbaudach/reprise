@@ -18,12 +18,12 @@
 
 /*
  * The phone sits just right of the desktop capture's sidebar (which ends at
- * about 9.5% of its width), over the title column, so the sidebar and the
- * lyrics panel on the right both stay in view.
+ * about 14% of its width), over the title column, so the sidebar and the
+ * Now Playing panel on the right both stay in view.
  */
 .hero-product__phone {
   position: absolute;
-  left: 11%;
+  left: 15%;
   bottom: -6%;
   width: 24%;
 }
