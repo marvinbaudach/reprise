@@ -2,6 +2,11 @@
 
 Status: approved in brainstorming, 2026-10-31. Branch: `chore/community-launch-spec`.
 
+Amended 2026-12-06: the maintainer widened the audience from Rhythmbox users to Linux users who
+manage a music library. The Rhythmbox import stays a feature worth naming, not the pitch. The
+Audience decision, the message, Stage 2 and the Show HN title below follow that change; the
+problem statement and the facts are kept as written on 2026-10-31.
+
 ## Problem
 
 Reprise is public and installable, but almost nobody knows it exists. On 2026-10-31 the
@@ -64,7 +69,7 @@ Four things stand in the way of simply posting a link:
 
 | Question | Decision |
 | --- | --- |
-| Audience | Rhythmbox users first, then Linux users who manage a real library. An engineering write-up comes later as its own track. |
+| Audience | Linux users who manage a real library; Rhythmbox users are one group among them (changed 2026-12-06, was "Rhythmbox users first"). An engineering write-up comes later as its own track. |
 | Shape | Three stages: readiness, a small test round, a broad launch. Nothing is posted widely before the test round has met its exit criteria. |
 | Relation to Rhythmbox | Reprise is "an alternative for Rhythmbox users", never a "successor" or a "replacement". Posts make no claim about Rhythmbox's state or its GTK 4 port. |
 | AI disclosure | Every post carries one sentence that matches the README, plus a link to a short FAQ. |
@@ -77,11 +82,14 @@ Four things stand in the way of simply posting a link:
 
 **Core sentence**, used wherever space allows:
 
-> Reprise is a GTK4/libadwaita music player for people who manage a real library. If you use
-> Rhythmbox, it imports your library with play counts, ratings and playlists.
+> Reprise is a GTK4/libadwaita music player for people who manage a real library.
 
-**What sets Reprise apart.** Each claim is checked against Rhythmbox 3.5.1 before it appears in
-a post:
+Where space allows, a second line follows: coming from Rhythmbox, it imports ratings, play counts
+and playlists.
+
+**What sets Reprise apart.** A post may list any feature Reprise has, lyrics and podcasts
+included. A claim that compares Reprise with Rhythmbox is checked against Rhythmbox 3.5.1 before
+it appears in a post. These are the comparisons that hold:
 
 1. a libadwaita interface that fits GNOME;
 2. a fast column library, measured with 100,000 tracks;
@@ -200,14 +208,16 @@ runs. That approval names both conditions.
 
 ## 3. Stage 2 — Test round
 
-**Scope.** 10 to 30 Rhythmbox users over two to four weeks. The request is small and concrete:
-import your Rhythmbox library and use Reprise for a week.
+**Scope.** 10 to 30 Linux users over two to four weeks. The request is small and concrete: use
+Reprise on your own library for a week and say what breaks or feels off. Testers coming from
+Rhythmbox are also asked to import their library.
 
-**Where testers are found.** Small, friendly places rather than the large subreddits:
+**Where testers are found.** Small, friendly places rather than the large subreddits. As run from
+2026-12-06:
 
 - Mastodon and the wider Fediverse with #GNOME and #Linux, in German as well as English;
-- r/gnome, as a "looking for Rhythmbox users to test …" post;
-- Lemmy, c/gnome.
+- Lemmy, c/gnome on discuss.tchncs.de and c/linux on lemmy.ml;
+- r/gnome and r/linux, posted by the maintainer.
 
 Rhythmbox's own issue tracker and chat rooms are off limits. Advertising there would hijack its
 community.
@@ -219,10 +229,11 @@ happens from the maintainer's own accounts.
 
 **Feedback.**
 
-- A new issue template, "Rhythmbox import report", asks for the library size, for what did and
-  did not come over (play counts, ratings, playlists, automatic playlists, podcasts, radio
-  stations), and for the diagnostics report.
-- One pinned thread collects everything that is not a bug.
+- Bugs go to the issue tracker with the general bug template.
+- The "Rhythmbox import report" template, for testers who import, asks for the library size, for
+  what did and did not come over (play counts, ratings, playlists, automatic playlists, podcasts,
+  radio stations), and for the diagnostics report.
+- One pinned thread, discussion #1348, collects everything that is not a bug.
 - The maintainer answers within a day where possible. Testers who are heard stay.
 
 **During the round**, import and data-loss bugs come before everything else, and fixes ship as
@@ -230,7 +241,9 @@ updates through the repository.
 
 **Exit criteria.** Stage 3 starts when all of these hold:
 
-- at least five libraries other than the maintainer's have been imported (target: ten or more);
+- at least five people other than the maintainer have used Reprise on their own library and
+  reported back (target: ten or more);
+- every Rhythmbox import report has been answered, and no import bug it found is open;
 - no data-loss bug is open;
 - at least one update has reached testers without problems;
 - no crash without a known cause is open.
@@ -246,8 +259,8 @@ launch does not happen by default.
   always matches the latest release. Stem separation stays available through the optional
   `onnxruntime` dependency, as the August Flathub decision E5 set out; without it the feature
   degrades at runtime.
-- Two or three tester quotes, used with permission, and real numbers ("N libraries of up to M
-  tracks imported").
+- Two or three tester quotes, used with permission, and real numbers ("N testers with libraries
+  of up to M tracks").
 - The video cut for each platform (the showreel plus the import clip), uploaded natively
   everywhere, with one copy on YouTube or PeerTube that news sites can embed.
 
@@ -256,7 +269,10 @@ awake. Posts go out over a few hours, each with a text written for that communit
 
 1. r/linux and r/gnome;
 2. Lemmy (c/linux, c/gnome) and Mastodon;
-3. Show HN: "Reprise – a GTK4 music player that imports your Rhythmbox library".
+3. Show HN: "Reprise – a GTK4/libadwaita music player for real music libraries".
+
+Lemmy and Mastodon already carried the test-round call, so their launch posts read as a follow-up
+(what the testers found and what changed), not as a second call for testers.
 
 **Days two and three.** Tips go to OMG! Ubuntu, It's FOSS and Linuxiac, and in German to
 linuxnews.de and gnulinux.ch. This Week in GNOME is approached only after asking in its Matrix
