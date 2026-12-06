@@ -138,11 +138,7 @@ fn commit_and_rebuild(shared: &Rc<Shared>, playlist_id: i64, requested: &str, fo
         }
     };
     shared.playlist_quick_edit_id.set(None);
-    rebuild(
-        shared,
-        Some(ViewSource::Playlist(playlist_id)),
-        "playlist inline name committed",
-    );
+    rebuild(shared, None, "playlist inline name committed");
     if changed {
         super::notify_playlists_changed(shared);
     }
