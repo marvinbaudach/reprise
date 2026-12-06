@@ -139,6 +139,12 @@
     <!-- One entry per promoted release, not per merge into dev. Every merge
          raises the workspace version; only a promotion to main ships one.
          See docs/agents/branching.md and RELEASING.md. -->
+    <release version="0.1.389" date="2026-12-06" type="stable">
+      <description>
+        <p>On Android, the visualizer records why a shape held over a song change ends, to trace a brief collapse after swiping to a song with a quiet opening. Nothing changes in what it shows.</p>
+        <p xml:lang="de">Unter Android hält der Visualizer fest, warum eine über den Titelwechsel gehaltene Form endet, um ein kurzes Zusammenfallen nach dem Wischen zu einem leise beginnenden Titel nachzuverfolgen. An der Anzeige ändert sich nichts.</p>
+      </description>
+    </release>
     <release version="0.1.388" date="2026-12-06" type="stable">
       <description>
         <p>On Android, backup and device transfer carry the library, settings, queue and resume position to a new device, and choosing the music folder again after a restore keeps ratings, play counts and playlists, while tracks of the old folder that no chosen file takes over are shown as missing. TalkBack announces an equalizer band's gain in dB. The date and time of the last device sync follow the language's own wording and order.</p>

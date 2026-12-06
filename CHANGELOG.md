@@ -4,6 +4,14 @@ Reprise release notes are curated from the changes that reached the stable
 branch. They describe user-visible changes rather than reproducing commit
 messages.
 
+## [0.1.389] - 2026-12-06
+
+### Android
+
+- The visualizer records why a shape held over a song change ends, so the
+  brief collapse after swiping to a song with a quiet opening can be traced.
+  Nothing changes in what the visualizer shows.
+
 ## [0.1.388] - 2026-12-06
 
 ### Android
