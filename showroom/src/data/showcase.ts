@@ -128,7 +128,7 @@ export const GALLERY_CAPTURES: readonly ProductCapture[] = [
     platform: 'GNOME',
     description:
       'Unambiguous tag fixes are applied and undoable, and unclear spellings are left to you.',
-    alt: 'The Reprise Library Doctor summary for 121 checked tracks: 15 fixes already applied with an Undo button, and a note about 3 spelling conflicts with no clear winner',
+    alt: 'The Reprise Library Doctor summary for 121 checked tracks: 15 fixes already applied with an Undo button, and a note about 3 spelling conflicts with no clear winner, beside the Now Playing cover and its queue',
     filename: 'gnome-library-doctor.webp',
     width: 2400,
     height: 1350,
