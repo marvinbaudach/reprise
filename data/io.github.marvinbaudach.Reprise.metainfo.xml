@@ -139,6 +139,12 @@
     <!-- One entry per promoted release, not per merge into dev. Every merge
          raises the workspace version; only a promotion to main ships one.
          See docs/agents/branching.md and RELEASING.md. -->
+    <release version="0.1.391" date="2026-12-07" type="stable">
+      <description>
+        <p>Every release now also carries a signed Android App Bundle for Google Play, and Reprise publishes a privacy policy that names every service the Android app contacts.</p>
+        <p xml:lang="de">Jedes Release enthält jetzt auch ein signiertes Android App Bundle für Google Play, und Reprise veröffentlicht eine Datenschutzerklärung, die jeden Dienst nennt, den die Android-App kontaktiert.</p>
+      </description>
+    </release>
     <release version="0.1.390" date="2026-12-06" type="stable">
       <description>
         <p>On Android, after a swipe to the next song the visualizer keeps the previous shape until the new song is heard, instead of briefly collapsing when playback resumes after buffering.</p>
