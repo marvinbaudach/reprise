@@ -223,7 +223,9 @@ class DeterministicExplorer:
                         remaining -= amount
             elif kind == "restart":
                 section = workload.get("section")
-                if section:
+                # Activating the page that is already selected is a no-op the
+                # oracles would report as a dead control.
+                if section and not self._selected(observation, str(section)):
                     self._workload_queue.append(
                         {"kind": "activate", "target": {"label": str(section)}}
                     )

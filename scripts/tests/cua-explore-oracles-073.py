@@ -348,6 +348,28 @@ class ScrollSweepPageTests(unittest.TestCase):
         self.assertEqual(action["target"], {"label": "Music"})
 
 
+class RestartWorkloadTests(unittest.TestCase):
+    def setUp(self) -> None:
+        mission = load_mission(EXPLORE_ROOT / "missions" / "first-time-exploration.json")
+        self.explorer = DeterministicExplorer(mission, 11)
+        self.explorer._workload_index = 1  # the restart workload
+        self.observation = observe(load(LANDING))
+
+    def test_the_selected_section_is_not_activated_again_before_the_search(self) -> None:
+        first = self.explorer._next_workload_action("state", self.observation)
+
+        self.assertEqual((first["kind"], first["target"]["label"]), ("type", "Search all fields"))
+
+    def test_another_page_goes_back_to_the_section_first(self) -> None:
+        elsewhere = copy.deepcopy(self.observation)
+        for element in elsewhere["elements"]:
+            element["selected"] = element["selected"] and element["label"] != "Music"
+
+        first = self.explorer._next_workload_action("state", elsewhere)
+
+        self.assertEqual((first["kind"], first["target"]["label"]), ("activate", "Music"))
+
+
 class ActionVocabularyTests(unittest.TestCase):
     """Every action name the 0.73 recording carries is classified."""
 
