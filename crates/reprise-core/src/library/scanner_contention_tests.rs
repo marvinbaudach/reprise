@@ -253,7 +253,8 @@ fn a_row_that_changed_after_the_source_was_asked_is_not_marked_on_the_old_answer
         .unwrap();
 
     let tx = crate::events::immediate_transaction(scene.db.conn()).unwrap();
-    let outcome = reconcile::apply(&tx, scene.music.path(), &plan, ScanReport::default()).unwrap();
+    let outcome =
+        reconcile::apply(&tx, scene.music.path(), &plan, None, ScanReport::default()).unwrap();
     tx.commit().unwrap();
 
     assert_eq!(completed(outcome).vanished, 0);
