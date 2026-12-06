@@ -93,7 +93,8 @@ impl AdoptedShapeHold {
 
     /// Ends a hold that has waited longer than `bound` without any analyzed
     /// audio. The window `evaluate` counts is in samples, so a stream that
-    /// delivers none would never end it. Answers whether it ended one.
+    /// delivers none would never end it. The clock runs from the adoption
+    /// (`begin`), not from any resume since. Answers whether it ended one.
     pub(crate) fn expire_unheard(&mut self, now: Duration, bound: Duration) -> bool {
         let unheard = matches!(self.phase, Phase::AwaitingSignal { .. })
             && now.saturating_sub(self.begun_at) > bound;

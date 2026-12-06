@@ -46,7 +46,9 @@ const TRANSPORT_ANSWER_GRACE: Duration = Duration::from_millis(1_500);
 /// after [`LIVE_AUDIO_STALE_AFTER`], and the swipe's new panel may compose up
 /// to [`TRANSPORT_ANSWER_GRACE`] after that. A shape older than this is one the
 /// viewer saw fall away long ago, which must not pop back on screen. The same
-/// span bounds an adopted shape that waits for PCM which never comes.
+/// span bounds an adopted shape that waits for PCM which never comes, when no
+/// stored analysis frames arrive: with them, the stored-frame grace
+/// (`ADOPTED_SHAPE_STORED_FRAME_GRACE`, 500 ms) replaces the shape first.
 pub(crate) const ADOPTABLE_SHAPE_MAX_AGE: Duration =
     LIVE_AUDIO_STALE_AFTER.saturating_add(TRANSPORT_ANSWER_GRACE);
 
@@ -455,7 +457,8 @@ impl AndroidVisualEngine {
         // before display. Taking both before the generation changes keeps a
         // later reconciliation from mistaking this reset for a stream boundary.
         let mut live_audio = self.lock_live_audio();
-        *self.lock_pending_shape_seed() = None;
+        // A shape parked by `adopt_shape` stays: the resume before the first
+        // PCM is the same adoption, and only a stream boundary drops the seed.
         let mut state = self.lock();
         let now = self.clock.now();
         // Read before the history reset below zeroes the smoother's output.
