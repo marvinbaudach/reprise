@@ -118,7 +118,7 @@ def to_screenshot_rect(
     """An element rectangle expressed in pixels of the window screenshot.
 
     The screenshot is the window crop anchored at (0, 0), shrunk by
-    `frame_scale` on 0.73 and later; the frame is in unscaled screen
+    `frame_scale` when the window is large; the frame is in unscaled screen
     coordinates. This subtraction and scaling are the only bridge between them,
     so a rectangle compared against screenshot pixels must go through here with
     the snapshot's own scale.

@@ -105,8 +105,8 @@ only then applies `frame_scale`. A point outside its target is a coordinate-spac
 harness, not a measurement, so it fails loudly rather than returning a number
 that looks like a finding. The retained screenshots are the same shrunken pixels, so every
 rectangle compared against them (hover oracle, hover probe, click probe) goes through
-`to_screenshot_rect` with the snapshot's `frame_scale`; on 0.73 an unscaled rectangle
-reported 39 `hover-affordance-missing` errors that were all real hover changes.
+`to_screenshot_rect` with the snapshot's `frame_scale`; an unscaled rectangle
+reported 39 `hover-affordance-missing` errors on 0.73, 37 of which were real hover changes.
 
 Positions are only ever compared where both sides were measured. An element
 whose geometry could not be resolved carries the driver's placeholder frame at

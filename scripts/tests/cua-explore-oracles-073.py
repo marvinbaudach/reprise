@@ -42,7 +42,7 @@ from oracles import normalize_snapshot  # noqa: E402
 from protocol import load_mission  # noqa: E402
 from runner import _trace_from_observations  # noqa: E402
 from ui_vocabulary import invocable_actions, unknown_action_names  # noqa: E402
-from workload_audit import _audit_section_search  # noqa: E402
+from workload_audit import ActionTrace, _audit_hover_sweep, _audit_section_search  # noqa: E402
 
 
 def load(path: pathlib.Path) -> dict:
@@ -346,6 +346,27 @@ class ScrollSweepPageTests(unittest.TestCase):
 
         self.assertEqual(action["kind"], "activate")
         self.assertEqual(action["target"], {"label": "Music"})
+
+
+class HoverSweepVisitTests(unittest.TestCase):
+    WORKLOAD = {"kind": "hover-sweep", "sections": ["Music"], "min_targets_per_section": 1}
+
+    def _audit(self, *, selected: tuple[str, ...]) -> dict:
+        traces = [
+            ActionTrace(
+                action={"kind": "activate", "target_label": "Music"},
+                after_selected_labels=selected,
+                state_changed=False,
+            ),
+            ActionTrace(action={"kind": "hover", "target_label": "Shuffle"}),
+        ]
+        return _audit_hover_sweep(self.WORKLOAD, traces, {})
+
+    def test_activating_the_page_already_showing_still_counts_as_a_visit(self) -> None:
+        self.assertTrue(self._audit(selected=("Music",))["complete"])
+
+    def test_an_activation_that_changed_nothing_and_selected_nothing_does_not(self) -> None:
+        self.assertFalse(self._audit(selected=())["complete"])
 
 
 class RestartWorkloadTests(unittest.TestCase):
