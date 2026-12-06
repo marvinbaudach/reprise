@@ -306,6 +306,23 @@ test('show-26 an opened picture flies out of its tile and leaves no transform be
   );
 });
 
+test('show-30 a picture opened from a tile nearly its own size lifts off the page', async () => {
+  const flight = await readFile(
+    join(showroomRoot, 'src/components/showcase/lightboxFlight.ts'),
+    'utf8',
+  );
+  // Decided by the measured growth, not by a viewport width: a phone tile on a
+  // desktop can be as close to its full view as a desktop tile on a phone.
+  assert.match(flight, /const LIFT_FROM_SCALE = 0\.85;/);
+  assert.match(flight, /scale >= LIFT_FROM_SCALE/);
+  assert.doesNotMatch(flight, /max-width|innerWidth/);
+  // The lift is a crest inside the same unfilled flight, still starting on the
+  // tile's own rectangle and still ending without a transform.
+  assert.match(flight, /const LIFT_CREST = 1\.035;/);
+  assert.match(flight, /transform: `scale\(\$\{LIFT_CREST\}\)`, offset: LIFT_CREST_AT/);
+  assert.match(flight, /\{ transform: 'none', opacity: 1 \},\s*\]/);
+});
+
 test('the lightbox controls draw their icons and centre them in the button', async () => {
   const lightbox = await readFile(
     join(showroomRoot, 'src/components/showcase/Lightbox.tsx'),
