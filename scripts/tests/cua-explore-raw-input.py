@@ -152,6 +152,7 @@ class RawInputDeliveryTests(unittest.TestCase):
                 transport.call("get_window_state", payload)
                 sent = json.loads(transport.commands[0][2])
                 self.assertEqual(sent["timeout_ms"], expected)
+                self.assertIs(sent["full_output"], True)
 
     def test_a_refusal_that_proves_nothing_arrived_is_undelivered_not_fatal(
         self,

@@ -511,6 +511,10 @@ silently missing. Reprise's tree is 600-700 nodes and the walk took 1.0-1.2 s on
 loaded host, so single snapshots lost the `Music` row at random and the run ended with
 `target is not actionable in fresh observation`. The budget is a ceiling, not a delay.
 
+Every `get_window_state` also carries `full_output: true` (`SNAPSHOT_FULL_OUTPUT`). cua-driver 0.73
+answers with a Markdown tree only, capped at 250 nodes, and no `elements` array; `full_output`
+restores the 0.33 response with the 5 000-node walker limit.
+
 The hover sweep's time budget is 2700 s for 220 actions. Each action costs a before
 snapshot, an after snapshot and three settling snapshots; with complete accessibility
 walks those took about 9.5 s per action on a host at load 10-14 (cua-driver 0.33.3),
