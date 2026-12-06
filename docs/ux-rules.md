@@ -5623,7 +5623,11 @@ STYLE-1).
   `a_track_change_ends_the_stored_frame_grace`,
   `a_frame_blocked_by_the_grace_is_drawn_by_the_first_tick_after_it_expires`,
   `ac_29_a_stream_reset_after_the_adoption_keeps_stored_frames_waiting`,
-  `live_pcm_after_the_adoption_keeps_the_pcm_hold_rules`, and on the phone
+  `live_pcm_after_the_adoption_keeps_the_pcm_hold_rules`,
+  `ac_29_a_swiped_in_shape_survives_the_resume_after_buffering_while_the_new_song_is_silent`,
+  `ac_29_a_swiped_in_shape_kept_through_the_resume_is_still_let_go_when_the_new_song_stays_silent`,
+  `ac_29_a_swiped_in_shape_is_held_until_the_adoption_bound_when_no_pcm_comes`,
+  `ac_29_a_swiped_in_shape_is_let_go_after_the_adoption_bound_when_no_pcm_ever_comes`, and on the phone
   `ac_29_the_new_live_panel_adopts_the_last_live_shape_not_the_decayed_display`,
   `a_neighbour_with_a_spectrogram_mirrors_the_live_scene_through_the_transport_reset`
   (`NowPlayingSceneEngineTest`), `a_stored_spectrogram_neighbour_is_eligible_to_mirror`,

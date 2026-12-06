@@ -315,3 +315,48 @@ fn ac_29_a_swiped_in_shape_kept_through_the_resume_is_still_let_go_when_the_new_
         engine.current_bands()
     );
 }
+
+fn bare_display_tick(engine: &AndroidVisualEngine, clock: &FakeMonotonicClock) {
+    clock.advance(Duration::from_millis(16));
+    engine.tick();
+}
+
+#[test]
+fn ac_29_a_swiped_in_shape_is_held_until_the_adoption_bound_when_no_pcm_comes() {
+    let clock = Arc::new(FakeMonotonicClock::default());
+    let engine = AndroidVisualEngine::with_clock(clock.clone());
+    play_live_tone(&engine, &clock);
+    let shown = swipe_then_resume_after_buffering(&engine);
+
+    // The resume came and went, and the new stream has said nothing at all.
+    let held_ticks = ADOPTABLE_SHAPE_MAX_AGE.as_millis() as usize / 16 - 1;
+    for _ in 0..held_ticks {
+        bare_display_tick(&engine, &clock);
+    }
+
+    assert!(
+        tallest(&engine.current_bands()) >= tallest(&shown) * HELD_SHAPE_FLOOR,
+        "the shape was let go before the bound: {:?}",
+        engine.current_bands()
+    );
+}
+
+#[test]
+fn ac_29_a_swiped_in_shape_is_let_go_after_the_adoption_bound_when_no_pcm_ever_comes() {
+    let clock = Arc::new(FakeMonotonicClock::default());
+    let engine = AndroidVisualEngine::with_clock(clock.clone());
+    play_live_tone(&engine, &clock);
+    let shown = swipe_then_resume_after_buffering(&engine);
+
+    clock.advance(ADOPTABLE_SHAPE_MAX_AGE + Duration::from_millis(1));
+    engine.tick();
+    for _ in 0..120 {
+        bare_display_tick(&engine, &clock);
+    }
+
+    assert!(
+        tallest(&engine.current_bands()) < tallest(&shown) * 0.5,
+        "a stream that never speaks pinned the adopted shape: {:?}",
+        engine.current_bands()
+    );
+}

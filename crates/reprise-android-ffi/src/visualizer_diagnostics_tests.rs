@@ -130,6 +130,27 @@ fn a_hold_kept_through_a_history_reset_still_ends_when_the_boundary_window_compl
 }
 
 #[test]
+fn a_hold_that_never_hears_any_pcm_reports_its_timeout_once() {
+    let (engine, clock) = warmed_engine();
+    swiped_in_panel_holding(&engine);
+    engine.reset_audio_history();
+    event_texts(&engine);
+
+    let mut texts = Vec::new();
+    for _ in 0..(ADOPTABLE_SHAPE_MAX_AGE.as_millis() as usize / 16 + 10) {
+        clock.advance(Duration::from_millis(16));
+        texts.extend(event_texts(&engine));
+    }
+
+    let released = releases(&texts);
+    assert_eq!(released.len(), 1, "once per release, got: {texts:?}");
+    assert!(
+        released[0].starts_with("holdReleased reason=no_signal_timeout "),
+        "got: {released:?}"
+    );
+}
+
+#[test]
 fn resetting_history_after_the_new_stream_spoke_names_the_hold_and_its_release() {
     let (engine, clock) = engine_with_clock();
     swiped_in_panel_holding(&engine);

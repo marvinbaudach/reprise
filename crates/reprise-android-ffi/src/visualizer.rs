@@ -45,7 +45,8 @@ const TRANSPORT_ANSWER_GRACE: Duration = Duration::from_millis(1_500);
 /// How long the last live shape stays adoptable: the old stream goes stale
 /// after [`LIVE_AUDIO_STALE_AFTER`], and the swipe's new panel may compose up
 /// to [`TRANSPORT_ANSWER_GRACE`] after that. A shape older than this is one the
-/// viewer saw fall away long ago, which must not pop back on screen.
+/// viewer saw fall away long ago, which must not pop back on screen. The same
+/// span bounds an adopted shape that waits for PCM which never comes.
 pub(crate) const ADOPTABLE_SHAPE_MAX_AGE: Duration =
     LIVE_AUDIO_STALE_AFTER.saturating_add(TRANSPORT_ANSWER_GRACE);
 
@@ -367,7 +368,7 @@ impl AndroidVisualEngine {
         state.set_engine_playing(playing, now);
         state.engine.adopt_shape(&frame);
         state.has_ingested = true;
-        state.adopted_shape_hold.begin();
+        state.adopted_shape_hold.begin(now);
         state.stored_frame_grace.begin(now);
         state.awaiting_stream_after_reset = false;
     }
@@ -570,6 +571,22 @@ impl AndroidVisualEngine {
         } else {
             false
         };
+
+        if !analyzed_live_frame
+            && state
+                .adopted_shape_hold
+                .expire_unheard(now, ADOPTABLE_SHAPE_MAX_AGE)
+        {
+            // A new stream that delivers no PCM never runs the window that
+            // `evaluate` counts in samples, so the clock ends the hold.
+            let smoother_mean = live_audio_slot
+                .as_ref()
+                .map(|live_audio| diagnostics::mean(&live_audio.bands));
+            state.report_hold_release(ReleaseReason::NoSignalTimeout, now, smoother_mean);
+            let playing = state.playing;
+            let has_audio = state.has_audio(now);
+            state.set_engine_playing(playing && has_audio, now);
+        }
 
         let ingested_stored_frame = !analyzed_live_frame
             && (state.ingest_remembered_stored_frame(now)
