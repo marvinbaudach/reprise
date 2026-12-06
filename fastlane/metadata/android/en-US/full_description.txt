@@ -14,6 +14,6 @@ What Reprise does on Android:
 - Browse your library from Android Auto and Wear OS.
 - Move your library, settings, queue and resume position to a new device with Android's own backup, if you have device backup turned on.
 
-Online sources are optional and used only for artwork. Reprise looks up missing album covers and artist photos on MusicBrainz, the Cover Art Archive, Wikidata, Wikimedia Commons and Deezer. These requests carry artist and album names, never your files or file paths. Your music never leaves the device, and playback needs no network.
+Artwork is the only thing Reprise fetches online. Reprise looks up missing album covers and artist photos on MusicBrainz, the Cover Art Archive, Wikidata, Wikimedia Commons and Deezer, and Android has no switch to turn that off. These requests carry artist and album names, never your files or file paths. Browsing and playback work offline.
 
 Questions, bug reports and ideas are welcome on the GitHub issue tracker.
