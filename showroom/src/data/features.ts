@@ -87,7 +87,7 @@ export const PHONE_FEATURES: readonly Feature[] = [
     'android-visualizer',
     'Song visualizer',
     'An audio-reactive visualizer above the track title, with the spectral seek bar and transport below.',
-    'The Now Playing screen in Reprise on Android: a colourful spectrum visualizer in place of the cover, the title Harbour Clock by Pelmore & Haig, a spectral seek bar and the transport buttons',
+    'The Now Playing screen in Reprise on Android: a colourful spectrum visualizer in place of the cover, the title Copper Hours by Dahlia Reyes, a spectral seek bar and the transport buttons',
   ),
   feature(
     'android-cover',

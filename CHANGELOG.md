@@ -4,6 +4,15 @@ Reprise release notes are curated from the changes that reached the stable
 branch. They describe user-visible changes rather than reproducing commit
 messages.
 
+## [0.1.390] - 2026-12-06
+
+### Android
+
+- After a swipe to the next song, the visualizer keeps the previous song's
+  shape until the new song is heard, instead of briefly collapsing when the
+  player resumes after buffering. If the new song stays silent, the shape is
+  let go after two seconds.
+
 ## [0.1.389] - 2026-12-06
 
 ### Android

@@ -47,7 +47,7 @@ export function VisualizerPlate({ variant = 'phone' }: { readonly variant?: 'pho
         canvas.width,
         canvas.height,
         engine.frame(),
-        variant === 'desktop' ? '#242a2f' : '#000',
+        variant === 'desktop' ? '#30281e' : '#000',
       );
     };
     const stopAnimation = () => {

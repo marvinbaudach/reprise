@@ -33,14 +33,9 @@ test('the design hero opens with two screenshot buttons', async () => {
   // this test owns is that the rule carries all three.
   const phone = css.match(/\.hero-product__phone\{[^}]*\}/)?.[0];
   assert.ok(phone, '.hero-product__phone must exist in the built CSS');
-  // The lean is capped at the room the frame actually has: below roughly 800px
-  // 5% of the frame is wider than --frame-pad, and the tile was drawn outside
-  // the window and clipped. `max` keeps -5% wherever it fits.
-  for (const declaration of [
-    'left:max(-5%, calc(-1 * var(--frame-pad)))',
-    'bottom:-6%',
-    'width:24%',
-  ]) {
+  // The phone sits right of the desktop capture's sidebar, so the sidebar stays
+  // in view, and it no longer leans past the frame's edge.
+  for (const declaration of ['left:11%', 'bottom:-6%', 'width:24%']) {
     assert.ok(phone.includes(declaration), `.hero-product__phone must carry ${declaration}`);
   }
 });
