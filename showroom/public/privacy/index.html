@@ -1,0 +1,417 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Privacy policy: Reprise</title>
+    <meta
+      name="description"
+      content="What Reprise stores, which services it contacts and when, and what an Android backup carries. No account, no analytics, no ads."
+    />
+    <meta name="color-scheme" content="dark" />
+    <link rel="icon" type="image/svg+xml" href="../brand/favicon.svg" />
+    <link
+      rel="preload"
+      as="font"
+      type="font/woff2"
+      href="../brand/fonts/archivo-latin.woff2"
+      crossorigin
+    />
+    <!--
+      A static page, copied to the site as it is: no script, and every URL is
+      relative, because Vite rewrites the base path only in what it builds.
+      The tokens below are the ones in src/styles/tokens.css and typography.css.
+    -->
+    <style>
+      @font-face {
+        font-family: "Archivo";
+        font-style: normal;
+        font-weight: 300 900;
+        font-stretch: 62% 125%;
+        font-display: swap;
+        src: url("../brand/fonts/archivo-latin-ext.woff2") format("woff2");
+        unicode-range:
+          U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329,
+          U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113,
+          U+2C60-2C7F, U+A720-A7FF;
+      }
+
+      @font-face {
+        font-family: "Archivo";
+        font-style: normal;
+        font-weight: 300 900;
+        font-stretch: 62% 125%;
+        font-display: swap;
+        src: url("../brand/fonts/archivo-latin.woff2") format("woff2");
+        unicode-range:
+          U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308,
+          U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+      }
+
+      @font-face {
+        font-family: "Martian Mono";
+        font-style: normal;
+        font-weight: 300 600;
+        font-display: swap;
+        src: url("../brand/fonts/martian-mono-latin-ext.woff2") format("woff2");
+        unicode-range:
+          U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329,
+          U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113,
+          U+2C60-2C7F, U+A720-A7FF;
+      }
+
+      @font-face {
+        font-family: "Martian Mono";
+        font-style: normal;
+        font-weight: 300 600;
+        font-display: swap;
+        src: url("../brand/fonts/martian-mono-latin.woff2") format("woff2");
+        unicode-range:
+          U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308,
+          U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+      }
+
+      :root {
+        color-scheme: dark;
+        --brand-teal: #4fdbd4;
+        --surface-base: oklch(13% 0.014 269);
+        --surface-raised: oklch(17.5% 0.016 269);
+        --surface-line: oklch(30% 0.018 269);
+        --surface-line-soft: oklch(24% 0.016 269);
+        --text-strong: oklch(96% 0.004 269);
+        --text-body: oklch(80% 0.008 269);
+        --text-muted: oklch(62% 0.011 269);
+        --font-display: "Archivo", "Archivo Expanded", system-ui, sans-serif;
+        --font-mono: "Martian Mono", ui-monospace, "SFMono-Regular", monospace;
+        --text-body-size: clamp(1rem, 0.95rem + 0.22vw, 1.125rem);
+        --text-h1: clamp(2.25rem, 1.4rem + 4vw, 4rem);
+        --text-h2: clamp(1.5rem, 2.5vw, 2.25rem);
+        --measure: 68ch;
+        --frame-pad: clamp(1.25rem, 0.6rem + 3vw, 4rem);
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        background: var(--surface-base);
+        color: var(--text-body);
+        font-family: var(--font-display);
+        font-variation-settings:
+          "wdth" 88,
+          "wght" 350;
+        font-size: var(--text-body-size);
+        line-height: 1.62;
+        text-wrap: pretty;
+      }
+
+      a {
+        color: var(--brand-teal);
+        text-underline-offset: 0.2em;
+      }
+
+      a:focus-visible {
+        outline: 2px solid var(--brand-teal);
+        outline-offset: 3px;
+        border-radius: 2px;
+      }
+
+      .frame {
+        max-width: 78rem;
+        margin: 0 auto;
+        padding: 0 var(--frame-pad);
+      }
+
+      header.frame {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding-top: 1.5rem;
+        padding-bottom: 1.5rem;
+        border-bottom: 1px solid var(--surface-line-soft);
+      }
+
+      header img {
+        display: block;
+        width: 24px;
+        height: 24px;
+      }
+
+      header a {
+        color: var(--text-strong);
+        font-variation-settings:
+          "wdth" 100,
+          "wght" 600;
+        text-decoration: none;
+      }
+
+      main {
+        max-width: calc(var(--measure) + 2 * var(--frame-pad));
+        margin: 0 auto;
+        padding: clamp(2.5rem, 2rem + 3vw, 5rem) var(--frame-pad) clamp(3rem, 2rem + 3vw, 5rem);
+      }
+
+      h1,
+      h2,
+      h3 {
+        color: var(--text-strong);
+        text-wrap: balance;
+      }
+
+      h1 {
+        margin: 0 0 1rem;
+        font-size: var(--text-h1);
+        font-variation-settings:
+          "wdth" 118,
+          "wght" 800;
+        letter-spacing: -0.025em;
+        line-height: 0.98;
+      }
+
+      h2 {
+        margin: clamp(2.5rem, 2rem + 2vw, 4rem) 0 0.75rem;
+        font-size: var(--text-h2);
+        font-variation-settings:
+          "wdth" 112,
+          "wght" 750;
+        letter-spacing: -0.02em;
+        line-height: 1.1;
+      }
+
+      h3 {
+        margin: 1.75rem 0 0.25rem;
+        font-size: 1.125rem;
+        font-variation-settings:
+          "wdth" 100,
+          "wght" 650;
+      }
+
+      p,
+      ul {
+        margin: 0.75rem 0 0;
+      }
+
+      ul {
+        padding-left: 1.25rem;
+      }
+
+      li + li {
+        margin-top: 0.5rem;
+      }
+
+      strong {
+        color: var(--text-strong);
+        font-variation-settings:
+          "wdth" 88,
+          "wght" 600;
+      }
+
+      code {
+        font-family: var(--font-mono);
+        font-size: 0.8125rem;
+        letter-spacing: 0.01em;
+        color: var(--text-strong);
+        overflow-wrap: anywhere;
+      }
+
+      .meta {
+        margin: 0;
+        font-family: var(--font-mono);
+        font-size: 0.75rem;
+        letter-spacing: 0.02em;
+        color: var(--text-muted);
+      }
+
+      .lead {
+        font-size: clamp(1.125rem, 1.05rem + 0.5vw, 1.375rem);
+        line-height: 1.45;
+        color: var(--text-strong);
+      }
+
+      .services {
+        list-style: none;
+        padding: 0;
+        border-top: 1px solid var(--surface-line);
+      }
+
+      .services li {
+        margin: 0;
+        padding: 1rem 0;
+        border-bottom: 1px solid var(--surface-line);
+      }
+
+      .services strong {
+        display: block;
+      }
+
+      footer.frame {
+        padding-top: 2rem;
+        padding-bottom: 3rem;
+        border-top: 1px solid var(--surface-line-soft);
+      }
+    </style>
+  </head>
+  <body>
+    <header class="frame">
+      <img src="../brand/reprise-mark.svg" alt="" width="24" height="24" />
+      <a href="../">Reprise</a>
+    </header>
+
+    <main>
+      <h1>Privacy policy</h1>
+      <p class="meta">Last updated 6 December 2026</p>
+
+      <p class="lead">
+        Reprise has no account, no analytics, no advertising and no crash reporting. Your library,
+        ratings, play counts and settings stay on your device.
+      </p>
+      <p>
+        This policy covers Reprise for Android (package
+        <code>io.github.marvinbaudach.reprise</code>), the Reprise desktop app and this website.
+        Reprise is free software under the GPL-3.0-or-later, so every statement below can be
+        checked against the source code at
+        <a href="https://github.com/marvinbaudach/reprise">github.com/marvinbaudach/reprise</a>.
+      </p>
+      <p>
+        The project runs no server that the app talks to and receives no data from it. The only
+        parties that see a request are the services listed below.
+      </p>
+
+      <h2>Reprise for Android</h2>
+
+      <h3>What stays on the device</h3>
+      <p>
+        Reprise reads the one music folder you choose, through Android’s folder picker. It does not
+        ask for broad storage access. It keeps an index of that folder in its own private storage:
+        track tags and file locations, ratings, favourites, play counts, playlists, the play queue,
+        the resume position and its settings. Downloaded artist photos and album covers are kept in
+        the app’s cache. None of this is sent anywhere by the app.
+      </p>
+      <p>
+        To let the desktop app import what you listened to, Reprise writes a small report file
+        (<code>reprise-listens-back.rpl</code>) with your plays and ratings into the music folder
+        you chose. If another app synchronises that folder to a cloud service, that service can
+        see the file. Reprise itself does not upload it.
+      </p>
+
+      <h3>Permissions</h3>
+      <ul>
+        <li>
+          <strong>Internet</strong> for the artwork downloads described below. Traffic is HTTPS
+          only; the app does not allow plain HTTP.
+        </li>
+        <li>
+          <strong>Foreground service and notifications</strong> to play music in the background and
+          show the playback controls.
+        </li>
+        <li><strong>Vibration</strong> for touch feedback when you drag items in the queue.</li>
+      </ul>
+
+      <h3>Services the app contacts</h3>
+      <p>
+        The app downloads artist photos and album covers for your library. There is no switch for
+        this: it starts after a scan or a restore, and only for artists and albums without local
+        artwork. The app never sends file names, file paths, your play history or your ratings. A
+        request does reveal your IP address to the service, as every connection does, and carries
+        the user agent <code>Reprise/&lt;version&gt; ( https://github.com/marvinbaudach )</code>.
+      </p>
+      <ul class="services">
+        <li>
+          <strong>Deezer</strong>
+          <code>api.deezer.com</code>, <code>cdn-images.dzcdn.net</code>. Receives the artist name
+          to find a photo, then the photo is downloaded.
+        </li>
+        <li>
+          <strong>MusicBrainz</strong>
+          <code>musicbrainz.org</code>. Receives the artist name, or the MusicBrainz artist ID
+          stored in your tags, for the photo lookup, and the album artist and album title for the
+          cover lookup.
+        </li>
+        <li>
+          <strong>Wikidata and Wikimedia Commons</strong>
+          <code>www.wikidata.org</code>, <code>commons.wikimedia.org</code>,
+          <code>upload.wikimedia.org</code>. Used as a credited photo source for an artist, by the
+          MusicBrainz ID found above. The photo credit is shown in the app. Tapping it opens the
+          Commons page in your browser, which then applies its own policy.
+        </li>
+        <li>
+          <strong>Cover Art Archive</strong>
+          <code>coverartarchive.org</code>. Receives the MusicBrainz release ID of an album to
+          download its front cover.
+        </li>
+      </ul>
+      <p>
+        These services have their own privacy policies and are not run by this project. The
+        Android app has no sign-in, no scrobbling, no podcast, radio or YouTube features and does
+        not contact any other service.
+      </p>
+
+      <h3>Android backup</h3>
+      <p>
+        Reprise takes part in Android’s system backup and device-to-device transfer. These run
+        only if device backup is switched on in your Android settings, or when you move to a new
+        device. Where the backup is stored, and under which privacy policy, depends on that
+        service. On most devices it is your own Google account. The project never receives it.
+      </p>
+      <p>
+        The backup carries: the library database (the index described above, with its settings,
+        favourites, play counts, playlists and play queue), the pending play-count and
+        listens-back journals, the saved queue and the resume position, and the app’s preferences
+        (the chosen folder and the time of the last scan). It does not carry your music files, the
+        artwork cache, the home-screen widget state or device-specific flags. After a restore the
+        app asks you to choose the music folder again before it reads anything.
+      </p>
+      <p>
+        To stop future backups, switch off device backup in Android’s system settings. To remove a
+        stored copy, use the backup management of that service.
+      </p>
+
+      <h2>Reprise on the desktop</h2>
+      <p>
+        The Flatpak desktop app follows the same principles: no account, no analytics, no ads and a
+        local library. It offers more optional online features, and none of them contacts a
+        service until you agree to online sources in the first-run consent or the module settings:
+        artwork, lyrics lookup, new releases, concerts, podcast and YouTube channel feeds, radio
+        stations, MusicBrainz and AcoustID matching in Library Doctor, and scrobbling to
+        ListenBrainz or Last.fm with your own account. A request carries only what the feature
+        needs, such as an artist name, a search term or a feed address, never your file paths. The
+        desktop build includes API keys for some of these services. The Android app does not
+        include them, so those features are not part of the Android app.
+      </p>
+
+      <h2>This website</h2>
+      <p>
+        The site is hosted on GitHub Pages and serves its own fonts, scripts and images, with no
+        third-party resources. It sets no cookies and uses no analytics. GitHub, as the host, processes request data such as your IP
+        address under its own privacy statement.
+      </p>
+
+      <h2>Your data and your rights</h2>
+      <p>
+        The project holds no personal data about you. Data on your device is yours: uninstalling
+        the app deletes its private storage, and Android’s storage settings clear the cache.
+        Questions about this policy go to the issue tracker below. Issues are public, so do not include personal
+        details in one.
+      </p>
+
+      <h2>Changes</h2>
+      <p>
+        A change to this policy is published on this page with a new date. The page’s history is
+        in the project’s git repository.
+      </p>
+
+      <h2>Contact</h2>
+      <p>
+        <a href="https://github.com/marvinbaudach/reprise/issues"
+          >github.com/marvinbaudach/reprise/issues</a
+        >
+      </p>
+    </main>
+
+    <footer class="frame">
+      <p class="meta">GPL-3.0-or-later · <a href="../">Back to the Reprise page</a></p>
+    </footer>
+  </body>
+</html>
