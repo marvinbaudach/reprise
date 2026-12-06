@@ -1,6 +1,6 @@
 # Reprise
 
-Reprise is a GTK4/libadwaita music player for people who manage a real library. If you use
+Reprise is a GTK4/libadwaita music player written in Rust, for people who manage a real library. If you use
 Rhythmbox, it imports your library with play counts, ratings and playlists.
 
 <p align="center">
