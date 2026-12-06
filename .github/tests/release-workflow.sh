@@ -309,6 +309,39 @@ apk_upload = named_step("apk", "Upload universal APK")
 assert apk_upload.get("with", {}).get("name") == (
     "reprise-apk-${{ steps.package.outputs.version }}"
 ), "APK upload artifact name must use the package step version"
+mapping_upload = named_step("apk", "Upload R8 mapping")
+mapping_with = mapping_upload.get("with", {})
+assert mapping_upload.get("uses") == "actions/upload-artifact@v7"
+assert mapping_with.get("name") == (
+    "reprise-apk-mapping-${{ steps.package.outputs.version }}"
+), "R8 mapping artifact name must use the package step version"
+assert mapping_with.get("path") == (
+    "android/app/build/outputs/mapping/release/mapping.txt"
+), "R8 mapping upload must take the release build's mapping.txt"
+assert mapping_with.get("if-no-files-found") == "error", (
+    "a minified release without its mapping cannot be deobfuscated, so a missing file must fail"
+)
+assert mapping_with.get("retention-days") == 90, (
+    "the mapping must outlive the APK artifact, for traces taken on a released build"
+)
+
+# Google Play takes only bundles: the same job builds, verifies and uploads one.
+aab_build = named_step("apk", "Bundle the minified release AAB")
+assert "android/gradlew -p android --no-daemon :app:bundleRelease" in aab_build.get("run", ""), (
+    "the APK job must build the release bundle with bundleRelease"
+)
+aab_package = named_step("apk", "Verify the bundle signature and name it")
+aab_package_run = aab_package.get("run", "")
+assert "jarsigner -verify" in aab_package_run, "the bundle signature must be verified with jarsigner"
+assert "grep -q '^jar verified\\.'" in aab_package_run, (
+    "an unsigned bundle exits 0, so the literal 'jar verified.' line must be required"
+)
+assert 'aab="Reprise-Android-$ANDROID_VERSION.aab"' in aab_package_run
+assert 'sha256sum "$aab" > "$aab.sha256"' in aab_package_run
+assert 'echo "aab=$aab" >> "$GITHUB_OUTPUT"' in aab_package_run
+assert "${{ steps.bundle.outputs.aab }}.sha256" in apk_upload.get("with", {}).get("path", ""), (
+    "the bundle and its checksum must travel in the Android artifact"
+)
 
 publish = jobs["publish"]
 assert "gate" in publish.get("needs", []), "publish job must have gate outputs in scope"
@@ -415,6 +448,12 @@ publish_line=$(rg -n 'gh release edit.*--draft=false.*--latest' "$workflow" | cu
 ((create_line < verify_line && verify_line < publish_line)) || \
     fail "release must be drafted, verified, then published in that order"
 require 'if: failure\(\)' "failed publication has no cleanup step"
+require 'dist/\*\.aab dist/\*\.aab\.sha256' "release create must attach the bundle and its checksum"
+# The shell variable must remain a literal pattern here.
+# shellcheck disable=SC2016
+for asset in '"Reprise-Android-\$ANDROID_VERSION\.aab"' '"Reprise-Android-\$ANDROID_VERSION\.aab\.sha256"'; do
+    require "$asset" "the draft verification loop must name $asset"
+done
 require 'gh release delete.*--cleanup-tag' "cleanup must remove both a stale draft and any tag"
 
 echo "Release workflow contracts passed"

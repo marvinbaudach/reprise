@@ -52,12 +52,18 @@ android {
         version = release(37) { minorApiLevel = 1 }
     }
 
+    // The same pin scripts/android-build.sh and the release workflow use.
+    ndkVersion = rootProject.file("ndk-version.txt").let { pin ->
+        check(pin.exists()) { "android/ndk-version.txt is missing: it pins the NDK every Android build uses" }
+        pin.readText().trim()
+    }
+
     defaultConfig {
         applicationId = "io.github.marvinbaudach.reprise"
         minSdk = 26
         targetSdk = 37
-        versionCode = 311
-        versionName = "0.1.311"
+        versionCode = 312
+        versionName = "0.1.312"
         buildConfigField("String", "REPRISE_CORE_VERSION", "\"${workspacePackageValue("version")}\"")
         buildConfigField("String", "REPRISE_CORE_LICENSE", "\"${workspacePackageValue("license")}\"")
         buildConfigField("String", "REPRISE_MOBILE_LICENSE", "\"GPL-3.0-or-later\"")
