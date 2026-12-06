@@ -4,6 +4,16 @@ Reprise release notes are curated from the changes that reached the stable
 branch. They describe user-visible changes rather than reproducing commit
 messages.
 
+## [0.1.391] - 2026-12-07
+
+### Android
+
+- Every release now also carries a signed Android App Bundle, the format
+  Google Play accepts, next to the APK.
+- Reprise publishes a privacy policy that names every service the Android
+  app contacts and what it sends there:
+  https://marvinbaudach.github.io/reprise/privacy/
+
 ## [0.1.390] - 2026-12-06
 
 ### Android
