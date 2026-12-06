@@ -3,12 +3,12 @@
 
 from __future__ import annotations
 
-import hashlib
 import json
 import statistics
 from dataclasses import dataclass, field
 from typing import Any, Iterable, Mapping, Sequence
 
+from state_signature import content_signature
 from ui_vocabulary import (
     ACTIONABLE_ROLES,
     BUSY_ROLES,
@@ -125,7 +125,8 @@ class Snapshot:
     height: float
     elements: tuple[Element, ...]
     degraded: bool
-    raw_signature: str
+    # What a person could tell apart, so "already tried here" is not "a new state".
+    content_signature: str
     window_frame: Frame | None = None
     geometry_trusted: bool = True
     screenshot_available: bool = True
@@ -155,8 +156,20 @@ class Snapshot:
 
     @property
     def actionable_labels(self) -> tuple[str, ...]:
+        """Labels a user can act on right now: a disabled control offers nothing.
+
+        The "Search all fields" toggle stays in the tree with `enabled: false`
+        ("Nothing to filter in My Stats"); listing it here made the section-search
+        audit read an honest app as one that still offered a search.
+        """
         return tuple(
-            sorted({element.label for element in self.elements if element.actionable and element.label})
+            sorted(
+                {
+                    element.label
+                    for element in self.elements
+                    if element.actionable and element.enabled and element.label
+                }
+            )
         )
 
     @property
@@ -351,7 +364,6 @@ def normalize_snapshot(
                 ),
             )
         )
-    signature_payload = json.dumps(raw, sort_keys=True, default=str).encode("utf-8")
     return Snapshot(
         state_id=state_id,
         captured_ms=captured_ms,
@@ -359,7 +371,7 @@ def normalize_snapshot(
         height=_number(raw.get("screenshot_height")),
         elements=tuple(elements),
         degraded=raw.get("degraded") is True,
-        raw_signature=hashlib.sha256(signature_payload).hexdigest(),
+        content_signature=content_signature(elements),
         window_frame=_root_window_frame(root_candidates),
         geometry_trusted=raw.get("geometry_trusted") is not False,
         screenshot_available=raw.get("screenshot_available") is not False,

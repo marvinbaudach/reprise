@@ -103,7 +103,10 @@ click therefore goes through `window_pointer_point`, which subtracts the window
 origin exactly once, asserts the point lands inside the target's own rectangle, and
 only then applies `frame_scale`. A point outside its target is a coordinate-space error in the
 harness, not a measurement, so it fails loudly rather than returning a number
-that looks like a finding.
+that looks like a finding. The retained screenshots are the same shrunken pixels, so every
+rectangle compared against them (hover oracle, hover probe, click probe) goes through
+`to_screenshot_rect` with the snapshot's `frame_scale`; on 0.73 an unscaled rectangle
+reported 39 `hover-affordance-missing` errors that were all real hover changes.
 
 Positions are only ever compared where both sides were measured. An element
 whose geometry could not be resolved carries the driver's placeholder frame at
@@ -401,6 +404,11 @@ The rule lives in exactly one place, `ui_vocabulary.py`:
 - **invocable** — everything else. `MEASURED_INVOCABLE_ACTIONS` documents what
   has actually been observed (`click`, and nothing else across 1020 recorded
   snapshots of the 2026-08-10 night run).
+
+Reprise on cua-driver 0.73 adds `clipboard.*`, `selection.*`, `link.*`, `menu.popup`,
+`navigation.pop`, `tracklist.*`, `podcasts.*`, `radio.*` and `seek.*`: widget-scope GActions on
+headings, labels, the page group, the track list and the position slider, all structural.
+`activate` (a source card's header button) and `clear` (the search box) are invocable.
 
 An **unknown** name counts as invocable — the same choice `ROLE_ALIASES` makes
 for unknown role spellings: visibly wrong beats silently blind. Every unknown

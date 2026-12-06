@@ -211,7 +211,7 @@ class CuaExecutor(MeasuredGeometry):
         self._hover_cursor_disabled = True
 
     def execute_hover(self, action: HoverAction) -> StepResult:
-        from hover_geometry import element_center, park_point
+        from hover_geometry import element_center, park_point, snapshot_frame_scale
         from hover_oracle import HOVER_SETTLE_MS, analyze_hover
 
         if self.hover_geometry is None:
@@ -236,6 +236,9 @@ class CuaExecutor(MeasuredGeometry):
         finally:
             self._move_pointer(park)
         elapsed_ms = round((time.monotonic() - started) * 1000)
+        # The retained PNGs are the driver's screenshots, shrunk on 0.73 for a
+        # large window; the comparison rectangle has to be in the same pixels.
+        frame_scale = snapshot_frame_scale(before_raw)
         evidence = ActionEvidence(
             kind="hover",
             target_label=action.target_label,
@@ -253,6 +256,7 @@ class CuaExecutor(MeasuredGeometry):
                 origin=self.hover_geometry,
                 exclude_cursor=self.exclude_cursor,
                 screenshots_available=before.screenshot_available and after.screenshot_available,
+                frame_scale=frame_scale,
             )
         else:
             hover_findings = analyze_hover(
@@ -262,6 +266,7 @@ class CuaExecutor(MeasuredGeometry):
                 origin=self.hover_geometry,
                 exclude_cursor=self.exclude_cursor,
                 screenshots_available=before.screenshot_available and after.screenshot_available,
+                frame_scale=frame_scale,
             )
         findings.extend(hover_findings)
         result = StepResult(before, after, (after,), response, evidence, tuple(findings))
@@ -537,7 +542,7 @@ class CuaExecutor(MeasuredGeometry):
         return {
             "schema_version": SCHEMA_VERSION,
             "state_id": state.state_id,
-            "state_signature": state.raw_signature,
+            "state_signature": state.content_signature,
             "window": {"width": state.width, "height": state.height},
             "degraded": state.degraded,
             "geometry_trusted": state.geometry_trusted,
