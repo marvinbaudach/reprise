@@ -72,7 +72,7 @@ export const GALLERY_CAPTURES: readonly ProductCapture[] = [
     title: 'Library',
     platform: 'GNOME',
     description: 'The sortable music library with playlists, smart playlists and the player bar.',
-    alt: 'The Reprise Music view listing 121 tracks by artist and album, with playlists and smart playlists in the sidebar, an empty queue panel beside the cover of the current song and the player bar below',
+    alt: 'The Reprise Music view listing 121 tracks by artist, with cover thumbnails and columns for title, artist, album, genre, year, length, rating and play count, playlists and smart playlists in the sidebar, the playing cover with its filled queue on the right, and the player bar playing Glass Stations',
     filename: 'gnome-library.webp',
     width: 2400,
     height: 1350,
