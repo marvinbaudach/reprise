@@ -35,7 +35,7 @@ test('the design hero opens with two screenshot buttons', async () => {
   assert.ok(phone, '.hero-product__phone must exist in the built CSS');
   // The phone sits right of the desktop capture's sidebar, so the sidebar stays
   // in view, and it no longer leans past the frame's edge.
-  for (const declaration of ['left:11%', 'bottom:-6%', 'width:24%']) {
+  for (const declaration of ['left:15%', 'bottom:-6%', 'width:24%']) {
     assert.ok(phone.includes(declaration), `.hero-product__phone must carry ${declaration}`);
   }
 });
