@@ -4,7 +4,7 @@ Reprise release notes are curated from the changes that reached the stable
 branch. They describe user-visible changes rather than reproducing commit
 messages.
 
-## [0.1.386] - 2026-12-06
+## [0.1.388] - 2026-12-06
 
 ### Android
 
@@ -15,6 +15,10 @@ messages.
 - Choosing the music folder again after a restore keeps ratings, play counts
   and playlists. Each file is matched to its earlier entry by its path inside
   the folder, its size and its length.
+- Tracks of the earlier folder that no file in the newly chosen one takes
+  over are shown as missing instead of staying in the library unreachable.
+  Their ratings, play counts and playlist entries are kept, and a later scan
+  that finds the file brings the track back.
 - The screen that asks for the music folder again no longer says access was
   revoked. A newly set-up device never had it; the text now says so.
 - TalkBack announces an equalizer band's gain in dB instead of a percentage.
