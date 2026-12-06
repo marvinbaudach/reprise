@@ -1603,6 +1603,37 @@ result.
   `mtp_69_the_remove_deleted_switch_is_locked_while_a_sync_runs`,
   `mtp_69_the_automatic_sync_switch_stays_editable_while_a_sync_runs`,
   `mtp_69_the_remove_deleted_switch_unlocks_when_the_sync_ends`.
+- **MTP-70** [planned] [core] [android] — **The phone library is the desktop
+  mirror when the granted tree holds one.** When the folder the user granted
+  contains `Music/Reprise/reprise-track-metadata.rpl` (or is that folder
+  itself), a scan walks only the mirror: device paths and the metadata list are
+  relative to it, the desktop's ratings and play counts are applied, and no
+  track is indexed twice. Tracks outside the mirror leave the library with
+  their listens, ratings, analysis and playlist entries; a phone-made playlist
+  that this empties is deleted. Files on disk are never touched. A scan that
+  cannot read the mirror, or whose walk is incomplete, deletes nothing.
+- **MTP-71** [planned] [android] — **The phone reports its listens into the
+  mirror.** The phone writes `reprise-listens-back.rpl` into the mirror root
+  and reads the desktop's `reprise-listens-back-ack.rpl` from there, so the
+  desktop resolves every reported device path at the next sync.
+- **MTP-72** [planned] [core] — **The mirror's playlists appear on the phone as
+  desktop-owned playlists.** Every `.m3u8` file in the mirror root becomes a
+  playlist the phone can play. The phone offers no way to edit, rename,
+  reorder or delete it, and each scan replaces the set from the M3U files the
+  desktop wrote: a changed file replaces the entries, a removed file removes
+  the playlist, and an entry no mirror track matches is skipped.
+- **MTP-73** [planned] [android] — **The library points out a mirror it cannot
+  reach.** When `Music/Reprise` exists but lies outside the granted tree, the
+  library shows a persistent hint with an action that opens the folder picker
+  at `Music/Reprise`. The hint stays until the granted folder changes to one
+  that contains the mirror.
+- **MTP-74** [planned] [gtk] — **The device page announces what the phone's
+  library will become.** Before the first synchronization to a device that
+  already holds music outside the Reprise folder, the device page states how
+  much music that is, that it stays untouched, and that the Reprise app on the
+  phone will show only the desktop's music afterwards. The notice is inline
+  information, not a dialog, and the synchronization starts as usual.
+  *Tests:* `mtp_74_first_sync_notice_*` (written with the desktop notice).
 
 ## F. Settings & modals
 
