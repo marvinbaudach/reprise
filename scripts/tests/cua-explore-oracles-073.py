@@ -285,6 +285,23 @@ class ExplorerTargetChoiceTests(unittest.TestCase):
         self.assertGreaterEqual(len(set(labels)), 8)
 
 
+class ExplorerRevisitTests(unittest.TestCase):
+    def test_a_section_seen_on_one_page_is_not_activated_again_on_the_next(self) -> None:
+        mission = load_mission(EXPLORE_ROOT / "missions" / "first-time-exploration.json")
+        explorer = DeterministicExplorer(mission, 11)
+        recorded = observe(load(LANDING))
+
+        labels = []
+        for index in range(6):
+            page = {**recorded, "state_signature": f"page-{index % 3}", "state_id": f"s{index}"}
+            action = explorer.propose(page)
+            labels.append(action["target"]["label"])
+
+        self.assertEqual(labels.count("Music"), 1)
+        self.assertEqual(labels.count("Queue"), 1)
+        self.assertEqual(len(set(labels)), 6)
+
+
 class ScrollSweepPageTests(unittest.TestCase):
     """Free exploration no longer parks on Music, so the sweep goes back to it."""
 

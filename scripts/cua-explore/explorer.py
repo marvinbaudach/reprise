@@ -103,7 +103,10 @@ class DeterministicExplorer:
     ) -> dict[str, Any] | None:
         for label in SURFACE_PRIORITY:
             key = signature, "activate", label
-            if label in labels and key not in self._tried:
+            # A section already visited is not novel on the next page: the sidebar
+            # offers it everywhere, and revisiting it in every state kept the run
+            # on three pages.
+            if label in labels and key not in self._tried and label not in self._seen_labels:
                 self._tried.add(key)
                 self._seen_labels.add(label)
                 return self._activate(state_id, label)
