@@ -199,6 +199,10 @@ fn discard_and_rebuild(shared: &Rc<Shared>, playlist_id: i64) {
 }
 
 #[cfg(test)]
+#[path = "sidebar_playlist_quick_add_display_tests.rs"]
+mod display_tests;
+
+#[cfg(test)]
 mod tests {
     use reprise_core::db::Db;
     use reprise_core::library::playlists;
