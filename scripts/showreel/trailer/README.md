@@ -1,10 +1,19 @@
 # The trailer's sound
 
 The Showroom's trailer is a 91.9 s film with a theme and a sparse narration. These
-three scripts are the way its sound was made: they turn one generated music source
+three scripts are the way its first sound was made: they turn one generated music source
 into the theme, put the theme under the picture, and lay the narration over it.
 They are kept so the soundtrack can be rebuilt when the picture changes, without
 reconstructing the decisions from the finished film.
+
+## The current film's music
+
+The film now on the Showroom uses a different song from the one these scripts
+built. It is an instrumental generated with ElevenLabs Music
+(`eleven_music_v2_5`), edited by the maintainer, and its mix was assembled
+outside the repository. The scripts below, the 58 s source named in the table
+and the `vo_mix.py 9` mix describe the earlier theme and are kept as the record
+of that build; the narration and its timing on the 91.9 s timeline are the same.
 
 ## What is not here
 
