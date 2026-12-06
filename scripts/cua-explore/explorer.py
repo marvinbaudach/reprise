@@ -13,6 +13,10 @@ from ui_vocabulary import canonical_role, hover_strictness, invocable_actions
 
 DESTRUCTIVE_WORDS = ("delete", "remove", "forget", "eject", "trash", "erase")
 ASYNC_WORDS = ("refresh", "scan", "sync", "download", "analyze", "import", "save", "retry")
+# Window-manager chrome: the harness measures the window once per launch, and a
+# maximised window leaves every later pixel click and focus click aimed at the old
+# geometry; Close would end the run.
+WINDOW_CHROME_LABELS = frozenset({"Close", "Minimise", "Maximise", "Restore"})
 # A safety bound against a pathological tree, not the working limit: the
 # mission's action budget is what really bounds the sweep.
 MAX_HOVER_TARGETS_PER_SECTION = 200
@@ -96,7 +100,9 @@ class DeterministicExplorer:
 
     def _safe_label(self, label: str) -> bool:
         folded = label.casefold()
-        return not any(word in folded for word in DESTRUCTIVE_WORDS)
+        return label not in WINDOW_CHROME_LABELS and not any(
+            word in folded for word in DESTRUCTIVE_WORDS
+        )
 
     def _novel_surface_action(
         self, state_id: str, signature: str, labels: list[str]

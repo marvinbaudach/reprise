@@ -302,6 +302,21 @@ class ExplorerRevisitTests(unittest.TestCase):
         self.assertEqual(len(set(labels)), 6)
 
 
+    def test_the_explorer_leaves_the_window_chrome_alone(self) -> None:
+        mission = load_mission(EXPLORE_ROOT / "missions" / "first-time-exploration.json")
+        explorer = DeterministicExplorer(mission, 11)
+        recorded = observe(load(LANDING))
+        self.assertTrue({"Close", "Minimise", "Maximise"} <= set(recorded["actionable_labels"]))
+
+        labels = set()
+        for index in range(11):
+            page = {**recorded, "state_signature": f"page-{index}", "state_id": f"s{index}"}
+            action = explorer.propose(page)
+            labels.add(action["target"]["label"])
+
+        self.assertEqual(labels & {"Close", "Minimise", "Maximise"}, set())
+
+
 class ScrollSweepPageTests(unittest.TestCase):
     """Free exploration no longer parks on Music, so the sweep goes back to it."""
 
