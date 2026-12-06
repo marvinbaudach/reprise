@@ -229,6 +229,7 @@ internal class NativeVisualSceneEngine(
 
     override fun resetAudioHistory() {
         if (closed.get()) return
+        VisualizerEdgeLog.resetAudioHistoryCall(nanoClock() / NANOS_PER_MILLI)
         forgetSampledFrame()
         native.resetAudioHistory()
         forgetSampledFrame()
@@ -248,7 +249,12 @@ internal class NativeVisualSceneEngine(
     override fun tick() {
         if (closed.get()) return
         val epoch = boundaryEpoch.get()
-        sampledFrame = SampledFrame(native.frame(), nanoClock(), epoch)
+        val frame = native.frame()
+        val nowNanos = nanoClock()
+        sampledFrame = SampledFrame(frame, nowNanos, epoch)
+        if (frame.events.isNotEmpty()) {
+            VisualizerEdgeLog.engineEvents(frame, nowNanos / NANOS_PER_MILLI)
+        }
     }
 
     /** The last [tick]'s answer, unless something since could have changed it. */
@@ -323,6 +329,8 @@ internal class NativeVisualSceneEngine(
          * asks the native engine again, whose live-audio window is 500 ms.
          */
         const val FRAME_ANSWER_MAX_AGE_NANOS = 50_000_000L
+
+        const val NANOS_PER_MILLI = 1_000_000L
 
         /** What a closed engine draws: [drawVisualizerScene] paints nothing for an empty buffer. */
         val EMPTY_SCENE = ByteArray(0)
