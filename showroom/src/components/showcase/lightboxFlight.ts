@@ -6,7 +6,7 @@ const FLIGHT_EASING = 'cubic-bezier(0.16, 1, 0.3, 1)';
 const LIFT_FROM_SCALE = 0.85;
 // So such a picture lifts off the page instead: it crests a little above its
 // final size and settles. The crest sits late in the eased progress, which
-// puts it about a quarter of the way into the flight's time.
+// puts it about a sixth of the way into the flight's time.
 const LIFT_CREST = 1.035;
 const LIFT_CREST_AT = 0.7;
 
