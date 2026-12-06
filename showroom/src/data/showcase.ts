@@ -116,7 +116,7 @@ export const GALLERY_CAPTURES: readonly ProductCapture[] = [
     title: 'Listening statistics',
     platform: 'GNOME',
     description: 'Portrait-led rankings turn local listening history into a private yearly report.',
-    alt: 'The Reprise My Stats page for 2026 so far, with 64 hours of listening over 6,001 plays and 13 artists, a ranking of five artists with portraits, the most played songs below, and the Now Playing queue on the right',
+    alt: 'The Reprise My Stats page for 2026 so far, with 64 hours of listening over 6,001 plays and 13 artists, a ranking of five artists with portraits, ordered by listening time, the most played songs below, and the Now Playing queue on the right',
     filename: 'gnome-listening-stats.webp',
     width: 2400,
     height: 1350,
