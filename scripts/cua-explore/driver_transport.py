@@ -74,6 +74,13 @@ ELEMENT_ADDRESS_KEYS = ("element_token", "element_index")
 # actionable in fresh observation". The budget is a ceiling, not a delay: a walk
 # that finishes sooner returns sooner. The tool's own maximum is 120000.
 SNAPSHOT_WALK_BUDGET_MS = 10_000
+# cua-driver 0.73 answers get_window_state with a Markdown tree only, capped at
+# 250 actionable nodes, and leaves out the `elements` array every consumer here
+# reads. `full_output` restores the 0.33 response: `elements` and the Markdown,
+# with the walker's own 5 000-node limit (measured on 0.73.1 against Reprise's
+# first-run window, 51 elements). Without it a healthy tree trips the success
+# contract below as "answered without elements".
+SNAPSHOT_FULL_OUTPUT = True
 # Measured from the cua-driver 0.19.3 schemas used by the mission actions:
 # `describe` lists delivery_mode for exactly these five. `set_value` does not
 # take it, so it stays out and a refusal there still ends the run.
@@ -154,6 +161,7 @@ class CliTransport:
             request_payload["delivery_mode"] = RAW_INPUT_DELIVERY_MODE
         if tool == "get_window_state":
             request_payload.setdefault("timeout_ms", SNAPSHOT_WALK_BUDGET_MS)
+            request_payload.setdefault("full_output", SNAPSHOT_FULL_OUTPUT)
         capture_unavailable_reason = None
         if tool == "get_window_state" and self._capture_unavailable_reason is not None:
             request_payload.pop("screenshot_out_file", None)
