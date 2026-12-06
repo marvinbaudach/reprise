@@ -2,6 +2,7 @@ package io.github.marvinbaudach.reprise
 
 import android.util.Log
 import java.util.Locale
+import uniffi.reprise_android_ffi.AndroidVisualFrame
 
 internal const val VISUALIZER_LOG_TAG = "RepriseVisualizer"
 
@@ -28,6 +29,27 @@ internal object VisualizerEdgeLog {
 
     fun resetAudioStream() {
         Log.d(VISUALIZER_LOG_TAG, "resetAudioStream")
+    }
+
+    /**
+     * The Kotlin end of `reset_audio_history`, which runs on every non-seek resume. The engine
+     * reports what that reset did to the adopted-shape hold in its own line (see [engineEvents]).
+     */
+    fun resetAudioHistoryCall(monotonicMs: Long) {
+        Log.d(VISUALIZER_LOG_TAG, "resetAudioHistoryCall monoMs=$monotonicMs")
+    }
+
+    /**
+     * Logs what the native engine decided since the previous frame: each line is the engine's own
+     * text plus the phone's monotonic time of the event. [nowMonotonicMs] is read right after the
+     * frame returned, so subtracting the event's age on the engine clock places it on the same
+     * clock as `adb logcat -v monotonic` even when the frame came late.
+     */
+    fun engineEvents(frame: AndroidVisualFrame, nowMonotonicMs: Long) {
+        for (event in frame.events) {
+            val ageMs = (frame.nowMs - event.atMs.coerceAtMost(frame.nowMs)).toLong()
+            Log.d(VISUALIZER_LOG_TAG, "${event.text} monoMs=${nowMonotonicMs - ageMs}")
+        }
     }
 
     fun swipeCommit(decision: PlayGestureDecision, fromIndex: Int, toIndex: Int) {
