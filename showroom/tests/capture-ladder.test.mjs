@@ -50,9 +50,9 @@ test('the built page ships the ladder, not one file per picture', async () => {
       `the hero is served without its ${width}w step`,
     );
   }
-  // The hero is the whole 2000 px window: it tops its own ladder instead of being upscaled.
-  assert.ok(srcset.includes('2000w'));
-  assert.ok(!srcset.includes('2400w'));
+  // The hero is the whole 2560 px window: the full ladder, topped by the capture itself.
+  assert.ok(srcset.includes('2400w'));
+  assert.ok(srcset.includes('2560w'));
   assert.match(html, /sizes="\(max-width: 900px\) 90vw, 43vw"/);
   // The features grid carries the lazy half of the ladder, below the hero pair.
   assert.match(html, /gnome-listening-stats-1200\.webp 1200w/);

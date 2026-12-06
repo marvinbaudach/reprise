@@ -5,27 +5,27 @@
 }
 
 /*
- * Coordinates are relative to the complete 2000 × 1760 capture (the whole
+ * Coordinates are relative to the complete 2560 × 1440 capture (the whole
  * window, Now Playing column included). Pixel rects on that frame:
- *   art backdrop  x 1390–2000, y 104–640 (fades out at the bottom)
- *   cover         x 1506–1874, y 204–572
- *   spectrum      x 1426–1954, y 862–1278, 44 px corners, 2 px teal border
+ *   art backdrop  x 2256–2560, y 60–360 (fades out at the bottom)
+ *   cover         x 2313–2497, y 110–294
+ *   spectrum      x 2273–2537, y 439–646, 22 px corners, 1 px border
  */
 .desktop-scene__atmosphere {
   position: absolute;
-  left: 69.5%;
-  top: 5.91%;
-  width: 30.5%;
-  height: 30.45%;
+  left: 88.13%;
+  top: 4.17%;
+  width: 11.88%;
+  height: 20.83%;
   overflow: hidden;
-  background: #22272d;
+  background: #2d2419;
   mask-image: linear-gradient(#000 75%, transparent);
 }
 
 .desktop-scene__disc {
   position: absolute;
   left: -12%;
-  top: -20.5%;
+  top: -15.5%;
   width: 124%;
   aspect-ratio: 1;
   background: url("/media/showroom/desktop-cover-glow.webp") center / cover;
@@ -41,10 +41,10 @@
 
 .desktop-scene__cover {
   position: absolute;
-  left: 75.3%;
-  top: 11.59%;
-  width: 18.4%;
-  height: 20.91%;
+  left: 90.35%;
+  top: 7.64%;
+  width: 7.19%;
+  height: 12.78%;
   border-radius: 6%;
   background: url("/media/showroom/desktop-cover-120.webp") center / cover;
 }
@@ -55,12 +55,12 @@
 
 .desktop-scene__visualizer {
   position: absolute;
-  left: 71.3%;
-  top: 48.98%;
-  width: 26.4%;
-  height: 23.64%;
-  border: 1px solid #2c4045;
-  border-radius: 8.33% / 10.58%;
+  left: 88.79%;
+  top: 30.49%;
+  width: 10.31%;
+  height: 14.38%;
+  border: 1px solid #354136;
+  border-radius: 8.33% / 10.63%;
 }
 
 @keyframes desktop-cover-turn {
