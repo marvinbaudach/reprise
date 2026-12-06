@@ -22,10 +22,11 @@ export ANDROID_HOME="${ANDROID_HOME:-$HOME/Android/Sdk}"
 # One pinned NDK for every build, so a different NDK never yields a different
 # `.so`. The pin lives in android/ndk-version.txt, which the workflows and
 # Gradle read as well.
+[ -f "$repo_root/android/ndk-version.txt" ] || { echo "android/ndk-version.txt is missing — it pins the NDK every Android build uses" >&2; exit 1; }
 pinned_ndk=$(tr -d '[:space:]' < "$repo_root/android/ndk-version.txt")
 actual_ndk=$(sed -n 's/^Pkg\.Revision[[:space:]]*=[[:space:]]*//p' "$ANDROID_NDK_HOME/source.properties" 2>/dev/null | tr -d '[:space:]' || true)
 [ "$actual_ndk" = "$pinned_ndk" ] || {
-  echo "NDK at $ANDROID_NDK_HOME is '${actual_ndk:-unknown}', but android/ndk-version.txt pins $pinned_ndk — install that NDK and set ANDROID_NDK_HOME" >&2
+  echo "NDK at $ANDROID_NDK_HOME is '${actual_ndk:-unknown}', but android/ndk-version.txt pins $pinned_ndk — run: sdkmanager \"ndk;$pinned_ndk\" and set ANDROID_NDK_HOME" >&2
   exit 1
 }
 

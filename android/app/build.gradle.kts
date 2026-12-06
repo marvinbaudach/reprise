@@ -53,7 +53,10 @@ android {
     }
 
     // The same pin scripts/android-build.sh and the release workflow use.
-    ndkVersion = rootProject.file("ndk-version.txt").readText().trim()
+    ndkVersion = rootProject.file("ndk-version.txt").let { pin ->
+        check(pin.exists()) { "android/ndk-version.txt is missing: it pins the NDK every Android build uses" }
+        pin.readText().trim()
+    }
 
     defaultConfig {
         applicationId = "io.github.marvinbaudach.reprise"

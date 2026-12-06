@@ -186,6 +186,14 @@ jobs:
           printf 'y\n' | "${ANDROID_HOME:?}/cmdline-tools/latest/bin/sdkmanager" \
             --install "platforms;android-37.1"
 
+      # app/build.gradle.kts pins ndkVersion from android/ndk-version.txt, and
+      # AGP's debug-symbol stripping resolves that exact NDK for the .so files
+      # the JNA AAR ships. Installing it is a no-op where it is already there.
+      - name: Install the pinned Android NDK
+        run: |
+          printf 'y\n' | "${ANDROID_HOME:?}/cmdline-tools/latest/bin/sdkmanager" \
+            --install "ndk;$(tr -d '[:space:]' < android/ndk-version.txt)"
+
       # A cold cache makes Gradle fetch its plugins, which flakes (#1451). This
       # retries that fetch and logs what each plugin repository answered.
       - name: Resolve the Gradle plugins

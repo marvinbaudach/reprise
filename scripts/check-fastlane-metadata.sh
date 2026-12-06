@@ -40,6 +40,30 @@ png_size() {
     "$(od -An -tu4 --endian=big -j20 -N4 "$file" | tr -d ' ')"
 }
 
+# Google Play rejects a phone screenshot whose long side exceeds twice its short
+# side, so the ratio is checked from the same IHDR dimensions.
+check_aspect() {
+  local file=$1 size width height
+  [[ -s $file ]] && size=$(png_size "$file") || return 0
+  width=${size%x*}
+  height=${size#*x}
+  if ((height > 2 * width || width > 2 * height)); then
+    fail "$file is $size, Google Play allows at most a 2:1 aspect ratio"
+  fi
+}
+
+# Google Play wants the feature graphic as 24-bit PNG: the IHDR bit depth at
+# byte 24 must be 8 and the colour type at byte 25 must be 2 (RGB, no alpha).
+check_opaque_8bit_rgb() {
+  local file=$1 depth color_type
+  [[ -s $file ]] || return 0
+  depth=$(od -An -tu1 -j24 -N1 "$file" | tr -d ' ')
+  color_type=$(od -An -tu1 -j25 -N1 "$file" | tr -d ' ')
+  if [[ $depth != 8 || $color_type != 2 ]]; then
+    fail "$file must be 8-bit RGB without alpha (bit depth $depth, colour type $color_type)"
+  fi
+}
+
 check_png() {
   local file=$1 expected=${2:-} size
   if [[ ! -s $file ]]; then
@@ -61,8 +85,10 @@ check_text full_description 4000
 
 check_png "$dir/images/icon.png" 512x512
 check_png "$dir/images/featureGraphic.png" 1024x500
+check_opaque_8bit_rgb "$dir/images/featureGraphic.png"
 for number in 1 2 3; do
   check_png "$dir/images/phoneScreenshots/$number.png"
+  check_aspect "$dir/images/phoneScreenshots/$number.png"
 done
 
 if ((failures > 0)); then
