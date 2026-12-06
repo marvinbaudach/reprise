@@ -5,6 +5,7 @@ import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { verifyDesktopScene } from './desktop-scene.mjs';
+import { verifyLightboxLift } from './lightbox-lift.mjs';
 import { verifyFeatureTileEffects, verifyPhoneEffects } from './phone-effects.mjs';
 
 // Browser verification is opt-in: serve the showroom first, then run this file.
@@ -334,6 +335,9 @@ try {
       await verifyPhoneEffects({ call, evaluate, until }, 'mobile');
       await verifyDesktopScene({ evaluate, until, screenshot }, 'mobile');
       await screenshot('mobile.png');
+    }
+    if (width === 390 || width === 1440) {
+      await verifyLightboxLift({ evaluate, until }, width === 390);
     }
     await evaluate('document.querySelector("#film").scrollIntoView({behavior:"instant"})');
     await delay(250);

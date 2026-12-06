@@ -8808,3 +8808,12 @@ rule here is phrased as something a stylesheet either states or does not.
   `show-29 a closed picture flies back into the tile it was opened from`
   and the browser check in `showroom/browser-tests/phone-effects.mjs`.
   <!-- REVIEW: rule proposal -->
+- **SHOW-30** [active] [web] — A picture opened from a tile that is already
+  nearly as wide as its full view lifts off the page: the same flight, still
+  measured from the tile's own rectangle, crests slightly above the final
+  size and settles, because growth of a few per cent cannot be seen. The
+  measured ratio decides, not the viewport width, and the lift leaves no
+  transform behind and does not run under `prefers-reduced-motion: reduce`.
+  Tests: `show-30 a picture opened from a tile nearly its own size lifts off
+  the page` and the browser check in `showroom/browser-tests/lightbox-lift.mjs`.
+  <!-- REVIEW: rule proposal -->
