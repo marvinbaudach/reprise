@@ -422,7 +422,7 @@ impl AndroidVisualEngine {
             reset_live_processor(&mut live_audio_slot, current_generation);
             return false;
         }
-        self.first_pcm.observe(stream_generation, self.clock.now());
+        self.first_pcm.observe(stream_generation, &*self.clock);
         true
     }
 

@@ -12,12 +12,13 @@
 //! per-frame record that already crosses the FFI boundary.
 
 use std::fmt;
-use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::Duration;
 
 use reprise_core::playback::SPECTRUM_BAND_COUNT;
 
 use super::adopted_shape_hold::{HoldPhase, ReleaseReason};
+use super::clock::MonotonicClock;
 use super::{AndroidVisualEngine, VisualState, LIVE_AUDIO_STALE_AFTER};
 
 /// Events held between two frames. Frames stop while a panel is not drawn,
@@ -137,36 +138,55 @@ impl EventLog {
 ///
 /// Two generations that both start between frames report only the later one;
 /// a diagnostic line is not worth a lock on the audio path.
+///
+/// The generation, its time and the "not yet reported" flag live in one
+/// atomic word, so the frame thread can never read one generation with
+/// another's time, and a take clears the flag in the same step that reads the
+/// pair. Layout, high to low: 1 flag bit, [`STAMP_BITS`] of `generation + 1`
+/// (zero means none yet), [`TIME_BITS`] of milliseconds. The generation wraps
+/// after [`STAMP_MODULUS`] values, far beyond the swipes of one session, and
+/// the time saturates after about 35 years of engine uptime. Only the audio
+/// thread calls `observe`; any thread may `take`.
 #[derive(Default)]
 pub(crate) struct FirstPcmProbe {
-    /// `generation + 1` of the last block seen; zero means none yet.
-    seen: AtomicU64,
-    at_nanos: AtomicU64,
-    unreported: AtomicBool,
+    word: AtomicU64,
 }
 
+const STAMP_BITS: u32 = 23;
+const TIME_BITS: u32 = 40;
+const TIME_MASK: u64 = (1 << TIME_BITS) - 1;
+const STAMP_MASK: u64 = (1 << STAMP_BITS) - 1;
+/// Stamps run `1..=STAMP_MASK`, so a wrapped generation never reads as "none".
+const STAMP_MODULUS: u64 = STAMP_MASK;
+const UNREPORTED: u64 = 1 << (STAMP_BITS + TIME_BITS);
+
 impl FirstPcmProbe {
-    pub(crate) fn observe(&self, generation: u64, at: Duration) {
-        let stamp = generation.wrapping_add(1);
-        if self.seen.swap(stamp, Ordering::Relaxed) == stamp {
+    /// Records `generation` the first time it is seen. The clock is only read
+    /// then, so the common block of an already-seen generation reads none.
+    pub(crate) fn observe(&self, generation: u64, clock: &dyn MonotonicClock) {
+        let stamp = generation % STAMP_MODULUS + 1;
+        if (self.word.load(Ordering::Relaxed) >> TIME_BITS) & STAMP_MASK == stamp {
             return;
         }
-        self.at_nanos.store(nanos(at), Ordering::Relaxed);
-        self.unreported.store(true, Ordering::Release);
+        let at_ms = millis(clock.now()).min(TIME_MASK);
+        self.word
+            .store(UNREPORTED | (stamp << TIME_BITS) | at_ms, Ordering::Relaxed);
     }
 
     fn take(&self) -> Option<(Duration, VisualizerEvent)> {
-        if !self.unreported.swap(false, Ordering::Acquire) {
+        let word = self.word.fetch_and(!UNREPORTED, Ordering::Relaxed);
+        if word & UNREPORTED == 0 {
             return None;
         }
-        let generation = self.seen.load(Ordering::Relaxed).wrapping_sub(1);
-        let at = Duration::from_nanos(self.at_nanos.load(Ordering::Relaxed));
-        Some((at, VisualizerEvent::FirstLivePcm { generation }))
+        let generation = (word >> TIME_BITS) & STAMP_MASK;
+        let at = Duration::from_millis(word & TIME_MASK);
+        Some((
+            at,
+            VisualizerEvent::FirstLivePcm {
+                generation: generation - 1,
+            },
+        ))
     }
-}
-
-fn nanos(duration: Duration) -> u64 {
-    u64::try_from(duration.as_nanos()).unwrap_or(u64::MAX)
 }
 
 fn millis(duration: Duration) -> u64 {
@@ -220,6 +240,27 @@ impl AndroidVisualEngine {
 mod tests {
     use super::*;
 
+    struct StepClock {
+        at: Duration,
+        reads: AtomicU64,
+    }
+
+    impl StepClock {
+        fn at(at: Duration) -> Self {
+            Self {
+                at,
+                reads: AtomicU64::new(0),
+            }
+        }
+    }
+
+    impl MonotonicClock for StepClock {
+        fn now(&self) -> Duration {
+            self.reads.fetch_add(1, Ordering::Relaxed);
+            self.at
+        }
+    }
+
     #[test]
     fn events_beyond_the_bound_are_counted_not_queued() {
         let mut log = EventLog::default();
@@ -244,8 +285,8 @@ mod tests {
     fn the_probe_reports_a_generation_once_and_the_next_generation_again() {
         let probe = FirstPcmProbe::default();
 
-        probe.observe(0, Duration::from_millis(10));
-        probe.observe(0, Duration::from_millis(30));
+        probe.observe(0, &StepClock::at(Duration::from_millis(10)));
+        probe.observe(0, &StepClock::at(Duration::from_millis(30)));
         assert_eq!(
             probe.take(),
             Some((
@@ -254,8 +295,10 @@ mod tests {
             ))
         );
         assert_eq!(probe.take(), None);
+        probe.observe(0, &StepClock::at(Duration::from_millis(40)));
+        assert_eq!(probe.take(), None);
 
-        probe.observe(1, Duration::from_millis(50));
+        probe.observe(1, &StepClock::at(Duration::from_millis(50)));
         assert_eq!(
             probe.take(),
             Some((
@@ -263,5 +306,93 @@ mod tests {
                 VisualizerEvent::FirstLivePcm { generation: 1 }
             ))
         );
+    }
+
+    #[test]
+    fn the_probe_reports_the_later_of_two_generations_between_frames_with_its_own_time() {
+        let probe = FirstPcmProbe::default();
+
+        probe.observe(4, &StepClock::at(Duration::from_millis(100)));
+        probe.observe(5, &StepClock::at(Duration::from_millis(250)));
+
+        assert_eq!(
+            probe.take(),
+            Some((
+                Duration::from_millis(250),
+                VisualizerEvent::FirstLivePcm { generation: 5 }
+            ))
+        );
+        assert_eq!(probe.take(), None);
+    }
+
+    #[test]
+    fn the_probe_reads_the_clock_only_for_a_new_generation() {
+        let probe = FirstPcmProbe::default();
+        let clock = StepClock::at(Duration::from_millis(7));
+
+        probe.observe(3, &clock);
+        probe.observe(3, &clock);
+        probe.observe(3, &clock);
+        assert_eq!(clock.reads.load(Ordering::Relaxed), 1);
+
+        probe.observe(4, &clock);
+        assert_eq!(clock.reads.load(Ordering::Relaxed), 2);
+    }
+
+    #[test]
+    fn the_probe_round_trips_extreme_pairs_and_wraps_without_reading_as_none() {
+        let probe = FirstPcmProbe::default();
+        let last_time = Duration::from_millis(TIME_MASK);
+
+        probe.observe(STAMP_MODULUS - 1, &StepClock::at(last_time));
+        assert_eq!(
+            probe.take(),
+            Some((
+                last_time,
+                VisualizerEvent::FirstLivePcm {
+                    generation: STAMP_MODULUS - 1
+                }
+            ))
+        );
+
+        probe.observe(STAMP_MODULUS, &StepClock::at(Duration::from_millis(1)));
+        assert_eq!(
+            probe.take(),
+            Some((
+                Duration::from_millis(1),
+                VisualizerEvent::FirstLivePcm { generation: 0 }
+            ))
+        );
+
+        probe.observe(9, &StepClock::at(Duration::MAX));
+        assert_eq!(probe.take().map(|(at, _)| at), Some(last_time));
+    }
+
+    #[test]
+    fn a_concurrent_take_never_pairs_a_generation_with_another_generations_time() {
+        const GENERATIONS: u64 = 20_000;
+        let probe = std::sync::Arc::new(FirstPcmProbe::default());
+        let writer = {
+            let probe = std::sync::Arc::clone(&probe);
+            std::thread::spawn(move || {
+                for generation in 0..GENERATIONS {
+                    probe.observe(
+                        generation,
+                        &StepClock::at(Duration::from_millis(generation)),
+                    );
+                }
+            })
+        };
+
+        let mut last_reported = None;
+        while !writer.is_finished() || last_reported != Some(GENERATIONS - 1) {
+            if let Some((at, VisualizerEvent::FirstLivePcm { generation })) = probe.take() {
+                assert_eq!(at, Duration::from_millis(generation));
+                assert!(last_reported.is_none_or(|last| generation > last));
+                last_reported = Some(generation);
+            }
+        }
+        assert!(writer.join().is_ok());
+        assert_eq!(probe.take(), None);
     }
 }
