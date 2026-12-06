@@ -9,8 +9,8 @@ msgstr ""
 "Project-Id-Version: Reprise 0.1.0\n"
 "Report-Msgid-Bugs-To: Marvin Baudach\n"
 "POT-Creation-Date: 2026-12-04 22:46+0100\n"
-"PO-Revision-Date: 2026-07-20 11:38+0200\n"
-"Last-Translator: Reprise contributors\n"
+"PO-Revision-Date: 2026-12-06 09:00+0800\n"
+"Last-Translator: felix-windsor (OpenAI Codex)\n"
 "Language-Team: Simplified Chinese\n"
 "Language: zh_CN\n"
 "MIME-Version: 1.0\n"
@@ -737,8 +737,7 @@ msgstr ""
 #, rust-format
 msgid "{count} track"
 msgid_plural "{count} tracks"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "共 {count} 首曲目"
 
 #: crates/reprise-gnome/src/ui/strings.rs:628
 msgid "Could not reorder playlist"
@@ -855,7 +854,9 @@ msgstr ""
 
 #: crates/reprise-gnome/src/ui/strings_app_shell.rs:12
 msgid "translator-credits"
-msgstr "Reprise contributors"
+msgstr ""
+"Reprise contributors\n"
+"felix-windsor (OpenAI Codex)"
 
 #: crates/reprise-gnome/src/ui/strings_app_shell.rs:15
 msgid "Help"
@@ -5117,196 +5118,196 @@ msgstr ""
 
 #: crates/reprise-gnome/src/ui/strings_tag_edit.rs:16
 msgid "Review changes"
-msgstr ""
+msgstr "查看更改"
 
 #: crates/reprise-gnome/src/ui/strings_tag_edit.rs:18
 #, rust-format
 msgid "{fields} field"
-msgstr ""
+msgstr "{fields} 个字段"
 
 #: crates/reprise-gnome/src/ui/strings_tag_edit.rs:19
 #, rust-format
 msgid "{fields} fields"
-msgstr ""
+msgstr "{fields} 个字段"
 
 #: crates/reprise-gnome/src/ui/strings_tag_edit.rs:20
 #, rust-format
 msgid "{tracks} track affected"
-msgstr ""
+msgstr "涉及 {tracks} 首曲目"
 
 #: crates/reprise-gnome/src/ui/strings_tag_edit.rs:21
 #, rust-format
 msgid "{tracks} tracks affected"
-msgstr ""
+msgstr "涉及 {tracks} 首曲目"
 
 #: crates/reprise-gnome/src/ui/strings_tag_edit.rs:47
 msgid "No effective changes"
-msgstr ""
+msgstr "没有需要写入的更改"
 
 #: crates/reprise-gnome/src/ui/strings_tag_edit.rs:52
 msgid "No changes yet"
-msgstr ""
+msgstr "尚未更改"
 
 #: crates/reprise-gnome/src/ui/strings_tag_edit.rs:54
 #, rust-format
 msgid "{field}: {old} → {new} · {count} track"
-msgstr ""
+msgstr "{field}：{old} → {new} · {count} 首曲目"
 
 #: crates/reprise-gnome/src/ui/strings_tag_edit.rs:55
 #, rust-format
 msgid "{field}: {old} → {new} · {count} tracks"
-msgstr ""
+msgstr "{field}：{old} → {new} · {count} 首曲目"
 
 #: crates/reprise-gnome/src/ui/strings_tag_edit.rs:74
 #, rust-format
 msgid "was: {value}"
-msgstr ""
+msgstr "原值：{value}"
 
 #: crates/reprise-gnome/src/ui/strings_tag_edit.rs:85
 #, rust-format
 msgid "Save · {count} track"
-msgstr ""
+msgstr "保存 · {count} 首曲目"
 
 #: crates/reprise-gnome/src/ui/strings_tag_edit.rs:86
 #, rust-format
 msgid "Save · {count} tracks"
-msgstr ""
+msgstr "保存 · {count} 首曲目"
 
 #: crates/reprise-gnome/src/ui/strings_tag_edit.rs:109
 #, rust-format
 msgid "Saving… {done}/{total}"
-msgstr ""
+msgstr "正在保存… {done}/{total}"
 
 #: crates/reprise-gnome/src/ui/strings_tag_edit.rs:128
 #, rust-format
 msgid "Tags updated · {count} track"
 msgid_plural "Tags updated · {count} tracks"
-msgstr[0] ""
+msgstr[0] "已更新 {count} 首曲目的标签"
 
 #: crates/reprise-gnome/src/ui/strings_tag_edit.rs:136
 #, rust-format
 msgid "Tags updated · {updated} track · {failed} failed"
-msgstr ""
+msgstr "已更新 {updated} 首曲目的标签，{failed} 首失败"
 
 #: crates/reprise-gnome/src/ui/strings_tag_edit.rs:138
 #, rust-format
 msgid "Tags updated · {updated} tracks · {failed} failed"
-msgstr ""
+msgstr "已更新 {updated} 首曲目的标签，{failed} 首失败"
 
 #: crates/reprise-gnome/src/ui/strings_tag_edit.rs:155
 msgid "Some tracks could not be updated"
-msgstr ""
+msgstr "部分曲目更新失败"
 
 #: crates/reprise-gnome/src/ui/strings_tag_edit.rs:156
 msgid "Edit failed tracks…"
-msgstr ""
+msgstr "编辑更新失败的曲目…"
 
 #: crates/reprise-gnome/src/ui/strings_tag_edit.rs:164
 msgid "(multiple values)"
-msgstr ""
+msgstr "（多个值）"
 
 #: crates/reprise-gnome/src/ui/strings_tag_edit.rs:168
 msgid "Album artist"
-msgstr ""
+msgstr "专辑艺人"
 
 #: crates/reprise-gnome/src/ui/strings_tag_edit.rs:170
 msgid "Track number"
-msgstr ""
+msgstr "曲目编号"
 
 #: crates/reprise-gnome/src/ui/strings_tag_edit.rs:172
 msgid "Year and track number must be positive whole numbers"
-msgstr ""
+msgstr "年份和曲目编号必须是正整数"
 
 #: crates/reprise-gnome/src/ui/strings_tag_edit.rs:174
 msgid "Could not open the library database for tag editing"
-msgstr ""
+msgstr "无法打开音乐库数据库以编辑标签"
 
 #: crates/reprise-gnome/src/ui/strings_tag_edit.rs:175
 msgid "Could not start the tag-edit worker"
-msgstr ""
+msgstr "无法启动标签编辑后台任务"
 
 #: crates/reprise-gnome/src/ui/strings_tag_edit.rs:176
 msgid "same on all"
-msgstr ""
+msgstr "所有曲目相同"
 
 #: crates/reprise-gnome/src/ui/strings_tag_edit.rs:180
 msgid "Edit Tags"
-msgstr ""
+msgstr "编辑标签"
 
 #: crates/reprise-gnome/src/ui/strings_tag_edit.rs:181
 #, rust-format
 msgid "Edit {count} Tracks"
-msgstr ""
+msgstr "编辑 {count} 首曲目"
 
 #: crates/reprise-gnome/src/ui/strings_tag_edit.rs:182
 msgid "per track"
-msgstr ""
+msgstr "按曲目"
 
 #: crates/reprise-gnome/src/ui/strings_tag_edit.rs:183
 #, rust-format
 msgid "will be applied to all {count}"
-msgstr ""
+msgstr "将应用到全部 {count} 首曲目"
 
 #: crates/reprise-gnome/src/ui/strings_tag_edit.rs:184
 #: crates/reprise-gnome/src/ui/device_sync/device_sync_strings.rs:107
 msgid "Save"
-msgstr ""
+msgstr "保存"
 
 #: crates/reprise-gnome/src/ui/strings_tag_edit.rs:185
 #, rust-format
 msgid "Save {count}"
-msgstr ""
+msgstr "保存 {count} 首曲目"
 
 #: crates/reprise-gnome/src/ui/strings_tag_edit.rs:186
 msgid "Revert"
-msgstr "返回上一首曲目播放进度"
+msgstr "还原更改"
 
 #: crates/reprise-gnome/src/ui/strings_tag_edit.rs:187
 msgid "Discard"
-msgstr ""
+msgstr "放弃"
 
 #: crates/reprise-gnome/src/ui/strings_tag_edit.rs:189
 #, rust-format
 msgid "Discard changes to {count} track?"
-msgstr ""
+msgstr "放弃对 {count} 首曲目的更改？"
 
 #: crates/reprise-gnome/src/ui/strings_tag_edit.rs:190
 #, rust-format
 msgid "Discard changes to {count} tracks?"
-msgstr ""
+msgstr "放弃对 {count} 首曲目的更改？"
 
 #: crates/reprise-gnome/src/ui/strings_tag_edit.rs:206
 msgid "Keep editing"
-msgstr ""
+msgstr "继续编辑"
 
 #: crates/reprise-gnome/src/ui/strings_tag_edit.rs:211
 msgid "Only changed fields will be written to all selected tracks"
-msgstr ""
+msgstr "只会将已更改的字段写入所有选中的曲目"
 
 #: crates/reprise-gnome/src/ui/strings_tag_edit.rs:212
 msgid "Per-track field — edit tracks individually"
-msgstr ""
+msgstr "此字段因曲目而异，请逐首编辑"
 
 #: crates/reprise-gnome/src/ui/strings_tag_edit.rs:243
 #, rust-format
 msgid "{count} cover"
 msgid_plural "{count} covers"
-msgstr[0] ""
+msgstr[0] "{count} 张封面"
 
 #: crates/reprise-gnome/src/ui/strings_tag_edit.rs:252
 #, rust-format
 msgid "Track {position} of {total}"
-msgstr ""
+msgstr "第 {position} 首，共 {total} 首"
 
 #: crates/reprise-gnome/src/ui/strings_tag_edit.rs:268
 #, rust-format
 msgid "{count} value"
-msgstr ""
+msgstr "{count} 个值"
 
 #: crates/reprise-gnome/src/ui/strings_tag_edit.rs:269
 #, rust-format
 msgid "{count} values"
-msgstr ""
+msgstr "{count} 个值"
 
 #: crates/reprise-gnome/src/ui/strings_tag_edit.rs:289
 #, rust-format
@@ -5316,13 +5317,13 @@ msgid ""
 msgid_plural ""
 "These {count} CUE tracks have no tags of their own to edit: their titles and "
 "artists come from their sheets"
-msgstr[0] ""
+msgstr[0] "所选的 {count} 首 CUE 曲目没有可单独编辑的标签，曲名和艺人信息来自 CUE 索引文件"
 
 #: crates/reprise-gnome/src/ui/strings_tag_edit.rs:300
 #, rust-format
 msgid "{count} CUE track left out: its tags come from its sheet"
 msgid_plural "{count} CUE tracks left out: their tags come from their sheets"
-msgstr[0] ""
+msgstr[0] "已跳过 {count} 首 CUE 曲目，其标签来自 CUE 索引文件"
 
 #: crates/reprise-gnome/src/ui/strings_track_menu.rs:5
 msgid "Add to queue"
