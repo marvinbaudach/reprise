@@ -50,6 +50,7 @@ pub(super) fn walk_root_in_batches<'source>(
     source: &'source dyn LibrarySource,
     writer: &dyn ScanWriter,
     root: &Path,
+    walk_start: &Path,
     reattach: Option<&super::reroot::Reattach<'_>>,
     state: &mut WalkState,
     mobile_sync: &mut mobile_sync::MobileSyncDiscovery,
@@ -60,7 +61,7 @@ pub(super) fn walk_root_in_batches<'source>(
 ) -> Result<(), ScanError> {
     let mut buffered = Vec::with_capacity(SCAN_LEASE_ITEMS);
     let mut walk_failure = None;
-    source::walk_with(source, root, LibraryWalkOrder::Native, |item| {
+    source::walk_with(source, walk_start, LibraryWalkOrder::Native, |item| {
         buffered.push(item);
         if buffered.len() < SCAN_LEASE_ITEMS {
             return LibraryWalkControl::Continue;
@@ -70,6 +71,7 @@ pub(super) fn walk_root_in_batches<'source>(
             source,
             writer,
             root,
+            walk_start,
             reattach,
             state,
             mobile_sync,
@@ -94,6 +96,7 @@ pub(super) fn walk_root_in_batches<'source>(
             source,
             writer,
             root,
+            walk_start,
             reattach,
             state,
             mobile_sync,
@@ -116,6 +119,7 @@ fn process_batch<'source>(
     source: &'source dyn LibrarySource,
     writer: &dyn ScanWriter,
     root: &Path,
+    walk_start: &Path,
     reattach: Option<&super::reroot::Reattach<'_>>,
     state: &mut WalkState,
     mobile_sync: &mut mobile_sync::MobileSyncDiscovery,
@@ -159,7 +163,7 @@ fn process_batch<'source>(
                     action: PreparedAction::Error(error),
                 },
                 LibraryWalkItem::Entry(entry) => {
-                    mobile_sync.observe(source, root, &entry);
+                    mobile_sync.observe(source, walk_start, &entry);
                     let LibraryEntry {
                         path,
                         is_file,

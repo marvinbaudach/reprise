@@ -25,6 +25,14 @@ pub use scanner_types::{
 mod scan_writer;
 pub use scan_writer::ScanWriter;
 
+// Where a phone scan walks when the granted tree holds the desktop mirror.
+#[path = "scanner_mirror.rs"]
+mod mirror;
+pub use mirror::{
+    detect_mirror_root, followed_mirror_root, scan_folder_following_mirror, MirrorCandidate,
+    MirrorCandidates, MirrorDetection,
+};
+
 const AUDIO_EXTENSIONS: [&str; 7] = ["mp3", "flac", "ogg", "opus", "m4a", "aac", "wav"];
 /// Bumped when a scan learns to read something new from the tags, so files
 /// scanned before are read once more. Version 2: the `CUESHEET` of a FLAC.
@@ -178,7 +186,7 @@ pub fn scan_folder_with_previous_root(
     previous_root: Option<&PreviousRoot>,
 ) -> Result<ScanOutcome, ScanError> {
     let mut progress = BatchProgress::new(None);
-    run_tracked_scan(source, db, root, previous_root, &mut progress)
+    run_tracked_scan(source, db, root, previous_root, None, &mut progress)
 }
 
 pub fn scan_folder_with_writer_and_progress(
@@ -202,7 +210,7 @@ pub fn scan_folder_with_writer_previous_root_and_progress(
 ) -> Result<ScanOutcome, ScanError> {
     on_progress(ScanProgress::Discovering);
     let mut progress = BatchProgress::new(Some(&mut on_progress));
-    run_tracked_scan(source, writer, root, previous_root, &mut progress)
+    run_tracked_scan(source, writer, root, previous_root, None, &mut progress)
 }
 
 fn scan_folder_with_writer(
@@ -211,7 +219,7 @@ fn scan_folder_with_writer(
     root: &Path,
 ) -> Result<ScanOutcome, ScanError> {
     let mut progress = BatchProgress::new(None);
-    run_tracked_scan(source, writer, root, None, &mut progress)
+    run_tracked_scan(source, writer, root, None, None, &mut progress)
 }
 
 fn run_tracked_scan(
@@ -219,10 +227,19 @@ fn run_tracked_scan(
     writer: &dyn ScanWriter,
     root: &Path,
     previous_root: Option<&PreviousRoot>,
+    follow: Option<&MirrorCandidates>,
     progress: &mut BatchProgress<'_>,
 ) -> Result<ScanOutcome, ScanError> {
     let mut leases = LeaseMetrics::default();
-    let result = scan_folder_inner(source, writer, root, previous_root, progress, &mut leases);
+    let result = scan_folder_inner(
+        source,
+        writer,
+        root,
+        previous_root,
+        follow,
+        progress,
+        &mut leases,
+    );
     tracing::debug!(
         longest_lease_ms = leases.longest.as_millis() as u64,
         leases = leases.count,
@@ -510,12 +527,18 @@ fn scan_folder_inner(
     writer: &dyn ScanWriter,
     root: &Path,
     previous_root: Option<&PreviousRoot>,
+    follow: Option<&MirrorCandidates>,
     progress: &mut BatchProgress<'_>,
     leases: &mut LeaseMetrics,
 ) -> Result<ScanOutcome, ScanError> {
     if let Some(outcome) = guard_root_before_walk(source, root) {
         return Ok(outcome);
     }
+    let Some(scope) = mirror::resolve(source, writer, follow, leases)? else {
+        return Ok(ScanOutcome::RootUnavailable {
+            root: root.to_path_buf(),
+        });
+    };
     let mut mobile_sync = mobile_sync::MobileSyncDiscovery::default();
     let mut mount_cache = mount::MountPointCache::new(source);
     let mut state = WalkState {
@@ -538,6 +561,7 @@ fn scan_folder_inner(
         source,
         writer,
         root,
+        scope.walk_start(root),
         reattach.as_ref(),
         &mut state,
         &mut mobile_sync,
@@ -551,6 +575,15 @@ fn scan_folder_inner(
     // tree: a failed subtree or an empty answer leaves files that never got
     // the chance to reattach.
     let walk_clean = state.trace.failed.is_empty() && state.trace.audio_files_seen > 0;
+    let mirror_playlists = mirror::after_walk(
+        source,
+        writer,
+        leases,
+        &scope,
+        &mut state,
+        &mobile_sync,
+        synced_metadata.is_some(),
+    )?;
     // Read lease, then the source's answers with no lease held, then the write
     // lease: see `scanner_reconcile`'s module doc for why.
     let mut facts = None;
@@ -579,6 +612,7 @@ fn scan_folder_inner(
             &tx,
             &mut state.report,
         )?;
+        mirror::apply_in_tail(&tx, &scope, root, mirror_playlists.as_ref(), &mobile_sync)?;
         let unreached_previous = previous_root
             .filter(|_| walk_clean)
             .map(|previous| previous.path.as_path());
