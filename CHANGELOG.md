@@ -4,6 +4,28 @@ Reprise release notes are curated from the changes that reached the stable
 branch. They describe user-visible changes rather than reproducing commit
 messages.
 
+## [0.1.386] - 2026-12-06
+
+### Android
+
+- Backup and device transfer carry the library, the settings, the queue and
+  the resume position to a new device. State that belongs to one device stays
+  behind. The database is held still while it is copied, so the copy is
+  complete.
+- Choosing the music folder again after a restore keeps ratings, play counts
+  and playlists. Each file is matched to its earlier entry by its path inside
+  the folder, its size and its length.
+- The screen that asks for the music folder again no longer says access was
+  revoked. A newly set-up device never had it; the text now says so.
+- TalkBack announces an equalizer band's gain in dB instead of a percentage.
+- The spoken play count reads correctly whatever language the device is set
+  to.
+
+### Device sync
+
+- The date and time of the last sync follow the language's own wording and
+  order, such as "um" in German, instead of the English "at".
+
 ## [0.1.380] - 2026-12-04
 
 ### Android
