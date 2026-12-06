@@ -189,6 +189,79 @@ class RawInputDeliveryTests(unittest.TestCase):
             with self.assertRaisesRegex(DriverError, "stale_element"):
                 transport.call("click", {"element_token": "s00000001:46"})
 
+    def test_a_stale_element_token_is_undelivered_not_fatal(self) -> None:
+        # The snapshot the token came from is gone, so the click never ran.
+        refusal = json.dumps(
+            {
+                "code": "stale_element_token",
+                "effect": "none",
+                "element_token": "s00000001:46",
+            }
+        )
+        with tempfile.TemporaryDirectory() as directory:
+            transport = CommandScriptTransport(
+                [completed(refusal, returncode=1)],
+                evidence_dir=pathlib.Path(directory),
+            )
+
+            response = transport.call("click", {"element_token": "s00000001:46"})
+
+            self.assertFalse(response_dispatched(response))
+            self.assertEqual(response["code"], "stale_element_token")
+            self.assertEqual(transport.transport_faults, 1)
+            self.assertEqual(len(transport.commands), 1)
+
+    def test_a_click_that_failed_after_aiming_is_unverifiable_and_never_resent(
+        self,
+    ) -> None:
+        # Exit 1 with the aimed point and no code: the driver most likely
+        # delivered the click and then failed to restore focus. Sending it
+        # again could click twice, so the answer stands as an unverified
+        # delivery and the next observation judges it.
+        failure = json.dumps({"screen_point": {"x": 640.0, "y": 360.0}})
+        with tempfile.TemporaryDirectory() as directory:
+            transport = CommandScriptTransport(
+                [completed(failure, returncode=1)],
+                evidence_dir=pathlib.Path(directory),
+            )
+
+            response = transport.call("click", {"x": 10, "y": 20})
+
+            self.assertEqual(response["effect"], "unverifiable")
+            self.assertTrue(response_dispatched(response))
+            self.assertNotIn("escalation", response)
+            self.assertEqual(response["screen_point"], {"x": 640.0, "y": 360.0})
+            self.assertEqual(transport.transport_faults, 1)
+            self.assertEqual(len(transport.commands), 1)
+            retained = (pathlib.Path(directory) / "driver-faults.jsonl").read_text(
+                encoding="utf-8"
+            )
+            self.assertIn("screen_point", retained)
+
+    def test_an_aimed_point_next_to_an_error_code_still_ends_the_call(self) -> None:
+        failure = json.dumps(
+            {"code": "window_gone", "screen_point": {"x": 1.0, "y": 2.0}}
+        )
+        with tempfile.TemporaryDirectory() as directory:
+            transport = CommandScriptTransport(
+                [completed(failure, returncode=1)],
+                evidence_dir=pathlib.Path(directory),
+            )
+
+            with self.assertRaisesRegex(DriverError, "window_gone"):
+                transport.call("click", {"x": 10, "y": 20})
+
+    def test_a_failed_move_with_an_aimed_point_still_ends_the_call(self) -> None:
+        failure = json.dumps({"screen_point": {"x": 1.0, "y": 2.0}})
+        with tempfile.TemporaryDirectory() as directory:
+            transport = CommandScriptTransport(
+                [completed(failure, returncode=1)],
+                evidence_dir=pathlib.Path(directory),
+            )
+
+            with self.assertRaises(DriverError):
+                transport.call("move_cursor", {"x": 10, "y": 20})
+
     def test_a_foreground_pointer_failure_still_ends_the_call(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             transport = CommandScriptTransport(
