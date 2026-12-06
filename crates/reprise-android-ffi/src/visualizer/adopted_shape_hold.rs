@@ -1,8 +1,11 @@
 //! Bounds how long an adopted visualizer shape waits for a new stream to speak.
 
+use std::time::Duration;
+
 #[derive(Default)]
 pub(crate) struct AdoptedShapeHold {
     phase: Phase,
+    begun_at: Duration,
 }
 
 #[derive(Default)]
@@ -48,6 +51,9 @@ pub(crate) enum ReleaseReason {
     StreamBoundary,
     /// Live audio went stale and dropped it.
     StaleExpiry,
+    /// No PCM of the new stream arrived within the adoption bound, so the
+    /// sample-counted window never ran.
+    NoSignalTimeout,
 }
 
 impl ReleaseReason {
@@ -58,6 +64,7 @@ impl ReleaseReason {
             Self::HistoryReset => "history_reset",
             Self::StreamBoundary => "stream_boundary",
             Self::StaleExpiry => "stale_expiry",
+            Self::NoSignalTimeout => "no_signal_timeout",
         }
     }
 }
@@ -79,8 +86,22 @@ impl HoldVerdict {
 }
 
 impl AdoptedShapeHold {
-    pub(crate) fn begin(&mut self) {
+    pub(crate) fn begin(&mut self, now: Duration) {
         self.phase = Phase::AwaitingSignal { silent_samples: 0 };
+        self.begun_at = now;
+    }
+
+    /// Ends a hold that has waited longer than `bound` without any analyzed
+    /// audio. The window `evaluate` counts is in samples, so a stream that
+    /// delivers none would never end it. The clock runs from the adoption
+    /// (`begin`), not from any resume since. Answers whether it ended one.
+    pub(crate) fn expire_unheard(&mut self, now: Duration, bound: Duration) -> bool {
+        let unheard = matches!(self.phase, Phase::AwaitingSignal { .. })
+            && now.saturating_sub(self.begun_at) > bound;
+        if unheard {
+            self.clear();
+        }
+        unheard
     }
 
     /// Ends the hold and answers where it stood, so a caller can tell a
@@ -169,7 +190,7 @@ mod tests {
     #[test]
     fn a_boundary_that_stops_waiting_releases_the_hold_once() {
         let mut hold = AdoptedShapeHold::default();
-        hold.begin();
+        hold.begin(Duration::ZERO);
 
         assert_eq!(
             hold.evaluate(false, true, 100, WINDOW),
@@ -181,7 +202,7 @@ mod tests {
     #[test]
     fn silence_beyond_the_window_releases_a_hold_still_awaiting_a_signal() {
         let mut hold = AdoptedShapeHold::default();
-        hold.begin();
+        hold.begin(Duration::ZERO);
 
         assert_eq!(
             hold.evaluate(true, false, WINDOW, WINDOW),
@@ -196,7 +217,7 @@ mod tests {
     #[test]
     fn silence_beyond_the_window_releases_a_hold_after_its_signal_arrived() {
         let mut hold = AdoptedShapeHold::default();
-        hold.begin();
+        hold.begin(Duration::ZERO);
         assert_eq!(hold.evaluate(true, true, 100, WINDOW), HoldVerdict::Holding);
         assert_eq!(hold.phase(), HoldPhase::SignalArrived);
 
@@ -211,10 +232,31 @@ mod tests {
     }
 
     #[test]
+    fn a_hold_awaiting_a_signal_expires_only_after_the_bound() {
+        let mut hold = AdoptedShapeHold::default();
+        hold.begin(Duration::from_secs(5));
+
+        assert!(!hold.expire_unheard(Duration::from_secs(7), Duration::from_secs(2)));
+        assert!(hold.is_active());
+        assert!(hold.expire_unheard(Duration::from_millis(7_001), Duration::from_secs(2)));
+        assert!(!hold.is_active());
+    }
+
+    #[test]
+    fn a_hold_whose_signal_arrived_never_expires_by_the_clock() {
+        let mut hold = AdoptedShapeHold::default();
+        hold.begin(Duration::ZERO);
+        hold.evaluate(true, true, 100, WINDOW);
+
+        assert!(!hold.expire_unheard(Duration::from_secs(60), Duration::from_secs(2)));
+        assert!(hold.is_active());
+    }
+
+    #[test]
     fn clearing_names_the_phase_it_ended() {
         let mut hold = AdoptedShapeHold::default();
         assert_eq!(hold.clear(), HoldPhase::Inactive);
-        hold.begin();
+        hold.begin(Duration::ZERO);
         assert_eq!(hold.clear(), HoldPhase::AwaitingSignal);
         assert!(!hold.is_active());
     }
