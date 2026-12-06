@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Reprise 0.1.1\n"
 "Report-Msgid-Bugs-To: Marvin Baudach\n"
-"POT-Creation-Date: 2026-12-04 22:46+0100\n"
+"POT-Creation-Date: 2026-12-06 23:56+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -6311,7 +6311,15 @@ msgstr ""
 msgid "Writing playlists · {done} of {total}"
 msgstr ""
 
-#: crates/reprise-view/src/device_sync.rs:78
+#: crates/reprise-view/src/device_sync.rs:79
+#, rust-format
+msgid ""
+"This phone already holds {size} of music outside the Reprise folder. Those "
+"files stay untouched. After the sync, the Reprise app on the phone shows "
+"only the music from this computer."
+msgstr ""
+
+#: crates/reprise-view/src/device_sync.rs:81
 #, rust-format
 msgid "Writing track metadata · {done} of {total}"
 msgstr ""

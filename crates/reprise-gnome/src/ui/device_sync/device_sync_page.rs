@@ -12,7 +12,8 @@ use super::device_sync_on_device::storage_legend;
 use super::device_sync_on_device::{OnDeviceActions, OnDeviceSection};
 use super::device_sync_page_actions::PageActions;
 use super::device_sync_page_copy::{
-    change_summary, device_last_sync_copy, eject_sensitive, offline_change_preview, profile_label,
+    change_summary, device_last_sync_copy, eject_sensitive, first_sync_notice,
+    offline_change_preview, profile_label,
 };
 // Only named directly by this module's own `#[cfg(test)]` child (below) —
 // a plain `cargo build` never compiles that module, so these would
@@ -270,9 +271,20 @@ impl DeviceSyncPage {
             device.storage_measured,
         ));
         self.dashboard.storage_bar.update(&device.page.storage);
+        self.update_first_sync_notice(device);
         self.update_actions(device);
         self.on_device.update(device);
         self.updating.set(false);
+    }
+
+    fn update_first_sync_notice(&self, device: &DeviceView) {
+        let notice = first_sync_notice(device);
+        if let Some(text) = &notice {
+            self.dashboard.first_sync_notice.set_title(text);
+        }
+        self.dashboard
+            .first_sync_notice
+            .set_revealed(notice.is_some());
     }
 
     fn update_actions(&self, device: &DeviceView) {
