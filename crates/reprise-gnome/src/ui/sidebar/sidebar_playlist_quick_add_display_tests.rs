@@ -70,7 +70,7 @@ fn begin_new_playlist(shared: &Rc<Shared>) -> (i64, gtk4::EditableLabel) {
     loop {
         let editor = find_row(shared, &ViewSource::Playlist(id))
             .and_then(|row| descendant_editor(row.upcast_ref()));
-        if let Some(editor) = editor.filter(|editor| editor.is_editing()) {
+        if let Some(editor) = editor.filter(gtk4::EditableLabel::is_editing) {
             return (id, editor);
         }
         assert!(
