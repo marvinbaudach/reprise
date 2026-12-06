@@ -150,7 +150,7 @@ export const GALLERY_CAPTURES: readonly ProductCapture[] = [
     title: 'Layout controls',
     platform: 'GNOME',
     description: 'The player bar position and the window regions can be moved or hidden.',
-    alt: 'The Reprise Preferences dialog on its Layout page, with a diagram of the window regions, the player bar position choice and switches for the navigation sidebar and filter bar, over the dimmed music library',
+    alt: 'The Reprise Preferences dialog on its Layout page, with a diagram of the navigation, filter bar, details and player bar regions, the player bar position choice and switches for the navigation sidebar, filter bar and details sidebar, over the dimmed music library with the Now Playing queue',
     filename: 'gnome-layout-controls.webp',
     width: 2400,
     height: 1350,
