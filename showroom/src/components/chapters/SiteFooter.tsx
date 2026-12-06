@@ -1,6 +1,8 @@
 import './SiteFooter.css';
 
 const MARK = `${import.meta.env.BASE_URL}brand/reprise-mark.svg`;
+// A static page under public/, so it is linked by its base-prefixed folder URL.
+const PRIVACY = `${import.meta.env.BASE_URL}privacy/`;
 
 export function SiteFooter() {
   return (
@@ -16,6 +18,9 @@ export function SiteFooter() {
             reprise ↗
           </a>
           <p>GPL-3.0-or-later · beta</p>
+          <a className="colophon__privacy" href={PRIVACY}>
+            Privacy policy
+          </a>
         </div>
       </div>
     </footer>
