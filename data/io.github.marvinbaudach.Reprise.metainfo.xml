@@ -139,6 +139,12 @@
     <!-- One entry per promoted release, not per merge into dev. Every merge
          raises the workspace version; only a promotion to main ships one.
          See docs/agents/branching.md and RELEASING.md. -->
+    <release version="0.1.390" date="2026-12-06" type="stable">
+      <description>
+        <p>On Android, after a swipe to the next song the visualizer keeps the previous shape until the new song is heard, instead of briefly collapsing when playback resumes after buffering.</p>
+        <p xml:lang="de">Unter Android behält der Visualizer nach dem Wischen zum nächsten Titel die bisherige Form, bis der neue Titel zu hören ist, statt kurz zusammenzufallen, wenn die Wiedergabe nach dem Puffern weiterläuft.</p>
+      </description>
+    </release>
     <release version="0.1.389" date="2026-12-06" type="stable">
       <description>
         <p>On Android, the visualizer records why a shape held over a song change ends, to trace a brief collapse after swiping to a song with a quiet opening. Nothing changes in what it shows.</p>
