@@ -243,6 +243,122 @@ class InputRoutingTests(unittest.TestCase):
         self.assertLessEqual(note.confidence, 0.3)
         self.assertFalse(any(finding.blocks_gate for finding in result.findings))
 
+    STALE = json.dumps(
+        {"code": "stale_element_token", "effect": "none", "element_token": "s1:1"}
+    )
+    DELIVERED = '{"effect":"unverifiable","route":"global_input"}'
+
+    def stale_executor(self, responses) -> tuple[CommandScriptTransport, CuaExecutor]:
+        transport = self.transport(responses)
+        executor = CuaExecutor(
+            transport, pid=44, window_id=77, session="contract", settle_delays=()
+        )
+        return transport, executor
+
+    def test_a_stale_token_is_resolved_again_from_a_fresh_snapshot_and_retried_once(
+        self,
+    ) -> None:
+        # The fresh snapshot is a different one, so its tokens carry another id.
+        fresh = json.loads(
+            json.dumps(self.raw).replace("s00000004", "s00000009")
+        )
+        transport, executor = self.stale_executor(
+            [
+                completed(json.dumps(self.raw)),
+                completed(self.STALE, returncode=1),
+                completed(json.dumps(fresh)),
+                completed(self.DELIVERED),
+                completed(json.dumps(fresh)),
+            ]
+        )
+
+        result = executor.execute_evidence(
+            ActionEvidence.activate("\u2606", dispatch="ax", expect_effect="required")
+        )
+
+        tools = [command[1] for command in transport.commands]
+        self.assertEqual(
+            tools,
+            ["get_window_state", "click", "get_window_state", "click", "get_window_state"],
+        )
+        first, second = self.click_payloads(transport)
+        self.assertTrue(first["element_token"].startswith("s00000004:"))
+        self.assertTrue(second["element_token"].startswith("s00000009:"))
+        self.assertTrue(result.evidence.dispatched)
+        self.assertNotIn(
+            "driver-action-undelivered", {finding.code for finding in result.findings}
+        )
+
+    def test_a_stale_token_whose_label_has_vanished_is_booked_as_undelivered(
+        self,
+    ) -> None:
+        gone = json.loads(json.dumps(self.raw))
+        gone["elements"] = [
+            item for item in gone["elements"] if item.get("label") != "\u2606"
+        ]
+        transport, executor = self.stale_executor(
+            [
+                completed(json.dumps(self.raw)),
+                completed(self.STALE, returncode=1),
+                completed(json.dumps(gone)),
+                completed(json.dumps(gone)),
+            ]
+        )
+
+        result = executor.execute_evidence(
+            ActionEvidence.activate("\u2606", dispatch="ax", expect_effect="required")
+        )
+
+        self.assertEqual(len(self.click_payloads(transport)), 1)
+        self.assertFalse(result.evidence.dispatched)
+        note = next(
+            finding
+            for finding in result.findings
+            if finding.code == "driver-action-undelivered"
+        )
+        self.assertFalse(note.blocks_gate)
+
+    def test_a_second_stale_token_is_not_retried_again(self) -> None:
+        transport, executor = self.stale_executor(
+            [
+                completed(json.dumps(self.raw)),
+                completed(self.STALE, returncode=1),
+                completed(json.dumps(self.raw)),
+                completed(self.STALE, returncode=1),
+                completed(json.dumps(self.raw)),
+            ]
+        )
+
+        result = executor.execute_evidence(
+            ActionEvidence.activate("\u2606", dispatch="ax", expect_effect="required")
+        )
+
+        self.assertEqual(len(self.click_payloads(transport)), 2)
+        self.assertFalse(result.evidence.dispatched)
+        self.assertIn(
+            "driver-action-undelivered", {finding.code for finding in result.findings}
+        )
+
+    def test_a_click_that_failed_after_aiming_is_judged_by_the_next_observation(
+        self,
+    ) -> None:
+        failure = json.dumps({"screen_point": {"x": 5.0, "y": 6.0}})
+        transport, executor = self.stale_executor(
+            [
+                completed(json.dumps(self.raw)),
+                completed(failure, returncode=1),
+                completed(json.dumps(self.raw)),
+            ]
+        )
+
+        result = executor.execute_evidence(
+            ActionEvidence.activate("\u2606", dispatch="ax", expect_effect="required")
+        )
+
+        self.assertEqual(len(self.click_payloads(transport)), 1)
+        self.assertEqual(result.action_response["effect"], "unverifiable")
+        self.assertEqual(transport.transport_faults, 1)
+
     def test_typing_into_a_non_entry_focuses_by_click_instead_of_grab_focus(
         self,
     ) -> None:

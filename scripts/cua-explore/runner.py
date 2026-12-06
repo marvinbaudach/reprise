@@ -278,7 +278,7 @@ def _trace_from_observations(
         after_actionable_labels=tuple(
             str(item["label"])
             for item in after_elements
-            if item.get("actionable") and item.get("label")
+            if item.get("actionable") and item.get("enabled") is not False and item.get("label")
         ),
         before_values=values(before),
         after_values=values(after),

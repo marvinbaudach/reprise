@@ -62,7 +62,14 @@ RAW_INPUT_DELIVERY_MODE = "foreground"
 # list rows, whose only action is listitem.scroll-to. The input provably never
 # arrived and the answer says so, so it is booked like the other undelivered
 # shell (retained, no product verdict) instead of ending the run.
-UNDELIVERED_TARGET_CODES = frozenset({"element_bounds_unavailable"})
+#
+# A token is `<snapshot_id>:N`, so it goes stale when the snapshot it came from is
+# replaced: {"code":"stale_element_token","effect":"none"}, exit 1. Nothing was
+# clicked either; the executor re-resolves the label and retries once.
+STALE_ELEMENT_TOKEN_CODE = "stale_element_token"
+UNDELIVERED_TARGET_CODES = frozenset(
+    {"element_bounds_unavailable", STALE_ELEMENT_TOKEN_CODE}
+)
 KEY_TOOLS = frozenset({"press_key", "hotkey"})
 POINTER_OR_TEXT_TOOLS = frozenset({"click", "scroll", "type_text"})
 ELEMENT_ADDRESS_KEYS = ("element_token", "element_index")
@@ -74,6 +81,13 @@ ELEMENT_ADDRESS_KEYS = ("element_token", "element_index")
 # actionable in fresh observation". The budget is a ceiling, not a delay: a walk
 # that finishes sooner returns sooner. The tool's own maximum is 120000.
 SNAPSHOT_WALK_BUDGET_MS = 10_000
+# cua-driver 0.73 answers get_window_state with a Markdown tree only, capped at
+# 250 actionable nodes, and leaves out the `elements` array every consumer here
+# reads. `full_output` restores the 0.33 response: `elements` and the Markdown,
+# with the walker's own 5 000-node limit (measured on 0.73.1 against Reprise's
+# first-run window, 51 elements). Without it a healthy tree trips the success
+# contract below as "answered without elements".
+SNAPSHOT_FULL_OUTPUT = True
 # Measured from the cua-driver 0.19.3 schemas used by the mission actions:
 # `describe` lists delivery_mode for exactly these five. `set_value` does not
 # take it, so it stays out and a refusal there still ends the run.
@@ -154,6 +168,7 @@ class CliTransport:
             request_payload["delivery_mode"] = RAW_INPUT_DELIVERY_MODE
         if tool == "get_window_state":
             request_payload.setdefault("timeout_ms", SNAPSHOT_WALK_BUDGET_MS)
+            request_payload.setdefault("full_output", SNAPSHOT_FULL_OUTPUT)
         capture_unavailable_reason = None
         if tool == "get_window_state" and self._capture_unavailable_reason is not None:
             request_payload.pop("screenshot_out_file", None)
@@ -204,6 +219,9 @@ class CliTransport:
                             "delivery_escalation": delivery_escalation,
                         }
                     return undelivered
+                aimed = _aimed_click_failure(tool, completed.stdout)
+                if aimed is not None:
+                    return aimed
                 message = completed.stderr.strip() or completed.stdout.strip()
                 raise DriverError(f"cua-driver {tool} failed: {message[:500]}")
             if not completed.stdout.strip():
@@ -490,6 +508,27 @@ def _undelivered_refusal(tool: str, text: str) -> dict[str, Any] | None:
         **parsed,
         "escalation": {"reason": DELIVERY_FAILED_REASON, "target": "pointer"},
     }
+
+
+def _aimed_click_failure(tool: str, text: str) -> dict[str, Any] | None:
+    """Read a failed click that names the point it aimed at, and no error code.
+
+    The driver most likely delivered the click and then failed afterwards (a
+    focus restore). Sending it again could click twice, so the answer stands as
+    an unverified delivery: the caller retains the fault and the next
+    observation judges the effect. A body with a `code` is a named failure and
+    keeps ending the call.
+    """
+
+    if tool != "click":
+        return None
+    try:
+        parsed = json.loads(text)
+    except json.JSONDecodeError:
+        return None
+    if not isinstance(parsed, dict) or "screen_point" not in parsed or "code" in parsed:
+        return None
+    return {**parsed, "effect": "unverifiable", "verified": False}
 
 
 def _background_failure_code(
