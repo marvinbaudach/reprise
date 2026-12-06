@@ -322,3 +322,44 @@ test('the lightbox controls draw their icons and centre them in the button', asy
   assert.match(button, /place-items: center;/);
   assert.match(button, /padding: 0;/);
 });
+
+test('show-29 a closed picture flies back into the tile it was opened from', async () => {
+  const flight = await readFile(
+    join(showroomRoot, 'src/components/showcase/lightboxFlight.ts'),
+    'utf8',
+  );
+  const back = flight.slice(flight.indexOf('export function flyToTile'));
+  assert.notEqual(back, flight.slice(-1), 'flyToTile exists');
+  // No tile, no flight; reduced motion closes at once.
+  assert.match(back, /if \(!tile \|\| typeof picture\.animate !== 'function'\) return false;/);
+  assert.match(back, /matchMedia\('\(prefers-reduced-motion: reduce\)'\)\.matches\) return false;/);
+  // Only a landed picture at 1x flies; mid-entrance or zoomed it closes at once.
+  assert.match(back, /if \(picture\.dataset\.flight !== 'landed'\) return false;/);
+  assert.match(back, /querySelector\('\[data-zoomed="true"\]'\)\) return false;/);
+  assert.match(back, /picture\.getBoundingClientRect\(\)/);
+  assert.match(back, /tile\.getBoundingClientRect\(\)/);
+  // The dialog must close whether the flight finishes or is cancelled.
+  assert.match(back, /addEventListener\('finish', land\)/);
+  assert.match(back, /addEventListener\('cancel', land\)/);
+
+  const lightbox = await readFile(
+    join(showroomRoot, 'src/components/showcase/Lightbox.tsx'),
+    'utf8',
+  );
+  assert.match(lightbox, /flyToTile\(picture, openedFrom\.current, onClose\)/);
+  // Every way out takes the same path: Escape, the cross and the ground.
+  assert.doesNotMatch(lightbox, /onClick=\{onClose\}/);
+  assert.equal((lightbox.match(/onClick=\{requestClose\}/g) ?? []).length, 2);
+  // After an arrow press the shown picture no longer belongs to that tile.
+  assert.match(lightbox, /openedFrom\.current = null;/);
+  // A dialog on its way out answers neither pointer nor arrow keys.
+  assert.match(lightbox, /dialog\.inert = true;/);
+  assert.match(
+    lightbox,
+    /handleKeyDown = \(event: KeyboardEvent\) => \{\s*if \(closing\.current\) return;/,
+  );
+
+  const css = await readFile(join(showroomRoot, 'src/components/showcase/lightbox.css'), 'utf8');
+  assert.match(css, /\.lightbox\[data-closing\] \.lightbox__viewport\s*\{\s*overflow: visible;/);
+  assert.match(css, /\.lightbox\[data-closing\]\s*\{[^}]*background-color: transparent;/);
+});
