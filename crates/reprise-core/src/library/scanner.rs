@@ -581,6 +581,9 @@ fn scan_folder_inner(
         )?;
         let applied = reconcile::apply(&tx, root, &plan, std::mem::take(&mut state.report))?;
         if walk_clean && matches!(applied, ScanOutcome::Completed(_)) {
+            if let Some(previous) = previous_root {
+                reroot::mark_unreached_previous_rows(&tx, &previous.path, now_unix())?;
+            }
             super::settings::clear_library_root_previous_in(&tx)?;
         }
         outcome = Some(applied);
