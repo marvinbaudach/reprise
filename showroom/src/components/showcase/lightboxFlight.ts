@@ -1,5 +1,14 @@
 const FLIGHT_MS = 460;
 const FLIGHT_EASING = 'cubic-bezier(0.16, 1, 0.3, 1)';
+// A tile at least this close to the opened picture's width has no growth left
+// to show: on a phone the two are within a few per cent of each other, and the
+// flight then reads as nothing at all.
+const LIFT_FROM_SCALE = 0.85;
+// So such a picture lifts off the page instead: it crests a little above its
+// final size and settles. The crest sits late in the eased progress, which
+// puts it about a quarter of the way into the flight's time.
+const LIFT_CREST = 1.035;
+const LIFT_CREST_AT = 0.7;
 
 /**
  * Lets the opened picture grow out of the tile it was opened from: it starts on
@@ -25,10 +34,12 @@ export function flyFromTile(picture: HTMLElement, tile: HTMLElement | null): () 
   const dx = from.left + from.width / 2 - (to.left + to.width / 2);
   const dy = from.top + from.height / 2 - (to.top + to.height / 2);
   const scale = from.width / to.width;
+  const lifts = scale >= LIFT_FROM_SCALE && scale < LIFT_CREST;
   const flight = picture.animate(
     [
       { transform: `translate(${dx}px, ${dy}px) scale(${scale})`, opacity: 0.55 },
       { opacity: 1, offset: 0.45 },
+      ...(lifts ? [{ transform: `scale(${LIFT_CREST})`, offset: LIFT_CREST_AT }] : []),
       { transform: 'none', opacity: 1 },
     ],
     { duration: FLIGHT_MS, easing: FLIGHT_EASING },
