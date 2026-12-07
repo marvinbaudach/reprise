@@ -171,7 +171,6 @@ pub(in crate::ui) fn plugin_applies_live(descriptor: &ModuleDescriptor) -> bool 
 pub(in crate::ui) fn plugin_title(descriptor: &ModuleDescriptor) -> String {
     let message = match descriptor.id {
         "listenbrainz" => strings::LISTENBRAINZ,
-        "lastfm" => strings::LASTFM,
         "new_releases" => strings::NEW_RELEASES,
         "concerts" => strings::CONCERTS,
         "youtube" => strings::YOUTUBE,
@@ -189,7 +188,6 @@ pub(in crate::ui) fn plugin_title(descriptor: &ModuleDescriptor) -> String {
 pub(in crate::ui) fn plugin_description(descriptor: &ModuleDescriptor) -> String {
     let message = match descriptor.id {
         "listenbrainz" => strings::PLUGIN_LISTENBRAINZ_DESCRIPTION,
-        "lastfm" => strings::PLUGIN_LASTFM_DESCRIPTION,
         "new_releases" => strings::NEW_RELEASES_DESCRIPTION,
         "concerts" => strings::CONCERTS_DESCRIPTION,
         "youtube" => strings::ONLINE_SOURCES_YOUTUBE_SUBTITLE,

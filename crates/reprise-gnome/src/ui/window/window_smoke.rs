@@ -8,7 +8,6 @@ use reprise_core::library::settings;
 
 const SMOKE_BAR_POSITION_ENV_VAR: &str = "REPRISE_SMOKE_BAR_POSITION";
 const SMOKE_LISTENBRAINZ_ENV_VAR: &str = "REPRISE_SMOKE_LISTENBRAINZ";
-const SMOKE_LASTFM_ENV_VAR: &str = "REPRISE_SMOKE_LASTFM";
 const SMOKE_QUIT_ENV_VAR: &str = "REPRISE_SMOKE_QUIT";
 const SMOKE_QUIT_DELAY_SECS_ENV_VAR: &str = "REPRISE_SMOKE_QUIT_DELAY_SECS";
 const SMOKE_QUIT_DELAY_SECS_DEFAULT: u32 = 3;
@@ -89,51 +88,5 @@ pub(in crate::ui) fn arm_listenbrainz(
             tracing::info!(queue_id, "smoke: queued synthetic ListenBrainz listen");
         }
         Err(error) => tracing::warn!(%error, "ListenBrainz smoke could not queue listen"),
-    }
-}
-
-/// Exercises Last.fm signing and queue draining only against an explicit
-/// debug-build loopback endpoint with synthetic credentials and metadata.
-pub(in crate::ui) fn arm_lastfm(
-    conn: &Rc<Db>,
-    runtime: &Rc<super::scrobble_runtime::ScrobbleRuntime>,
-) {
-    if std::env::var(SMOKE_LASTFM_ENV_VAR).as_deref() != Ok("exercise") {
-        return;
-    }
-    let Some(api_root) = crate::ui::scrobbling::smoke::lastfm_api_root() else {
-        tracing::warn!("Last.fm smoke requested without a loopback API root");
-        return;
-    };
-    let listen = reprise_core::scrobbling::Listen {
-        id: None,
-        listened_at: 1_700_000_000,
-        track: reprise_core::scrobbling::TrackMetadata {
-            artist_name: "Reprise Last.fm Smoke Artist".to_string(),
-            track_name: "Reprise Last.fm Smoke Track".to_string(),
-            release_name: Some("Reprise Last.fm Smoke Release".to_string()),
-            duration_ms: 120_000,
-        },
-    };
-    let client = reprise_core::scrobbling::LastFmClient::with_roots(
-        &api_root,
-        &api_root,
-        "reprise-smoke-api-key",
-        "reprise-smoke-shared-secret",
-    );
-    match (
-        reprise_core::scrobbling::enqueue_for(
-            conn,
-            reprise_core::scrobbling::ScrobbleProvider::LastFm,
-            &listen,
-        ),
-        client,
-    ) {
-        (Ok(queue_id), Ok(client)) => {
-            runtime.configure("reprise-smoke-session-key".to_string(), Box::new(client));
-            tracing::info!(queue_id, "smoke: queued synthetic Last.fm scrobble");
-        }
-        (Err(error), _) => tracing::warn!(%error, "Last.fm smoke could not queue scrobble"),
-        (_, Err(error)) => tracing::warn!(%error, "Last.fm smoke client is invalid"),
     }
 }

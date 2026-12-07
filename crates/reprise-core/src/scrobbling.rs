@@ -12,8 +12,6 @@ use std::{io::Read, io::Take};
 use rusqlite::params;
 use serde::Serialize;
 
-pub mod lastfm;
-pub use lastfm::{LastFmClient, LastFmSession, BUNDLED_API_KEY, BUNDLED_SHARED_SECRET};
 mod eligibility;
 pub use eligibility::{should_scrobble, should_scrobble_for};
 mod queue;
@@ -26,6 +24,9 @@ const LISTENBRAINZ_API_ROOT: &str = "https://api.listenbrainz.org";
 const MAX_LISTENS_PER_REQUEST: usize = 1_000;
 const HTTP_TIMEOUT: Duration = Duration::from_secs(10);
 const MAX_RESPONSE_BYTES: u64 = 64 * 1024;
+/// How much of an error response body is read to learn why a request was refused.
+const MAX_ERROR_BODY_BYTES: u64 = 1024;
+const MAX_REJECTION_REASON_CHARS: usize = 200;
 const USER_AGENT: &str = concat!("Reprise/", env!("CARGO_PKG_VERSION"));
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -34,162 +35,6 @@ pub struct TrackMetadata {
     pub track_name: String,
     pub release_name: Option<String>,
     pub duration_ms: i64,
-}
-
-#[cfg(test)]
-mod lastfm_contract_tests {
-    use std::collections::BTreeMap;
-
-    use super::*;
-
-    fn track() -> TrackMetadata {
-        TrackMetadata {
-            artist_name: " Massive Attack ".to_string(),
-            track_name: " Teardrop ".to_string(),
-            release_name: Some(" Mezzanine ".to_string()),
-            duration_ms: 331_999,
-        }
-    }
-
-    fn listen() -> Listen {
-        Listen {
-            id: None,
-            listened_at: 1_700_000_000,
-            track: track(),
-        }
-    }
-
-    #[test]
-    fn lastfm_signature_sorts_names_and_excludes_response_format() {
-        let params = BTreeMap::from([
-            ("token".to_string(), "tok".to_string()),
-            ("format".to_string(), "json".to_string()),
-            ("method".to_string(), "auth.getSession".to_string()),
-            ("api_key".to_string(), "key".to_string()),
-        ]);
-        assert_eq!(
-            lastfm::method_signature(&params, "secret"),
-            "04e870be4bb79756721b7bc1937fe83d"
-        );
-    }
-
-    #[test]
-    fn lastfm_credentials_must_not_be_blank() {
-        assert!(matches!(
-            LastFmClient::new(" ", "secret"),
-            Err(MetadataError::MissingApiKey)
-        ));
-        assert!(matches!(
-            LastFmClient::new("key", " "),
-            Err(MetadataError::MissingSharedSecret)
-        ));
-    }
-
-    #[test]
-    fn lastfm_authorization_url_encodes_key_and_request_token() {
-        let client = LastFmClient::with_roots(
-            "http://api.test/2.0/",
-            "https://www.last.fm/api/auth/",
-            "key + slash",
-            "secret",
-        )
-        .unwrap();
-        assert_eq!(
-            client.authorization_url("token + slash").unwrap(),
-            "https://www.last.fm/api/auth/?api_key=key+%2B+slash&token=token+%2B+slash"
-        );
-    }
-
-    #[test]
-    fn lastfm_auth_responses_require_non_blank_values() {
-        assert_eq!(
-            lastfm::parse_request_token(r#"{"token":" abc "}"#).unwrap(),
-            "abc"
-        );
-        assert!(matches!(
-            lastfm::parse_request_token(r#"{"token":" "}"#),
-            Err(TransportError::InvalidResponse)
-        ));
-        assert_eq!(
-            lastfm::parse_session(
-                r#"{"session":{"name":" marvin ","key":" session-key ","subscriber":"0"}}"#
-            )
-            .unwrap(),
-            LastFmSession {
-                user_name: "marvin".to_string(),
-                session_key: "session-key".to_string(),
-            }
-        );
-    }
-
-    #[test]
-    fn lastfm_now_playing_params_are_trimmed_and_signed_later() {
-        let params = lastfm::now_playing_params(&track()).unwrap();
-        assert_eq!(params.get("method").unwrap(), "track.updateNowPlaying");
-        assert_eq!(params.get("artist").unwrap(), "Massive Attack");
-        assert_eq!(params.get("track").unwrap(), "Teardrop");
-        assert_eq!(params.get("album").unwrap(), "Mezzanine");
-        assert_eq!(params.get("duration").unwrap(), "331");
-        assert!(!params.contains_key("timestamp"));
-    }
-
-    #[test]
-    fn lastfm_scrobble_params_include_start_time_and_array_names() {
-        let params = lastfm::scrobble_params(&[listen()]).unwrap();
-        assert_eq!(params.get("method").unwrap(), "track.scrobble");
-        assert_eq!(params.get("artist[0]").unwrap(), "Massive Attack");
-        assert_eq!(params.get("track[0]").unwrap(), "Teardrop");
-        assert_eq!(params.get("timestamp[0]").unwrap(), "1700000000");
-        assert_eq!(params.get("duration[0]").unwrap(), "331");
-    }
-
-    #[test]
-    fn lastfm_scrobble_batch_is_limited_to_fifty() {
-        assert!(matches!(
-            lastfm::scrobble_params(&[]),
-            Err(MetadataError::EmptyPayload)
-        ));
-        assert!(lastfm::scrobble_params(&vec![listen(); 50]).is_ok());
-        assert!(matches!(
-            lastfm::scrobble_params(&vec![listen(); 51]),
-            Err(MetadataError::TooManyLastFmScrobbles)
-        ));
-    }
-
-    #[test]
-    fn lastfm_success_with_ignored_items_is_consumed() {
-        assert!(lastfm::parse_write_response(
-            r#"{"scrobbles":{"@attr":{"accepted":"0","ignored":"1"}}}"#
-        )
-        .is_ok());
-        assert!(
-            lastfm::parse_write_response(r##"{"nowplaying":{"track":{"#text":"Teardrop"}}}"##)
-                .is_ok()
-        );
-    }
-
-    #[test]
-    fn lastfm_api_error_codes_have_stable_retry_classes() {
-        assert_eq!(lastfm::classify_api_error(9), TransportError::Unauthorized);
-        assert_eq!(
-            lastfm::classify_api_error(16),
-            TransportError::Retryable(16)
-        );
-        assert_eq!(lastfm::classify_api_error(13), TransportError::Rejected(13));
-    }
-
-    #[test]
-    fn lastfm_errors_never_echo_credentials() {
-        for error in [
-            lastfm::classify_api_error(9),
-            lastfm::classify_api_error(16),
-            lastfm::classify_api_error(13),
-        ] {
-            let text = error.to_string();
-            assert!(!text.contains("api-secret-must-not-leak"));
-            assert!(!text.contains("session-key-must-not-leak"));
-        }
-    }
 }
 
 impl TrackMetadata {
@@ -223,32 +68,62 @@ pub enum MetadataError {
     EmptyPayload,
     #[error("a submission may contain at most 1000 listens")]
     TooManyListens,
-    #[error("a Last.fm submission may contain at most 50 scrobbles")]
-    TooManyLastFmScrobbles,
-    #[error("Last.fm API key is required")]
-    MissingApiKey,
-    #[error("Last.fm shared secret is required")]
-    MissingSharedSecret,
-    #[error("Last.fm request token is required")]
-    MissingRequestToken,
     #[error("listen metadata could not be serialized")]
     Serialization,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum TransportError {
     #[error("scrobbling service rejected the credential")]
     Unauthorized,
     #[error("scrobbling service request failed temporarily with code {0}")]
     Retryable(u16),
-    #[error("scrobbling service rejected the request with code {0}")]
-    Rejected(u16),
+    /// The service refused the request. `reason` is the service's own
+    /// explanation, bounded and stripped of the credential; empty when the
+    /// service gave none.
+    #[error("scrobbling service rejected the request with code {status}: {reason}")]
+    Rejected { status: u16, reason: String },
     #[error("scrobbling service is unreachable")]
     Network,
     #[error("scrobbling service returned an invalid response")]
     InvalidResponse,
     #[error("invalid listen metadata: {0}")]
     InvalidMetadata(#[from] MetadataError),
+}
+
+impl TransportError {
+    /// A rejection without a service-supplied reason.
+    pub fn rejected(status: u16) -> Self {
+        Self::Rejected {
+            status,
+            reason: String::new(),
+        }
+    }
+
+    /// The HTTP status the service answered with, when it answered with one
+    /// that is not folded into another class.
+    pub fn status(&self) -> Option<u16> {
+        match self {
+            Self::Retryable(status) | Self::Rejected { status, .. } => Some(*status),
+            Self::Unauthorized
+            | Self::Network
+            | Self::InvalidResponse
+            | Self::InvalidMetadata(_) => None,
+        }
+    }
+
+    /// A fixed identifier for the failure class, safe to log: unlike the
+    /// `Display` text it never carries a service-supplied reason.
+    pub fn kind(&self) -> &'static str {
+        match self {
+            Self::Unauthorized => "unauthorized",
+            Self::Retryable(_) => "retryable",
+            Self::Rejected { .. } => "rejected",
+            Self::Network => "network",
+            Self::InvalidResponse => "invalid_response",
+            Self::InvalidMetadata(_) => "invalid_metadata",
+        }
+    }
 }
 
 #[derive(Debug, thiserror::Error)]
@@ -463,6 +338,8 @@ impl ListenBrainzClient {
             agent: ureq::Agent::config_builder()
                 .timeout_global(Some(HTTP_TIMEOUT))
                 .user_agent(USER_AGENT)
+                // A refusal carries its reason in the body; read it ourselves.
+                .http_status_as_error(false)
                 .build()
                 .new_agent(),
         }
@@ -484,7 +361,7 @@ impl ListenBrainzClient {
         match status {
             401 => TransportError::Unauthorized,
             408 | 429 | 500..=599 => TransportError::Retryable(status),
-            _ => TransportError::Rejected(status),
+            _ => TransportError::rejected(status),
         }
     }
 
@@ -495,16 +372,71 @@ impl ListenBrainzClient {
         }
     }
 
+    /// Turns a non-2xx response into a classified error. Only a refusal reads
+    /// the body: its `error` text is what tells us which payload was refused.
+    fn check_status(
+        response: ureq::http::Response<ureq::Body>,
+        token: &str,
+    ) -> Result<ureq::http::Response<ureq::Body>, TransportError> {
+        let status = response.status().as_u16();
+        if response.status().is_success() {
+            return Ok(response);
+        }
+        match Self::classify_status(status) {
+            TransportError::Rejected { .. } => {
+                let mut bytes = Vec::new();
+                let mut reader: Take<_> = response
+                    .into_body()
+                    .into_reader()
+                    .take(MAX_ERROR_BODY_BYTES);
+                // A body that cannot be read only costs the reason.
+                let _ = reader.read_to_end(&mut bytes);
+                Err(TransportError::Rejected {
+                    status,
+                    reason: rejection_reason(&String::from_utf8_lossy(&bytes), token),
+                })
+            }
+            other => Err(other),
+        }
+    }
+
     fn post(&self, token: &str, body: &serde_json::Value) -> Result<(), TransportError> {
         let body = serde_json::to_string(body).map_err(|_| TransportError::InvalidResponse)?;
-        self.agent
+        let response = self
+            .agent
             .post(&self.submission_url())
             .header("Authorization", &Self::authorization(token))
             .header("Content-Type", "application/json")
             .send(&body)
             .map_err(|error| Self::classify(&error))?;
+        Self::check_status(response, token)?;
         Ok(())
     }
+}
+
+/// The `error` text of a ListenBrainz error body, cut to a short single line
+/// with the credential removed. Empty when the body is not that JSON.
+fn rejection_reason(body: &str, token: &str) -> String {
+    #[derive(serde::Deserialize)]
+    struct ErrorBody {
+        error: Option<String>,
+    }
+
+    let Ok(ErrorBody { error: Some(error) }) = serde_json::from_str(body) else {
+        return String::new();
+    };
+    let error = if token.is_empty() {
+        error
+    } else {
+        error.replace(token, "[token]")
+    };
+    error
+        .chars()
+        .map(|c| if c.is_control() { ' ' } else { c })
+        .take(MAX_REJECTION_REASON_CHARS)
+        .collect::<String>()
+        .trim()
+        .to_string()
 }
 
 impl ScrobblerTransport for ListenBrainzClient {
@@ -515,6 +447,7 @@ impl ScrobblerTransport for ListenBrainzClient {
             .header("Authorization", &Self::authorization(token))
             .call()
             .map_err(|error| Self::classify(&error))?;
+        let response = Self::check_status(response, token)?;
         let mut body = String::new();
         let reader = response.into_body().into_reader();
         let mut reader: Take<_> = reader.take(MAX_RESPONSE_BYTES + 1);
@@ -670,7 +603,104 @@ mod tests {
         );
         assert_eq!(
             ListenBrainzClient::classify_status(400),
-            TransportError::Rejected(400)
+            TransportError::rejected(400)
+        );
+    }
+
+    /// Serves one canned response on a loopback port and returns its API root.
+    fn serve_once(status_line: &'static str, body: String) -> String {
+        use std::io::{Read, Write};
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let root = format!("http://{}", listener.local_addr().unwrap());
+        std::thread::spawn(move || {
+            if let Ok((mut stream, _)) = listener.accept() {
+                let mut request = [0_u8; 4096];
+                let _ = stream.read(&mut request);
+                let response = format!(
+                    "HTTP/1.1 {status_line}\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
+                    body.len()
+                );
+                let _ = stream.write_all(response.as_bytes());
+            }
+        });
+        root
+    }
+
+    #[test]
+    fn rejected_status_carries_a_bounded_reason_without_the_token() {
+        let long_reason = format!("bad payload secret-token {}", "x".repeat(900));
+        let body = serde_json::json!({ "code": 400, "error": long_reason }).to_string();
+        let client = ListenBrainzClient::with_api_root(&serve_once("400 Bad Request", body));
+        let Err(TransportError::Rejected { status, reason }) =
+            client.submit("secret-token", &[listen()])
+        else {
+            panic!("a 400 must be a rejection");
+        };
+        assert_eq!(status, 400);
+        assert!(reason.starts_with("bad payload"));
+        assert!(reason.chars().count() <= MAX_REJECTION_REASON_CHARS);
+        assert!(!reason.contains("secret-token"));
+
+        let client = ListenBrainzClient::with_api_root(&serve_once(
+            "400 Bad Request",
+            "<html>not json</html>".to_string(),
+        ));
+        assert_eq!(
+            client.playing_now("secret-token", &track()),
+            Err(TransportError::rejected(400))
+        );
+    }
+
+    #[test]
+    fn an_oversized_error_body_is_cut_and_leaves_no_reason() {
+        // The cap cuts the JSON mid-string, so it no longer parses.
+        let long_reason = "x".repeat(2 * MAX_ERROR_BODY_BYTES as usize);
+        let body = serde_json::json!({ "code": 400, "error": long_reason }).to_string();
+        assert!(body.len() as u64 > MAX_ERROR_BODY_BYTES);
+        let client = ListenBrainzClient::with_api_root(&serve_once("400 Bad Request", body));
+        let Err(TransportError::Rejected { status, reason }) =
+            client.submit("secret-token", &[listen()])
+        else {
+            panic!("a 400 must be a rejection");
+        };
+        assert_eq!(status, 400);
+        assert!(reason.is_empty());
+    }
+
+    #[test]
+    fn errors_name_their_status_and_class_for_the_log() {
+        let metadata = TransportError::InvalidMetadata(MetadataError::MissingArtist);
+        let cases = [
+            (TransportError::Unauthorized, None, "unauthorized"),
+            (TransportError::Retryable(503), Some(503), "retryable"),
+            (TransportError::rejected(400), Some(400), "rejected"),
+            (TransportError::Network, None, "network"),
+            (TransportError::InvalidResponse, None, "invalid_response"),
+            (metadata, None, "invalid_metadata"),
+        ];
+        for (error, status, kind) in cases {
+            assert_eq!(error.status(), status, "{error:?}");
+            assert_eq!(error.kind(), kind, "{error:?}");
+        }
+    }
+
+    #[test]
+    fn unauthorized_and_retryable_statuses_keep_their_class_over_http() {
+        let client = ListenBrainzClient::with_api_root(&serve_once(
+            "401 Unauthorized",
+            r#"{"code":401,"error":"Invalid authorization token."}"#.to_string(),
+        ));
+        assert_eq!(
+            client.validate_token("secret-token"),
+            Err(TransportError::Unauthorized)
+        );
+        let client = ListenBrainzClient::with_api_root(&serve_once(
+            "503 Service Unavailable",
+            String::new(),
+        ));
+        assert_eq!(
+            client.submit("secret-token", &[listen()]),
+            Err(TransportError::Retryable(503))
         );
     }
 

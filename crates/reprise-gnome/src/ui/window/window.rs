@@ -68,7 +68,6 @@ pub fn build(
     let super::window_runtime_setup::WindowRuntimes {
         cover_download,
         listenbrainz,
-        lastfm,
         artist_news,
         concerts: concerts_runtime,
         location_broadcast,
@@ -440,7 +439,6 @@ pub fn build(
         &scan_controls,
         player.as_ref(),
         &listenbrainz,
-        &lastfm,
         &artist_news,
         &concerts_runtime,
         &location_broadcast,

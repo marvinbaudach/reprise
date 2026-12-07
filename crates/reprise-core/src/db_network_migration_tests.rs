@@ -320,6 +320,9 @@ fn net_2a_an_explicitly_enabled_online_module_is_demonstrable_use() {
         "module.concerts.enabled",
         "module.new_releases.enabled",
         "module.listenbrainz.enabled",
+        // Last.fm scrobbling is gone, but a database that predates the gate and
+        // used only it must still read as an online user after the upgrade.
+        crate::modules::RETIRED_LASTFM_ENABLED_KEY,
     ] {
         let conn = open_pre_online_gate_database();
         conn.execute(

@@ -12,6 +12,10 @@ use super::{normalize_component, ProviderError};
 pub const LB_SIMILAR_ALGORITHM: &str =
     "session_based_days_7500_session_300_contribution_5_threshold_10_limit_100_filter_True_skip_30";
 pub const LASTFM_MIN_MATCH: f64 = 0.4;
+/// Last.fm API key baked in at build time (`REPRISE_LASTFM_API_KEY`). Only the
+/// name-based "Similar" fallback uses it; with Last.fm scrobbling gone this is
+/// the one place that still holds it.
+pub const BUNDLED_API_KEY: Option<&str> = option_env!("REPRISE_LASTFM_API_KEY");
 pub(crate) const SIMILAR_SEEDS: usize = 5;
 pub(crate) const MAX_SIMILAR_ARTISTS: usize = 50;
 

@@ -8,7 +8,7 @@
   <description xml:lang="en">Reprise is a native music player for GNOME with a
   fast, column-based library, playlists, a play queue, album covers, synchronized
   played-track lyrics, tag editing, and MPRIS integration for media keys and the
-  lock screen. Optional ListenBrainz and Last.fm scrobbling can report completed
+  lock screen. Optional ListenBrainz scrobbling can report completed
   listens after explicit account setup.</description>
 
   <homepage rdf:resource="https://marvinbaudach.github.io/reprise" />

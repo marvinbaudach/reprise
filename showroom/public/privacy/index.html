@@ -419,11 +419,17 @@
           track (LRCLIB also its album and duration) to look up lyrics.
         </li>
         <li>
-          <strong>Last.fm and ListenBrainz</strong>
-          <code>ws.audioscrobbler.com</code>, <code>api.listenbrainz.org</code>,
-          <code>labs.api.listenbrainz.org</code>. With an account you connect, they receive your
-          listening history (artist, title, album, duration and time of each scrobble) and your
-          user name for statistics. Similar-artist lookups send an artist name or MusicBrainz ID.
+          <strong>ListenBrainz</strong>
+          <code>api.listenbrainz.org</code>, <code>labs.api.listenbrainz.org</code>. With an
+          account you connect, it receives your listening history (artist, title, album, duration
+          and time of each scrobble) and your user name for statistics. Similar-artist lookups
+          send a MusicBrainz ID.
+        </li>
+        <li>
+          <strong>Last.fm</strong>
+          <code>ws.audioscrobbler.com</code>. Only when you turn on similar artists for concerts:
+          it receives an artist name from your library to find similar artists. Reprise no longer
+          scrobbles to Last.fm.
         </li>
         <li>
           <strong>Podcast, radio and YouTube sources</strong>

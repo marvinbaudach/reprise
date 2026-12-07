@@ -722,32 +722,18 @@ crates/reprise-gnome/src/ui/preferences/preference_effects.rs	could not apply au
 crates/reprise-gnome/src/ui/preferences/preference_effects.rs	could not restore active audio settings
 crates/reprise-gnome/src/ui/preferences/preference_effects.rs	could not save ReplayGain mode
 crates/reprise-gnome/src/ui/preferences/preference_effects.rs	could not save equalizer state
-crates/reprise-gnome/src/ui/preferences/preference_lastfm.rs	Last.fm authorization failed
-crates/reprise-gnome/src/ui/preferences/preference_lastfm.rs	Last.fm token exchange failed
-crates/reprise-gnome/src/ui/preferences/preference_lastfm.rs	could not access Last.fm credentials in keyring
-crates/reprise-gnome/src/ui/preferences/preference_lastfm.rs	could not clear Last.fm queue on disconnect
-crates/reprise-gnome/src/ui/preferences/preference_lastfm.rs	could not delete Last.fm credentials
-crates/reprise-gnome/src/ui/preferences/preference_lastfm.rs	could not disable Last.fm plugin
-crates/reprise-gnome/src/ui/preferences/preference_lastfm.rs	could not load Last.fm credentials from keyring
-crates/reprise-gnome/src/ui/preferences/preference_lastfm.rs	could not save Last.fm plugin state
-crates/reprise-gnome/src/ui/preferences/preference_lastfm.rs	could not store Last.fm credentials
-crates/reprise-gnome/src/ui/preferences/preference_lastfm.rs	smoke: accepted loopback Last.fm authorization URL
-crates/reprise-gnome/src/ui/preferences/preference_lastfm.rs	stored Last.fm credentials are incomplete
 crates/reprise-gnome/src/ui/preferences/preference_layout.rs	could not save library window control
 crates/reprise-gnome/src/ui/preferences/preference_layout.rs	could not save player bar position
 crates/reprise-gnome/src/ui/preferences/preference_library.rs	could not count library exclusions
 crates/reprise-gnome/src/ui/preferences/preference_library.rs	could not restore library exclusions
 crates/reprise-gnome/src/ui/preferences/preference_library.rs	no subtitle label found in the rescan row's AdwActionRow template; scan detail can widen the preferences dialog
-crates/reprise-gnome/src/ui/preferences/preference_listenbrainz.rs	ListenBrainz validation worker ended unexpectedly
 crates/reprise-gnome/src/ui/preferences/preference_listenbrainz.rs	could not access ListenBrainz token in keyring
 crates/reprise-gnome/src/ui/preferences/preference_listenbrainz.rs	could not clear ListenBrainz queue on disconnect
 crates/reprise-gnome/src/ui/preferences/preference_listenbrainz.rs	could not delete ListenBrainz token from keyring
 crates/reprise-gnome/src/ui/preferences/preference_listenbrainz.rs	could not disable tokenless ListenBrainz module
 crates/reprise-gnome/src/ui/preferences/preference_listenbrainz.rs	could not load ListenBrainz token from keyring
 crates/reprise-gnome/src/ui/preferences/preference_listenbrainz.rs	could not save ListenBrainz plugin state
-crates/reprise-gnome/src/ui/preferences/preference_listenbrainz.rs	could not start ListenBrainz validation worker
 crates/reprise-gnome/src/ui/preferences/preference_listenbrainz.rs	could not store ListenBrainz token in keyring
-crates/reprise-gnome/src/ui/preferences/preference_listenbrainz.rs	could not validate ListenBrainz token
 crates/reprise-gnome/src/ui/preferences/preference_location.rs	could not clear app location
 crates/reprise-gnome/src/ui/preferences/preference_location.rs	could not read online-sources state for Location
 crates/reprise-gnome/src/ui/preferences/preference_location.rs	could not save app location
@@ -851,17 +837,21 @@ crates/reprise-gnome/src/ui/scan/scan_worker.rs	scan progress dropped: UI receiv
 crates/reprise-gnome/src/ui/scan/scan_worker.rs	scan result dropped: UI receiver is gone
 crates/reprise-gnome/src/ui/scan/scan_worker.rs	scan worker channel closed unexpectedly
 crates/reprise-gnome/src/ui/scan/scan_worker.rs	scan: library folder unavailable
-crates/reprise-gnome/src/ui/scrobbling/lastfm_secret.rs	could not delete migrated legacy keyring item
-crates/reprise-gnome/src/ui/scrobbling/lastfm_secret.rs	could not migrate legacy keyring item
+crates/reprise-gnome/src/ui/scrobbling/lastfm_secret.rs	could not delete the retired Last.fm credentials; retrying next start
+crates/reprise-gnome/src/ui/scrobbling/lastfm_secret.rs	could not delete the retired Last.fm flag
+crates/reprise-gnome/src/ui/scrobbling/lastfm_secret.rs	could not read the retired Last.fm flag
 crates/reprise-gnome/src/ui/scrobbling/listenbrainz_secret.rs	could not delete migrated legacy keyring item
 crates/reprise-gnome/src/ui/scrobbling/listenbrainz_secret.rs	could not migrate legacy keyring item
-crates/reprise-gnome/src/ui/scrobbling/scrobble_runtime.rs	could not count pending scrobbles
-crates/reprise-gnome/src/ui/scrobbling/scrobble_runtime.rs	could not count submitted scrobbles
-crates/reprise-gnome/src/ui/scrobbling/scrobble_runtime.rs	could not drain scrobbling queue
-crates/reprise-gnome/src/ui/scrobbling/scrobble_runtime.rs	could not open scrobbling queue
-crates/reprise-gnome/src/ui/scrobbling/scrobble_runtime.rs	scrobbling queue returned a row without an id
-crates/reprise-gnome/src/ui/scrobbling/scrobble_runtime.rs	scrobbling validation deferred
 crates/reprise-gnome/src/ui/scrobbling/scrobble_runtime.rs	scrobbling worker is unavailable
+crates/reprise-gnome/src/ui/scrobbling/scrobble_worker.rs	could not announce the playing track; scrobbles are unaffected
+crates/reprise-gnome/src/ui/scrobbling/scrobble_worker.rs	could not count pending scrobbles
+crates/reprise-gnome/src/ui/scrobbling/scrobble_worker.rs	could not count submitted scrobbles
+crates/reprise-gnome/src/ui/scrobbling/scrobble_worker.rs	could not drain scrobbling queue
+crates/reprise-gnome/src/ui/scrobbling/scrobble_worker.rs	could not open scrobbling queue
+crates/reprise-gnome/src/ui/scrobbling/scrobble_worker.rs	scrobbling queue returned a row without an id
+crates/reprise-gnome/src/ui/scrobbling/scrobble_worker.rs	scrobbling request failed
+crates/reprise-gnome/src/ui/scrobbling/scrobble_worker.rs	scrobbling worker ended
+crates/reprise-gnome/src/ui/scrobbling/scrobble_worker.rs	scrobbling worker ended: database unavailable
 crates/reprise-gnome/src/ui/session_restore.rs	invalid session smoke fixture; loading persisted state
 crates/reprise-gnome/src/ui/session_restore.rs	session restore report
 crates/reprise-gnome/src/ui/session_restore.rs	session seed smoke closing through real close handler
@@ -1214,14 +1204,10 @@ crates/reprise-gnome/src/ui/window/window_navigation.rs	could not save sidebar c
 crates/reprise-gnome/src/ui/window/window_navigation.rs	could not save sidebar visibility
 crates/reprise-gnome/src/ui/window/window_navigation.rs	split view is gone; cannot show content pane after sidebar navigation
 crates/reprise-gnome/src/ui/window/window_runtime_setup.rs	player unavailable: playback disabled
-crates/reprise-gnome/src/ui/window/window_smoke.rs	Last.fm smoke client is invalid
-crates/reprise-gnome/src/ui/window/window_smoke.rs	Last.fm smoke could not queue scrobble
-crates/reprise-gnome/src/ui/window/window_smoke.rs	Last.fm smoke requested without a loopback API root
 crates/reprise-gnome/src/ui/window/window_smoke.rs	ListenBrainz smoke could not queue listen
 crates/reprise-gnome/src/ui/window/window_smoke.rs	ListenBrainz smoke requested without a loopback API root
 crates/reprise-gnome/src/ui/window/window_smoke.rs	smoke-quit timer fired: closing main window
 crates/reprise-gnome/src/ui/window/window_smoke.rs	smoke: applied player bar position
-crates/reprise-gnome/src/ui/window/window_smoke.rs	smoke: queued synthetic Last.fm scrobble
 crates/reprise-gnome/src/ui/window/window_smoke.rs	smoke: queued synthetic ListenBrainz listen
 crates/reprise-gnome/src/ui/window/window_smoke.rs	{} set: arming headless smoke-quit timer
 crates/reprise-gnome/src/ui/window/wiring/clear_all.rs	could not read library root for lyrics due-check

@@ -6,32 +6,25 @@ use reprise_core::scrobbling::{self, TrackMetadata};
 
 use crate::ui::player_controller::PlayerController;
 
-fn active_providers(
-    listenbrainz: bool,
-    lastfm: bool,
-) -> impl Iterator<Item = scrobbling::ScrobbleProvider> {
-    [
-        (listenbrainz, scrobbling::ScrobbleProvider::ListenBrainz),
-        (lastfm, scrobbling::ScrobbleProvider::LastFm),
-    ]
-    .into_iter()
-    .filter_map(|(active, provider)| active.then_some(provider))
+fn active_providers(listenbrainz: bool) -> impl Iterator<Item = scrobbling::ScrobbleProvider> {
+    [(listenbrainz, scrobbling::ScrobbleProvider::ListenBrainz)]
+        .into_iter()
+        .filter_map(|(active, provider)| active.then_some(provider))
 }
 
 fn eligible_providers(
     listenbrainz: bool,
-    lastfm: bool,
     position_ms: i64,
     duration_ms: i64,
 ) -> impl Iterator<Item = scrobbling::ScrobbleProvider> {
-    active_providers(listenbrainz, lastfm).filter(move |provider| {
+    active_providers(listenbrainz).filter(move |provider| {
         scrobbling::should_scrobble_for(*provider, position_ms, duration_ms)
     })
 }
 
 impl PlayerController {
     pub(in crate::ui) fn begin_scrobble(&self, track: TrackMetadata) {
-        if !self.listenbrainz.is_active() && !self.lastfm.is_active() {
+        if !self.listenbrainz.is_active() {
             return;
         }
         if let Err(error) = track.validate() {
@@ -41,8 +34,7 @@ impl PlayerController {
         self.scrobble_session
             .borrow_mut()
             .begin(track.clone(), now_unix());
-        self.listenbrainz.playing_now(track.clone());
-        self.lastfm.playing_now(track);
+        self.listenbrainz.playing_now(track);
     }
 
     /// Finishes both per-track accounting paths exactly once. The existing
@@ -57,14 +49,13 @@ impl PlayerController {
         };
         let max_position_ms = self.max_position_ms.replace(0);
 
-        let scrobble = self.scrobble_session.borrow_mut().finish(
-            max_position_ms,
-            self.listenbrainz.is_active() || self.lastfm.is_active(),
-        );
+        let scrobble = self
+            .scrobble_session
+            .borrow_mut()
+            .finish(max_position_ms, self.listenbrainz.is_active());
         if let Some(listen) = scrobble {
             for provider in eligible_providers(
                 self.listenbrainz.is_active(),
-                self.lastfm.is_active(),
                 max_position_ms,
                 listen.track.duration_ms,
             ) {
@@ -72,7 +63,6 @@ impl PlayerController {
                     scrobbling::ScrobbleProvider::ListenBrainz => {
                         ("ListenBrainz", self.listenbrainz.as_ref())
                     }
-                    scrobbling::ScrobbleProvider::LastFm => ("Last.fm", self.lastfm.as_ref()),
                 };
                 self.enqueue_scrobble(provider, service, runtime, &listen);
             }
@@ -180,48 +170,24 @@ mod tests {
 
     #[test]
     fn no_active_provider_produces_no_scrobble_destination() {
-        assert_eq!(active_providers(false, false).count(), 0);
+        assert_eq!(active_providers(false).count(), 0);
     }
 
     #[test]
-    fn listenbrainz_can_be_the_only_scrobble_destination() {
+    fn listenbrainz_is_the_only_scrobble_destination() {
         assert_eq!(
-            active_providers(true, false).collect::<Vec<_>>(),
+            active_providers(true).collect::<Vec<_>>(),
             vec![scrobbling::ScrobbleProvider::ListenBrainz]
         );
     }
 
     #[test]
-    fn lastfm_can_be_the_only_scrobble_destination() {
+    fn completed_play_targets_the_provider_only_once_the_threshold_is_met() {
+        assert_eq!(eligible_providers(true, 14_999, 30_000).count(), 0);
         assert_eq!(
-            active_providers(false, true).collect::<Vec<_>>(),
-            vec![scrobbling::ScrobbleProvider::LastFm]
-        );
-    }
-
-    #[test]
-    fn one_completed_listen_targets_both_active_providers() {
-        assert_eq!(
-            active_providers(true, true).collect::<Vec<_>>(),
-            vec![
-                scrobbling::ScrobbleProvider::ListenBrainz,
-                scrobbling::ScrobbleProvider::LastFm,
-            ]
-        );
-    }
-
-    #[test]
-    fn completed_play_targets_only_providers_that_accept_its_duration() {
-        assert_eq!(
-            eligible_providers(true, true, 15_000, 30_000).collect::<Vec<_>>(),
+            eligible_providers(true, 15_000, 30_000).collect::<Vec<_>>(),
             vec![scrobbling::ScrobbleProvider::ListenBrainz]
         );
-        assert_eq!(
-            eligible_providers(true, true, 15_001, 30_001).collect::<Vec<_>>(),
-            vec![
-                scrobbling::ScrobbleProvider::ListenBrainz,
-                scrobbling::ScrobbleProvider::LastFm,
-            ]
-        );
+        assert_eq!(eligible_providers(false, 15_000, 30_000).count(), 0);
     }
 }

@@ -244,16 +244,11 @@ for pattern in \
   'start_scrobbling_keyring' \
   'start_scrobbling_api' \
   'REPRISE_SMOKE_LISTENBRAINZ_API_ROOT=' \
-  'REPRISE_SMOKE_LASTFM_API_ROOT=' \
-  'REPRISE_SMOKE_LASTFM_AUTH_ROOT=' \
   'ListenBrainz connected after restart' \
-  'Last.fm connected after restart' \
   'Reprise Smoke Track' \
-  'Reprise Last.fm Smoke Track' \
-  'ListenBrainz disconnected after restart' \
-  'Last.fm disconnected after restart'; do
+  'ListenBrainz disconnected after restart'; do
   if ! rg --quiet --fixed-strings "$pattern" "$scrobbling_runner"; then
-    echo "$scrobbling_runner must cover the provider lifecycle: $pattern" >&2
+    echo "$scrobbling_runner must cover the ListenBrainz lifecycle: $pattern" >&2
     exit 1
   fi
 done

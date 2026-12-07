@@ -1743,14 +1743,25 @@ result.
   appears there exactly once as a navigation entry and opens a
   navigation page in the same Preferences window with ‹-Back. There is
   no global scrobbling switch.
-- **SET-6b** [active] [gtk] — The scrobbling subpage lists ListenBrainz
-  and Last.fm as independent providers; both may be active at the same
-  time. Activation, account, status, errors and queue stay
-  provider-specific. With bundled app credentials, Last.fm offers the
-  normal browser login directly; custom API credentials sit collapsed
-  under "Advanced setup". Without bundled app credentials, the
-  application form is the primary path: it is expanded and is not
-  labelled "Advanced".
+- **SET-6b** [replaced by SET-6c] [gtk] — The scrobbling subpage listed
+  ListenBrainz and Last.fm as independent providers. Last.fm support was
+  removed (2026-12); `SET-6c` replaces this rule.
+- **SET-6c** [active] [gtk] — ListenBrainz is the only scrobbling provider,
+  and the scrobbling subpage offers it alone. Its connection state appears
+  in exactly one status row inside the ListenBrainz expander, and the
+  expander subtitle shows the same text; both render the runtime's status
+  and nothing else. The row's single button follows that status. "Not
+  connected" shows the token entry and a Connect button that is
+  insensitive, naming what it needs, until a token is typed and suggested
+  once one is. "Connecting…" locks the entry and the button. "Connected as
+  <name>", with the submitted and queued counts, hides the entry and offers
+  Disconnect. "Offline" and "Connection error", with the counts, hide the
+  entry and offer Retry, which runs the connection again with the stored
+  token. "Token rejected" shows an empty token entry and Connect. There is
+  no separate connection test and no check of the token before it is
+  stored: the connection's own validation is the only one. Activation
+  applies from the next track: a track that is already playing when
+  ListenBrainz becomes active is not scrobbled.
 - **SET-7** [replaced by SET-10] [gtk] — "New Releases" and "Concerts" are peer
   Preferences main pages in the vertical navigation. For these two
   features, the Plugins page keeps only the activation switches; scope,

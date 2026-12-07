@@ -241,14 +241,15 @@ echo "== Engine HTTP boundaries =="
 
 # The engine's one HTTP boundary lives in crates/reprise-core/src/net/client.rs: every metadata
 # provider describes its agent as an `AgentPolicy` and builds it there, so a timeout, user agent
-# or redirect rule is decided once. The four remaining matches are the scrobbling family, which
-# keeps its own identity and auth rhythm outside the boundary.
+# or redirect rule is decided once. Besides `net/client.rs`, the two remaining matches are the
+# ListenBrainz scrobbling family (`scrobbling.rs`, `library/listenbrainz.rs`), which keeps its own
+# identity and auth rhythm outside the boundary.
 #
 # The number is a CEILING and a FLOOR, exactly like the frontend-thinness
 # budgets. Adding a boundary fails here; removing one fails here too until the
 # budget comes down in the same commit. A budget nobody lowers is a budget
 # nobody believes.
-http_boundary_budget=5
+http_boundary_budget=3
 http_boundaries=$(rg --count-matches 'ureq::Agent::config_builder' \
   crates/reprise-core/src --glob '*.rs' 2>/dev/null \
   | awk -F: '{ total += $2 } END { print total + 0 }')
@@ -290,8 +291,6 @@ check_core_agent_allowlist() {
 check_core_agent_allowlist \
   crates/reprise-core/src/net/client.rs \
   crates/reprise-core/src/scrobbling.rs \
-  crates/reprise-core/src/scrobbling/lastfm.rs \
-  crates/reprise-core/src/library/lastfm_stats.rs \
   crates/reprise-core/src/library/listenbrainz.rs \
   crates/reprise-core/src/podcasts/stream_proxy.rs
 
@@ -494,7 +493,6 @@ for one_shot_consumer in \
   crates/reprise-gnome/src/ui/delete_tracks.rs \
   crates/reprise-gnome/src/ui/playback/now_playing_wiring.rs \
   crates/reprise-gnome/src/ui/preferences/preference_dependencies.rs \
-  crates/reprise-gnome/src/ui/preferences/preference_lastfm.rs \
   crates/reprise-gnome/src/ui/preferences/preference_listenbrainz.rs \
   crates/reprise-gnome/src/ui/tag_edit/tag_edit_flow.rs; do
   if rg --quiet 'std::thread::Builder::new|async_channel::bounded' "$one_shot_consumer"; then

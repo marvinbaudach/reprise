@@ -35,7 +35,6 @@ impl PlayerController {
         conn: Rc<Db>,
         cover_download: CoverDownloadRuntime,
         listenbrainz: Rc<ScrobbleRuntime>,
-        lastfm: Rc<ScrobbleRuntime>,
         backends: PlayerControllerBackends,
         app: &adw::Application,
     ) -> Rc<Self> {
@@ -81,7 +80,6 @@ impl PlayerController {
             current_track: Cell::new(None),
             max_position_ms: Cell::new(0),
             listenbrainz,
-            lastfm,
             scrobble_session: RefCell::new(ScrobbleSession::default()),
             queue: RefCell::new(Queue::new()),
             library_has_tracks: Cell::new(library_has_tracks),

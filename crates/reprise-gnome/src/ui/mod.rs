@@ -179,7 +179,7 @@ use playback::{audio_effects, player_event_handling, up_next_transport};
 pub(crate) use playback::{now_playing_wiring, player_controller, player_controller_wiring};
 pub(crate) use scan::{scan_card_css, scan_flow};
 use scan::{scan_chrome, scan_progress, scan_worker};
-use scrobbling::{lastfm_secret, listenbrainz_secret, scrobble_runtime, scrobble_session};
+use scrobbling::{listenbrainz_secret, scrobble_runtime, scrobble_session};
 use track_list::{
     column_header_dnd, column_layout_editor, current_track_selection, track_content, track_cover,
     track_list_header_style, track_list_queue_menu, track_list_reload, track_list_row_interaction,

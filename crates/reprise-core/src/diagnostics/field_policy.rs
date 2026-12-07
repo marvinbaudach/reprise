@@ -348,7 +348,7 @@ pub(super) const KEEP_FIELDS: &[&str] = &[
     "select_ms",
     "selected_tracks",
     "sequence",
-    // Every value traces back to a `&'static str` label ("Last.fm", "ListenBrainz", "lastfm", "listenbrainz").
+    // Every value traces back to a `&'static str` label ("ListenBrainz", "listenbrainz").
     "service",
     "sidebar_visible",
     // A signal number.

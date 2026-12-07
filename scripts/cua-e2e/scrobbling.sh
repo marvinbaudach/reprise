@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 
-# Isolated Scrobbling lifecycle: UI setup, Secret Service persistence, real
-# loopback submissions, provider status, disconnect, and a second restart.
+# Isolated ListenBrainz scrobbling lifecycle: UI setup, Secret Service
+# persistence, real loopback submissions, status, disconnect, and a second restart.
 
 SCROBBLING_API_PID=""
 SCROBBLING_API_LOG=""
@@ -80,13 +80,11 @@ start_scrobbling_app() {
     -u REPRISE_SCAN_DIR
     -u REPRISE_SMOKE_TAG_EDIT
     -u REPRISE_SMOKE_LISTENBRAINZ
-    -u REPRISE_SMOKE_LASTFM
   )
 
   if [[ "$exercise" == yes ]]; then
     scenario_env+=(
       REPRISE_SMOKE_LISTENBRAINZ=exercise
-      REPRISE_SMOKE_LASTFM=exercise
     )
   fi
   CUA_E2E_FOCUS_STATE="$focus_state"
@@ -103,8 +101,6 @@ start_scrobbling_app() {
     NO_AT_BRIDGE=0 \
     REPRISE_AUDIO_SINK=fakesink \
     REPRISE_SMOKE_LISTENBRAINZ_API_ROOT="$SCROBBLING_API_ROOT" \
-    REPRISE_SMOKE_LASTFM_API_ROOT="$SCROBBLING_API_ROOT/2.0" \
-    REPRISE_SMOKE_LASTFM_AUTH_ROOT="$SCROBBLING_API_ROOT/auth" \
     REPRISE_SMOKE_QUIT=1 \
     REPRISE_SMOKE_QUIT_DELAY_SECS=300 \
     REPRISE_SMOKE_FOCUS_STATE="$focus_state" \
@@ -156,17 +152,6 @@ wait_for_snapshot_fragment() {
   done
   echo "window never exposed expected text '$fragment'" >&2
   return 1
-}
-
-assert_scrobbling_focus_widget() {
-  local stem=$1 widget=$2
-  local focus_path="$CUA_E2E_OUT_DIR/$stem-after-focus.txt"
-
-  if [[ ! -s "$focus_path" ]] \
-    || ! rg --quiet --fixed-strings --line-regexp "widget=$widget" "$focus_path"; then
-    echo "CUA focus is not on $widget: $focus_path" >&2
-    return 1
-  fi
 }
 
 cua_click_scrobbling_switch() {
@@ -234,10 +219,7 @@ wait_for_scrobbling_request() {
           .provider == $provider
           and .method == $method
           and ($track == "" or .track == $track)
-          and (.token_valid // true) == true
-          and (.api_key_valid // true) == true
-          and (.session_key_valid // true) == true
-          and (.signature_valid // true) == true)
+          and (.token_valid // true) == true)
       ' "$SCROBBLING_API_LOG" >/dev/null 2>&1; then
       return 0
     fi
@@ -282,39 +264,6 @@ configure_scrobbling_providers() {
   connected_path=$(wait_for_snapshot_fragment \
     "$APP_PID" "$WINDOW_ID" "Reprise E2E Listener" scrobbling-listenbrainz-connected)
   assert_snapshot_absent "$connected_path" "ListenBrainz Account"
-
-  cua_click_scrobbling_switch \
-    "$APP_PID" "$WINDOW_ID" "Last.fm" scrobbling-lastfm-enable
-  wait_for_label "$APP_PID" "$WINDOW_ID" "Advanced setup" scrobbling-lastfm-advanced \
-    >/dev/null
-  cua_focus_label_via_tab \
-    "$APP_PID" "$WINDOW_ID" "Advanced setup" scrobbling-lastfm-advanced-focus \
-    >/dev/null
-  cua_press_key_window \
-    "$APP_PID" "$WINDOW_ID" enter scrobbling-lastfm-advanced-open
-  wait_for_label "$APP_PID" "$WINDOW_ID" "API key" scrobbling-lastfm-api-key >/dev/null
-  cua_press_key_window \
-    "$APP_PID" "$WINDOW_ID" tab scrobbling-lastfm-api-key-focus
-  assert_scrobbling_focus_widget scrobbling-lastfm-api-key-focus GtkText
-  cua_type_text_window \
-    "$APP_PID" "$WINDOW_ID" "reprise-e2e-api-key" scrobbling-lastfm-api-key-entry
-  cua_press_key_window \
-    "$APP_PID" "$WINDOW_ID" tab scrobbling-lastfm-api-key-password-toggle
-  cua_press_key_window \
-    "$APP_PID" "$WINDOW_ID" tab scrobbling-lastfm-secret-focus
-  assert_scrobbling_focus_widget scrobbling-lastfm-secret-focus GtkText
-  cua_type_text_window \
-    "$APP_PID" "$WINDOW_ID" "reprise-e2e-shared-secret" scrobbling-lastfm-secret-entry
-  cua_click_label "$APP_PID" "$WINDOW_ID" "Open Browser" scrobbling-lastfm-browser
-  wait_for_label \
-    "$APP_PID" "$WINDOW_ID" "Authorize Reprise in Your Browser" \
-    scrobbling-lastfm-confirmation >/dev/null
-  cua_click_label "$APP_PID" "$WINDOW_ID" "Continue" scrobbling-lastfm-continue
-  wait_for_scrobbling_request lastfm auth.getSession
-  wait_for_scrobbling_request lastfm user.getInfo
-  connected_path=$(wait_for_snapshot_fragment \
-    "$APP_PID" "$WINDOW_ID" "Reprise E2E Scrobbler" scrobbling-lastfm-connected)
-  assert_snapshot_absent "$connected_path" "Last.fm Account"
 }
 
 disconnect_scrobbling_providers() {
@@ -329,18 +278,6 @@ disconnect_scrobbling_providers() {
     "$APP_PID" "$WINDOW_ID" "Disconnect" scrobbling-listenbrainz-disconnect
   cua_wait_for_label_absent \
     "$APP_PID" "$WINDOW_ID" "Reprise E2E Listener" scrobbling-listenbrainz-disabled \
-    >/dev/null
-
-  cua_focus_label_via_tab \
-    "$APP_PID" "$WINDOW_ID" "Last.fm" \
-    scrobbling-lastfm-expand-disconnect-focus >/dev/null
-  cua_press_key_window \
-    "$APP_PID" "$WINDOW_ID" enter scrobbling-lastfm-expand-disconnect
-  wait_for_label "$APP_PID" "$WINDOW_ID" "Disconnect" scrobbling-lastfm-disconnect-ready \
-    >/dev/null
-  cua_click_label "$APP_PID" "$WINDOW_ID" "Disconnect" scrobbling-lastfm-disconnect
-  cua_wait_for_label_absent \
-    "$APP_PID" "$WINDOW_ID" "Reprise E2E Scrobbler" scrobbling-lastfm-disabled \
     >/dev/null
 }
 
@@ -365,22 +302,14 @@ run_scrobbling_scenario() {
   wait_for_label "$APP_PID" "$WINDOW_ID" "Show search" scrobbling-restart-library \
     >/dev/null
   wait_for_scrobbling_request_count listenbrainz validate-token 2
-  wait_for_scrobbling_request_count lastfm user.getInfo 2
   wait_for_scrobbling_request \
     listenbrainz submit-listens "Reprise Smoke Track"
-  wait_for_scrobbling_request \
-    lastfm track.scrobble "Reprise Last.fm Smoke Track"
   open_scrobbling_page scrobbling-restart
   restart_path=$(wait_for_snapshot_fragment \
     "$APP_PID" "$WINDOW_ID" "Reprise E2E Listener" \
     scrobbling-listenbrainz-restart-connected)
   assert_snapshot_contains "$restart_path" "ListenBrainz"
   echo "[cua-e2e] ListenBrainz connected after restart"
-  restart_path=$(wait_for_snapshot_fragment \
-    "$APP_PID" "$WINDOW_ID" "Reprise E2E Scrobbler" \
-    scrobbling-lastfm-restart-connected)
-  assert_snapshot_contains "$restart_path" "Last.fm"
-  echo "[cua-e2e] Last.fm connected after restart"
   disconnect_scrobbling_providers
   close_scrobbling_preferences scrobbling-restart
   stop_scrobbling_app scrobbling-restart
@@ -395,8 +324,6 @@ run_scrobbling_scenario() {
     scrobbling-final-disconnected)
   assert_snapshot_absent "$disconnected_path" "Reprise E2E Listener"
   echo "[cua-e2e] ListenBrainz disconnected after restart"
-  assert_snapshot_absent "$disconnected_path" "Reprise E2E Scrobbler"
-  echo "[cua-e2e] Last.fm disconnected after restart"
   close_scrobbling_preferences scrobbling-final
   stop_scrobbling_app scrobbling-disconnected
 }
