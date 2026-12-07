@@ -83,8 +83,9 @@ can call the module's private `commit_and_rebuild` and `CommitFocus`. Do not use
 
 Both tests carry `#[ignore = "requires a display; run via xvfb-run"]`. They take
 `crate::ui::test_main_context::lock_main_context()`, call `gtk4::init()`, and build their sidebar
-from `sidebar_tests::test_shared()`, presented in a `gtk4::Window` the way `sidebar_a11y_tests.rs`
-`presented_sidebar()` does. A local copy of that helper is enough; do not touch the a11y file.
+from `crate::ui::sidebar::surface::test_shared`, presented in a `gtk4::Window` the way
+`sidebar_a11y_tests.rs` `presented_sidebar()` does. A local copy of that helper is enough; do not
+touch the a11y file.
 
 **Test A: `nav_14a_clicking_away_from_a_new_playlist_name_keeps_the_place_the_click_led_to`.**
 It walks the path from the starting state, as the rulebook's Reachability rule requires:
@@ -129,8 +130,14 @@ Run them with the isolation recipe from AGENTS.md:
 dbus-run-session -- xvfb-run -a env \
   XDG_DATA_HOME=$(mktemp -d) XDG_CACHE_HOME=$(mktemp -d) XDG_STATE_HOME=$(mktemp -d) \
   GDK_BACKEND=x11 WAYLAND_DISPLAY= REPRISE_AUDIO_SINK=fakesink \
-  cargo test -p reprise-gnome nav_14a -- --ignored
+  cargo test -p reprise-gnome --bins -- --ignored --exact <full::test::path>
 ```
+
+Run it once per test, because two GTK tests in one process panic ("initialize GTK from two
+different threads"). The full paths have the prefix
+`ui::sidebar::sidebar_playlist_quick_add::display_tests::`, followed by the test name. Check a
+path with `--list`. `scripts/check-display-tests.sh --rule-named` is the alternative: it runs
+each ignored test in its own process.
 
 Send the log to a file instead of the context, and read the verdict from the exit code.
 

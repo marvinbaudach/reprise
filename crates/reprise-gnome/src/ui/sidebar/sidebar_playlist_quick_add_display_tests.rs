@@ -13,8 +13,6 @@ use crate::ui::sidebar::sidebar_session::sync_current_source;
 use crate::ui::sidebar::surface::test_shared;
 use crate::ui::sidebar::{find_row, rebuild, Shared};
 
-const SETTLE_DEADLINE: std::time::Duration = std::time::Duration::from_secs(2);
-
 fn pump_main_context() {
     while gtk4::glib::MainContext::default().iteration(false) {}
 }
@@ -66,19 +64,18 @@ fn begin_new_playlist(shared: &Rc<Shared>) -> (i64, gtk4::EditableLabel) {
         .playlist_quick_edit_id
         .get()
         .expect("the + button starts an inline name edit");
-    let deadline = std::time::Instant::now() + SETTLE_DEADLINE;
-    loop {
-        let editor = find_row(shared, &ViewSource::Playlist(id))
-            .and_then(|row| descendant_editor(row.upcast_ref()));
-        if let Some(editor) = editor.filter(gtk4::EditableLabel::is_editing) {
-            return (id, editor);
-        }
-        assert!(
-            std::time::Instant::now() < deadline,
-            "the new playlist row did not start editing within 2s"
-        );
-        gtk4::glib::MainContext::default().iteration(true);
-    }
+    let row_editor = || {
+        find_row(shared, &ViewSource::Playlist(id))
+            .and_then(|row| descendant_editor(row.upcast_ref()))
+    };
+    assert!(
+        crate::ui::test_settle::settle_until(crate::ui::test_settle::DISPLAY_TEST_TIMEOUT, || {
+            row_editor().is_some_and(|editor| editor.is_editing())
+        }),
+        "the new playlist row did not start editing within the display-test timeout"
+    );
+    let editor = row_editor().expect("the settled row still carries its editor");
+    (id, editor)
 }
 
 fn playlist_name(shared: &Rc<Shared>, id: i64) -> String {
