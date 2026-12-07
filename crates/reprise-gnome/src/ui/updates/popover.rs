@@ -683,20 +683,29 @@ pub(in crate::ui) fn install(
     state.retain_for_window(window);
 }
 
+/// How a New Releases refresh worker ended.
+pub(super) enum NewsFetch {
+    /// The refresh ran; its report says whether it reached every artist.
+    Ran(reprise_core::artist_news::RefreshReport),
+    /// `NET-1a`: the switch was already off, so nothing was requested.
+    GateClosed,
+}
+
 fn fetch_from_database(
     database_path: &Path,
     force: bool,
     on_progress: &mut dyn FnMut(reprise_core::artist_news::RefreshProgress),
-) -> Result<reprise_core::artist_news::RefreshReport, reprise_core::artist_news::NewsError> {
+) -> Result<NewsFetch, reprise_core::artist_news::NewsError> {
     let conn = reprise_core::db::Db::open_migrated(Some(database_path))
         .map_err(|error| reprise_core::artist_news::NewsError::Database(error.to_string()))?;
     if !news_fetch_allowed(&conn) {
-        return Ok(reprise_core::artist_news::RefreshReport::default());
+        return Ok(NewsFetch::GateClosed);
     }
     let today = reprise_core::time::local_today();
     let scope = reprise_core::artist_news::configured_fetch_scope(&conn)
         .map_err(|error| reprise_core::artist_news::NewsError::Database(error.to_string()))?;
     reprise_core::artist_news::refresh_with_progress(&conn, today, scope, force, on_progress)
+        .map(NewsFetch::Ran)
 }
 
 #[cfg(test)]
