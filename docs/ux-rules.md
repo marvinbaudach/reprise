@@ -1603,6 +1603,100 @@ result.
   `mtp_69_the_remove_deleted_switch_is_locked_while_a_sync_runs`,
   `mtp_69_the_automatic_sync_switch_stays_editable_while_a_sync_runs`,
   `mtp_69_the_remove_deleted_switch_unlocks_when_the_sync_ends`.
+- **MTP-70** [active] [core] [android] — **The phone library is the desktop
+  mirror when the granted tree holds one.** When the folder the user granted
+  contains `Music/Reprise/reprise-track-metadata.rpl` (or is that folder
+  itself), a scan walks only the mirror: device paths and the metadata list are
+  relative to it, the desktop's ratings and play counts are applied, and no
+  track is indexed twice. Tracks outside the mirror leave the library with
+  their listens, ratings, analysis and playlist entries; a phone-made playlist
+  that this empties is deleted. Files on disk are never touched. The mirror is
+  found by asking for its list directly, and by the folder's listing when the
+  provider fails instead of answering that a document is missing. A scan that
+  cannot read the place the last scan followed reports the root unavailable; a
+  place that was never the mirror and cannot be read is skipped, so such a
+  phone still scans. A scan whose mirror was not read in full (its list does
+  not decode, a part of the walk failed, or it holds no audio) deletes nothing.
+  *Tests:* `mtp_70_a_music_tree_with_its_own_files_and_the_mirror_ends_as_the_mirror`,
+  `mtp_70_a_whole_storage_tree_finds_music_reprise`,
+  `mtp_70_a_folder_named_like_the_mirror_is_not_part_of_it`,
+  `mtp_70_a_tree_without_a_mirror_has_no_followed_mirror`,
+  `mtp_70_a_provider_that_fails_on_missing_documents_still_follows_the_mirror`,
+  `mtp_70_a_provider_that_fails_on_missing_documents_still_scans_a_tree_without_a_mirror`,
+  `mtp_70_a_list_at_the_tree_root_makes_the_tree_the_mirror`,
+  `mtp_70_a_mirror_folder_inside_the_tree_is_followed`,
+  `mtp_70_a_storage_root_tree_finds_music_reprise`,
+  `mtp_70_no_list_anywhere_is_an_ordinary_library`,
+  `mtp_70_a_decoy_list_elsewhere_is_never_looked_at`,
+  `mtp_70_a_provider_that_fails_on_missing_documents_is_asked_by_listing`,
+  `mtp_70_a_place_that_cannot_be_probed_or_listed_is_skipped`,
+  `mtp_70_the_mirror_the_last_scan_followed_is_never_skipped_when_it_cannot_be_read`,
+  `mtp_70_the_phone_indexes_the_mirror_once_with_the_desktops_ratings`,
+  `mtp_70_a_first_scan_of_the_tree_never_indexes_the_mirror_twice`,
+  `mtp_70_tracks_outside_the_mirror_leave_with_their_history_and_files_stay`,
+  `mtp_70_the_purged_tracks_are_counted_in_the_reports_vanished`,
+  `mtp_70_a_phone_playlist_of_only_own_tracks_is_deleted_and_a_mixed_one_keeps_the_mirror`,
+  `mtp_70_an_empty_phone_playlist_that_held_nothing_removed_is_left_alone`,
+  `mtp_70_an_unreadable_mirror_deletes_nothing`,
+  `mtp_70_a_mirror_that_cannot_be_probed_is_not_followed_blind`,
+  `mtp_70_a_mirror_whose_list_cannot_be_decoded_deletes_nothing`,
+  `mtp_70_a_mirror_with_no_audio_deletes_nothing`,
+  `mtp_70_a_tree_without_a_mirror_scans_as_before`,
+  `mtp_70_a_sibling_whose_name_starts_like_the_mirror_is_not_inside_it`,
+  `mtp_70_the_followed_mirror_is_remembered_and_forgotten_with_it`.
+  The listens a deleted track had made, still waiting to be reported to the
+  desktop, are not withdrawn; the desktop acknowledges them as unresolved.
+- **MTP-71** [active] [android] — **The phone reports its listens into the
+  mirror.** The phone writes `reprise-listens-back.rpl` into the mirror root
+  and reads the desktop's `reprise-listens-back-ack.rpl` from there, so the
+  desktop resolves every reported device path at the next sync. The device
+  paths are the ones of the scan, relative to the mirror root. Without a
+  followed mirror the report stays in the root of the granted tree; a mirror
+  remembered from another tree is ignored.
+  *Tests:* `mtp_71_the_report_is_written_into_the_mirror_root_and_not_the_tree_root`,
+  `mtp_71_the_acknowledgement_is_read_from_the_mirror_root`,
+  `mtp_71_without_a_followed_mirror_the_report_stays_in_the_tree_root`,
+  `mtp_71_a_remembered_mirror_of_another_tree_is_ignored`.
+- **MTP-72** [active] [core] — **The mirror's playlists appear on the phone as
+  desktop-owned playlists.** Every `.m3u8` file in the mirror root becomes a
+  playlist the phone can play. The phone offers no way to edit, rename,
+  reorder or delete it (it has no playlist editor at all, and a playlist made
+  on the phone has no mirror file), and each scan replaces the set from the
+  M3U files the desktop wrote: a changed file replaces the entries and the
+  playlist keeps its identity, a removed file removes the playlist, and an
+  entry no mirror track matches is skipped. A file that cannot be read keeps
+  its playlist for the next scan, and a scan whose walk was incomplete changes
+  no playlist. A scan whose walk completed and finds no mirror any more
+  removes every desktop-owned playlist; the phone's own playlists stay.
+  *Tests:* `mtp_72_the_mirrors_playlists_are_listed_on_the_phone`,
+  `mtp_72_a_mirror_playlist_appears_as_a_desktop_owned_playlist`,
+  `mtp_72_a_changed_file_replaces_the_entries_and_keeps_the_playlist`,
+  `mtp_72_a_removed_file_removes_its_playlist`,
+  `mtp_72_an_entry_no_mirror_track_matches_is_skipped`,
+  `mtp_72_a_phone_made_playlist_is_never_touched_by_the_replace`,
+  `mtp_72_an_unreadable_file_keeps_its_playlist_for_the_next_scan`,
+  `mtp_72_an_unchanged_playlist_writes_no_change`,
+  `mtp_72_a_mirror_no_longer_followed_takes_its_playlists_with_it`,
+  `mtp_72_a_scan_that_follows_no_mirror_keeps_the_desktop_playlists`.
+- **MTP-73** [active] [android] — **The library points out a mirror it cannot
+  reach.** When `Music/Reprise` exists but lies outside the granted tree, the
+  library shows a persistent hint with an action that opens the folder picker
+  at `Music/Reprise`. The hint stays until the granted folder changes to one
+  that contains the mirror.
+  *Tests:* `mtp_73_a_mirror_outside_the_granted_folder_is_out_of_reach`,
+  `mtp_73_a_granted_folder_that_holds_or_is_the_mirror_reaches_it`,
+  `mtp_73_no_mirror_on_the_device_means_nothing_to_point_out`,
+  `mtp_73_a_folder_that_only_starts_like_the_mirror_does_not_hold_it`,
+  `mtp_73_the_hint_shows_while_the_mirror_is_out_of_reach_and_its_action_chooses_a_folder`,
+  `mtp_73_the_hint_goes_when_the_granted_folder_changes_to_one_that_holds_the_mirror`,
+  `mtp_73_the_picker_opens_at_music_reprise_while_that_folder_exists`.
+- **MTP-74** [planned] [gtk] — **The device page announces what the phone's
+  library will become.** Before the first synchronization to a device that
+  already holds music outside the Reprise folder, the device page states how
+  much music that is, that it stays untouched, and that the Reprise app on the
+  phone will show only the desktop's music afterwards. The notice is inline
+  information, not a dialog, and the synchronization starts as usual.
+  *Tests:* `mtp_74_first_sync_notice_*` (written with the desktop notice).
 
 ## F. Settings & modals
 

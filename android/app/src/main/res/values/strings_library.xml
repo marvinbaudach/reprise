@@ -60,6 +60,8 @@
     <string name="menu_remove_from_queue">Remove from queue</string>
     <string name="menu_tracks_queued_one">%1$s track queued</string>
     <string name="menu_tracks_queued_other">%1$s tracks queued</string>
+    <string name="mirror_hint_action">Choose Music/Reprise</string>
+    <string name="mirror_hint_message">Your desktop\'s music is in Music/Reprise, which this library cannot see. Choose that folder to follow the desktop.</string>
     <string name="queue_edit_failed">Could not edit the queue: %1$s</string>
     <string name="queue_exhausted">The queue is exhausted.</string>
     <string name="queue_load_failed">Could not load the queue: %1$s</string>

@@ -42,6 +42,7 @@ core_modules=(
   'crates/reprise-core/src/cover_tests.rs=cover::tests::'
   'crates/reprise-core/src/library/scanner_tests.rs=library::scanner::tests::'
   'crates/reprise-core/src/library/scanner_import_errors_tests.rs=library::scanner::import_errors_tests::'
+  'crates/reprise-core/src/library/scanner_mirror_playlists_tests.rs=library::scanner::mirror::playlist_tests::'
   'crates/reprise-core/src/podcasts/pipeline_tag_tests.rs=podcasts::pipeline::tag_tests::'
   'crates/reprise-core/src/podcasts/ytdlp_process_tests.rs=podcasts::ytdlp::process_tests::'
   'crates/reprise-core/src/state_root.rs=state_root::tests::'

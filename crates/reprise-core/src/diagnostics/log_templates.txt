@@ -51,6 +51,11 @@ crates/reprise-core/src/library/scanner_cue.rs	CUE sheet ignored; its audio stay
 crates/reprise-core/src/library/scanner_cue.rs	CUE sheet rejected; its audio stays whole
 crates/reprise-core/src/library/scanner_cue.rs	directory cannot be listed; its CUE sheets are unknown this scan
 crates/reprise-core/src/library/scanner_entry.rs	restored track from evidence (unchanged mtime)
+crates/reprise-core/src/library/scanner_mirror.rs	scan: could not tell where the desktop mirror is; reporting RootUnavailable
+crates/reprise-core/src/library/scanner_mirror.rs	scan: could not tell whether this folder is the desktop mirror; skipping it
+crates/reprise-core/src/library/scanner_mirror.rs	scan: the desktop mirror was not read in full; keeping the tracks outside it
+crates/reprise-core/src/library/scanner_mirror_playlists.rs	could not read a desktop playlist
+crates/reprise-core/src/library/scanner_mirror_purge.rs	scan: removed tracks outside the desktop mirror from the library
 crates/reprise-core/src/library/scanner_mobile_sync.rs	could not decode synced track metadata
 crates/reprise-core/src/library/scanner_mobile_sync.rs	could not read synced track metadata
 crates/reprise-core/src/library/scanner_move.rs	ambiguous device/inode move candidates; not guessing

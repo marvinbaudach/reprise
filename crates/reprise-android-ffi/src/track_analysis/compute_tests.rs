@@ -228,7 +228,11 @@ impl SafSource for SyncedTrackSource {
         uri: String,
         _follow_links: bool,
     ) -> Result<Option<SourceFacts>, SafSourceError> {
-        assert_eq!(uri, SIDECAR_ROOT);
+        if uri != SIDECAR_ROOT {
+            // The scan looks for a desktop mirror before it walks.
+            assert!(uri.contains("reprise-track-metadata.rpl"), "{uri}");
+            return Ok(None);
+        }
         Ok(Some(SourceFacts {
             display_name: Some("Music".into()),
             is_file: false,
