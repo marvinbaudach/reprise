@@ -47,19 +47,23 @@ internal fun listenReportFiles(
     treeUri,
     mirrorRootUri
         ?.takeIf { it.startsWith("$treeUri/document/") }
-        ?.let { runCatching { DocumentsContract.getDocumentId(Uri.parse(it)) }.getOrNull() }
-        ?: DocumentsContract.getTreeDocumentId(treeUri),
+        ?.let { runCatching { DocumentsContract.getDocumentId(Uri.parse(it)) }.getOrNull() },
 )
 
 /**
  * Kotlin's read/write ownership of one folder of the selected DocumentsProvider
- * tree: the document [directoryDocumentId], the tree's root unless told otherwise.
+ * tree: the document [directoryDocumentId], the tree's root when it is null.
+ * The root's id is read when a file is touched, so a malformed tree address fails
+ * inside the report's guarded publish and not while the files are being built.
  */
 internal class AndroidListenReportFiles(
     private val resolver: ContentResolver,
     private val treeUri: Uri,
-    private val directoryDocumentId: String = DocumentsContract.getTreeDocumentId(treeUri),
+    private val directoryDocumentId: String? = null,
 ) {
+    private fun directoryId(): String =
+        directoryDocumentId ?: DocumentsContract.getTreeDocumentId(treeUri)
+
     fun readAcknowledgement(): ByteArray? {
         val document = child(LISTEN_REPORT_ACKNOWLEDGEMENT_FILE_NAME) ?: return null
         return resolver.openInputStream(document)?.use { input -> input.readBytes() }
@@ -82,7 +86,7 @@ internal class AndroidListenReportFiles(
     private fun child(displayName: String): Uri? {
         val children = DocumentsContract.buildChildDocumentsUriUsingTree(
             treeUri,
-            directoryDocumentId,
+            directoryId(),
         )
         return resolver.query(children, CHILD_PROJECTION, Bundle.EMPTY, null)?.use { cursor ->
             val idColumn = cursor.getColumnIndexOrThrow(
@@ -104,7 +108,7 @@ internal class AndroidListenReportFiles(
     }
 
     private fun createReport(): Uri {
-        val directory = DocumentsContract.buildDocumentUriUsingTree(treeUri, directoryDocumentId)
+        val directory = DocumentsContract.buildDocumentUriUsingTree(treeUri, directoryId())
         return DocumentsContract.createDocument(
             resolver,
             directory,

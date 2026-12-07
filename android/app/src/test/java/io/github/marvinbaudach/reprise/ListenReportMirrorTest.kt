@@ -13,7 +13,7 @@ import android.provider.DocumentsProvider
 import java.io.File
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
+import org.junit.Assert.assertFalse
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -38,7 +38,7 @@ class ListenReportMirrorTest {
             byteArrayOf(1, 2, 3),
             provider.bytes(MirrorTreeProvider.MIRROR_ID, LISTEN_REPORT_FILE_NAME),
         )
-        assertNull(provider.find(MirrorTreeProvider.TREE_ID, LISTEN_REPORT_FILE_NAME))
+        assertFalse(provider.has(MirrorTreeProvider.TREE_ID, LISTEN_REPORT_FILE_NAME))
     }
 
     @Test
@@ -62,7 +62,7 @@ class ListenReportMirrorTest {
             byteArrayOf(4),
             provider.bytes(MirrorTreeProvider.TREE_ID, LISTEN_REPORT_FILE_NAME),
         )
-        assertNull(provider.find(MirrorTreeProvider.MIRROR_ID, LISTEN_REPORT_FILE_NAME))
+        assertFalse(provider.has(MirrorTreeProvider.MIRROR_ID, LISTEN_REPORT_FILE_NAME))
     }
 
     @Test
@@ -123,8 +123,16 @@ private class MirrorTreeProvider : DocumentsProvider() {
         synchronized(this) { documents.values.filter { it.parentId == parentDocumentId } },
     )
 
-    override fun isChildDocument(parentDocumentId: String, documentId: String): Boolean =
-        synchronized(this) { documents[documentId]?.parentId == parentDocumentId }
+    /** A document belongs to a tree through any ancestor, not only through its direct parent. */
+    @Synchronized
+    override fun isChildDocument(parentDocumentId: String, documentId: String): Boolean {
+        var ancestor = documents[documentId]?.parentId
+        while (ancestor != null) {
+            if (ancestor == parentDocumentId) return true
+            ancestor = documents[ancestor]?.parentId
+        }
+        return false
+    }
 
     override fun createDocument(
         parentDocumentId: String,
@@ -153,12 +161,14 @@ private class MirrorTreeProvider : DocumentsProvider() {
     }
 
     @Synchronized
-    fun find(parentId: String, displayName: String): Document? =
-        documents.values.firstOrNull { it.parentId == parentId && it.displayName == displayName }
+    fun has(parentId: String, displayName: String): Boolean = find(parentId, displayName) != null
 
     @Synchronized
     fun bytes(parentId: String, displayName: String): ByteArray =
         checkNotNull(find(parentId, displayName)?.file).readBytes()
+
+    private fun find(parentId: String, displayName: String): Document? =
+        documents.values.firstOrNull { it.parentId == parentId && it.displayName == displayName }
 
     @Synchronized
     fun count(displayName: String): Int = documents.values.count { it.displayName == displayName }

@@ -1,6 +1,7 @@
 package io.github.marvinbaudach.reprise
 
 import androidx.activity.ComponentActivity
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.SemanticsNodeInteractionsProvider
 import androidx.compose.ui.test.assertIsDisplayed
@@ -9,7 +10,6 @@ import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import io.github.marvinbaudach.reprise.ui.theme.RepriseTheme
 import java.util.concurrent.atomic.AtomicInteger
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -65,7 +65,7 @@ class MirrorOutOfReachHintTest {
     fun mtp_73_the_hint_shows_while_the_mirror_is_out_of_reach_and_its_action_chooses_a_folder() {
         val chosen = AtomicInteger()
         compose.setContent {
-            RepriseTheme {
+            MaterialTheme {
                 MirrorOutOfReachHint(
                     folderUri = OWN_FOLDER_TREE,
                     chooseFolder = { chosen.incrementAndGet() },
@@ -87,7 +87,7 @@ class MirrorOutOfReachHintTest {
     fun mtp_73_the_hint_goes_when_the_granted_folder_changes_to_one_that_holds_the_mirror() {
         val folder = mutableStateOf<String?>(OWN_FOLDER_TREE)
         compose.setContent {
-            RepriseTheme {
+            MaterialTheme {
                 MirrorOutOfReachHint(
                     folderUri = folder.value,
                     chooseFolder = {},
