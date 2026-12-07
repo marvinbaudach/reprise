@@ -98,6 +98,7 @@ mod db_recently_added;
 mod db_release_discography;
 mod db_releases_view_scope;
 mod db_schema_baseline;
+mod db_scrobble_quarantine;
 mod db_smart_playlist_names;
 mod db_sort_indexes;
 mod db_spectrogram;

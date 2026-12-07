@@ -842,6 +842,7 @@ crates/reprise-gnome/src/ui/scrobbling/lastfm_secret.rs	could not delete the ret
 crates/reprise-gnome/src/ui/scrobbling/lastfm_secret.rs	could not read the retired Last.fm flag
 crates/reprise-gnome/src/ui/scrobbling/listenbrainz_secret.rs	could not delete migrated legacy keyring item
 crates/reprise-gnome/src/ui/scrobbling/listenbrainz_secret.rs	could not migrate legacy keyring item
+crates/reprise-gnome/src/ui/scrobbling/scrobble_flush.rs	quarantined a refused listen; it stays in the queue and is not resubmitted
 crates/reprise-gnome/src/ui/scrobbling/scrobble_runtime.rs	scrobbling worker is unavailable
 crates/reprise-gnome/src/ui/scrobbling/scrobble_worker.rs	could not announce the playing track; scrobbles are unaffected
 crates/reprise-gnome/src/ui/scrobbling/scrobble_worker.rs	could not count pending scrobbles
