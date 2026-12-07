@@ -2,6 +2,7 @@ crates/reprise-core/src/artist_news_pipeline.rs	New Releases: artist check faile
 crates/reprise-core/src/artist_news_pipeline.rs	New Releases: check aborted
 crates/reprise-core/src/artist_news_pipeline.rs	New Releases: check finished
 crates/reprise-core/src/artist_news_pipeline.rs	New Releases: check stopped early
+crates/reprise-core/src/artist_news_pipeline.rs	New Releases: check stopped, online sources were switched off
 crates/reprise-core/src/artist_portrait/backfill.rs	artist portrait backfill could not prepare its worklist
 crates/reprise-core/src/artist_portrait/backfill.rs	artist portrait backfill request dropped
 crates/reprise-core/src/artist_portrait/backfill.rs	artist portrait backfill request refused
