@@ -76,6 +76,122 @@ class VisualizerScenePixelsTest {
         assertEquals(0, render(hostilePointCount).litPixels())
     }
 
+    @Test
+    fun aFiniteSceneDrawsEveryRecordInOrder() {
+        val bitmap = render(
+            flatScene(
+                flatRect(x = 5f, y = 5f, width = 15f, height = 15f),
+                flatRect(x = 40f, y = 40f, width = 15f, height = 15f),
+                flatRect(x = 70f, y = 70f, width = 15f, height = 15f),
+            ),
+        )
+
+        assertTrue(bitmap.litPixels() > 3 * 150)
+        assertTrue(Color.red(bitmap.getPixel(10, 10)) > 150)
+        assertTrue(Color.red(bitmap.getPixel(45, 45)) > 150)
+        assertTrue(Color.red(bitmap.getPixel(75, 75)) > 150)
+    }
+
+    @Test
+    fun aNonFiniteHeaderScalarStopsTheSceneFromThatRecordOn() {
+        for (scalar in 0 until HEADER_SCALARS) {
+            for (bad in NON_FINITE) {
+                val header = flatRect(x = 30f, y = 30f, width = 15f, height = 15f)
+                header[scalar] = bad
+                assertStopsAfterTheFirstRecord(header)
+            }
+        }
+    }
+
+    @Test
+    fun aNonFiniteRectGeometryScalarStopsTheSceneFromThatRecordOn() {
+        for (scalar in HEADER_SCALARS until HEADER_SCALARS + 4) {
+            for (bad in NON_FINITE) {
+                val rect = flatRect(x = 30f, y = 30f, width = 15f, height = 15f)
+                rect[scalar] = bad
+                assertStopsAfterTheFirstRecord(rect)
+            }
+        }
+    }
+
+    @Test
+    fun aNonFinitePolylineGeometryScalarStopsTheSceneFromThatRecordOn() {
+        for (scalar in HEADER_SCALARS until HEADER_SCALARS + 6) {
+            for (bad in NON_FINITE) {
+                val polyline = floatArrayOf(
+                    1f, 0f, 1f, 0f, 1f, 2f, 0.6f, 3f,
+                    30f, 40f, 45f, 55f, 60f, 40f,
+                )
+                polyline[scalar] = bad
+                assertStopsAfterTheFirstRecord(polyline)
+            }
+        }
+    }
+
+    @Test
+    fun aNonFiniteRadialGlowGeometryScalarStopsTheSceneFromThatRecordOn() {
+        for (scalar in HEADER_SCALARS until HEADER_SCALARS + 3) {
+            for (bad in NON_FINITE) {
+                val glow = floatArrayOf(
+                    2f, 0f, 0f, 1f, 0.8f, 0f, 0f, 3f,
+                    45f, 45f, 14f,
+                )
+                glow[scalar] = bad
+                assertStopsAfterTheFirstRecord(glow)
+            }
+        }
+    }
+
+    @Test
+    fun aNegativeFractionalOrOversizedPointCountStopsTheScene() {
+        for (count in listOf(-1f, 3.5f, 0.5f, 1_000_001f, 2_000_000f)) {
+            val rect = flatRect(x = 30f, y = 30f, width = 15f, height = 15f)
+            rect[POINT_COUNT_SCALAR] = count
+            assertStopsAfterTheFirstRecord(rect)
+
+            val polyline = floatArrayOf(
+                1f, 0f, 1f, 0f, 1f, 2f, 0.6f, count,
+                30f, 40f, 45f, 55f, 60f, 40f,
+            )
+            assertStopsAfterTheFirstRecord(polyline)
+        }
+    }
+
+    @Test
+    fun aRecordWhosePointCountContradictsItsKindStopsTheScene() {
+        val rect = flatRect(x = 30f, y = 30f, width = 15f, height = 15f)
+        rect[POINT_COUNT_SCALAR] = 3f
+        assertStopsAfterTheFirstRecord(rect.copyOf(HEADER_SCALARS + 3))
+
+        val glow = floatArrayOf(
+            2f, 0f, 0f, 1f, 0.8f, 0f, 0f, 4f,
+            45f, 45f, 14f, 1f,
+        )
+        assertStopsAfterTheFirstRecord(glow)
+    }
+
+    @Test
+    fun anUnknownKindStopsTheScene() {
+        val unknown = flatRect(x = 30f, y = 30f, width = 15f, height = 15f)
+        unknown[0] = 7f
+        assertStopsAfterTheFirstRecord(unknown)
+    }
+
+    /**
+     * Renders a good record, the [bad] record and a second good record. Only the first good
+     * record may reach the bitmap: the bad one fails closed and so does everything after it.
+     */
+    private fun assertStopsAfterTheFirstRecord(bad: FloatArray) {
+        val first = flatRect(x = 5f, y = 5f, width = 15f, height = 15f)
+        val last = flatRect(x = 70f, y = 70f, width = 15f, height = 15f)
+
+        val bitmap = render(flatScene(first, bad, last))
+
+        val expected = render(flatScene(first)).litPixels()
+        assertTrue(expected > 150)
+        assertEquals(bad.joinToString(), expected, bitmap.litPixels())
+    }
+
     private fun render(scene: ByteArray): Bitmap {
         val bitmap = Bitmap.createBitmap(SIDE, SIDE, Bitmap.Config.ARGB_8888)
         CanvasDrawScope().draw(
@@ -116,5 +232,8 @@ class VisualizerScenePixelsTest {
 
     private companion object {
         const val SIDE = 100
+        const val HEADER_SCALARS = 8
+        const val POINT_COUNT_SCALAR = 7
+        val NON_FINITE = floatArrayOf(Float.NaN, Float.POSITIVE_INFINITY, Float.NEGATIVE_INFINITY)
     }
 }
