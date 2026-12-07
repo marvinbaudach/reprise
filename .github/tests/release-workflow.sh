@@ -391,6 +391,21 @@ create_command = android_create_run.find('gh release create "android-v$ANDROID_V
 assert 0 <= tag_check < create_command, (
     "the Android tag must be looked up before the release is created"
 )
+# The existence check fails closed: only an explicit 404 means "absent", because a
+# guessed "absent" lets the cleanup delete a release that is already published.
+tag_lookup = next(
+    line for line in android_create_run.splitlines() if "git/ref/tags/android-v" in line
+)
+assert "--include" in tag_lookup, "the tag lookup must read the HTTP status"
+assert "/dev/null 2>&1" not in tag_lookup, (
+    "the tag lookup must not discard its status; any error would count as 'absent'"
+)
+assert re.search(r"^\s*404\) ;;$", android_create_run, flags=re.MULTILINE), (
+    "only an explicit HTTP 404 may continue to the release creation"
+)
+assert re.search(r"^\s*\*\)\n(?:.*\n)*?\s*exit 1$", android_create_run, flags=re.MULTILINE), (
+    "any status other than 200 and 404 must fail the step"
+)
 assert "--latest=false" in android_create_run, (
     "the Android release must never take 'latest' from the desktop release"
 )
@@ -408,6 +423,9 @@ assert "failure()" in android_cleanup.get("if", ""), "a failed Android release m
 assert "android-v$ANDROID_VERSION" in android_cleanup["run"], (
     "the Android cleanup must delete the Android release"
 )
+assert "--json targetCommitish" in android_cleanup["run"] and (
+    '== "$GITHUB_SHA"' in android_cleanup["run"]
+), "the Android cleanup must delete only a release targeting this run's commit"
 assert "$TAG" not in android_cleanup["run"], (
     "the Android cleanup must never touch the published desktop release"
 )

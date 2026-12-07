@@ -909,11 +909,22 @@ jobs:
         id: create
         run: |
           set -euo pipefail
-          if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/android-v$ANDROID_VERSION" > /dev/null 2>&1; then
-            echo "android-v$ANDROID_VERSION already exists; the Android version did not move in $TAG." >> "$GITHUB_STEP_SUMMARY"
-            exit 0
-          fi
-          # Marks that this run owns the tag, so the cleanup never deletes an older release.
+          # Only an explicit 404 means "absent". Any other answer, or none, fails the
+          # step: guessing "absent" would let the cleanup delete a published release.
+          response=$(gh api --include "repos/$GITHUB_REPOSITORY/git/ref/tags/android-v$ANDROID_VERSION" 2>/dev/null || true)
+          status=$(sed -n '1s|^HTTP/[0-9.]* \([0-9][0-9][0-9]\).*|\1|p' <<< "$response")
+          case "$status" in
+            200)
+              echo "android-v$ANDROID_VERSION already exists; the Android version did not move in $TAG." >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+              ;;
+            404) ;;
+            *)
+              echo "Could not tell whether android-v$ANDROID_VERSION exists (HTTP status '${status:-none}')" >&2
+              exit 1
+              ;;
+          esac
+          # Marks that this run found the tag absent and is creating it.
           echo "attempted=true" >> "$GITHUB_OUTPUT"
           gh release create "android-v$ANDROID_VERSION" \
             --repo "$GITHUB_REPOSITORY" \
@@ -926,7 +937,12 @@ jobs:
 
       - name: Remove a half-created Android release
         if: failure() && steps.create.outputs.attempted == 'true'
-        run: gh release delete "android-v$ANDROID_VERSION" --repo "$GITHUB_REPOSITORY" --yes --cleanup-tag || true
+        run: |
+          # Delete only a release this run created: it targets this run's commit.
+          target=$(gh release view "android-v$ANDROID_VERSION" --repo "$GITHUB_REPOSITORY" --json targetCommitish --jq .targetCommitish || true)
+          if [[ $target == "$GITHUB_SHA" ]]; then
+            gh release delete "android-v$ANDROID_VERSION" --repo "$GITHUB_REPOSITORY" --yes --cleanup-tag || true
+          fi
 
   flatpak-remote:
     name: Publish signed Flatpak repository
