@@ -103,9 +103,12 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
             )
-            // One line on purpose: fdroidserver strips a release signing config by deleting
-            // the single line that matches `signingConfig =`, and would leave a wrapped tail behind.
-            signingConfig = signingConfigs.getByName(if (hasReleaseSigningConfig) "releaseUpload" else "debug")
+            // fdroidserver strips a release signing config by deleting every line that matches
+            // `^[\t ]*signingConfig\s*[= ]\s*[^ ]*$`: no space may follow the `=`, or the line
+            // survives and the F-Droid build is signed with the debug key. So the choice is made
+            // on its own line, under a name that does not match, and the assignment is a bare call.
+            val signingConfigName = if (hasReleaseSigningConfig) "releaseUpload" else "debug"
+            signingConfig = signingConfigs.getByName(signingConfigName)
         }
     }
 

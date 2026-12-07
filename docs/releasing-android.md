@@ -151,9 +151,12 @@ that hold.
 - **No dependency blob in the APK.** `dependenciesInfo { includeInApk = false }`
   keeps Gradle's encrypted dependency list out of the APK signing block, which
   F-Droid and IzzyOnDroid reject. The bundle keeps its copy for Play.
-- **One-line `signingConfig`.** fdroidserver strips our release signing by deleting
-  the one line that matches `signingConfig =`. The assignment in
-  `android/app/build.gradle.kts` therefore stays on a single line.
+- **Strippable `signingConfig`.** fdroidserver strips our release signing by deleting
+  every line that matches `^[\t ]*signingConfig\s*[= ]\s*[^ ]*$`, so no space may
+  follow the `=` of the assignment in `android/app/build.gradle.kts`. The choice
+  between the upload key and the debug key therefore sits in its own
+  `signingConfigName` value, and the assignment is a bare call. A line that does
+  not match survives, and the F-Droid build would be debug-signed.
 
 F-Droid's `Binaries:` field substitutes only the version, while the release tag
 is the desktop version. Each release run therefore also publishes

@@ -7,7 +7,9 @@
 #   * it remaps the cargo home and the repository root out of the `.so` through
 #     the per-target RUSTFLAGS variable;
 #   * it refuses RUSTFLAGS and CARGO_ENCODED_RUSTFLAGS, which would override that
-#     variable and drop the remap silently.
+#     variable and drop the remap silently;
+#   * the release signing assignment in android/app/build.gradle.kts is one line
+#     that fdroidserver's own pattern strips.
 #
 # The script runs for real, on a copy inside a temporary repository root. A fake
 # NDK, a fake rustc and a fake cargo stand in for the real ones; the fakes sit
@@ -117,5 +119,23 @@ for variable in RUSTFLAGS CARGO_ENCODED_RUSTFLAGS; do
   grep -q "$variable" "$scratch/out" || die "the error must name $variable" "$(cat "$scratch/out")"
   [[ ! -e $scratch/cargo-env ]] || die "no cargo call may happen with $variable set"
 done
+
+# 5. fdroidserver strips the release signing by deleting every line that matches
+# this pattern (fdroidserver/common.py, gradle_line_matches). Exactly one line must
+# match: a space after `=` stops the match and F-Droid then ships a debug-signed APK.
+fdroid_signing_pattern='^[\t ]*signingConfig\s*[= ]\s*[^ ]*$'
+matches=$(python3 -I - "$repo_root/android/app/build.gradle.kts" "$fdroid_signing_pattern" <<'PY'
+import re
+import sys
+
+pattern = re.compile(sys.argv[2])
+with open(sys.argv[1]) as gradle_file:
+    print(sum(1 for line in gradle_file if pattern.match(line)))
+PY
+)
+[[ $matches -eq 1 ]] ||
+  die "android/app/build.gradle.kts must have exactly one line fdroidserver strips, found $matches" \
+    "pattern: $fdroid_signing_pattern" \
+    "the signingConfig assignment must have no space after '='"
 
 echo "android-build.sh reproducibility contracts passed"
