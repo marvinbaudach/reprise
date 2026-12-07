@@ -63,7 +63,7 @@ export const DESKTOP_FEATURES: readonly Feature[] = [
   feature(
     'gnome-library-doctor',
     'Library Doctor',
-    'Fixes stray spaces and casing in your tags, asks about the spellings it cannot decide, and can undo it all in one step.',
+    'Fixes your tags from local checks and MusicBrainz, preselects what it is sure of, and can undo it all in one step.',
   ),
   feature(
     'gnome-device-sync',
