@@ -254,9 +254,10 @@ def _trace_from_observations(
 
     def values(observation: Mapping[str, Any]) -> tuple[tuple[str, str], ...]:
         # The audits read this as a dict, so a label that appears twice keeps
-        # only its last value. "Search all fields" names both the toggle that
-        # opens the search and the search box itself; the toggle has no value
-        # and, listed after the box, used to erase the typed text.
+        # only its last value. "Search all fields" once named both the toggle
+        # that opens the search and the search box itself; the toggle ("Show
+        # search" now) has no value and, listed after the box, used to erase
+        # the typed text. A label that still repeats must not lose its value.
         by_label: dict[str, str] = {}
         for item in elements(observation):
             if not item.get("label"):

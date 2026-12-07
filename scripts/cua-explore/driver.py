@@ -426,7 +426,7 @@ class CuaExecutor(MeasuredGeometry):
             target = self._target(before_raw, accepted.target_label)
             if accepted.dispatch == "ax" and not is_entry(str(target.get("role"))):
                 # AT-SPI EditableText only exists on an entry. Aimed at anything
-                # else (the "Search all fields" toggle that reveals the search
+                # else (the "Show search" toggle that reveals the search
                 # box) the driver falls back to key events and calls
                 # Component.GrabFocus, which GTK4 does not implement. Focus the
                 # target with a click, as a user does, and type into the

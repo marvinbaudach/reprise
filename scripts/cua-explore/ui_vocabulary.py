@@ -125,7 +125,10 @@ OFFLINE_WORDS = ("offline", "no connection", "needs network", "queued offline")
 RETRY_WORDS = ("retry", "try again")
 # The offline banner headline is SOURCE_OFFLINE; older copy said "No connection".
 OFFLINE_STATUS_WORDS = ("you're offline", "no connection")
+# The search box inside the popover, and the header lens that opens it. They
+# carry different names (ACC-2, issue #1502); the lens used to share the box's.
 SEARCH_ENTRY_LABEL = "Search all fields"
+SEARCH_TOGGLE_LABEL = "Show search"
 
 # Static labels mirrored from sidebar_rebuild.rs and its section headings.
 KNOWN_SECTION_LABELS = (

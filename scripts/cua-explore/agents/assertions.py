@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Any, Mapping
 
 from search_results import result_elements
-from ui_vocabulary import ENTRY_ROLES, canonical_role
+from ui_vocabulary import ENTRY_ROLES, SEARCH_ENTRY_LABEL, canonical_role
 from workload_audit import label_shows_selection_count
 
 
@@ -36,7 +36,7 @@ def assertion_codes(
     results = []
     if (
         kind == "type"
-        and action.get("target", {}).get("label") == "Search all fields"
+        and action.get("target", {}).get("label") == SEARCH_ENTRY_LABEL
         and step_name is not None
         and step_name.startswith("search-")
     ):

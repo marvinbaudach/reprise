@@ -8,7 +8,13 @@ from typing import Any, Mapping
 
 from protocol import Mission, SCHEMA_VERSION
 from section_handles import section_handle
-from ui_vocabulary import canonical_role, hover_strictness, invocable_actions
+from ui_vocabulary import (
+    SEARCH_ENTRY_LABEL,
+    SEARCH_TOGGLE_LABEL,
+    canonical_role,
+    hover_strictness,
+    invocable_actions,
+)
 
 
 DESTRUCTIVE_WORDS = ("delete", "remove", "forget", "eject", "trash", "erase")
@@ -133,7 +139,7 @@ class DeterministicExplorer:
         candidates = [
             label
             for label in labels
-            if label != "Search all fields"
+            if label not in (SEARCH_ENTRY_LABEL, SEARCH_TOGGLE_LABEL)
             and (signature, "activate", label) not in self._tried
             and not self._placeholder_without_action(label)
         ]
@@ -148,7 +154,7 @@ class DeterministicExplorer:
     def _search_action(
         self, state_id: str, signature: str, labels: list[str]
     ) -> dict[str, Any] | None:
-        label = "Search all fields"
+        label = SEARCH_ENTRY_LABEL
         if label not in labels or "type" not in self.mission.capabilities:
             return None
         token = "SEARCH_NEEDLE"
@@ -245,7 +251,7 @@ class DeterministicExplorer:
                     self._workload_queue.append(
                         {
                             "kind": "type",
-                            "target": {"label": "Search all fields"},
+                            "target": {"label": SEARCH_ENTRY_LABEL},
                             "fixture_token": str(search_token),
                         }
                     )

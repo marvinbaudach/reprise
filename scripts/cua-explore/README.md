@@ -500,7 +500,7 @@ and a plain `Gtk.Button` both answer `org.freedesktop.DBus.Error.NotSupported`, 
 fault is not in Reprise. The harness now focuses the element with a click, as a user
 does, sends the key without an element address, and records the click as `focus_click`
 in the step response. Typing is the same when the target is not an entry: the
-`Search all fields` toggle that opens the search box has no AT-SPI EditableText, so the
+`Show search` toggle that opens the search box has no AT-SPI EditableText, so the
 driver would fall back to key events and the same `GrabFocus` call. Typing into an
 entry keeps the element-addressed AT-SPI route.
 

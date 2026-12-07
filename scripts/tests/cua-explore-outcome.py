@@ -673,8 +673,9 @@ class TraceValuesTests(unittest.TestCase):
         return dict(trace.before_values)
 
     def test_an_empty_duplicate_label_never_erases_the_typed_value(self) -> None:
-        # "Search all fields" names the toggle and the search box. The audits
-        # read the values as a dict, and the toggle listed second used to win.
+        # "Search all fields" once named the toggle and the search box. The audits
+        # read the values as a dict, and the toggle listed second used to win;
+        # a repeated label must still keep its value.
         box = {"label": "Search all fields", "role": "search box", "value": "needle"}
         toggle = {"label": "Search all fields", "role": "toggle button"}
         for order in ((box, toggle), (toggle, box)):

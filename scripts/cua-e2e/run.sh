@@ -255,7 +255,7 @@ run_populated_library_scenario() {
   start_scenario_app \
     populated-library "$fixture_dir" "" "$CUA_E2E_KEYBOARD_QUIT_DELAY_SECS"
   initial_path=$(wait_for_label \
-    "$APP_PID" "$WINDOW_ID" "Search all fields" populated-initial)
+    "$APP_PID" "$WINDOW_ID" "Show search" populated-initial)
   assert_snapshot_contains "$initial_path" "sine_01"
   echo "[cua-e2e] browse-1-single-track-surface: one table without mode tabs"
   assert_snapshot_contains "$initial_path" "Title"
@@ -287,7 +287,7 @@ run_populated_library_scenario() {
     "$APP_LOG" "queue set from view" "play-2-doubleclick-row"
 
   cua_click_label \
-    "$APP_PID" "$WINDOW_ID" "Search all fields" populated-search-toggle
+    "$APP_PID" "$WINDOW_ID" "Show search" populated-search-toggle
   cua_type_text_label \
     "$APP_PID" "$WINDOW_ID" "Search all fields" "nomatch" populated-search
   results_path=$(wait_for_label "$APP_PID" "$WINDOW_ID" "No results" populated-no-results)
@@ -311,7 +311,7 @@ run_populated_library_secondary_scenario() {
   start_scenario_app \
     populated-library-secondary "$fixture_dir" "" "$CUA_E2E_KEYBOARD_QUIT_DELAY_SECS"
   wait_for_label \
-    "$APP_PID" "$WINDOW_ID" "Search all fields" populated-secondary-initial \
+    "$APP_PID" "$WINDOW_ID" "Show search" populated-secondary-initial \
     >/dev/null
   CUA_E2E_FOCUS_STATE="$CUA_E2E_OUT_DIR/populated-library-secondary-focus-state.txt" \
   CUA_E2E_APP_PID="$APP_PID" \
@@ -414,7 +414,7 @@ run_song_visuals_scenario() {
     song-visuals "$fixture_dir" "" "$CUA_E2E_KEYBOARD_QUIT_DELAY_SECS"
   initial_path=$(wait_for_label \
     "$APP_PID" "$WINDOW_ID" "Accent Fixture" song-visuals-library)
-  assert_snapshot_contains "$initial_path" "Search all fields"
+  assert_snapshot_contains "$initial_path" "Show search"
   cua_focus_label_via_key \
     "$APP_PID" "$WINDOW_ID" "Accent Fixture" down song-visuals-track-focus >/dev/null
   cua_press_key_window "$APP_PID" "$WINDOW_ID" enter song-visuals-play
@@ -469,7 +469,7 @@ run_tag_1_no_jump_after_save_scenario() {
   saved_path=$(wait_for_label \
     "$APP_PID" "$WINDOW_ID" "CUA selection preserved" tag-1-saved)
   assert_snapshot_contains "$saved_path" "Title"
-  assert_snapshot_contains "$saved_path" "Search all fields"
+  assert_snapshot_contains "$saved_path" "Show search"
   finish_scenario tag-1-no-jump-after-save \
     "dev scan complete" \
     "tag-edit batch completed" \
@@ -506,7 +506,7 @@ run_tag_3_multi_dialog_structure_scenario() {
   cua_click_label "$APP_PID" "$WINDOW_ID" "Cancel" tag-3-cancel
   closed_path=$(wait_for_label_absent \
     "$APP_PID" "$WINDOW_ID" "Edit 2 Tracks" tag-3-closed)
-  assert_snapshot_contains "$closed_path" "Search all fields"
+  assert_snapshot_contains "$closed_path" "Show search"
   finish_scenario tag-3-multi-dialog-structure \
     "dev scan complete" \
     "tag editor presented"

@@ -18,7 +18,7 @@ from batch_audit import (  # noqa: F401 - the names other modules import from he
     selection_marker_pattern,
 )
 from section_handles import section_handle
-from ui_vocabulary import RETRY_WORDS
+from ui_vocabulary import RETRY_WORDS, SEARCH_ENTRY_LABEL, SEARCH_TOGGLE_LABEL
 
 
 def _actions(traces: Sequence[ActionTrace], kind: str) -> list[Mapping[str, Any]]:
@@ -297,7 +297,9 @@ def _audit_section_search(
             None,
         )
         unsupported_results[str(source)] = bool(
-            trace and "Search all fields" not in trace.after_actionable_labels
+            trace
+            and SEARCH_TOGGLE_LABEL not in trace.after_actionable_labels
+            and SEARCH_ENTRY_LABEL not in trace.after_actionable_labels
         )
     return {
         "complete": (
