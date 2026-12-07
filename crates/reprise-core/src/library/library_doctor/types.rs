@@ -59,6 +59,25 @@ impl DoctorScanOptions {
             remote_enabled: false,
         }
     }
+
+    /// `NET-1a`: the MusicBrainz/AcoustID pass is a network request, so the
+    /// global online-sources gate decides it whatever the stored preference or
+    /// the caller asked for. A shut gate — or one that cannot be read — turns
+    /// the remote pass off in the options themselves, so the persisted scan
+    /// records what actually ran and a later scan never reuses it as a remote
+    /// one.
+    pub(super) fn gated_by_online_sources(self, db: &crate::db::Db) -> Self {
+        if !self.remote_enabled {
+            return self;
+        }
+        let gate_open = crate::online_sources::is_enabled(db).unwrap_or_else(|error| {
+            tracing::warn!(%error, "could not read the online-sources gate; scanning local-only");
+            false
+        });
+        Self {
+            remote_enabled: gate_open,
+        }
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

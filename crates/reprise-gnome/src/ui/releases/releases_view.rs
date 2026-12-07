@@ -594,9 +594,7 @@ fn fetch_from_database(
 ) -> Result<artist_news::RefreshReport, artist_news::NewsError> {
     let conn = reprise_core::db::Db::open_migrated(Some(path))
         .map_err(|error| artist_news::NewsError::Database(error.to_string()))?;
-    if !reprise_core::modules::is_enabled(&conn, &reprise_core::modules::NEW_RELEASES_MODULE)
-        .map_err(|error| artist_news::NewsError::Database(error.to_string()))?
-    {
+    if !crate::ui::updates::news_fetch_allowed(&conn) {
         return Ok(artist_news::RefreshReport::default());
     }
     let today = reprise_core::time::local_today();

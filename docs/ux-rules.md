@@ -4059,7 +4059,12 @@ property is set and yet nothing happens.
   except the three sidebar entries — subscriptions, favorites and images
   already cached locally are left untouched. Per source and module, YouTube
   additionally has its own module flag, independent of Podcasts (issue #96):
-  "Podcasts off + YouTube on" is a valid state.
+  "Podcasts off + YouTube on" is a valid state. *Amended 2026-12-07: the gate
+  also stands in front of the New Releases background refresh and its
+  notification covers, and in front of the Library Doctor's
+  MusicBrainz/AcoustID pass. The Doctor enforces it in core: a scan asked for
+  the remote pass while the gate is shut runs local-only and is stored as such,
+  whatever the persisted suggestion preference says.*
 - **NET-2** [replaced by NET-2a] [core] — Updates protect demonstrable prior use:
   existing downloaded covers or portraits activate their module, existing
   library databases keep Online Lyrics, and a previously active

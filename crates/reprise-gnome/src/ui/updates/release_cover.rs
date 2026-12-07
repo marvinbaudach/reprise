@@ -338,8 +338,12 @@ fn start_fetch(
     if release_group_mbid.is_empty() || started.text() == release_group_mbid {
         return;
     }
+    let test_result = test_fetch(&release_group_mbid);
+    if test_result.is_none() && !super::release_cover_gate::network_allowed() {
+        return; // `NET-1a`; `started` stays clear so a later open gate can fetch.
+    }
     started.set_text(&release_group_mbid);
-    if let Some(result) = test_fetch(&release_group_mbid) {
+    if let Some(result) = test_result {
         apply_fetch_result(
             picture,
             mbid,

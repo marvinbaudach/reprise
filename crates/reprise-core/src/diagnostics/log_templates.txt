@@ -39,6 +39,7 @@ crates/reprise-core/src/events/notifier.rs	notifier: cannot create watcher
 crates/reprise-core/src/events/notifier.rs	notifier: cannot open a watch connection; continuing without live updates
 crates/reprise-core/src/events/notifier.rs	notifier: could not arm filesystem watch; falling back to {}s polling
 crates/reprise-core/src/events/notifier.rs	notifier: data_version check failed; will retry
+crates/reprise-core/src/library/library_doctor/types.rs	could not read the online-sources gate; scanning local-only
 crates/reprise-core/src/library/library_doctor/write_recovery.rs	tag-write recovery skipped because advisory locking is unenforceable
 crates/reprise-core/src/library/library_doctor/write_recovery.rs	tag-write recovery skipped because another live writer holds the lock
 crates/reprise-core/src/library/library_doctor/write_slot.rs	could not acquire the orphaned tag-write recovery lock

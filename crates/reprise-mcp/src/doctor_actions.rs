@@ -62,7 +62,7 @@ pub fn scan_tags(
             "the requested scan scope contains no present tracks".to_owned(),
         ));
     };
-    let summary = scan_summary(&scan, remote_enabled);
+    let summary = scan_summary(&scan, scan.options.remote_enabled);
     let applied = if apply_safe {
         let lock_attempt = acquire_tag_write_lock(&db)?;
         doctor

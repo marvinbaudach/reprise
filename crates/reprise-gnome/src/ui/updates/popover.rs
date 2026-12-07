@@ -18,6 +18,7 @@ use super::concerts_section::ConcertsSection;
 use super::feed_row;
 use super::feed_snapshot;
 use super::footer_state::{aggregate as aggregate_footer_state, ActiveFeed, FeedProgress};
+use super::news_fetch_allowed;
 use super::release_row;
 use super::shell;
 use crate::ui::feed_footer::FeedFooter;
@@ -516,15 +517,11 @@ impl NewReleasesPopover {
 
     /// The shared background-refresh check behind both the popover's open
     /// path and the hourly timer (Beschluss 8). Skips while a fetch is
-    /// already running or the module is disabled, so this never fights
-    /// `fetch_now`'s own guard and never touches the network while the
-    /// module is off.
+    /// already running or the module or the global online-sources gate is
+    /// off (`NET-1a`), so this never fights `fetch_now`'s own guard and never
+    /// touches the network while either is off.
     fn maybe_background_refresh(self: &Rc<Self>) {
-        let enabled = reprise_core::modules::is_enabled(
-            &self.conn,
-            &reprise_core::modules::NEW_RELEASES_MODULE,
-        )
-        .unwrap_or(false);
+        let enabled = news_fetch_allowed(&self.conn);
         let latest = reprise_core::artist_news::last_check_started_at(&self.conn)
             .ok()
             .flatten();
@@ -693,9 +690,7 @@ fn fetch_from_database(
 ) -> Result<reprise_core::artist_news::RefreshReport, reprise_core::artist_news::NewsError> {
     let conn = reprise_core::db::Db::open_migrated(Some(database_path))
         .map_err(|error| reprise_core::artist_news::NewsError::Database(error.to_string()))?;
-    if !reprise_core::modules::is_enabled(&conn, &reprise_core::modules::NEW_RELEASES_MODULE)
-        .map_err(|error| reprise_core::artist_news::NewsError::Database(error.to_string()))?
-    {
+    if !news_fetch_allowed(&conn) {
         return Ok(reprise_core::artist_news::RefreshReport::default());
     }
     let today = reprise_core::time::local_today();

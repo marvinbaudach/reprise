@@ -167,8 +167,12 @@ pub(super) fn send_due_releases(
     let specs = deliver_release_candidates(db, &releases, now, |spec| {
         send_notification(application, spec, None);
     })?;
-    for spec in specs {
-        send_with_cover_when_available(application, spec, generation, cover_generation);
+    // The notification itself is local and already out; its cover is a
+    // download, so it waits for the online-sources gate (`NET-1a`).
+    if crate::ui::updates::news_fetch_allowed(db) {
+        for spec in specs {
+            send_with_cover_when_available(application, spec, generation, cover_generation);
+        }
     }
     Ok(releases.len())
 }

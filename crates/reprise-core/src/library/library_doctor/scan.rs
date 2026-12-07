@@ -100,6 +100,10 @@ impl<'connection> LibraryDoctor<'connection> {
         resolver: &mut dyn RemoteResolver,
         progress: &mut dyn FnMut(DoctorScanProgress) -> ScanControl,
     ) -> Result<DoctorScanOutcome, DoctorError> {
+        let request = &DoctorScanRequest {
+            scope: request.scope.clone(),
+            options: request.options.gated_by_online_sources(self.db),
+        };
         let previous_scan = self.last_complete_scan()?;
         let previous_scan_id = previous_scan.as_ref().map(|scan| scan.id);
         let previous_tracks = previous_scan_id.map_or_else(
