@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Reprise 0.1.1\n"
 "Report-Msgid-Bugs-To: Marvin Baudach\n"
-"POT-Creation-Date: 2026-12-04 22:46+0100\n"
+"POT-Creation-Date: 2026-12-06 23:56+0100\n"
 "PO-Revision-Date: 2026-07-26 14:47+0200\n"
 "Last-Translator: Reprise contributors\n"
 "Language-Team: Spanish\n"
@@ -6563,7 +6563,18 @@ msgstr "Escribiendo letras · {done} de {total}"
 msgid "Writing playlists · {done} of {total}"
 msgstr "Escribiendo listas · {done} de {total}"
 
-#: crates/reprise-view/src/device_sync.rs:78
+#: crates/reprise-view/src/device_sync.rs:79
+#, rust-format
+msgid ""
+"This phone already holds {size} of music outside the Reprise folder. Those "
+"files stay untouched. After the sync, the Reprise app on the phone shows "
+"only the music from this computer."
+msgstr ""
+"Este teléfono ya contiene {size} de música fuera de la carpeta de Reprise. "
+"Esos archivos no se tocan. Después de la sincronización, la aplicación "
+"Reprise del teléfono mostrará solo la música de este ordenador."
+
+#: crates/reprise-view/src/device_sync.rs:81
 #, rust-format
 msgid "Writing track metadata · {done} of {total}"
 msgstr "Escribiendo metadatos de pistas · {done} de {total}"
