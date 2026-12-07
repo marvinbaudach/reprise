@@ -390,16 +390,11 @@ internal fun DrawScope.drawVisualizerScene(
     val radialGlowPainter = RADIAL_GLOW_PAINTER.get()!!
     clipRect(bounds.left, bounds.top, bounds.right, bounds.bottom) {
         while (cursor.hasRecord) {
-            val header = cursor.header(opacity) ?: return@clipRect
-            when (header.kind) {
-                RECT_KIND -> drawFlatRect(cursor, bounds, header)
-                POLYLINE_KIND -> drawFlatPolyline(cursor, bounds, header, polylinePath)
-                RADIAL_GLOW_KIND -> drawFlatRadialGlow(
-                    cursor,
-                    bounds,
-                    header,
-                    radialGlowPainter,
-                )
+            if (!cursor.readHeader(opacity)) return@clipRect
+            when (cursor.kind) {
+                RECT_KIND -> drawFlatRect(cursor, bounds)
+                POLYLINE_KIND -> drawFlatPolyline(cursor, bounds, polylinePath)
+                RADIAL_GLOW_KIND -> drawFlatRadialGlow(cursor, bounds, radialGlowPainter)
                 else -> return@clipRect
             }
         }
@@ -409,16 +404,15 @@ internal fun DrawScope.drawVisualizerScene(
 private fun DrawScope.drawFlatRect(
     cursor: FlatSceneCursor,
     bounds: Rect,
-    header: FlatShapeHeader,
 ) {
-    if (header.pointCount != RECT_SCALAR_COUNT) return cursor.invalidate()
+    if (cursor.pointCount != RECT_SCALAR_COUNT) return cursor.invalidate()
     if (!cursor.prepareGeometry(RECT_SCALAR_COUNT)) return
     val x = cursor.next()
     val y = cursor.next()
     val width = cursor.next()
     val height = cursor.next()
     drawRect(
-        color = header.color,
+        color = cursor.color,
         topLeft = bounds.topLeft + Offset(x, y),
         size = Size(width.coerceAtLeast(0f), height.coerceAtLeast(0f)),
     )
@@ -427,48 +421,50 @@ private fun DrawScope.drawFlatRect(
 private fun DrawScope.drawFlatPolyline(
     cursor: FlatSceneCursor,
     bounds: Rect,
-    header: FlatShapeHeader,
     path: Path,
 ) {
-    val scalarCount = header.pointCount.safePairCount() ?: return cursor.invalidate()
+    val pointCount = cursor.pointCount
+    val width = cursor.width
+    val glow = cursor.glow
+    val color = cursor.color
+    val scalarCount = pointCount.safePairCount() ?: return cursor.invalidate()
     if (!cursor.prepareGeometry(scalarCount)) return
-    if (header.pointCount < 2) return cursor.invalidate()
-    if (header.width <= 0f) {
+    if (pointCount < 2) return cursor.invalidate()
+    if (width <= 0f) {
         repeat(scalarCount) { cursor.next() }
         return
     }
     path.reset()
     path.moveTo(bounds.left + cursor.next(), bounds.top + cursor.next())
     var point = 1
-    while (point < header.pointCount) {
+    while (point < pointCount) {
         path.lineTo(
             bounds.left + cursor.next(),
             bounds.top + cursor.next(),
         )
         point += 1
     }
-    if (header.glow > 0f) {
+    if (glow > 0f) {
         drawPath(
             path = path,
-            color = header.color.copy(alpha = header.color.alpha * header.glow),
-            style = Stroke(width = header.width * GLOW_STROKE_MULTIPLIER),
+            color = color.copy(alpha = color.alpha * glow),
+            style = Stroke(width = width * GLOW_STROKE_MULTIPLIER),
         )
     }
-    drawPath(path = path, color = header.color, style = Stroke(width = header.width))
+    drawPath(path = path, color = color, style = Stroke(width = width))
 }
 
 private fun DrawScope.drawFlatRadialGlow(
     cursor: FlatSceneCursor,
     bounds: Rect,
-    header: FlatShapeHeader,
     painter: RadialGlowPainter,
 ) {
-    if (header.pointCount != RADIAL_SCALAR_COUNT) return cursor.invalidate()
+    if (cursor.pointCount != RADIAL_SCALAR_COUNT) return cursor.invalidate()
     if (!cursor.prepareGeometry(RADIAL_SCALAR_COUNT)) return
     val center = bounds.topLeft + Offset(cursor.next(), cursor.next())
     val radius = cursor.next()
     if (radius <= 0f) return
-    painter.draw(drawContext.canvas.nativeCanvas, center, radius, header.color)
+    painter.draw(drawContext.canvas.nativeCanvas, center, radius, cursor.color)
 }
 
 internal class RadialGlowPainter {
@@ -512,14 +508,6 @@ internal class RadialGlowPainter {
     }
 }
 
-private data class FlatShapeHeader(
-    val kind: Int,
-    val color: Color,
-    val width: Float,
-    val glow: Float,
-    val pointCount: Int,
-)
-
 private class FlatSceneCursor(bytes: ByteArray) {
     private val values = ByteBuffer.wrap(bytes)
         .order(ByteOrder.LITTLE_ENDIAN)
@@ -527,11 +515,25 @@ private class FlatSceneCursor(bytes: ByteArray) {
     private var index = 0
     private var valid = bytes.size % Float.SIZE_BYTES == 0
 
+    // The current record's header. It lives on the cursor instead of in a per-shape object so a
+    // frame allocates nothing per shape; every field is overwritten by each successful readHeader.
+    var kind = 0
+        private set
+    var color = Color.Unspecified
+        private set
+    var width = 0f
+        private set
+    var glow = 0f
+        private set
+    var pointCount = 0
+        private set
+
     val hasRecord: Boolean
         get() = valid && index < values.limit()
 
-    fun header(opacity: Float): FlatShapeHeader? {
-        if (!hasFinite(HEADER_SCALAR_COUNT)) return invalidateWithNull()
+    /** Reads the next header into the fields above; false means the scene is now invalid. */
+    fun readHeader(opacity: Float): Boolean {
+        if (!hasFinite(HEADER_SCALAR_COUNT)) return invalidateWithFalse()
         val kind = values.get(index).toInt()
         val color = spectralColour(
             red = values.get(index + 1),
@@ -543,10 +545,15 @@ private class FlatSceneCursor(bytes: ByteArray) {
         val glow = values.get(index + 6).coerceIn(0f, 1f)
         val rawPointCount = values.get(index + 7)
         if (rawPointCount < 0f || rawPointCount > MAX_POINT_COUNT || rawPointCount % 1f != 0f) {
-            return invalidateWithNull()
+            return invalidateWithFalse()
         }
         index += HEADER_SCALAR_COUNT
-        return FlatShapeHeader(kind, color, width, glow, rawPointCount.toInt())
+        this.kind = kind
+        this.color = color
+        this.width = width
+        this.glow = glow
+        pointCount = rawPointCount.toInt()
+        return true
     }
 
     fun prepareGeometry(count: Int): Boolean {
@@ -561,13 +568,21 @@ private class FlatSceneCursor(bytes: ByteArray) {
         valid = false
     }
 
-    private fun hasFinite(count: Int): Boolean = count >= 0 &&
-        index <= values.limit() - count &&
-        (index until index + count).all { values.get(it).isFinite() }
+    // A plain index loop: a range with all {} allocates an IntRange and an iterator per call.
+    private fun hasFinite(count: Int): Boolean {
+        if (count < 0 || index > values.limit() - count) return false
+        val end = index + count
+        var i = index
+        while (i < end) {
+            if (!values.get(i).isFinite()) return false
+            i++
+        }
+        return true
+    }
 
-    private fun <T> invalidateWithNull(): T? {
+    private fun invalidateWithFalse(): Boolean {
         invalidate()
-        return null
+        return false
     }
 }
 
