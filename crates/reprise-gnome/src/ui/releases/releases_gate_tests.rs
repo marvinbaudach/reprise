@@ -64,6 +64,55 @@ fn net_1a_releases_fetch_now_stays_off_the_network_while_the_gate_is_shut() {
 
 #[test]
 #[ignore = "requires a display; run via xvfb-run"]
+fn net_1a_a_releases_fetch_the_gate_cut_short_is_not_the_first_full_fetch() {
+    let _main_context = crate::ui::test_main_context::lock_main_context();
+    gtk4::init().unwrap();
+    let conn = Rc::new(crate::test_db::open().unwrap());
+    modules::set_enabled(&conn, &NEW_RELEASES_MODULE, true).unwrap();
+    online_sources::set_enabled(&conn, true).unwrap();
+    let path = conn.path().unwrap();
+    let view = ReleasesView::new(conn.clone(), path);
+    view.refresh();
+    let completed =
+        || reprise_core::library::settings::get_new_releases_fetch_completed(&conn).unwrap();
+    assert!(!completed());
+    pump_until("the status page offers the first fetch", || {
+        view.shared.empty_state.get() == ReleasesEmptyState::NeverFetched
+            && view.shared.status_button.is_visible()
+    });
+
+    // The gate shut mid-run: the worker stopped before the last two artists.
+    view.shared.fetch_override.replace(Some(Arc::new(|_, _| {
+        Ok(artist_news::RefreshReport {
+            artists_queued: 3,
+            artists_fetched: 1,
+            artists_skipped: 2,
+            ..artist_news::RefreshReport::default()
+        })
+    })));
+    view.shared.status_button.emit_clicked();
+    pump_until("the cut-short fetch finishes", || {
+        !view.shared.fetching.get()
+    });
+    assert!(
+        !completed(),
+        "a run the gate cut short must leave the first fetch pending"
+    );
+
+    view.shared.fetch_override.replace(Some(Arc::new(|_, _| {
+        Ok(artist_news::RefreshReport {
+            artists_queued: 3,
+            artists_fetched: 3,
+            ..artist_news::RefreshReport::default()
+        })
+    })));
+    view.shared.status_button.emit_clicked();
+    pump_until("the full fetch finishes", || !view.shared.fetching.get());
+    assert!(completed());
+}
+
+#[test]
+#[ignore = "requires a display; run via xvfb-run"]
 fn net_1a_opening_the_gate_lets_already_bound_release_covers_fetch() {
     let _main_context = crate::ui::test_main_context::lock_main_context();
     gtk4::init().unwrap();

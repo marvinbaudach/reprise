@@ -509,13 +509,18 @@ pub fn build(
     });
     #[cfg(test)]
     super::window_online_module_test_hook::publish(
-        &preferences,
-        &cover_batch,
-        &lyrics_batch,
-        &stats_view,
-        &podcasts_view,
-        &youtube_view,
-        &radio_view,
+        super::window_online_module_test_hook::OnlineModuleTestHandles {
+            preferences: preferences.clone(),
+            cover_batch: cover_batch.clone(),
+            lyrics_batch: lyrics_batch.clone(),
+            sidebar: sidebar.clone(),
+            track_list: track_list.clone(),
+            device_sync: device_sync.clone(),
+            stats: stats_view.clone(),
+            podcasts: podcasts_view.clone(),
+            youtube: youtube_view.clone(),
+            radio: radio_view.clone(),
+        },
     );
     #[cfg(test)]
     super::window_layout_test_hook::publish(

@@ -66,11 +66,9 @@ impl FeedEnd {
         result: &Result<NewsFetch, reprise_core::artist_news::NewsError>,
     ) -> Self {
         match result {
-            // `artists_skipped` is set when the run stopped early: by the
-            // switch, or by consecutive failures (which also count in `failed`).
-            Ok(NewsFetch::Ran(report)) => Self {
+            Ok(fetch @ NewsFetch::Ran(report)) => Self {
                 failed: report.failed > 0,
-                completed: report.failed == 0 && report.artists_skipped == 0,
+                completed: fetch.completed(),
             },
             Ok(NewsFetch::GateClosed) => Self::GATE_STOPPED,
             Err(_) => Self::FAILED,

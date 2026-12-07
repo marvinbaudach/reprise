@@ -106,25 +106,42 @@ fn net_1a_an_external_online_sources_switch_change_refreshes_the_running_runtime
         let refreshes = refreshes.clone();
         move || refreshes.set(refreshes.get() + 1)
     });
+    // The production wiring excludes this process's own writes, and an
+    // in-process second connection shares that token, so the test starts the
+    // same wiring with nothing excluded: the second connection then stands in
+    // for the other process, as in the `ext_1a_` test.
+    let db_path = handles
+        .preferences
+        .conn
+        .path()
+        .expect("file-backed test database")
+        .to_path_buf();
+    super::window_runtime_wiring::external_changes_wiring::start_external_changes_refresh(
+        &db_path,
+        &handles.track_list,
+        &handles.sidebar,
+        &handles.device_sync,
+        &handles.preferences,
+        None,
+    );
+
     // The write another process makes: straight to the shared database, with
     // no in-app toggle and so no `refresh_online_module_state` of its own.
-    reprise_core::online_sources::set_enabled(&handles.preferences.conn, false)
-        .expect("foreign write");
-    let plan = crate::ui::external_changes::RefreshPlan {
-        online_sources: true,
-        ..crate::ui::external_changes::RefreshPlan::default()
-    };
+    let second = reprise_core::db::Db::open_migrated(Some(&db_path)).expect("second connection");
+    reprise_core::online_sources::set_enabled(&second, false).expect("foreign write");
 
-    super::window_runtime_wiring::external_changes_wiring::refresh_online_sources(
-        &Rc::downgrade(&handles.preferences),
-        &plan,
-    );
-
-    assert_eq!(
-        refreshes.get(),
-        1,
-        "the foreign switch write must reach the online-source views"
-    );
+    // The notifier may poll (8s windows) on a host without inotify budget.
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(10);
+    let context = gtk4::glib::MainContext::default();
+    while refreshes.get() == 0 {
+        while context.iteration(false) {}
+        assert!(
+            std::time::Instant::now() < deadline,
+            "the foreign switch write did not reach the online-source views within 10s"
+        );
+        std::thread::sleep(std::time::Duration::from_millis(50));
+    }
+    assert_eq!(refreshes.get(), 1, "one external change, one refresh");
 }
 
 #[test]

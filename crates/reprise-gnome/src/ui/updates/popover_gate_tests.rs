@@ -89,6 +89,15 @@ mod feed_end {
     }
 
     #[test]
+    fn net_1a_only_a_run_that_reached_every_artist_counts_as_completed() {
+        let completed = |result: Result<NewsFetch, NewsError>| result.is_ok_and(|f| f.completed());
+        assert!(completed(ran(0, 0)));
+        assert!(!completed(ran(0, 1)), "cut short by the gate");
+        assert!(!completed(ran(1, 0)), "an artist failed");
+        assert!(!completed(Ok(NewsFetch::GateClosed)));
+    }
+
+    #[test]
     fn net_1a_the_worker_reports_a_shut_switch_instead_of_an_empty_report() {
         let db = crate::test_db::open().unwrap();
         reprise_core::online_sources::set_enabled(&db, false).unwrap();

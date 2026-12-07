@@ -684,14 +684,27 @@ pub(in crate::ui) fn install(
 }
 
 /// How a New Releases refresh worker ended.
-pub(super) enum NewsFetch {
+pub(in crate::ui) enum NewsFetch {
     /// The refresh ran; its report says whether it reached every artist.
     Ran(reprise_core::artist_news::RefreshReport),
-    /// `NET-1a`: the switch was already off, so nothing was requested.
+    /// `NET-1a`: the gate (the switch or the New Releases module) was closed,
+    /// so nothing was requested.
     GateClosed,
 }
 
-fn fetch_from_database(
+impl NewsFetch {
+    /// Whether the refresh went to the end, which is what counts as the first
+    /// full fetch. `artists_skipped` is set when a run stopped early: by the
+    /// gate, or by consecutive failures (which also count in `failed`).
+    pub(in crate::ui) fn completed(&self) -> bool {
+        match self {
+            Self::Ran(report) => report.failed == 0 && report.artists_skipped == 0,
+            Self::GateClosed => false,
+        }
+    }
+}
+
+pub(in crate::ui) fn fetch_from_database(
     database_path: &Path,
     force: bool,
     on_progress: &mut dyn FnMut(reprise_core::artist_news::RefreshProgress),

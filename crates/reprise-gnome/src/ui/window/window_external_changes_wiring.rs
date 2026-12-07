@@ -53,13 +53,17 @@ pub(in crate::ui) fn refresh_online_sources(
 /// writes are filtered by its process writer token — it already refreshes
 /// itself — so only foreign writes drive a coarse, silent refresh of the
 /// sidebar and the current track list (UX rules EXT-1a..EXT-4). A notifier that
-/// cannot start just means no live updates; it is never fatal.
-pub(super) fn start_external_changes_refresh(
+/// cannot start just means no live updates; it is never fatal. `excluded` is
+/// the writer token whose changes are skipped: production passes this process's
+/// own token; a test passes `None` so a second connection stands in for a
+/// foreign process.
+pub(in crate::ui) fn start_external_changes_refresh(
     db_path: &Path,
     track_list: &Rc<TrackList>,
     sidebar: &Rc<Sidebar>,
     device_sync: &Rc<DeviceSyncRuntime>,
     preferences: &Rc<PreferencesContext>,
+    excluded: Option<reprise_core::events::WriterToken>,
 ) {
     let preferences = Rc::downgrade(preferences);
     let sidebar = Rc::downgrade(sidebar);
@@ -67,7 +71,7 @@ pub(super) fn start_external_changes_refresh(
     let device_sync = Rc::downgrade(device_sync);
     crate::ui::external_changes::start(
         db_path,
-        Some(reprise_core::events::writer_token()),
+        excluded,
         Rc::new(move |plan: crate::ui::external_changes::RefreshPlan| {
             if plan.sidebar {
                 match sidebar.upgrade() {
