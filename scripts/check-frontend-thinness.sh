@@ -68,7 +68,7 @@ shared_view=crates/reprise-view/src
 # into `reprise-view::{shadow_tone,ground_tint}` — the shadow's tone per pixel
 # at a fixed OKLab lightness, and the ground's tint at the stylesheet ground's
 # own luminance, so the colour rule exists once for every frontend: +133 lines.
-view_floor=2659
+view_floor=2673
 
 echo "== Frontend thinness =="
 
