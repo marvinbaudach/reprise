@@ -128,7 +128,8 @@ pub(super) fn plan(source: &dyn LibrarySource, root: &Path, facts: TailFacts) ->
 /// commits. `unreached_previous` is the previous root whose rows no file of
 /// this clean walk took over: they are marked missing after the planned marks
 /// (so a row whose file is provably gone keeps its precise reason) and counted
-/// in the report's `vanished`, which the change-log decision reads.
+/// in the report's `vanished`, which the change-log decision reads. The marks
+/// add to what the report already carries (the tracks a mirror scan purged).
 pub(super) fn apply(
     tx: &rusqlite::Transaction,
     root: &Path,
@@ -143,7 +144,9 @@ pub(super) fn apply(
     }
     let now = now_unix();
     let reclassified = apply_corrections(tx, root, &plan.corrections, now)?;
-    report.vanished = apply_marks(tx, root, &plan.marks, now)?;
+    report.vanished = report
+        .vanished
+        .saturating_add(apply_marks(tx, root, &plan.marks, now)?);
     if let Some(previous) = unreached_previous {
         let unreached = super::reroot::mark_unreached_previous_rows(tx, previous, now)?;
         report.vanished = report

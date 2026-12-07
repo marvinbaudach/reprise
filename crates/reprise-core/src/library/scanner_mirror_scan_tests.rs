@@ -189,6 +189,21 @@ fn mtp_70_tracks_outside_the_mirror_leave_with_their_history_and_files_stay() {
 }
 
 #[test]
+fn mtp_70_the_purged_tracks_are_counted_in_the_reports_vanished() {
+    let phone = Phone::new();
+    phone.own("mine.flac", "Mine");
+    phone.own("also.flac", "Also");
+    phone.mirrored("one.flac", "One");
+    phone.write_list(&[("one.flac", 0, 0)]);
+    phone.scan_whole_tree();
+
+    let report = completed(phone.follow());
+
+    assert_eq!(phone.titles(), ["One"]);
+    assert_eq!(report.vanished, 2, "the two tracks outside the mirror left");
+}
+
+#[test]
 fn mtp_70_a_phone_playlist_of_only_own_tracks_is_deleted_and_a_mixed_one_keeps_the_mirror() {
     let phone = Phone::new();
     phone.own("mine.flac", "Mine");
