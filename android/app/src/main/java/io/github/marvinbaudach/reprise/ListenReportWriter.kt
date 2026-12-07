@@ -4,6 +4,7 @@ import android.content.ContentResolver
 import android.net.Uri
 import android.os.Bundle
 import android.provider.DocumentsContract
+import androidx.core.net.toUri
 import java.io.FileNotFoundException
 import java.io.IOException
 
@@ -47,7 +48,7 @@ internal fun listenReportFiles(
     treeUri,
     mirrorRootUri
         ?.takeIf { it.startsWith("$treeUri/document/") }
-        ?.let { runCatching { DocumentsContract.getDocumentId(Uri.parse(it)) }.getOrNull() },
+        ?.let { runCatching { DocumentsContract.getDocumentId(it.toUri()) }.getOrNull() },
 )
 
 /**

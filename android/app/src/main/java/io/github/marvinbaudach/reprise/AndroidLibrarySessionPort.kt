@@ -6,6 +6,7 @@ import android.content.SharedPreferences
 import android.net.Uri
 import android.util.Log
 import androidx.core.content.edit
+import androidx.core.net.toUri
 import uniffi.reprise_android_ffi.AlbumRow
 import uniffi.reprise_android_ffi.AndroidArtworkSize
 import uniffi.reprise_android_ffi.AndroidPortraitCredit
@@ -183,7 +184,7 @@ internal class AndroidLibrarySessionPort(
 
     override fun setFavourite(trackId: Long, favourite: Boolean) {
         library.setTrackRating(trackId, if (favourite) 5 else 0)
-        rememberedTreeUri()?.let { treeUri -> publishListenReport(Uri.parse(treeUri)) }
+        rememberedTreeUri()?.let { treeUri -> publishListenReport(treeUri.toUri()) }
     }
 
     private fun publishListenReport(treeUri: Uri) {

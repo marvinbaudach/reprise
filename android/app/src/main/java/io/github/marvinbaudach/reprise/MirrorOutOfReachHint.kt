@@ -1,6 +1,5 @@
 package io.github.marvinbaudach.reprise
 
-import android.net.Uri
 import android.provider.DocumentsContract
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
@@ -18,6 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.core.net.toUri
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -36,7 +36,7 @@ internal fun mirrorOutOfReach(
     repriseFolderExists: () -> Boolean = ::repriseMusicFolderExists,
 ): Boolean {
     val treeDocumentId = grantedTreeUri
-        ?.let { runCatching { DocumentsContract.getTreeDocumentId(Uri.parse(it)) }.getOrNull() }
+        ?.let { runCatching { DocumentsContract.getTreeDocumentId(it.toUri()) }.getOrNull() }
         ?: return false
     if (!runCatching(repriseFolderExists).getOrDefault(false)) return false
     return !treeContains(treeDocumentId, REPRISE_MUSIC_DOCUMENT)
