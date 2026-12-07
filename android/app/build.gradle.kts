@@ -52,6 +52,12 @@ android {
         version = release(37) { minorApiLevel = 1 }
     }
 
+    // F-Droid and IzzyOnDroid reject the encrypted dependency blob Gradle adds to the APK signing block.
+    // The bundle keeps its copy: Play reads it for the SDK index.
+    dependenciesInfo {
+        includeInApk = false
+    }
+
     // The same pin scripts/android-build.sh and the release workflow use.
     ndkVersion = rootProject.file("ndk-version.txt").let { pin ->
         check(pin.exists()) { "android/ndk-version.txt is missing: it pins the NDK every Android build uses" }
@@ -97,9 +103,9 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
             )
-            signingConfig = signingConfigs.getByName(
-                if (hasReleaseSigningConfig) "releaseUpload" else "debug",
-            )
+            // One line on purpose: fdroidserver strips a release signing config by deleting
+            // the single line that matches `signingConfig =`, and would leave a wrapped tail behind.
+            signingConfig = signingConfigs.getByName(if (hasReleaseSigningConfig) "releaseUpload" else "debug")
         }
     }
 
