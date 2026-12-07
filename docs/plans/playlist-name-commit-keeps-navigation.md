@@ -2,7 +2,7 @@
 slug: playlist-name-commit-keeps-navigation
 worktree: /home/marvin/Projects/reprise-playlist-name-commit-keeps-navigation
 branch: feature/playlist-name-commit-keeps-navigation
-phase: planned
+phase: refactored
 codex_session:
 created: 2026-12-06
 ---
