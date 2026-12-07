@@ -10,7 +10,9 @@
 # and NDK live somewhere else.
 set -euo pipefail
 
-repo_root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
+# The physical path: rustc embeds getcwd(), so a symlinked checkout would
+# otherwise slip past the path remap below.
+repo_root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)
 cd "$repo_root"
 
 export ANDROID_NDK_HOME="${ANDROID_NDK_HOME:-/opt/android-ndk}"
@@ -41,6 +43,7 @@ export RUSTUP_TOOLCHAIN="$pinned_rust"
 actual_rust=$(rustc --version 2>/dev/null | awk '{print $2}' || true)
 [ "$actual_rust" = "$pinned_rust" ] || {
   echo "rustc is '${actual_rust:-unavailable}', but android/rust-version.txt pins $pinned_rust — run: rustup toolchain install $pinned_rust --profile minimal --target aarch64-linux-android,x86_64-linux-android" >&2
+  echo "rustc on PATH must be the rustup proxy: a distribution rustc ignores RUSTUP_TOOLCHAIN" >&2
   exit 1
 }
 
@@ -72,6 +75,12 @@ export "CARGO_TARGET_${triple_upper}_LINKER=$cc"
 # debug paths, and they differ between machines. Remapped per target, so host
 # builds (build scripts, uniffi-bindgen) keep their own flags and caches.
 cargo_home="${CARGO_HOME:-$HOME/.cargo}"
+[ ! -d "$cargo_home" ] || cargo_home=$(cd "$cargo_home" && pwd -P)
+# Cargo splits CARGO_TARGET_<TRIPLE>_RUSTFLAGS on whitespace, so a path with a
+# space would break the remap into stray arguments.
+for remapped_path in "$repo_root" "$cargo_home"; do
+  [[ $remapped_path != *[[:space:]]* ]] || { echo "'$remapped_path' contains whitespace, which cargo splits the path remap at — use a checkout and a CARGO_HOME without spaces" >&2; exit 1; }
+done
 export "CARGO_TARGET_${triple_upper}_RUSTFLAGS=--remap-path-prefix=$cargo_home=/cargo --remap-path-prefix=$repo_root=/src"
 
 library_name=libreprise_android_ffi.so

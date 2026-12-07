@@ -8,6 +8,8 @@
 #     the per-target RUSTFLAGS variable;
 #   * it refuses RUSTFLAGS and CARGO_ENCODED_RUSTFLAGS, which would override that
 #     variable and drop the remap silently;
+#   * it remaps the physical checkout path, not a symlink to it, and refuses a
+#     checkout or cargo home whose path contains whitespace;
 #   * the release signing assignment in android/app/build.gradle.kts is one line
 #     that fdroidserver's own pattern strips.
 #
@@ -41,7 +43,8 @@ mkdir -p "$fake_repo/scripts" "$fake_repo/android" "$fake_sdk" "$fake_cargo_home
 cp "$repo_root/scripts/android-build.sh" "$fake_repo/scripts/android-build.sh"
 printf '%s\n' "$ndk_pin" >"$fake_repo/android/ndk-version.txt"
 printf '%s\n' "$pin" >"$fake_repo/android/rust-version.txt"
-fake_repo=$(cd "$fake_repo" && pwd)
+fake_repo=$(cd "$fake_repo" && pwd -P)
+fake_cargo_home=$(cd "$fake_cargo_home" && pwd -P)
 
 mkdir -p "$fake_ndk/toolchains/llvm/prebuilt/x/bin"
 printf 'Pkg.Revision = %s\n' "$ndk_pin" >"$fake_ndk/source.properties"
@@ -68,6 +71,7 @@ STUB
 chmod +x "$scratch/bin/rustc" "$scratch/bin/cargo"
 
 # Runs the copied script with the fakes. Extra arguments are VAR=value pairs.
+# $invoke_root, when set, is the path the script is started through.
 # Leaves the exit status in $code and the combined output in $scratch/out.
 run_build() {
   rm -f "$scratch/cargo-env"
@@ -80,7 +84,7 @@ run_build() {
     CARGO_HOME="$fake_cargo_home" \
     ANDROID_TARGET="$target" ANDROID_ABI=arm64-v8a ANDROID_API=26 \
     "$@" \
-    "$fake_repo/scripts/android-build.sh" >"$scratch/out" 2>&1 || code=$?
+    "${invoke_root:-$fake_repo}/scripts/android-build.sh" >"$scratch/out" 2>&1 || code=$?
 }
 
 # A rustc or cargo variable the developer's shell may export must not leak in.
@@ -120,7 +124,38 @@ for variable in RUSTFLAGS CARGO_ENCODED_RUSTFLAGS; do
   [[ ! -e $scratch/cargo-env ]] || die "no cargo call may happen with $variable set"
 done
 
-# 5. fdroidserver strips the release signing by deleting every line that matches
+# 5. A checkout reached through a symlink is remapped by its physical path, which is
+# what rustc embeds.
+ln -s "$fake_repo" "$scratch/checkout-link"
+invoke_root="$scratch/checkout-link" run_build
+[[ $code -eq 0 ]] || die "a symlinked checkout must build" "exit $code" "$(cat "$scratch/out")"
+flags=$(sed -n 's/^CARGO_TARGET_AARCH64_LINUX_ANDROID_RUSTFLAGS=//p' "$scratch/cargo-env" | sort -u)
+[[ $flags == *"--remap-path-prefix=$fake_repo=/src"* ]] ||
+  die "a symlinked checkout must be remapped by its physical path" "flags: $flags"
+[[ $flags != *checkout-link* ]] || die "the symlink path must not reach the remap" "flags: $flags"
+
+# 6. A path with whitespace would be split by cargo and break the remap, so the build
+# stops before it starts, whether the space is in the cargo home or in the checkout.
+mkdir -p "$scratch/cargo home"
+run_build "CARGO_HOME=$scratch/cargo home"
+[[ $code -eq 1 ]] || die "a cargo home with whitespace must exit 1, got $code" "$(cat "$scratch/out")"
+grep -q 'whitespace' "$scratch/out" || die "the error must name the whitespace" "$(cat "$scratch/out")"
+[[ ! -e $scratch/cargo-env ]] || die "no cargo call may happen with a whitespace cargo home"
+
+spaced_repo="$scratch/spaced repo"
+mkdir -p "$spaced_repo/scripts" "$spaced_repo/android"
+cp "$fake_repo/scripts/android-build.sh" "$spaced_repo/scripts/android-build.sh"
+cp "$fake_repo/android/ndk-version.txt" "$fake_repo/android/rust-version.txt" "$spaced_repo/android/"
+invoke_root="$spaced_repo" run_build
+[[ $code -eq 1 ]] || die "a checkout with whitespace must exit 1, got $code" "$(cat "$scratch/out")"
+grep -q 'whitespace' "$scratch/out" || die "the error must name the whitespace" "$(cat "$scratch/out")"
+[[ ! -e $scratch/cargo-env ]] || die "no cargo call may happen from a whitespace checkout"
+
+# 7. The rustc mismatch message says the rustup proxy must be first on PATH.
+run_build STUB_RUSTC_VERSION=1.97.1
+grep -q 'rustup proxy' "$scratch/out" || die "the mismatch error must mention the rustup proxy" "$(cat "$scratch/out")"
+
+# 8. fdroidserver strips the release signing by deleting every line that matches
 # this pattern (fdroidserver/common.py, gradle_line_matches). Exactly one line must
 # match: a space after `=` stops the match and F-Droid then ships a debug-signed APK.
 fdroid_signing_pattern='^[\t ]*signingConfig\s*[= ]\s*[^ ]*$'
