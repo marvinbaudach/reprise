@@ -86,7 +86,7 @@ check_text full_description 4000
 check_png "$dir/images/icon.png" 512x512
 check_png "$dir/images/featureGraphic.png" 1024x500
 check_opaque_8bit_rgb "$dir/images/featureGraphic.png"
-for number in 1 2 3; do
+for number in 1 2 3 4 5; do
   check_png "$dir/images/phoneScreenshots/$number.png"
   check_aspect "$dir/images/phoneScreenshots/$number.png"
 done

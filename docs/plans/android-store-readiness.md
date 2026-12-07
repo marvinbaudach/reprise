@@ -53,9 +53,10 @@ Create `fastlane/metadata/android/en-US/` at the repo root (where IzzyOnDroid an
   (see task 4 for the list) so the NonFreeNet anti-feature is not a surprise.
 - `images/icon.png` — 512×512 PNG rendered from the app's launcher icon source (find it under
   `android/app/src/main/res/` or the brand SVG; use `rsvg-convert` or the existing render tooling).
-- `images/phoneScreenshots/1.png`, `2.png`, `3.png` — converted losslessly enough from the
-  largest variants `showroom/public/media/showroom/android-{library,cover,visualizer}.webp`
-  (`ffmpeg -i … ` or `magick`). Order: library, cover, visualizer.
+- `images/phoneScreenshots/1.png` … `5.png` — phone captures (Pixel 10 Pro XL, 2026-12-07) of the
+  fictional demo library, taken with the reshoot kit in a separate `.reshoot` package and cropped
+  from 1080x2404 to 1080x2160 (status and gesture bars removed). Order: titles, cover, visualizer,
+  artists, queue.
 - `images/featureGraphic.png` — 1024×500, optional for Izzy, required for Play. Compose it from
   the brand mark on the brand ground colour (`showroom/DESIGN.md` tokens). If that cannot be made
   to look intentional with available tooling, skip it and say so in the summary (decided in the
