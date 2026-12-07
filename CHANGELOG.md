@@ -22,8 +22,7 @@ messages.
 - Last.fm scrobbling is gone, together with its preferences page.
   Credentials it stored in the system keyring are deleted once. Last.fm is
   now contacted only for similar artists in Concerts, and only when that
-  option is on. Listens that Reprise sent to Last.fm earlier stay in your
-  Last.fm account.
+  option is on.
 
 ### Android
 
