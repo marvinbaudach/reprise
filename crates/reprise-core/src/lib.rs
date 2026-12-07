@@ -69,6 +69,7 @@ mod db_cover_download;
 mod db_cue_segments;
 mod db_cue_wave3;
 mod db_deleted_releases;
+mod db_device_playlist_sources;
 mod db_device_sync;
 mod db_drop_audio_analysis_mix;
 mod db_drop_sound_features;
