@@ -163,3 +163,7 @@ is the desktop version. Each release run therefore also publishes
 `android-v<android-version>` at the same commit, carrying the APK and its
 `.sha256` and never marked latest. When that tag already exists, because the run
 moved only the desktop version, the step does nothing.
+
+If the `android-release` job fails, use "Re-run failed jobs" within the artifact
+retention window. "Re-run all jobs" skips it: the gate then sees the desktop tag
+already published and sets `publish` to false.
