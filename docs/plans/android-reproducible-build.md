@@ -2,7 +2,7 @@
 slug: android-reproducible-build
 worktree: /home/marvin/Projects/reprise-android-reproducible-build
 branch: feature/android-reproducible-build
-phase: planned
+phase: shipped
 codex_session:
 created: 2026-12-07
 ---
