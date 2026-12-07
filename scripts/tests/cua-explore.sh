@@ -5,10 +5,25 @@ export PYTHONDONTWRITEBYTECODE=1
 repo_root=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
 cd "$repo_root"
 
+# A suite that is not listed below never runs, and nothing says so: the 0.73
+# oracle tests sat unlisted until a later review noticed. Every test file in this
+# directory must therefore appear as an invocation in this script.
+for suite in scripts/tests/cua-explore.py scripts/tests/cua-explore-*.py; do
+  if ! grep -qxF "python3 $suite" "${BASH_SOURCE[0]}"; then
+    echo "$suite is not run by ${BASH_SOURCE[0]}" >&2
+    exit 1
+  fi
+done
+
 python3 scripts/tests/cua-explore.py
+python3 scripts/tests/cua-explore-fixture-audio.py
+python3 scripts/tests/cua-explore-driver-timing.py
+python3 scripts/tests/cua-explore-ux-oracles.py
 python3 scripts/tests/cua-explore-review.py
 python3 scripts/tests/cua-explore-audit-adversarial.py
 python3 scripts/tests/cua-explore-hover.py
+python3 scripts/tests/cua-explore-hover-driver.py
+python3 scripts/tests/cua-explore-hover-sweep.py
 python3 scripts/tests/cua-explore-agent.py
 python3 scripts/tests/cua-explore-readiness.py
 python3 scripts/tests/cua-explore-hover-probe.py
@@ -30,6 +45,7 @@ python3 scripts/tests/cua-explore-search-results.py
 python3 scripts/tests/cua-explore-section-handles.py
 python3 scripts/tests/cua-explore-deck-audits.py
 python3 scripts/tests/cua-explore-batch-sort-audits.py
+python3 scripts/tests/cua-explore-oracles-073.py
 python3 scripts/cua-explore/protocol.py validate-mission \
   scripts/cua-explore/missions/first-time-exploration.json >/dev/null
 
