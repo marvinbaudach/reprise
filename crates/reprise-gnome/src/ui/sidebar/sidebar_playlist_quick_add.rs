@@ -138,11 +138,7 @@ fn commit_and_rebuild(shared: &Rc<Shared>, playlist_id: i64, requested: &str, fo
         }
     };
     shared.playlist_quick_edit_id.set(None);
-    rebuild(
-        shared,
-        Some(ViewSource::Playlist(playlist_id)),
-        "playlist inline name committed",
-    );
+    rebuild(shared, None, "playlist inline name committed");
     if changed {
         super::notify_playlists_changed(shared);
     }
@@ -197,6 +193,10 @@ fn discard_and_rebuild(shared: &Rc<Shared>, playlist_id: i64) {
         });
     }
 }
+
+#[cfg(test)]
+#[path = "sidebar_playlist_quick_add_display_tests.rs"]
+mod display_tests;
 
 #[cfg(test)]
 mod tests {
