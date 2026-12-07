@@ -11,7 +11,7 @@ how the takes were shot, the AT-SPI and screencast constraints, and why
 
 ## What has to be re-shot, and what does not
 
-**The desktop take is still current.** The last GNOME commit is `7c3dfcc10a`
+**The desktop take is still current.** The last GNOME commit is `73a733a4ac`
 (2026-08-25 21:12), before take 1 and take 2 were recorded; everything since is
 Android or the showreel itself. Shots 1–5, 10 and 11 stay as they are.
 
@@ -31,7 +31,7 @@ YouTube *view*, never an add.
 **The phone take is older than the visualiser fix.**
 
 ```
-a5ee0f9801  2026-08-26 00:01  Der Android-Visualizer bekommt seine Daten in Wiedergabezeit (#701)
+de6d666605  2026-08-26 00:01  Der Android-Visualizer bekommt seine Daten in Wiedergabezeit (#701)
 roh-android-take.mp4          2026-08-25 22:05
 ```
 

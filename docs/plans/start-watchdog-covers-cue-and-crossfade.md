@@ -32,7 +32,7 @@ injected one) is recovered. This plan closes all three and then closes #1239.
   share, makes that call wait, and the UI waits with it. The fix would rebuild the
   playbin and tear the stuck one down on a reaper thread.
 
-## What the code does today (dev 5c433c6529)
+## What the code does today (dev 6eb1bf045b)
 
 - `start_watchdog::covers(uri, live, segment)` (`player/start_watchdog.rs:98`)
   returns `false` for every CUE segment, so `play_resolved_uri`

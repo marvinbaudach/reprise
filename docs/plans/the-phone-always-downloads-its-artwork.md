@@ -8,7 +8,7 @@ created: 2026-09-19
 ---
 # The phone always downloads its artwork
 
-Base: `origin/dev` @ `91b2c576c5` (after #985 "Album covers arrive from the
+Base: `origin/dev` @ `4b67c177e2` (after #985 "Album covers arrive from the
 internet" and #986 "The phone computes its own waveform and spectrogram").
 
 ## Why

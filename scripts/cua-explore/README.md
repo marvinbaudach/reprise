@@ -539,7 +539,7 @@ The deck runs every mission to a finish instead of aborting. `offline-recovery`,
 `large-library-stress` and `section-search-isolation` reach `mission_complete` on cua-driver 0.34.1
 (every `run-manifest.txt` records the driver version); `first-time-exploration` and
 `hover-affordance-sweep` were last measured on 0.33.3. The reruns on
-2026-10-10 (`dev` at `bfebd274bb` plus this branch, seed 11, release build) ended with all four
+2026-10-10 (`dev` at `f3ce23ddfe` plus this branch, seed 11, release build) ended with all four
 stress workloads complete and both offline workloads complete. Four things stopped them before,
 and all four were in the deck rather than in the app: the sort audit credited five columns for
 24 clicks that all hit one pixel of the header row; the batch audit keyed its scroll anchor on a
@@ -579,7 +579,7 @@ What is still open:
   text-only button.
 - The sidebar headings (LIBRARY, PLAYLISTS, SMART) and the new-playlist button used to be
   missing from the accessibility tree - from cua-driver's walk and from a plain `Atspi`
-  walk of the same session - although the screenshot drew them. On `bfebd274bb` they are
+  walk of the same session - although the screenshot drew them. On `f3ce23ddfe` they are
   there (`heading "PLAYLISTS"`, `button "New playlist"`, indexed), so the candidate NAV-11
   defect no longer holds on the `large-library-stress` profile. The hover sweep still
   reaches the Playlists section through the playlist the generated profile carries

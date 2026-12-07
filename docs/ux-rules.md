@@ -2023,7 +2023,7 @@ result.
   *Amended 2026-09-16.* The block's bottom edge sits directly above the player
   bar at every moment it is visible, including when it appears after the window
   is already laid out — the normal case, since the start-up scan reports import
-  errors and job cards reveal seconds after the map. On `1f808182f1`, the
+  errors and job cards reveal seconds after the map. On `0fada2e203`, the
   Relink and Library Doctor cards were docked while the block was still hidden
   and kept GTK's default `visible` flag because the sync compared against the
   ancestor-aware `is_visible`; when the block appeared, they reserved 170 px

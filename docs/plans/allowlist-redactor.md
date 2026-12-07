@@ -74,7 +74,7 @@ Category 3 is the one place where the guarantee rests on review rather than cons
 `KEEP_FIELDS` is enforced by key, not by value type (`field_policy.rs` says so). The owner
 accepted typed `KEEP` fields as harmless; the shape check stays as defense in depth.
 
-## What the census found (dev at `92ff7b6420`)
+## What the census found (dev at `f36d1b1a40`)
 
 - 1376 production tracing call sites. 1309 have a string literal with no holes, 67 have
   holes, none have a non-literal message or no message. 51 of the 67 interpolate only

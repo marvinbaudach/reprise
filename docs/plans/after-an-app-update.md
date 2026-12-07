@@ -16,7 +16,7 @@ The user reported this on 2026-10-04. After an app update the Android app shows 
 spectrum or visualizer for tracks that were never synced from the desktop. An update means no
 folder pick and no scan. Album covers are not downloaded automatically either.
 
-The root cause comes from a code trace on `origin/dev` 78005329e3:
+The root cause comes from a code trace on `origin/dev` 775cf50d5b:
 
 1. **Start ordering.** On a cold start, `LibrarySession.restore()` registers the SAF tree on
    `Dispatchers.IO` (`port.configureTree` → `MusicLibrary::set_tree_uri`). Three things run

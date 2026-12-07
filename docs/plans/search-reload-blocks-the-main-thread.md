@@ -8,7 +8,7 @@ created: 2026-08-23
 ---
 # #640 — the cleared search blocks the main thread for 94–120 s
 
-Base `origin/dev` = `890706293f`. Diagnoses and removes the pathology behind
+Base `origin/dev` = `616c915273`. Diagnoses and removes the pathology behind
 #640. It deliberately stops before FB-10's yield loop and before #411's
 indicator; both get their own plans, written from the numbers this one
 produces. See *Success criterion* for when each of those becomes writable.
@@ -168,11 +168,11 @@ so plainly in `## Result`; do not widen this plan to chase stage 2.
 
 The instrument this plan builds on exists but was never landed: commits
 `06ffa25903` and `0df58c12d9` on `feature/issue-backlog-wave-2-b`, based on
-`ada027270a`. Codex is sandboxed to its own worktree and cannot reach that one,
+`6bb8f68d2e`. Codex is sandboxed to its own worktree and cannot reach that one,
 so the session cherry-picks them onto the strand branch after
 `worktree.sh ensure`, before starting Codex.
 
-**Verified on 2026-08-23 against `origin/dev` = `1a8cd1cac7`:**
+**Verified on 2026-08-23 against `origin/dev` = `1349ee137f`:**
 
 - `06ffa25903` applies cleanly (3 files, +375/−55).
 - `0df58c12d9` conflicts on exactly one path, `docs/plans/issue-backlog-wave-2-b.md`

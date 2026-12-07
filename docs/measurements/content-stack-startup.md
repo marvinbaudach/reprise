@@ -1,6 +1,6 @@
 # Content-stack startup measurement
 
-Measured 2026-08-24 at base `7eaf16e4d3` plus B1.0 instrumentation. Each run
+Measured 2026-08-24 at base `67ded544c5` plus B1.0 instrumentation. Each run
 used the same 2,335-track real-library benchmark snapshot, copied into a fresh
 `XDG_DATA_HOME`, with a fresh `XDG_CACHE_HOME` and `XDG_CONFIG_HOME`, private
 D-Bus session, fresh Xvfb server, forced X11 backend, fake audio sink, and the

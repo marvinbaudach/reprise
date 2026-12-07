@@ -46,7 +46,7 @@ Four things stand in the way of simply posting a link:
   since 2021-04-25. Sources: [NEWS](https://gitlab.gnome.org/GNOME/rhythmbox/-/raw/master/NEWS),
   [meson.build](https://gitlab.gnome.org/GNOME/rhythmbox/-/raw/master/meson.build).
 - **Wave 0 of `docs/plans/consolidation-plan.md`**, audited against `origin/dev` at
-  `c47ec70bad`:
+  `e4612ecee0`:
   - 0.0, 0.8 and 0.10 are done.
   - 0.6 (MSRV) and 0.9 (MCP default) are partial but irrelevant to Flatpak testers.
   - 0.1 to 0.3 (log file, log mirror, crash marker) are open or partial and block a test round.

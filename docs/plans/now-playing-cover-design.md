@@ -8,7 +8,7 @@ created: 2026-12-03
 ---
 # The Now Playing cover casts its own colours, keeps a contour, and tints its ground
 
-Facts below are measured against `origin/dev` at `f736ff201b`. Line numbers
+Facts below are measured against `origin/dev` at `09b32a6f06`. Line numbers
 are starting points, not fences: a file list in this plan says where the work
 starts, and stopping is right only when the contract itself is wrong.
 
