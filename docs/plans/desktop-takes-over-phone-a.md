@@ -2,7 +2,7 @@
 slug: desktop-takes-over-phone-a
 worktree: /home/marvin/Projects/reprise-desktop-takes-over-phone-a
 branch: feature/desktop-takes-over-phone-a
-phase: planned
+phase: shipped
 codex_session:
 created: 2026-12-06
 ---
