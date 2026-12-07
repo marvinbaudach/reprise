@@ -16,7 +16,8 @@ use reprise_core::source_error::{FailureAction, FailureSurface, SourceError, Sou
 
 use super::releases_columns;
 use super::releases_empty_state::{
-    releases_empty_state_for, releases_scope_is_filtered, ReleasesEmptyState,
+    releases_empty_state_for, releases_scope_is_filtered, status_action_is_offered,
+    ReleasesEmptyState,
 };
 use super::releases_failure_ui::{
     failure_support, releases_failure_presentation, row_is_dimmed, update_failure_for_connectivity,
@@ -273,6 +274,15 @@ impl ReleasesView {
         self.shared.column_model.clone()
     }
 
+    /// `NET-1a`: follows the New Releases runtime's gate answer. See
+    /// [`super::releases_gate`].
+    pub(in crate::ui) fn follow_online_gate(
+        &self,
+        runtime: &crate::ui::artist_news::artist_news_worker::ArtistNewsRuntime,
+    ) {
+        super::releases_gate::follow(&self.shared, runtime);
+    }
+
     pub(in crate::ui) fn refresh(&self) {
         if let Err(error) = render_cache(&self.shared) {
             tracing::warn!(%error, "could not load Releases view");
@@ -425,6 +435,10 @@ fn apply_empty_state(shared: &Shared, state: ReleasesEmptyState, total: usize) {
     shared.status.set_icon_name(Some(icon));
     shared.status.set_title(&title);
     shared.status_button.set_label(&action);
+    shared.status_button.set_visible(status_action_is_offered(
+        state,
+        crate::ui::updates::news_fetch_allowed(&shared.conn),
+    ));
     shared.stack.set_visible_child_name(STATUS_PAGE);
 }
 
@@ -516,6 +530,11 @@ fn apply_footer(shared: &Shared, state: FeedFooterState) {
 }
 
 fn request_fetch(shared: &Rc<Shared>) {
+    // `NET-1a`: a fetch while the gate is shut would run as a no-op that still
+    // counts as the completed first fetch, so none is started at all.
+    if !crate::ui::updates::news_fetch_allowed(&shared.conn) {
+        return;
+    }
     if shared.fetching.replace(true) {
         return;
     }
@@ -604,7 +623,9 @@ fn fetch_from_database(
 }
 
 fn finish_fetch(shared: &Rc<Shared>, failure: Option<SourceError>) {
-    if failure.is_none() {
+    // `NET-1a`: a fetch the gate cut short reports no failure, but it did not
+    // finish the first fetch either.
+    if failure.is_none() && crate::ui::updates::news_fetch_allowed(&shared.conn) {
         if let Err(error) =
             reprise_core::library::settings::set_new_releases_fetch_completed(&shared.conn, true)
         {
@@ -739,3 +760,7 @@ fn apply_current_sort(shared: &Shared) {
 #[cfg(test)]
 #[path = "releases_view_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "releases_gate_tests.rs"]
+mod gate_tests;

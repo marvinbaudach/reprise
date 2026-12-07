@@ -308,7 +308,7 @@ fn releases_footer_projects_live_cache_progress_and_failure_states() {
     );
 }
 
-fn pump_until(label: &str, condition: impl Fn() -> bool) {
+pub(super) fn pump_until(label: &str, condition: impl Fn() -> bool) {
     let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
     while !condition() {
         while gtk4::glib::MainContext::default().iteration(false) {}
@@ -371,7 +371,7 @@ fn nr_33_releases_view_exposes_filters_seven_columns_and_footer() {
     );
 }
 
-fn insert_release(conn: &Db, mbid: &str, title: &str) {
+pub(super) fn insert_release(conn: &Db, mbid: &str, title: &str) {
     insert_release_at(conn, mbid, title, "2026-08-05");
 }
 
@@ -515,6 +515,7 @@ fn releases_reload_shows_live_progress_then_loaded_completion() {
     let conn = Rc::new(crate::test_db::open().unwrap());
     reprise_core::modules::set_enabled(&conn, &reprise_core::modules::NEW_RELEASES_MODULE, true)
         .unwrap();
+    reprise_core::online_sources::set_enabled(&conn, true).unwrap();
     reprise_core::library::settings::set_new_releases_last_completed_at(
         &conn,
         reprise_core::time::now_unix() - 360,
