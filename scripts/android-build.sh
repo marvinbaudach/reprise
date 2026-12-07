@@ -10,7 +10,9 @@
 # and NDK live somewhere else.
 set -euo pipefail
 
-repo_root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
+# The physical path: rustc embeds getcwd(), so a symlinked checkout would
+# otherwise slip past the path remap below.
+repo_root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)
 cd "$repo_root"
 
 export ANDROID_NDK_HOME="${ANDROID_NDK_HOME:-/opt/android-ndk}"
@@ -30,6 +32,27 @@ actual_ndk=$(sed -n 's/^Pkg\.Revision[[:space:]]*=[[:space:]]*//p' "$ANDROID_NDK
   exit 1
 }
 
+# One pinned Rust toolchain, for the same reason: a different rustc yields a
+# different `.so`, and F-Droid can only publish our signature on a build it can
+# reproduce byte for byte. The pin lives in android/rust-version.txt, which the
+# release workflow reads as well. RUSTUP_TOOLCHAIN selects it for this script
+# alone, so the developer's default toolchain stays theirs.
+[ -f "$repo_root/android/rust-version.txt" ] || { echo "android/rust-version.txt is missing — it pins the Rust toolchain every Android build uses" >&2; exit 1; }
+pinned_rust=$(tr -d '[:space:]' < "$repo_root/android/rust-version.txt")
+export RUSTUP_TOOLCHAIN="$pinned_rust"
+actual_rust=$(rustc --version 2>/dev/null | awk '{print $2}' || true)
+[ "$actual_rust" = "$pinned_rust" ] || {
+  echo "rustc is '${actual_rust:-unavailable}', but android/rust-version.txt pins $pinned_rust — run: rustup toolchain install $pinned_rust --profile minimal --target aarch64-linux-android,x86_64-linux-android" >&2
+  echo "rustc on PATH must be the rustup proxy: a distribution rustc ignores RUSTUP_TOOLCHAIN" >&2
+  exit 1
+}
+
+# RUSTFLAGS and CARGO_ENCODED_RUSTFLAGS both take precedence over the per-target
+# flags set below, which would drop the path remap without a word.
+for flags_variable in RUSTFLAGS CARGO_ENCODED_RUSTFLAGS; do
+  [ -z "${!flags_variable+set}" ] || { echo "$flags_variable is set and would override the path remap this script needs — unset it" >&2; exit 1; }
+done
+
 # The emulator is x86_64; arm64 is added when a real device is in play.
 target_triple="${ANDROID_TARGET:-x86_64-linux-android}"
 abi="${ANDROID_ABI:-x86_64}"
@@ -47,6 +70,18 @@ triple_snake="${target_triple//-/_}"
 export "CC_${triple_snake}=$cc"
 export "AR_${triple_snake}=$toolchain/llvm-ar"
 export "CARGO_TARGET_${triple_upper}_LINKER=$cc"
+
+# The cargo home and the checkout end up in the `.so` as panic-location and
+# debug paths, and they differ between machines. Remapped per target, so host
+# builds (build scripts, uniffi-bindgen) keep their own flags and caches.
+cargo_home="${CARGO_HOME:-$HOME/.cargo}"
+[ ! -d "$cargo_home" ] || cargo_home=$(cd "$cargo_home" && pwd -P)
+# Cargo splits CARGO_TARGET_<TRIPLE>_RUSTFLAGS on whitespace, so a path with a
+# space would break the remap into stray arguments.
+for remapped_path in "$repo_root" "$cargo_home"; do
+  [[ $remapped_path != *[[:space:]]* ]] || { echo "'$remapped_path' contains whitespace, which cargo splits the path remap at — use a checkout and a CARGO_HOME without spaces" >&2; exit 1; }
+done
+export "CARGO_TARGET_${triple_upper}_RUSTFLAGS=--remap-path-prefix=$cargo_home=/cargo --remap-path-prefix=$repo_root=/src"
 
 library_name=libreprise_android_ffi.so
 jni_dir="$repo_root/android/app/src/main/jniLibs/$abi"

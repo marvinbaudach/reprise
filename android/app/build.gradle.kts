@@ -52,6 +52,12 @@ android {
         version = release(37) { minorApiLevel = 1 }
     }
 
+    // F-Droid and IzzyOnDroid reject the encrypted dependency blob Gradle adds to the APK signing block.
+    // The bundle keeps its copy: Play reads it for the SDK index.
+    dependenciesInfo {
+        includeInApk = false
+    }
+
     // The same pin scripts/android-build.sh and the release workflow use.
     ndkVersion = rootProject.file("ndk-version.txt").let { pin ->
         check(pin.exists()) { "android/ndk-version.txt is missing: it pins the NDK every Android build uses" }
@@ -62,8 +68,8 @@ android {
         applicationId = "io.github.marvinbaudach.reprise"
         minSdk = 26
         targetSdk = 37
-        versionCode = 319
-        versionName = "0.1.319"
+        versionCode = 320
+        versionName = "0.1.320"
         buildConfigField("String", "REPRISE_CORE_VERSION", "\"${workspacePackageValue("version")}\"")
         buildConfigField("String", "REPRISE_CORE_LICENSE", "\"${workspacePackageValue("license")}\"")
         buildConfigField("String", "REPRISE_MOBILE_LICENSE", "\"GPL-3.0-or-later\"")
@@ -97,9 +103,12 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
             )
-            signingConfig = signingConfigs.getByName(
-                if (hasReleaseSigningConfig) "releaseUpload" else "debug",
-            )
+            // fdroidserver strips a release signing config by deleting every line that matches
+            // `^[\t ]*signingConfig\s*[= ]\s*[^ ]*$`: no space may follow the `=`, or the line
+            // survives and the F-Droid build is signed with the debug key. So the choice is made
+            // on its own line, under a name that does not match, and the assignment is a bare call.
+            val signingConfigName = if (hasReleaseSigningConfig) "releaseUpload" else "debug"
+            signingConfig = signingConfigs.getByName(signingConfigName)
         }
     }
 

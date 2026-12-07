@@ -22,7 +22,14 @@ with path.open(encoding="utf-8") as stream:
     workflow = yaml.safe_load(stream)
 assert isinstance(workflow, dict), "workflow root must be a mapping"
 jobs = workflow.get("jobs", {})
-assert set(jobs) == {"gate", "flatpak", "apk", "publish", "flatpak-remote"}, jobs.keys()
+assert set(jobs) == {
+    "gate",
+    "flatpak",
+    "apk",
+    "publish",
+    "android-release",
+    "flatpak-remote",
+}, jobs.keys()
 
 # The signed update repository publishes only after the release itself, only from
 # main, and only once the owner has switched it on.
@@ -343,6 +350,107 @@ assert "${{ steps.bundle.outputs.aab }}.sha256" in apk_upload.get("with", {}).ge
     "the bundle and its checksum must travel in the Android artifact"
 )
 
+# A different rustc builds a different `.so`, so the toolchain is pinned in a file the
+# workflow and scripts/android-build.sh both read.
+rust_install = named_step("apk", "Install the pinned Rust toolchain and Android targets")
+rust_install_run = rust_install.get("run", "")
+assert "android/rust-version.txt" in rust_install_run, (
+    "the APK job must read the Rust pin from android/rust-version.txt"
+)
+assert re.search(r'rustup toolchain install "\$rust_version"', rust_install_run), (
+    "the APK job must install the pinned toolchain, not whatever stable is"
+)
+assert "aarch64-linux-android,x86_64-linux-android" in rust_install_run, (
+    "the pinned toolchain must carry both Android targets"
+)
+assert "rustup target add" not in rust_install_run, (
+    "targets must come with the pinned toolchain, not the runner's default"
+)
+
+# F-Droid's `Binaries:` substitutes only the version, and the release tag is the desktop
+# version, so the APK gets a release of its own, tagged with the Android version.
+android_release = jobs["android-release"]
+assert "publish" in android_release.get("needs", []), (
+    "the Android release must wait for the desktop release"
+)
+assert android_release.get("if") == "needs.publish.result == 'success'", (
+    "the Android release must run only after the desktop release was published"
+)
+assert android_release.get("permissions", {}).get("contents") == "write", (
+    "the Android release job must be allowed to create a release"
+)
+android_release_steps = android_release.get("steps", [])
+android_create = next(
+    (step for step in android_release_steps if "gh release create" in step.get("run", "")),
+    None,
+)
+assert android_create, "the Android release job must create a release"
+android_create_run = android_create["run"]
+tag_check = android_create_run.find("git/ref/tags/android-v")
+create_command = android_create_run.find('gh release create "android-v$ANDROID_VERSION"')
+assert 0 <= tag_check < create_command, (
+    "the Android tag must be looked up before the release is created"
+)
+# The existence check fails closed: only an explicit 404 means "absent", because a
+# guessed "absent" lets the cleanup delete a release that is already published.
+tag_lookup = next(
+    line for line in android_create_run.splitlines() if "git/ref/tags/android-v" in line
+)
+assert "--include" in tag_lookup, "the tag lookup must read the HTTP status"
+assert "/dev/null 2>&1" not in tag_lookup, (
+    "the tag lookup must not discard its status; any error would count as 'absent'"
+)
+assert re.search(r'^\s*status=\$\(.*<<< "\$response"\)$', android_create_run, flags=re.MULTILINE), (
+    "the tag lookup status must be read from the response, not assigned"
+)
+existing_branch = re.search(
+    r"^\s*200\)\n(.*?)^\s*;;$", android_create_run, flags=re.MULTILINE | re.DOTALL
+)
+assert existing_branch and "exit 0" in existing_branch.group(1), (
+    "an existing Android tag must end the step successfully before any release is created"
+)
+assert re.search(r"^\s*404\) ;;$", android_create_run, flags=re.MULTILINE), (
+    "only an explicit HTTP 404 may continue to the release creation"
+)
+assert re.search(r"^\s*\*\)\n(?:.*\n)*?\s*exit 1$", android_create_run, flags=re.MULTILINE), (
+    "any status other than 200 and 404 must fail the step"
+)
+assert '--target "$GITHUB_SHA"' in android_create_run, (
+    "the Android release must target this run's commit, which the cleanup compares against"
+)
+assert "--latest=false" in android_create_run, (
+    "the Android release must never take 'latest' from the desktop release"
+)
+assert '"dist/Reprise-Android-$ANDROID_VERSION.apk"' in android_create_run
+assert '"dist/Reprise-Android-$ANDROID_VERSION.apk.sha256"' in android_create_run, (
+    "the Android release carries the APK and its checksum"
+)
+assert ".aab" not in android_create_run and ".flatpak" not in android_create_run, (
+    "the Android release carries only the APK and its checksum"
+)
+android_cleanup = next(
+    step for step in android_release_steps if "gh release delete" in step.get("run", "")
+)
+assert "failure()" in android_cleanup.get("if", ""), "a failed Android release must be cleaned up"
+assert "steps.create.outputs.attempted == 'true'" in android_cleanup.get("if", ""), (
+    "the Android cleanup must run only when this run started creating the release"
+)
+assert "--cleanup-tag" in android_cleanup["run"], (
+    "the Android cleanup must remove the tag its release created"
+)
+assert "android-v$ANDROID_VERSION" in android_cleanup["run"], (
+    "the Android cleanup must delete the Android release"
+)
+assert "--json targetCommitish" in android_cleanup["run"] and (
+    '== "$GITHUB_SHA"' in android_cleanup["run"]
+), "the Android cleanup must delete only a release targeting this run's commit"
+assert "$TAG" not in android_cleanup["run"], (
+    "the Android cleanup must never touch the published desktop release"
+)
+assert "always()" not in android_release.get("if", ""), (
+    "a skipped or failed desktop release must skip the Android release"
+)
+
 publish = jobs["publish"]
 assert "gate" in publish.get("needs", []), "publish job must have gate outputs in scope"
 assert "github.event_name != 'pull_request'" in publish.get("if", ""), (
@@ -440,7 +548,7 @@ require 'EXPECTED_DESKTOP_VERSION: \$\{\{ needs\.gate\.outputs\.desktop_version 
 reject 'expected=\$\{\{ needs\.gate\.outputs\.desktop_version \}\}' \
     "Flatpak gate output must not be spliced into shell source"
 
-create_line=$(rg -n 'gh release create' "$workflow" | cut -d: -f1)
+create_line=$(rg -n 'gh release create "\$TAG"' "$workflow" | cut -d: -f1)
 verify_line=$(rg -n 'gh release view.*--json assets' "$workflow" | cut -d: -f1)
 publish_line=$(rg -n 'gh release edit.*--draft=false.*--latest' "$workflow" | cut -d: -f1)
 [[ -n $create_line && -n $verify_line && -n $publish_line ]] || \

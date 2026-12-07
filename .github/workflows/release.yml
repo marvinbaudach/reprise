@@ -478,8 +478,14 @@ jobs:
       - name: Resolve the Gradle plugins
         run: scripts/resolve-gradle-plugins.sh
 
-      - name: Add Android Rust targets
-        run: rustup target add aarch64-linux-android x86_64-linux-android
+      # A different rustc builds a different `.so`, so the Rust toolchain is
+      # pinned like the NDK below: android/rust-version.txt names it, and
+      # scripts/android-build.sh refuses any other.
+      - name: Install the pinned Rust toolchain and Android targets
+        run: |
+          rust_version=$(tr -d '[:space:]' < android/rust-version.txt)
+          rustup toolchain install "$rust_version" --profile minimal \
+            --target aarch64-linux-android,x86_64-linux-android
 
       # Only a push writes caches: a pull request's entries are scoped to its own
       # ref, and nothing else can read them. The save sits right behind the
@@ -513,7 +519,9 @@ jobs:
 
       # The runner image's preinstalled NDK moves with the image, and a
       # different NDK builds a different `.so`. android/ndk-version.txt pins
-      # one; installing it is a no-op where it is already there.
+      # one (the Rust toolchain above is pinned the same way by
+      # android/rust-version.txt); installing it is a no-op where it is
+      # already there.
       - name: Install the pinned Android NDK
         run: |
           printf 'y\n' | "${ANDROID_HOME:?}/cmdline-tools/latest/bin/sdkmanager" \
@@ -874,6 +882,72 @@ jobs:
       - name: Remove stale draft and any draft-created tag
         if: failure()
         run: gh release delete "$TAG" --yes --cleanup-tag || true
+
+  # F-Droid's `Binaries:` substitutes only the version, and the release tag is the
+  # desktop version, so the APK also gets a release of its own, tagged with the
+  # Android version. A release that moved only the desktop version leaves it be.
+  android-release:
+    name: Publish the Android release for F-Droid
+    needs: [gate, publish]
+    if: needs.publish.result == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ needs.gate.outputs.tag }}
+      ANDROID_VERSION: ${{ needs.gate.outputs.android_version }}
+    steps:
+      - name: Download universal APK
+        uses: actions/download-artifact@v8
+        with:
+          name: reprise-apk-${{ needs.gate.outputs.android_version }}
+          path: dist
+
+      - name: Create the Android release unless its tag exists
+        id: create
+        run: |
+          set -euo pipefail
+          # Only an explicit 404 means "absent". Any other answer, or none, fails the
+          # step: guessing "absent" would let the cleanup delete a published release.
+          # gh reports a 404 on stderr as well; the status line on stdout is what counts.
+          response=$(gh api --include "repos/$GITHUB_REPOSITORY/git/ref/tags/android-v$ANDROID_VERSION" || true)
+          status=$(sed -n '1s|^HTTP/[0-9.]* \([0-9][0-9][0-9]\).*|\1|p' <<< "$response")
+          case "$status" in
+            200)
+              echo "android-v$ANDROID_VERSION already exists; the Android version did not move in $TAG." \
+                >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+              ;;
+            404) ;;
+            *)
+              echo "Could not tell whether android-v$ANDROID_VERSION exists (HTTP status '${status:-none}')" >&2
+              exit 1
+              ;;
+          esac
+          notes="Android app $ANDROID_VERSION, published with the desktop release $TAG."
+          notes+=" This release exists so F-Droid can fetch the signed APK; see $TAG for the changelog."
+          # Marks that this run found the tag absent and is creating it.
+          echo "attempted=true" >> "$GITHUB_OUTPUT"
+          gh release create "android-v$ANDROID_VERSION" \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" \
+            --latest=false \
+            --title "Reprise Android $ANDROID_VERSION" \
+            --notes "$notes" \
+            "dist/Reprise-Android-$ANDROID_VERSION.apk" \
+            "dist/Reprise-Android-$ANDROID_VERSION.apk.sha256"
+
+      - name: Remove a half-created Android release
+        if: failure() && steps.create.outputs.attempted == 'true'
+        run: |
+          # Delete only a release this run created: it targets this run's commit.
+          target=$(gh release view "android-v$ANDROID_VERSION" --repo "$GITHUB_REPOSITORY" \
+            --json targetCommitish --jq .targetCommitish || true)
+          if [[ $target == "$GITHUB_SHA" ]]; then
+            gh release delete "android-v$ANDROID_VERSION" --repo "$GITHUB_REPOSITORY" --yes --cleanup-tag || true
+          fi
 
   flatpak-remote:
     name: Publish signed Flatpak repository

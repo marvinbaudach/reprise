@@ -26,6 +26,10 @@ published and marked latest:
 - `Reprise-Android-<android-version>.apk`
 - `Reprise-Android-<android-version>.apk.sha256`
 
+When the Android version moved, a second release `android-v<android-version>` follows at the same
+commit with that APK and its checksum only, never marked latest, so F-Droid can fetch the signed
+APK (see "Reproducible builds and F-Droid" in `docs/releasing-android.md`).
+
 The automated CI and GitHub release jobs build
 `io.github.marvinbaudach.Reprise.yml` from the checked-out tree. That root
 manifest deliberately uses `type: dir` and `path: .`, so it remains buildable

@@ -157,6 +157,7 @@ require_executable scripts/tests/shared-literal-comment-stripping.sh
 require_executable scripts/tests/duration-format-parity.sh
 require_executable scripts/tests/msrv.sh
 require_executable scripts/tests/resolve-gradle-plugins.sh
+require_executable scripts/tests/android-build-reproducible.sh
 require_executable scripts/tests/github-flow.sh
 require_executable .github/tests/flatpak-cargo-sources.sh
 require_executable .github/tests/dependabot-flatpak-sources.sh
@@ -369,6 +370,8 @@ scripts/tests/project-quality.sh
 scripts/tests/weekly-portfolio-sync.sh
 # The Gradle plugin retry (#1451) runs against stub gradlew, curl and sleep.
 scripts/tests/resolve-gradle-plugins.sh
+# The Android build pins its toolchain and remaps paths (fakes, no NDK).
+scripts/tests/android-build-reproducible.sh
 # These three had no caller at all — not here, not in CI, not in the merge gate.
 # They were written, they pass, and nothing ever ran them.
 scripts/tests/architecture-size-limits.sh
