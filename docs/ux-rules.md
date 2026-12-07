@@ -8387,6 +8387,14 @@ listening statistics.
   is still running. Covered by
   `pod_28_a_refresh_completes_while_a_fill_up_is_still_downloading` and
   `pod_28_downloads_and_feed_work_take_separate_lanes`.
+- **POD-29** [active] [gtk] — A podcast or YouTube channel group header
+  answers the pointer. Hovering the header row of a source group paints the
+  shared hover tint (`@reprise_hover_bg`, the one POD-20 gives the episode
+  rows) on the header's own surface, so a header that opens on click looks
+  like it does. A header whose source is syncing (POD-26) is locked and shows
+  no hover, because the click it would invite does nothing. Covered by
+  `pod_29_a_group_header_paints_a_hover_state` and
+  `pod_29_a_syncing_group_header_shows_no_hover`.
 
 ## AG. Runtime service (headless control)
 
