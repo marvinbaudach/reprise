@@ -138,6 +138,7 @@ fn remote_review_preserves_raw_current_tag_for_guarded_apply() {
     let dir = tempfile::tempdir().unwrap();
     let path = fixture(dir.path(), "padded.flac", " Old artist ", "Album");
     let conn = crate::db::Db::open_in_memory().unwrap();
+    crate::online_sources::set_enabled(&conn, true).unwrap();
     let ids = seed(&conn, std::slice::from_ref(&path));
     let mut resolver = PaddedRemoteResolver;
     let outcome = LibraryDoctor::new(&conn)

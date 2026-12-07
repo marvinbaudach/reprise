@@ -4,7 +4,7 @@ use std::rc::Rc;
 
 use reprise_core::updates::{Feed, FeedRefresh};
 
-use super::{fetch_from_database, FeedProgress, NewReleasesPopover};
+use super::{fetch_from_database, news_fetch_allowed, FeedProgress, NewReleasesPopover};
 use crate::ui::concerts::{ConcertsProgress, ConcertsRequest};
 use crate::ui::one_shot_task;
 
@@ -42,17 +42,12 @@ impl NewReleasesPopover {
         }
         let plan = FetchPlan::for_trigger(trigger);
         self.progress.replace(FeedProgress::default());
-        let news_enabled = reprise_core::modules::is_enabled(
-            &self.conn,
-            &reprise_core::modules::NEW_RELEASES_MODULE,
-        )
-        .unwrap_or(false);
+        let news_enabled = news_fetch_allowed(&self.conn);
         let concerts_enabled = plan.include_concerts
-            && reprise_core::modules::is_enabled(
+            && reprise_core::online_sources::network_allowed_or_off(
                 &self.conn,
                 &reprise_core::modules::CONCERTS_MODULE,
             )
-            .unwrap_or(false)
             && reprise_core::concerts::config::credentials(&self.conn)
                 .is_ok_and(|credentials| !credentials.is_empty());
         let mut feeds = Vec::new();
@@ -210,3 +205,7 @@ impl NewReleasesPopover {
         self.show_content();
     }
 }
+
+#[cfg(test)]
+#[path = "popover_gate_tests.rs"]
+mod gate_tests;

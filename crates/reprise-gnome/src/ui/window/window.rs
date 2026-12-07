@@ -299,6 +299,7 @@ pub fn build(
         track_list.shared_cover_loader(),
         artist_portrait.clone(),
     );
+    releases_view.follow_online_gate(&artist_news);
     let source_views = super::source_views::install(
         conn,
         &podcasts_runtime,

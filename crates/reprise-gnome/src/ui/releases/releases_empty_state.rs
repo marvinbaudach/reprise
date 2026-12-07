@@ -24,6 +24,17 @@ pub(super) fn releases_empty_state_for(
     }
 }
 
+/// `NET-1a`: whether the status page offers its button. "Fetch now" is a
+/// network request, so it is not offered while New Releases may not make one;
+/// "Show all releases" is local and always is.
+pub(super) fn status_action_is_offered(state: ReleasesEmptyState, fetch_allowed: bool) -> bool {
+    match state {
+        ReleasesEmptyState::NeverFetched | ReleasesEmptyState::Empty => fetch_allowed,
+        ReleasesEmptyState::NoResults => true,
+        ReleasesEmptyState::List => false,
+    }
+}
+
 pub(super) fn releases_scope_is_filtered(filter: &ReleasesFilter, query: &str) -> bool {
     !filter.is_widest() || !query.trim().is_empty()
 }
@@ -31,6 +42,19 @@ pub(super) fn releases_scope_is_filtered(filter: &ReleasesFilter, query: &str) -
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn net_1a_the_status_page_offers_fetch_now_only_while_a_fetch_may_run() {
+        for state in [ReleasesEmptyState::NeverFetched, ReleasesEmptyState::Empty] {
+            assert!(status_action_is_offered(state, true), "{state:?}");
+            assert!(!status_action_is_offered(state, false), "{state:?}");
+        }
+        assert!(
+            status_action_is_offered(ReleasesEmptyState::NoResults, false),
+            "showing every release is local and stays available"
+        );
+        assert!(!status_action_is_offered(ReleasesEmptyState::List, true));
+    }
 
     #[test]
     fn fil_6_releases_empty_state_matrix_has_one_next_step() {

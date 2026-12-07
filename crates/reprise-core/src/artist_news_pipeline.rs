@@ -120,7 +120,7 @@ where
 {
     let started_at = crate::time::now_unix();
     let mut completion_time = || crate::time::now_unix();
-    refresh_with_progress_at(
+    refresh_while_allowed_at(
         db,
         today,
         started_at,
@@ -131,6 +131,7 @@ where
             on_progress: &mut on_progress,
             completion_time: &mut completion_time,
         },
+        &mut || new_releases_gate_open(db),
     )
 }
 
@@ -162,6 +163,14 @@ where
     )
 }
 
+/// `NET-1a`: whether New Releases may make a request right now — the module
+/// is on **and** the global online-sources gate is open. A state that cannot be
+/// read counts as off.
+fn new_releases_gate_open(db: &crate::db::Db) -> bool {
+    crate::online_sources::network_allowed_or_off(db, &crate::modules::NEW_RELEASES_MODULE)
+}
+
+#[cfg(test)]
 pub(crate) fn refresh_with_progress_at<F, P, C>(
     db: &crate::db::Db,
     today: Date,
@@ -169,6 +178,27 @@ pub(crate) fn refresh_with_progress_at<F, P, C>(
     scope: FetchScope,
     force: bool,
     hooks: &mut RefreshHooks<'_, F, P, C>,
+) -> Result<RefreshReport, NewsError>
+where
+    F: FnMut(&str) -> Result<String, FetchError>,
+    P: FnMut(RefreshProgress),
+    C: FnMut() -> i64,
+{
+    refresh_while_allowed_at(db, today, now, scope, force, hooks, &mut || true)
+}
+
+/// The refresh loop. `may_continue` is asked before every candidate, so a
+/// run the gate was shut under stops requesting (`NET-1a`) instead of
+/// finishing the list it started; the candidates it never reached are
+/// reported as skipped, as for any early stop.
+pub(crate) fn refresh_while_allowed_at<F, P, C>(
+    db: &crate::db::Db,
+    today: Date,
+    now: i64,
+    scope: FetchScope,
+    force: bool,
+    hooks: &mut RefreshHooks<'_, F, P, C>,
+    may_continue: &mut dyn FnMut() -> bool,
 ) -> Result<RefreshReport, NewsError>
 where
     F: FnMut(&str) -> Result<String, FetchError>,
@@ -184,6 +214,7 @@ where
         ..RefreshReport::default()
     };
     (hooks.on_progress)(RefreshProgress { checked: 0, total });
+    let mut gate_stopped = false;
     let refresh_result = (|| -> Result<(), NewsError> {
         let local_track_counts =
             crate::artist_news_query::local_album_track_counts(conn).map_err(database_error)?;
@@ -194,6 +225,15 @@ where
         // since both mean the source answered.
         let mut consecutive_failures = 0usize;
         for (index, candidate) in candidates.into_iter().enumerate() {
+            if !may_continue() {
+                report.artists_skipped = total - index;
+                gate_stopped = true;
+                tracing::info!(
+                    skipped = report.artists_skipped,
+                    "New Releases: check stopped, online sources were switched off"
+                );
+                break;
+            }
             let completed = RefreshProgress {
                 checked: index + 1,
                 total,
@@ -326,7 +366,7 @@ where
             crate::artist_news_history::enforce_retention(db, now).map_err(database_error)
         })
         .and_then(|()| {
-            if report.failures.is_empty() || report.artists_fetched > 0 {
+            if !gate_stopped && (report.failures.is_empty() || report.artists_fetched > 0) {
                 crate::library::settings::set_new_releases_last_completed_at(
                     db,
                     (hooks.completion_time)(),

@@ -4059,7 +4059,20 @@ property is set and yet nothing happens.
   except the three sidebar entries — subscriptions, favorites and images
   already cached locally are left untouched. Per source and module, YouTube
   additionally has its own module flag, independent of Podcasts (issue #96):
-  "Podcasts off + YouTube on" is a valid state.
+  "Podcasts off + YouTube on" is a valid state. *Amended 2026-12-07: the gate
+  also stands in front of every New Releases request — the background refresh,
+  the manual "Fetch now" and the release-cover cells' Cover Art Archive
+  downloads — and in front of the Library Doctor's MusicBrainz/AcoustID pass.
+  The status page offers no "Fetch now" while the gate is shut, and a cover
+  cell that went without a download fetches it as soon as the gate opens.
+  The gate is read again while work is running: a New Releases refresh stops
+  before its next artist, reporting what it had done and not counting as a
+  completed check, and a Library Doctor scan stops asking the network before
+  its next album. The Doctor enforces it in core: a scan asked for the remote
+  pass while the gate is shut, or shut during the pass, finishes local-only and
+  is stored as such, whatever the persisted suggestion preference says. A new
+  release's notification still shows a cover that is already cached; only the
+  download waits for the gate.*
 - **NET-2** [replaced by NET-2a] [core] — Updates protect demonstrable prior use:
   existing downloaded covers or portraits activate their module, existing
   library databases keep Online Lyrics, and a previously active
