@@ -7,10 +7,13 @@ pub(super) struct OnlineModuleTestHandles {
     pub(super) preferences: Rc<crate::ui::preferences::PreferencesContext>,
     pub(super) cover_batch: Rc<crate::ui::cover_download_batch::CoverDownloadBatch>,
     pub(super) lyrics_batch: Rc<crate::ui::lyrics_batch::LyricsBatch>,
-    stats: super::content_stack::DeferredPage<crate::ui::stats::stats_view::StatsView>,
-    podcasts: super::content_stack::DeferredPage<crate::ui::podcasts::PodcastsView>,
-    youtube: super::content_stack::DeferredPage<crate::ui::podcasts::PodcastsView>,
-    radio: super::content_stack::DeferredPage<crate::ui::radio::RadioView>,
+    pub(super) sidebar: Rc<crate::ui::sidebar::Sidebar>,
+    pub(super) track_list: Rc<crate::ui::track_list::TrackList>,
+    pub(super) device_sync: Rc<crate::ui::device_sync::device_sync_runtime::DeviceSyncRuntime>,
+    pub(super) stats: super::content_stack::DeferredPage<crate::ui::stats::stats_view::StatsView>,
+    pub(super) podcasts: super::content_stack::DeferredPage<crate::ui::podcasts::PodcastsView>,
+    pub(super) youtube: super::content_stack::DeferredPage<crate::ui::podcasts::PodcastsView>,
+    pub(super) radio: super::content_stack::DeferredPage<crate::ui::radio::RadioView>,
 }
 
 impl OnlineModuleTestHandles {
@@ -35,25 +38,9 @@ thread_local! {
     static HANDLES: RefCell<Option<OnlineModuleTestHandles>> = const { RefCell::new(None) };
 }
 
-pub(super) fn publish(
-    preferences: &Rc<crate::ui::preferences::PreferencesContext>,
-    cover_batch: &Rc<crate::ui::cover_download_batch::CoverDownloadBatch>,
-    lyrics_batch: &Rc<crate::ui::lyrics_batch::LyricsBatch>,
-    stats: &super::content_stack::DeferredPage<crate::ui::stats::stats_view::StatsView>,
-    podcasts: &super::content_stack::DeferredPage<crate::ui::podcasts::PodcastsView>,
-    youtube: &super::content_stack::DeferredPage<crate::ui::podcasts::PodcastsView>,
-    radio: &super::content_stack::DeferredPage<crate::ui::radio::RadioView>,
-) {
+pub(super) fn publish(published: OnlineModuleTestHandles) {
     HANDLES.with(|handles| {
-        handles.replace(Some(OnlineModuleTestHandles {
-            preferences: preferences.clone(),
-            cover_batch: cover_batch.clone(),
-            lyrics_batch: lyrics_batch.clone(),
-            stats: stats.clone(),
-            podcasts: podcasts.clone(),
-            youtube: youtube.clone(),
-            radio: radio.clone(),
-        }));
+        handles.replace(Some(published));
     });
 }
 

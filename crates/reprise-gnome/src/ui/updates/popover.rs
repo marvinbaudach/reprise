@@ -683,20 +683,42 @@ pub(in crate::ui) fn install(
     state.retain_for_window(window);
 }
 
-fn fetch_from_database(
+/// How a New Releases refresh worker ended.
+pub(in crate::ui) enum NewsFetch {
+    /// The refresh ran; its report says whether it reached every artist.
+    Ran(reprise_core::artist_news::RefreshReport),
+    /// `NET-1a`: the gate (the switch or the New Releases module) was closed,
+    /// so nothing was requested.
+    GateClosed,
+}
+
+impl NewsFetch {
+    /// Whether the refresh went to the end, which is what counts as the first
+    /// full fetch. `artists_skipped` is set when a run stopped early: by the
+    /// gate, or by consecutive failures (which also count in `failed`).
+    pub(in crate::ui) fn completed(&self) -> bool {
+        match self {
+            Self::Ran(report) => report.failed == 0 && report.artists_skipped == 0,
+            Self::GateClosed => false,
+        }
+    }
+}
+
+pub(in crate::ui) fn fetch_from_database(
     database_path: &Path,
     force: bool,
     on_progress: &mut dyn FnMut(reprise_core::artist_news::RefreshProgress),
-) -> Result<reprise_core::artist_news::RefreshReport, reprise_core::artist_news::NewsError> {
+) -> Result<NewsFetch, reprise_core::artist_news::NewsError> {
     let conn = reprise_core::db::Db::open_migrated(Some(database_path))
         .map_err(|error| reprise_core::artist_news::NewsError::Database(error.to_string()))?;
     if !news_fetch_allowed(&conn) {
-        return Ok(reprise_core::artist_news::RefreshReport::default());
+        return Ok(NewsFetch::GateClosed);
     }
     let today = reprise_core::time::local_today();
     let scope = reprise_core::artist_news::configured_fetch_scope(&conn)
         .map_err(|error| reprise_core::artist_news::NewsError::Database(error.to_string()))?;
     reprise_core::artist_news::refresh_with_progress(&conn, today, scope, force, on_progress)
+        .map(NewsFetch::Ran)
 }
 
 #[cfg(test)]
