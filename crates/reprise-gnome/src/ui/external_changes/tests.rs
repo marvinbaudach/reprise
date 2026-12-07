@@ -53,6 +53,7 @@ fn read_and_plan_surfaces_a_foreign_playlist_and_advances_the_cursor() {
             sidebar: true,
             track_list: true,
             conversion: false,
+            online_sources: false,
         }
     );
 }
@@ -87,6 +88,38 @@ fn read_and_plan_ignores_a_foreign_settings_only_change() {
 }
 
 #[test]
+fn net_1a_a_foreign_online_sources_switch_write_plans_an_online_module_refresh() {
+    // The fixture starts with the switch on; turning it off is the change.
+    let conn = migrated();
+    reprise_core::online_sources::set_enabled(&conn, false).unwrap();
+
+    let (_, plan) = read_and_plan(&conn, 0, None);
+
+    assert_eq!(
+        plan,
+        RefreshPlan {
+            online_sources: true,
+            ..RefreshPlan::default()
+        },
+        "the switch is the one foreign setting the running runtimes must apply"
+    );
+}
+
+#[test]
+fn net_1a_the_apps_own_online_sources_switch_write_plans_nothing() {
+    // The fixture starts with the switch on; turning it off is the change.
+    let conn = migrated();
+    reprise_core::online_sources::set_enabled(&conn, false).unwrap();
+
+    let (_, plan) = read_and_plan(&conn, 0, Some(writer_token()));
+
+    assert!(
+        plan.is_empty(),
+        "the in-app toggle already refreshes the runtimes itself"
+    );
+}
+
+#[test]
 fn external_playlist_reaches_the_connected_device_picker() {
     let device_root = tempfile::tempdir().unwrap();
     let conn = Rc::new(crate::test_db::open_fresh().unwrap());
@@ -113,6 +146,7 @@ fn external_playlist_reaches_the_connected_device_picker() {
             sidebar: true,
             track_list: true,
             conversion: false,
+            online_sources: false,
         },
     );
 

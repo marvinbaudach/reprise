@@ -98,6 +98,37 @@ fn an_unrelated_module_toggle_does_not_refresh_online_source_views() {
 
 #[test]
 #[ignore = "requires a display; run via xvfb-run"]
+fn net_1a_an_external_online_sources_switch_change_refreshes_the_running_runtimes() {
+    let _main_context = crate::ui::test_main_context::lock_main_context();
+    let handles = build_online_module_handles();
+    let refreshes = Rc::new(Cell::new(0));
+    handles.preferences.set_on_online_module_state_changed({
+        let refreshes = refreshes.clone();
+        move || refreshes.set(refreshes.get() + 1)
+    });
+    // The write another process makes: straight to the shared database, with
+    // no in-app toggle and so no `refresh_online_module_state` of its own.
+    reprise_core::online_sources::set_enabled(&handles.preferences.conn, false)
+        .expect("foreign write");
+    let plan = crate::ui::external_changes::RefreshPlan {
+        online_sources: true,
+        ..crate::ui::external_changes::RefreshPlan::default()
+    };
+
+    super::window_runtime_wiring::external_changes_wiring::refresh_online_sources(
+        &Rc::downgrade(&handles.preferences),
+        &plan,
+    );
+
+    assert_eq!(
+        refreshes.get(),
+        1,
+        "the foreign switch write must reach the online-source views"
+    );
+}
+
+#[test]
+#[ignore = "requires a display; run via xvfb-run"]
 fn net_5_enabling_artwork_through_preferences_starts_the_wired_cover_pass() {
     let _main_context = crate::ui::test_main_context::lock_main_context();
     let handles = build_online_module_handles();

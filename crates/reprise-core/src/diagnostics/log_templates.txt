@@ -1196,6 +1196,7 @@ crates/reprise-gnome/src/ui/window/window_decorations.rs	window decoration mode 
 crates/reprise-gnome/src/ui/window/window_decorations.rs	window surface is not a GDK toplevel; decoration request skipped
 crates/reprise-gnome/src/ui/window/window_external_changes_wiring.rs	could not refresh the visible device-sync page after an external change
 crates/reprise-gnome/src/ui/window/window_external_changes_wiring.rs	external change: device-sync refresh skipped: runtime is gone
+crates/reprise-gnome/src/ui/window/window_external_changes_wiring.rs	external change: online-sources refresh skipped: preferences are gone
 crates/reprise-gnome/src/ui/window/window_external_changes_wiring.rs	external change: sidebar refresh skipped: sidebar is gone
 crates/reprise-gnome/src/ui/window/window_external_changes_wiring.rs	external change: track list reload skipped: track list is gone
 crates/reprise-gnome/src/ui/window/window_first_paint.rs	main window built

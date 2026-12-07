@@ -1,9 +1,10 @@
 //! Live refresh for writes this process did not make.
 
 use std::path::Path;
-use std::rc::Rc;
+use std::rc::{Rc, Weak};
 
 use crate::ui::device_sync::device_sync_runtime::DeviceSyncRuntime;
+use crate::ui::preferences::PreferencesContext;
 use crate::ui::sidebar::Sidebar;
 use crate::ui::track_list::TrackList;
 
@@ -27,6 +28,25 @@ pub(in crate::ui) fn refresh_device_sync(
     }
 }
 
+/// `NET-1a`: another process flipped the global online-sources switch. The
+/// running runtimes cache the permission it derives (release-cover mirror,
+/// concerts, portraits, ...), so they re-derive it exactly as after an in-app
+/// toggle.
+pub(in crate::ui) fn refresh_online_sources(
+    preferences: &Weak<PreferencesContext>,
+    plan: &crate::ui::external_changes::RefreshPlan,
+) {
+    if !plan.online_sources {
+        return;
+    }
+    match preferences.upgrade() {
+        Some(preferences) => preferences.refresh_online_module_state("external change"),
+        None => {
+            tracing::warn!("external change: online-sources refresh skipped: preferences are gone");
+        }
+    }
+}
+
 /// Wires the external-changes live refresh (multi-frontend-core package C):
 /// mutations written to the same database by another process (CLI/MCP) reach
 /// the running app through the change log and `events::Notifier`. The app's own
@@ -39,7 +59,9 @@ pub(super) fn start_external_changes_refresh(
     track_list: &Rc<TrackList>,
     sidebar: &Rc<Sidebar>,
     device_sync: &Rc<DeviceSyncRuntime>,
+    preferences: &Rc<PreferencesContext>,
 ) {
+    let preferences = Rc::downgrade(preferences);
     let sidebar = Rc::downgrade(sidebar);
     let track_list = Rc::downgrade(track_list);
     let device_sync = Rc::downgrade(device_sync);
@@ -65,6 +87,7 @@ pub(super) fn start_external_changes_refresh(
                     }
                 }
             }
+            refresh_online_sources(&preferences, &plan);
             if plan.sidebar {
                 match device_sync.upgrade() {
                     Some(device_sync) => refresh_device_sync(&device_sync, &plan),
