@@ -137,6 +137,12 @@
     <!-- One entry per promoted release, not per merge into dev. Every merge
          raises the workspace version; only a promotion to main ships one.
          See docs/agents/branching.md and RELEASING.md. -->
+    <release version="0.1.404" date="2026-12-07" type="stable">
+      <description>
+        <p>ListenBrainz scrobbling no longer stops when a submission is refused: the status says what happened and queued listens are kept. ListenBrainz now shows one connection status with a button that matches it. Last.fm scrobbling has been removed, and the credentials it stored are deleted. The Android app can now be built reproducibly, so F-Droid can ship it under Reprise's signature.</p>
+        <p xml:lang="de">Das ListenBrainz-Scrobbling bleibt nicht mehr stehen, wenn eine Übermittlung abgelehnt wird: Der Status nennt den Grund, und wartende Wiedergaben bleiben erhalten. ListenBrainz zeigt jetzt einen einzigen Verbindungsstatus mit einer dazu passenden Schaltfläche. Das Last.fm-Scrobbling wurde entfernt, die dafür gespeicherten Zugangsdaten werden gelöscht. Die Android-App lässt sich jetzt reproduzierbar bauen, sodass F-Droid sie mit Reprises Signatur ausliefern kann.</p>
+      </description>
+    </release>
     <release version="0.1.402" date="2026-12-07" type="stable">
       <description>
         <p>The device page warns before a first sync to a phone that already holds music. With online sources switched off, New Releases and the Library Doctor no longer reach the network. Naming a new playlist no longer pulls the view into it, podcast group headers react to the pointer, and rating stars and the search button have distinct names for screen readers.</p>

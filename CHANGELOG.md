@@ -4,6 +4,40 @@ Reprise release notes are curated from the changes that reached the stable
 branch. They describe user-visible changes rather than reproducing commit
 messages.
 
+## [0.1.404] - 2026-12-07
+
+### Playback
+
+- ListenBrainz scrobbling survives a refused submission. A rejected token,
+  a refusal or invalid metadata no longer stops the scrobbling worker: the
+  status says what happened and the queued listens stay put. A network
+  failure or a temporary server error shows "Offline" and retries with a
+  growing delay.
+- ListenBrainz shows its connection state in one place, a single status row
+  whose text the expander subtitle repeats, and the row's button follows the
+  state: Connect, Retry or Disconnect. A refused submission carries a short
+  reason with the token removed. The token field is cleared once its entry is
+  hidden. A track that is already playing when ListenBrainz becomes active is
+  not scrobbled; scrobbling starts with the next track.
+- Last.fm scrobbling is gone, together with its preferences page.
+  Credentials it stored in the system keyring are deleted once. Last.fm is
+  now contacted only for similar artists in Concerts, and only when that
+  option is on.
+
+### Android
+
+- The Android release build is reproducible: the Rust toolchain is pinned
+  and build paths are removed from the native library, so F-Droid can build
+  the app itself and ship it under Reprise's signature. This changes no
+  behaviour in the app.
+
+### Tools, packaging, and reliability
+
+- Each release that moves the Android version now also publishes it as its
+  own `android-v<version>` release with the signed APK and its checksum,
+  which F-Droid fetches to compare against its own build. The desktop
+  release stays the latest one.
+
 ## [0.1.402] - 2026-12-07
 
 ### Device sync
