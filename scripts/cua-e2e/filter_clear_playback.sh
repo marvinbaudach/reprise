@@ -50,7 +50,7 @@ run_play_11_filter_clear_continuation_scenario() {
     "$APP_PID" "$WINDOW_ID" "Filtered Needle" play-11-library >/dev/null
 
   cua_click_label \
-    "$APP_PID" "$WINDOW_ID" "Search all fields" play-11-search-open
+    "$APP_PID" "$WINDOW_ID" "Show search" play-11-search-open
   cua_type_text_label \
     "$APP_PID" "$WINDOW_ID" "Search all fields" "needle" play-11-search-type
   wait_for_label_absent \
@@ -113,7 +113,7 @@ run_play_11_late_filter_clear_scenario() {
     "$APP_PID" "$WINDOW_ID" "Needle One" play-11-late-library >/dev/null
 
   cua_click_label \
-    "$APP_PID" "$WINDOW_ID" "Search all fields" play-11-late-search-open
+    "$APP_PID" "$WINDOW_ID" "Show search" play-11-late-search-open
   cua_type_text_label \
     "$APP_PID" "$WINDOW_ID" "Search all fields" "needle" play-11-late-search-type
   wait_for_label_absent \

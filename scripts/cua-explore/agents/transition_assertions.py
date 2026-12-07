@@ -7,7 +7,12 @@ from typing import Any, Mapping
 
 from agents.notes import Note
 from search_results import result_elements, source_cards
-from ui_vocabulary import OFFLINE_STATUS_WORDS, is_row
+from ui_vocabulary import (
+    OFFLINE_STATUS_WORDS,
+    SEARCH_ENTRY_LABEL,
+    SEARCH_TOGGLE_LABEL,
+    is_row,
+)
 from workload_audit import SCROLL_ANCHOR_TOLERANCE_PX, anchor_rows, chip_shown
 
 
@@ -55,25 +60,25 @@ class TransitionAssertions:
                 )
         if kind == "press" and action.get("key") == "escape":
             target = action.get("target", {}).get("label")
-            if target == "Search all fields":
+            if target == SEARCH_ENTRY_LABEL:
                 values = {
                     str(item.get("label")): str(item.get("value", ""))
                     for item in after.get("elements", [])
                     if isinstance(item, dict) and item.get("label")
                 }
-                if values.get("Search all fields", ""):
+                if values.get(SEARCH_ENTRY_LABEL, ""):
                     self.add_note(
                         Note(
                             "agent-search-not-cleared",
                             "Escape did not clear the section search.",
-                            {"value_length": len(values["Search all fields"])},
+                            {"value_length": len(values[SEARCH_ENTRY_LABEL])},
                         )
                     )
         if kind == "activate" and action.get("target", {}).get("label") == "My Stats":
             # The toggle stays in the tree disabled ("Nothing to filter in My Stats").
             if any(
                 isinstance(item, dict)
-                and item.get("label") == "Search all fields"
+                and item.get("label") in (SEARCH_TOGGLE_LABEL, SEARCH_ENTRY_LABEL)
                 and item.get("actionable")
                 and item.get("enabled") is not False
                 for item in after.get("elements", [])

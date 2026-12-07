@@ -7,7 +7,7 @@ release build); each fixture's `_source` and `_note` say what was cut from it.
 
   * the hover oracle compared an unscaled rectangle against a screenshot the driver
     had shrunk by `frame_scale`;
-  * the section-search audit read a disabled "Search all fields" toggle as an offered
+  * the section-search audit read a disabled search toggle as an offered
     search;
   * the explorer re-activated `Music` forever, because every 0.73 response carries
     fresh stamps and so no two states ever shared a signature.
@@ -33,6 +33,7 @@ sys.path.insert(0, str(EXPLORE_ROOT))
 sys.path.insert(0, str(TEST_ROOT))
 
 from agents.agent_core import AgentSession, observation_to_trace  # noqa: E402
+from cua_explore_lens import with_renamed_search_lens  # noqa: E402
 from cua_explore_png import write_png  # noqa: E402
 from driver import CuaExecutor  # noqa: E402
 from explorer import DeterministicExplorer  # noqa: E402
@@ -41,12 +42,16 @@ from hover_oracle import analyze_hover  # noqa: E402
 from oracles import normalize_snapshot  # noqa: E402
 from protocol import load_mission  # noqa: E402
 from runner import _trace_from_observations  # noqa: E402
-from ui_vocabulary import invocable_actions, unknown_action_names  # noqa: E402
+from ui_vocabulary import (  # noqa: E402
+    SEARCH_TOGGLE_LABEL,
+    invocable_actions,
+    unknown_action_names,
+)
 from workload_audit import ActionTrace, _audit_hover_sweep, _audit_section_search  # noqa: E402
 
 
 def load(path: pathlib.Path) -> dict:
-    return json.loads(path.read_text(encoding="utf-8"))
+    return with_renamed_search_lens(json.loads(path.read_text(encoding="utf-8")))
 
 
 class StampingTransport:
@@ -179,7 +184,7 @@ class DisabledSearchToggleTests(unittest.TestCase):
         toggle = next(
             item
             for item in load(MY_STATS)["elements"]
-            if item.get("label") == "Search all fields"
+            if item.get("label") == SEARCH_TOGGLE_LABEL
         )
 
         self.assertIs(toggle["enabled"], False)
@@ -191,15 +196,15 @@ class DisabledSearchToggleTests(unittest.TestCase):
         offered = _trace_from_observations(action, self.my_stats, self.music)
         withheld = _trace_from_observations(action, self.music, self.my_stats)
 
-        self.assertIn("Search all fields", offered.after_actionable_labels)
-        self.assertNotIn("Search all fields", withheld.after_actionable_labels)
+        self.assertIn(SEARCH_TOGGLE_LABEL, offered.after_actionable_labels)
+        self.assertNotIn(SEARCH_TOGGLE_LABEL, withheld.after_actionable_labels)
 
     def test_the_agents_own_trace_agrees_with_the_runners(self) -> None:
         action = {"kind": "activate", "target": {"label": "My Stats"}}
 
         trace = observation_to_trace(self.music, self.my_stats, action)
 
-        self.assertNotIn("Search all fields", trace.after_actionable_labels)
+        self.assertNotIn(SEARCH_TOGGLE_LABEL, trace.after_actionable_labels)
         self.assertIn("Music", trace.after_actionable_labels)
 
     def test_the_section_search_audit_reads_a_disabled_toggle_as_unavailable(
@@ -214,6 +219,19 @@ class DisabledSearchToggleTests(unittest.TestCase):
 
         self.assertTrue(trace.state_changed)
         self.assertEqual(result["unsupported_search_disabled"], {"My Stats": True})
+
+    def test_the_section_search_audit_fails_when_the_toggle_is_still_offered(
+        self,
+    ) -> None:
+        action = {"kind": "activate", "target_label": "My Stats"}
+        trace = _trace_from_observations(action, self.my_stats, self.music)
+
+        result = _audit_section_search(
+            {"route_tokens": {}, "unsupported": ["My Stats"]}, [trace], {}
+        )
+
+        self.assertIn(SEARCH_TOGGLE_LABEL, trace.after_actionable_labels)
+        self.assertEqual(result["unsupported_search_disabled"], {"My Stats": False})
 
     def test_the_agent_notes_no_fake_search_affordance_for_a_disabled_toggle(
         self,

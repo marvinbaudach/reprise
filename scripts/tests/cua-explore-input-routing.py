@@ -362,7 +362,7 @@ class InputRoutingTests(unittest.TestCase):
     def test_typing_into_a_non_entry_focuses_by_click_instead_of_grab_focus(
         self,
     ) -> None:
-        # "Search all fields" is a toggle button until it is opened. Aimed at it,
+        # "Show search" is a toggle button until it is opened. Aimed at it,
         # type_text leaves AT-SPI EditableText for key events and calls
         # Component.GrabFocus, which GTK4 answers with NotSupported.
         transport = self.transport(

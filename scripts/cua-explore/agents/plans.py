@@ -16,6 +16,7 @@ from ui_vocabulary import (
     ENTRY_ROLES,
     RETRY_WORDS,
     SEARCH_ENTRY_LABEL,
+    SEARCH_TOGGLE_LABEL,
     column_header_label,
 )
 
@@ -105,7 +106,7 @@ def _search_type(name: str, token: str) -> tuple[Step, Step]:
         f"open-{name}",
         "activate",
         LabelMatcher(
-            exact=(SEARCH_ENTRY_LABEL,),
+            exact=(SEARCH_TOGGLE_LABEL,),
             roles=tuple(sorted(BUTTON_ROLES)),
             strict_roles=True,
         ),

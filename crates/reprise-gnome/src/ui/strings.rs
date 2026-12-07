@@ -330,6 +330,10 @@ pub fn track_edit_result_toast(updated: usize, failed: usize) -> String {
     }
 }
 pub const SEARCH_PLACEHOLDER: &str = N_!("Search all fields");
+/// Accessible name of the header lens that opens the search popover. It must
+/// differ from the entry's own name ([`SEARCH_PLACEHOLDER`]), or a screen
+/// reader hears two controls with one name (ACC-2, issue #1502).
+pub const SEARCH_TOGGLE_LABEL: &str = N_!("Show search");
 pub const SCAN_FOLDER: &str = N_!("Scan folder…");
 pub const EMPTY_LIBRARY_TITLE: &str = N_!("No music yet");
 pub const EMPTY_LIBRARY_DESCRIPTION: &str = N_!("Scan a folder to build your library");
@@ -426,6 +430,26 @@ pub fn rate_n_stars(n: i32) -> String {
         "Rate {count} stars",
         count,
         &[("count", &count_text)],
+    )
+}
+
+/// Accessible name for a rating star button inside the row of `title`, so the
+/// same star on two rows is told apart (ACC-2, issue #1502). A row with no
+/// title falls back to [`rate_n_stars`].
+pub fn rate_track_n_stars(title: &str, n: i32) -> String {
+    let title = title.trim();
+    if title.is_empty() {
+        return rate_n_stars(n);
+    }
+    let count = usize::try_from(n).unwrap_or_default();
+    let count_text = n.to_string();
+    // `count` is substituted before `title`: a title that itself reads
+    // "{count}" must not be rewritten.
+    plural(
+        "Rate {title}: {count} star",
+        "Rate {title}: {count} stars",
+        count,
+        &[("count", &count_text), ("title", title)],
     )
 }
 

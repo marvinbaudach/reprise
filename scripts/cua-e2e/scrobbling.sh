@@ -218,7 +218,7 @@ close_scrobbling_preferences() {
   local stem=$1
 
   cua_hotkey_focused "$APP_PID" "$WINDOW_ID" "$stem-preferences-close" ctrl w
-  wait_for_label "$APP_PID" "$WINDOW_ID" "Search all fields" "$stem-library-restored" \
+  wait_for_label "$APP_PID" "$WINDOW_ID" "Show search" "$stem-library-restored" \
     >/dev/null
 }
 
@@ -362,7 +362,7 @@ run_scrobbling_scenario() {
   stop_scrobbling_app scrobbling-setup
 
   start_scrobbling_app scrobbling-restart yes
-  wait_for_label "$APP_PID" "$WINDOW_ID" "Search all fields" scrobbling-restart-library \
+  wait_for_label "$APP_PID" "$WINDOW_ID" "Show search" scrobbling-restart-library \
     >/dev/null
   wait_for_scrobbling_request_count listenbrainz validate-token 2
   wait_for_scrobbling_request_count lastfm user.getInfo 2
@@ -386,7 +386,7 @@ run_scrobbling_scenario() {
   stop_scrobbling_app scrobbling-restart
 
   start_scrobbling_app scrobbling-disconnected
-  wait_for_label "$APP_PID" "$WINDOW_ID" "Search all fields" scrobbling-final-library \
+  wait_for_label "$APP_PID" "$WINDOW_ID" "Show search" scrobbling-final-library \
     >/dev/null
   open_scrobbling_page scrobbling-final
   disconnected_path=$(wait_for_snapshot_fragment \

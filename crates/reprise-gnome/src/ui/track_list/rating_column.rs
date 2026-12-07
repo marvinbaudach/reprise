@@ -95,11 +95,15 @@ fn bind(obj: &glib::Object, shared: &Rc<Shared>) {
     let Some(track) = track else {
         rating_widget.set_visible(false);
         rating_widget.set_rating(0);
+        rating_widget.set_track_title(None);
         apply_now_playing_item(&rating_widget, &metadata, shared, false);
         return;
     };
     rating_widget.set_visible(true);
     rating_widget.set_rating(track.rating);
+    // On every bind, not only a changed binding: a tag edit retitles the row
+    // under the same track id.
+    rating_widget.set_track_title(Some(&track.title));
     if binding_changed {
         rating_cell_refresh::register_cell(shared, item, track.id, {
             let rating_widget = rating_widget.clone();
@@ -136,6 +140,7 @@ fn unbind(obj: &glib::Object, shared: &Shared) {
         return;
     };
     rating_widget.set_bound_track(None);
+    rating_widget.set_track_title(None);
     rating_widget.set_on_changed(|_| {});
 }
 

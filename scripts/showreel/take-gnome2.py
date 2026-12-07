@@ -66,7 +66,7 @@ def toggle(name):
 
 
 def open_search(timeout=6.0):
-    t = find('Search all fields', role='toggle button', root=frame())
+    t = find('Show search', role='toggle button', root=frame())
     if t is not None and not t.get_state_set().contains(Atspi.StateType.CHECKED):
         do(t)
     deadline = time.time() + timeout

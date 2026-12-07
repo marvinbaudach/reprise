@@ -28,11 +28,13 @@ from agents.steps import step_is_satisfied, step_to_action  # noqa: E402
 from agent_adapter import ExternalAgent, MAX_RESPONSE_BYTES  # noqa: E402
 from agents.plans import PLANNERS, RESULT_ROW_MATCHER, build_phases  # noqa: E402
 from cua_explore_fake_world import FakeWorld, drive  # noqa: E402
+from cua_explore_lens import with_renamed_search_lens  # noqa: E402
 from driver import CuaExecutor  # noqa: E402
 from explorer import DeterministicExplorer  # noqa: E402
 from oracles import normalize_snapshot  # noqa: E402
 from protocol import ActionGateway, load_mission  # noqa: E402
 from runner import retain_agent_notes  # noqa: E402
+from ui_vocabulary import SEARCH_ENTRY_LABEL, SEARCH_TOGGLE_LABEL  # noqa: E402
 from workload_audit import ActionTrace, audit_action_workload  # noqa: E402
 
 
@@ -303,7 +305,7 @@ class AgentAcceptanceTests(unittest.TestCase):
     def test_recorded_actions_choose_dispatch_and_entry_roles_stay_strict(self) -> None:
         closed = self._recorded_observation("postfix-2026-08-10-sidebar-open.json")
         opened = self._recorded_observation("postfix-2026-08-10-search-open.json")
-        music, search = _activate("open-Music", "Music"), _activate("open-search", "Search all fields")
+        music, search = _activate("open-Music", "Music"), _activate("open-search", SEARCH_TOGGLE_LABEL)
 
         self.assertEqual(step_to_action(music, closed)[0]["dispatch"], "px")
         self.assertEqual(step_to_action(search, closed)[0]["dispatch"], "ax")
@@ -384,12 +386,12 @@ class AgentAcceptanceTests(unittest.TestCase):
                 break
             unchanged = (
                 action["kind"] == "activate"
-                and action.get("target", {}).get("label") == "Search all fields"
+                and action.get("target", {}).get("label") == SEARCH_TOGGLE_LABEL
                 and action.get("dispatch") == "ax"
             )
             is_open = action["kind"] == "type" or (
                 action["kind"] == "activate"
-                and action.get("target", {}).get("label") == "Search all fields"
+                and action.get("target", {}).get("label") == SEARCH_TOGGLE_LABEL
                 and action.get("dispatch") == "px"
             )
             next_template = opened if is_open else closed
@@ -400,7 +402,7 @@ class AgentAcceptanceTests(unittest.TestCase):
             search_activations = [
                 item for item in actions
                 if item["kind"] == "activate"
-                and item.get("target", {}).get("label") == "Search all fields"
+                and item.get("target", {}).get("label") == SEARCH_TOGGLE_LABEL
             ]
             if len(search_activations) >= 7:
                 break
@@ -424,10 +426,10 @@ class AgentAcceptanceTests(unittest.TestCase):
         observation, semantic_attempt = self._state(closed, 0, "closed"), 0
         for index in range(30):
             action = session.next_action(self._agent_mission(mission), observation, history)
-            is_search_ax = action["kind"] == "activate" and action.get("target", {}).get("label") == "Search all fields" and action.get("dispatch") == "ax"
+            is_search_ax = action["kind"] == "activate" and action.get("target", {}).get("label") == SEARCH_TOGGLE_LABEL and action.get("dispatch") == "ax"
             semantic_attempt += int(is_search_ax)
             unchanged = is_search_ax and semantic_attempt == 1
-            is_open = action["kind"] == "type" or (action["kind"] == "activate" and action.get("target", {}).get("label") == "Search all fields" and (action.get("dispatch") == "px" or semantic_attempt == 2))
+            is_open = action["kind"] == "type" or (action["kind"] == "activate" and action.get("target", {}).get("label") == SEARCH_TOGGLE_LABEL and (action.get("dispatch") == "px" or semantic_attempt == 2))
             next_observation = self._state(opened if is_open else closed, index + 1, observation["state_signature"] if unchanged else f"changed-{index}")
             history.append({"action": action, "finding_codes": [], "after_state": next_observation["state_id"]})
             observation = next_observation
@@ -441,7 +443,7 @@ class AgentAcceptanceTests(unittest.TestCase):
         observation = self._closed_sources_observation()
         action = {
             "kind": "activate",
-            "target": {"label": "Search all fields"},
+            "target": {"label": SEARCH_TOGGLE_LABEL},
             "dispatch": "ax",
             "expect_effect": "required",
         }
@@ -784,7 +786,9 @@ class AgentAcceptanceTests(unittest.TestCase):
         )
 
     def _recorded_observation(self, name):
-        raw = json.loads((TEST_ROOT / "fixtures" / name).read_text(encoding="utf-8"))
+        raw = with_renamed_search_lens(
+            json.loads((TEST_ROOT / "fixtures" / name).read_text(encoding="utf-8"))
+        )
         state = normalize_snapshot(raw, state_id="recorded", captured_ms=0)
         observation = CuaExecutor._observation(object.__new__(CuaExecutor), state)
         projected = [item for item in state.elements if item.label]
@@ -795,9 +799,9 @@ class AgentAcceptanceTests(unittest.TestCase):
     def _closed_sources_observation(self):
         closed = self._recorded_observation("postfix-2026-08-10-sidebar-open.json")
         opened = self._recorded_observation("postfix-2026-08-10-search-open.json")
-        toggle = next(item for item in closed["elements"] if item["label"] == "Search all fields")
+        toggle = next(item for item in closed["elements"] if item["label"] == SEARCH_TOGGLE_LABEL)
         opened["elements"] = [
-            item for item in opened["elements"] if item["label"] != "Search all fields"
+            item for item in opened["elements"] if item["label"] != SEARCH_ENTRY_LABEL
         ] + [toggle]
         opened["actionable_labels"] = sorted({item["label"] for item in opened["elements"] if item["actionable"]})
         return opened
