@@ -37,6 +37,13 @@ fn image_chain(
     image
 }
 
+/// Bounds the wait for the cached-portrait lookup, which runs on a
+/// blocking-pool thread. A machine starved of CPU can hold that thread far
+/// longer than `DISPLAY_TEST_TIMEOUT` without anything being wrong, so the
+/// wait ends on the lookup's own completion flag and this bound only catches a
+/// lookup that never returns. A healthy run never spends it.
+const LOOKUP_HANG_GUARD: std::time::Duration = std::time::Duration::from_secs(60);
+
 fn settle_until(label: &str, ready: impl FnMut() -> bool) {
     assert!(
         crate::ui::test_settle::settle_until(crate::ui::test_settle::DISPLAY_TEST_TIMEOUT, ready,),
@@ -118,10 +125,15 @@ fn nr_2a_unknown_cover_fallback_then_shows_cached_portrait() {
     let _main_context = crate::ui::test_main_context::lock_main_context();
     gtk4::init().unwrap();
     let portrait = image_fixture();
+    let lookup_returned = Arc::new(AtomicBool::new(false));
     let chain = image_chain(
         {
             let portrait = portrait.clone();
-            move |_| Some(portrait.clone())
+            let lookup_returned = lookup_returned.clone();
+            move |_| {
+                lookup_returned.store(true, Ordering::SeqCst);
+                Some(portrait.clone())
+            }
         },
         true,
         |_| panic!("the cached portrait should satisfy the request"),
@@ -133,6 +145,12 @@ fn nr_2a_unknown_cover_fallback_then_shows_cached_portrait() {
     cover.set_release(FIRST_MBID, "Mental Cruelty");
 
     let window = present(&cover);
+    assert!(
+        crate::ui::test_settle::settle_until(LOOKUP_HANG_GUARD, || {
+            lookup_returned.load(Ordering::SeqCst)
+        }),
+        "timed out waiting for the cached portrait lookup to return"
+    );
     settle_until("the portrait after cover fallback", || cover.shows_image());
 
     window.close();
