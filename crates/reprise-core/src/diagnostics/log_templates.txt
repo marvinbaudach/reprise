@@ -810,10 +810,12 @@ crates/reprise-gnome/src/ui/radio/radio_view.rs	radio playback is unavailable wi
 crates/reprise-gnome/src/ui/releases/releases_context_menu.rs	album navigation fired for a release without local tracks
 crates/reprise-gnome/src/ui/releases/releases_context_menu.rs	navigation action fired without a single selected release
 crates/reprise-gnome/src/ui/releases/releases_context_menu.rs	releases context menu has no focusable menu item
+crates/reprise-gnome/src/ui/releases/releases_gate.rs	could not re-render Releases after the online gate changed
 crates/reprise-gnome/src/ui/releases/releases_hide.rs	could not change release visibility
 crates/reprise-gnome/src/ui/releases/releases_hide.rs	could not reload Releases after visibility change
 crates/reprise-gnome/src/ui/releases/releases_hide.rs	release visibility changed without an available toast overlay
 crates/reprise-gnome/src/ui/releases/releases_model.rs	invariant broken: a ReleaseObject was published without its entry
+crates/reprise-gnome/src/ui/releases/releases_model.rs	invariant broken: a published list-store position holds no readable row
 crates/reprise-gnome/src/ui/releases/releases_view.rs	Releases table has no ColumnViewSorter
 crates/reprise-gnome/src/ui/releases/releases_view.rs	Releases worker closed without a result
 crates/reprise-gnome/src/ui/releases/releases_view.rs	could not apply New Releases connectivity
