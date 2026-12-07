@@ -40,6 +40,8 @@ pub struct MirrorCandidate {
 /// candidate in the order of preference.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct MirrorCandidates {
+    /// The tree root, which is the mirror when `root_list` sits in it.
+    pub root: PathBuf,
     pub root_list: PathBuf,
     pub subtrees: Vec<MirrorCandidate>,
 }
@@ -53,33 +55,36 @@ pub enum MirrorDetection {
     Subtree(PathBuf),
     /// No candidate holds a list: an ordinary library.
     NoMirror,
-    /// A probe could not say, so the scan must not guess either way.
+    /// The place the last scan followed cannot be probed, so the scan must not
+    /// guess either way.
     Unreadable,
 }
 
 /// Decides the mirror root. `previous` is the directory the last scan
 /// followed: when it cannot be probed, that is an outage and not an absence.
-/// An unprobeable candidate that was never a mirror is skipped, so a provider
-/// that answers oddly about a folder that does not exist cannot stop scans.
+/// A place that was never a mirror and cannot be probed is skipped, so a
+/// provider that answers oddly about a folder that does not exist cannot stop
+/// scans (the cost is that such a mirror is not found until the provider
+/// answers).
 pub fn detect_mirror_root(
     source: &dyn LibrarySource,
     candidates: &MirrorCandidates,
     previous: Option<&Path>,
 ) -> MirrorDetection {
-    match list_presence(source, &candidates.root_list) {
-        Some(true) => return MirrorDetection::TreeRoot,
-        Some(false) => {}
-        None => return MirrorDetection::Unreadable,
-    }
-    for candidate in &candidates.subtrees {
-        match list_presence(source, &candidate.metadata_list) {
-            Some(true) => return MirrorDetection::Subtree(candidate.directory.clone()),
+    let places = std::iter::once((&candidates.root, &candidates.root_list)).chain(
+        candidates
+            .subtrees
+            .iter()
+            .map(|candidate| (&candidate.directory, &candidate.metadata_list)),
+    );
+    for (directory, list) in places {
+        match list_presence(source, directory, list) {
+            Some(true) if *directory == candidates.root => return MirrorDetection::TreeRoot,
+            Some(true) => return MirrorDetection::Subtree(directory.clone()),
             Some(false) => {}
-            None if previous == Some(candidate.directory.as_path()) => {
-                return MirrorDetection::Unreadable;
-            }
+            None if previous == Some(directory.as_path()) => return MirrorDetection::Unreadable,
             None => tracing::warn!(
-                directory = %candidate.directory.display(),
+                directory = %directory.display(),
                 "scan: could not tell whether this folder is the desktop mirror; skipping it"
             ),
         }
@@ -89,11 +94,17 @@ pub fn detect_mirror_root(
 
 /// `Some(true)` when the list is a present file, `Some(false)` when the source
 /// confirms it is not there, `None` when the source cannot say.
-fn list_presence(source: &dyn LibrarySource, list: &Path) -> Option<bool> {
+///
+/// A source that cannot probe a missing document (some providers fail instead
+/// of answering "absent") is asked a second way: the listing of the folder
+/// that would hold the list either names it or does not.
+fn list_presence(source: &dyn LibrarySource, directory: &Path, list: &Path) -> Option<bool> {
     match source.probe(list, LibraryLinkMode::Follow) {
         LibraryPathPresence::Present(metadata) => Some(metadata.is_file),
         LibraryPathPresence::Absent => Some(false),
-        LibraryPathPresence::Unknown => None,
+        LibraryPathPresence::Unknown => source
+            .read_directory(directory)
+            .map(|entries| entries.iter().any(|entry| entry.path == list)),
     }
 }
 
@@ -162,6 +173,8 @@ pub(super) fn remember_mirror(
         MirrorScope::Ignored => return Ok(()),
         MirrorScope::Within(directory) => directory.to_string_lossy().into_owned(),
         MirrorScope::Whole => root.to_string_lossy().into_owned(),
+        // Nothing was remembered and nothing is: not worth a setting write.
+        MirrorScope::Absent if remembered_mirror(conn)?.is_none() => return Ok(()),
         MirrorScope::Absent => String::new(),
     };
     crate::library::settings::set_setting_in(conn, MIRROR_ROOT_KEY, &value)

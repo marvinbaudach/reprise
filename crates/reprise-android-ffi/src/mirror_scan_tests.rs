@@ -27,6 +27,9 @@ impl ScanProgressListener for QuietProgress {
 struct StorageSource {
     storage: PathBuf,
     tree: String,
+    /// Some providers fail on a missing document instead of saying it is
+    /// absent; the scan must cope with either.
+    fails_on_missing: bool,
 }
 
 fn encode(id: &str) -> String {
@@ -87,6 +90,11 @@ impl SafSource for StorageSource {
         let Some(path) = self.path_of(&uri) else {
             return Ok(None);
         };
+        if !path.exists() && self.fails_on_missing {
+            return Err(SafSourceError::Unknown {
+                detail: "the provider returned no metadata cursor".to_owned(),
+            });
+        }
         Ok(path.exists().then(|| Self::facts(&path, &uri)))
     }
 
@@ -138,6 +146,7 @@ struct Phone {
     _app: tempfile::TempDir,
     library: MusicLibrary,
     tree: String,
+    fails_on_missing: bool,
 }
 
 impl Phone {
@@ -152,6 +161,7 @@ impl Phone {
             _app: app,
             library,
             tree: format!("{AUTHORITY}/{}", encode(tree_id)),
+            fails_on_missing: false,
         }
     }
 
@@ -191,6 +201,7 @@ impl Phone {
         let source = StorageSource {
             storage: self.storage.path().to_owned(),
             tree: self.tree.clone(),
+            fails_on_missing: self.fails_on_missing,
         };
         self.library
             .set_tree_uri(self.tree.clone(), Box::new(source), true)
@@ -310,4 +321,29 @@ fn mtp_72_the_mirrors_playlists_are_listed_on_the_phone() {
             .collect::<Vec<_>>(),
         ["one.flac"]
     );
+}
+
+#[test]
+fn mtp_70_a_provider_that_fails_on_missing_documents_still_follows_the_mirror() {
+    let mut phone = Phone::new("primary:Music");
+    phone.fails_on_missing = true;
+    phone.song("Music/Own/mine.flac");
+    phone.song("Music/Reprise/one.flac");
+    phone.scan();
+    phone.desktop_list("Music/Reprise", &[("one.flac", 5, 3)]);
+
+    phone.scan();
+
+    assert_eq!(phone.names(), ["one.flac"]);
+}
+
+#[test]
+fn mtp_70_a_provider_that_fails_on_missing_documents_still_scans_a_tree_without_a_mirror() {
+    let mut phone = Phone::new("primary:Music");
+    phone.fails_on_missing = true;
+    phone.song("Music/Own/mine.flac");
+
+    phone.scan();
+
+    assert_eq!(phone.names(), ["mine.flac"]);
 }

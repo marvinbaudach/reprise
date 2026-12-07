@@ -248,8 +248,8 @@ fn mtp_70_an_empty_phone_playlist_that_held_nothing_removed_is_left_alone() {
     assert!(playlists::get(&phone.db, empty).unwrap().is_some());
 }
 
-/// A source whose root cannot be probed.
-struct Unreadable;
+/// A source that cannot say whether a mirror's list exists, nor list its folder.
+struct Unreadable(PathBuf);
 
 impl LibrarySource for Unreadable {
     fn probe(&self, at: &Path, links: LibraryLinkMode) -> LibraryPathPresence {
@@ -278,7 +278,12 @@ impl LibrarySource for Unreadable {
         UnixLibrarySource.open_read(at)
     }
     fn read_directory(&self, directory: &Path) -> Option<Vec<source::LibraryDirectoryEntry>> {
-        UnixLibrarySource.read_directory(directory)
+        // Folders that may hold a list cannot be listed; the walk's own
+        // listings go through `walk` and are not asked for here.
+        let holds_list = directory.ends_with("Reprise") || directory == self.0;
+        (!holds_list)
+            .then(|| UnixLibrarySource.read_directory(directory))
+            .flatten()
     }
     fn walk(
         &self,
@@ -297,9 +302,40 @@ fn mtp_70_an_unreadable_mirror_deletes_nothing() {
     phone.mirrored("one.flac", "One");
     phone.write_list(&[("one.flac", 5, 5)]);
     phone.scan_whole_tree();
+    completed(phone.follow());
+    let source = Unreadable(phone.root.path().to_owned());
+    let scan = || {
+        scan_folder_following_mirror(
+            &source,
+            &phone.db,
+            phone.root.path(),
+            &filesystem_candidates(phone.root.path()),
+            None,
+            |_| {},
+        )
+        .unwrap()
+    };
+
+    let outcome = scan();
+
+    assert!(
+        matches!(outcome, ScanOutcome::RootUnavailable { .. }),
+        "the mirror the last scan followed cannot be read now"
+    );
+    assert_eq!(phone.titles(), ["One"]);
+}
+
+#[test]
+fn mtp_70_a_mirror_that_cannot_be_probed_is_not_followed_blind() {
+    let phone = Phone::new();
+    phone.own("mine.flac", "Mine");
+    phone.mirrored("one.flac", "One");
+    phone.write_list(&[("one.flac", 5, 5)]);
+    phone.scan_whole_tree();
+    let source = Unreadable(phone.root.path().to_owned());
 
     let outcome = scan_folder_following_mirror(
-        &Unreadable,
+        &source,
         &phone.db,
         phone.root.path(),
         &filesystem_candidates(phone.root.path()),
@@ -308,8 +344,12 @@ fn mtp_70_an_unreadable_mirror_deletes_nothing() {
     )
     .unwrap();
 
-    assert!(matches!(outcome, ScanOutcome::RootUnavailable { .. }));
-    assert_eq!(phone.titles(), ["Mine", "One"]);
+    completed(outcome);
+    assert_eq!(
+        phone.titles(),
+        ["Mine", "One"],
+        "nothing is deleted on a guess"
+    );
 }
 
 #[test]
@@ -347,6 +387,16 @@ fn mtp_70_a_tree_without_a_mirror_scans_as_before() {
     completed(phone.follow());
 
     assert_eq!(phone.titles(), ["Mine", "One"]);
+    let setting_events: i64 = phone
+        .db
+        .conn()
+        .query_row(
+            "SELECT count(*) FROM change_log WHERE entity = 'settings' AND entity_id = ?1",
+            [super::MIRROR_ROOT_KEY],
+            |row| row.get(0),
+        )
+        .unwrap();
+    assert_eq!(setting_events, 0, "no mirror, nothing to remember");
 }
 
 #[test]

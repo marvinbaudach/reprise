@@ -26,6 +26,7 @@ pub(crate) fn mirror_candidates(tree_uri: &str) -> MirrorCandidates {
         .and_then(|(_, encoded)| decode_percent(encoded))
     else {
         return MirrorCandidates {
+            root: PathBuf::from(tree_uri),
             root_list: PathBuf::from(format!("{tree_uri}/{FILE_NAME}")),
             subtrees: Vec::new(),
         };
@@ -43,6 +44,7 @@ pub(crate) fn mirror_candidates(tree_uri: &str) -> MirrorCandidates {
         )));
     }
     MirrorCandidates {
+        root: PathBuf::from(tree_uri),
         root_list: document(&child_id(&tree_id, FILE_NAME)),
         subtrees,
     }

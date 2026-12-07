@@ -18,6 +18,7 @@ pub(super) fn filesystem_candidates(root: &Path) -> MirrorCandidates {
         directory,
     };
     MirrorCandidates {
+        root: root.to_owned(),
         root_list: root.join(FILE_NAME),
         subtrees: vec![
             at(root.join("Reprise")),
@@ -87,15 +88,34 @@ fn mtp_70_a_decoy_list_elsewhere_is_never_looked_at() {
 }
 
 /// A filesystem source whose probe cannot answer for everything under the
-/// listed paths, as a provider that errors on a document it has none of.
+/// listed paths, as a provider that errors on a document it has none of, and
+/// whose listings fail under others.
 struct Flaky {
-    unknown_under: Vec<PathBuf>,
+    unprobeable_under: Vec<PathBuf>,
+    unlistable_under: Vec<PathBuf>,
+}
+
+impl Flaky {
+    fn failing_at(prefix: &Path, probe: bool, list: bool) -> Self {
+        Self {
+            unprobeable_under: if probe {
+                vec![prefix.to_owned()]
+            } else {
+                Vec::new()
+            },
+            unlistable_under: if list {
+                vec![prefix.to_owned()]
+            } else {
+                Vec::new()
+            },
+        }
+    }
 }
 
 impl LibrarySource for Flaky {
     fn probe(&self, at: &Path, links: LibraryLinkMode) -> LibraryPathPresence {
         if self
-            .unknown_under
+            .unprobeable_under
             .iter()
             .any(|prefix| at.starts_with(prefix))
         {
@@ -123,6 +143,13 @@ impl LibrarySource for Flaky {
         UnixLibrarySource.open_read(at)
     }
     fn read_directory(&self, directory: &Path) -> Option<Vec<LibraryDirectoryEntry>> {
+        if self
+            .unlistable_under
+            .iter()
+            .any(|prefix| directory.starts_with(prefix))
+        {
+            return None;
+        }
         UnixLibrarySource.read_directory(directory)
     }
     fn walk(&self, root: &Path, order: LibraryWalkOrder, visitor: &mut dyn LibraryWalkVisitor) {
@@ -131,23 +158,24 @@ impl LibrarySource for Flaky {
 }
 
 #[test]
-fn mtp_70_an_unreadable_tree_root_is_not_guessed_about() {
+fn mtp_70_a_provider_that_fails_on_missing_documents_is_asked_by_listing() {
     let tmp = tempfile::tempdir().unwrap();
-    let source = Flaky {
-        unknown_under: vec![tmp.path().to_owned()],
-    };
+    touch(&tmp.path().join("Reprise").join(FILE_NAME));
+    let source = Flaky::failing_at(tmp.path(), true, false);
 
     let detection = detect_mirror_root(&source, &filesystem_candidates(tmp.path()), None);
 
-    assert_eq!(detection, MirrorDetection::Unreadable);
+    assert_eq!(
+        detection,
+        MirrorDetection::Subtree(tmp.path().join("Reprise"))
+    );
 }
 
 #[test]
-fn mtp_70_a_candidate_that_was_never_the_mirror_may_answer_oddly() {
+fn mtp_70_a_provider_that_fails_on_missing_documents_still_scans_a_tree_without_a_mirror() {
     let tmp = tempfile::tempdir().unwrap();
-    let source = Flaky {
-        unknown_under: vec![tmp.path().join("Reprise"), tmp.path().join("Music")],
-    };
+    touch(&tmp.path().join("Own").join("song.flac"));
+    let source = Flaky::failing_at(tmp.path(), true, false);
 
     let detection = detect_mirror_root(&source, &filesystem_candidates(tmp.path()), None);
 
@@ -155,15 +183,24 @@ fn mtp_70_a_candidate_that_was_never_the_mirror_may_answer_oddly() {
 }
 
 #[test]
-fn mtp_70_the_mirror_the_last_scan_followed_is_never_skipped_when_it_cannot_be_probed() {
+fn mtp_70_a_place_that_cannot_be_probed_or_listed_is_skipped() {
     let tmp = tempfile::tempdir().unwrap();
-    let source = Flaky {
-        unknown_under: vec![tmp.path().join("Reprise")],
-    };
-    let previous = tmp.path().join("Reprise");
+    let source = Flaky::failing_at(tmp.path(), true, true);
 
-    let detection =
-        detect_mirror_root(&source, &filesystem_candidates(tmp.path()), Some(&previous));
+    let detection = detect_mirror_root(&source, &filesystem_candidates(tmp.path()), None);
 
-    assert_eq!(detection, MirrorDetection::Unreadable);
+    assert_eq!(detection, MirrorDetection::NoMirror);
+}
+
+#[test]
+fn mtp_70_the_mirror_the_last_scan_followed_is_never_skipped_when_it_cannot_be_read() {
+    let tmp = tempfile::tempdir().unwrap();
+    let source = Flaky::failing_at(tmp.path(), true, true);
+    let candidates = filesystem_candidates(tmp.path());
+
+    let in_subtree = detect_mirror_root(&source, &candidates, Some(&tmp.path().join("Reprise")));
+    let whole_tree = detect_mirror_root(&source, &candidates, Some(tmp.path()));
+
+    assert_eq!(in_subtree, MirrorDetection::Unreadable);
+    assert_eq!(whole_tree, MirrorDetection::Unreadable);
 }
