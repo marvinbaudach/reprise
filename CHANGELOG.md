@@ -4,6 +4,28 @@ Reprise release notes are curated from the changes that reached the stable
 branch. They describe user-visible changes rather than reproducing commit
 messages.
 
+## [0.1.395] - 2026-12-07
+
+### Android
+
+- When the folder you granted contains the desktop's device-sync mirror
+  (`Music/Reprise` with its metadata file), the phone follows the mirror: it
+  scans only the mirror, so the phone and the desktop share one library.
+  Tracks outside the mirror leave the phone's library together with their
+  listens, ratings and playlist entries. Files on disk are never touched.
+- The mirror's playlists appear on the phone as desktop-owned playlists. They
+  are replaced on every scan and disappear when the phone no longer follows a
+  mirror.
+- Listens on the phone are reported back to the desktop through a file in the
+  mirror, and the phone reads the desktop's acknowledgement there.
+- When `Music/Reprise` exists outside the granted folder, the library shows a
+  persistent hint that opens the folder picker there.
+
+### Tools, packaging, and reliability
+
+- The `serde_json` crate moves to 1.0.157, which closes RUSTSEC-2026-0649 and
+  RUSTSEC-2026-0650.
+
 ## [0.1.392] - 2026-12-07
 
 ### Android
