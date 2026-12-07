@@ -155,7 +155,10 @@ pub(super) fn build(
 
     // The notice leads the body, above every transfer control, and stays
     // inside it: the content column's three sections are a pinned contract.
+    // Invisible until a notice applies: a revealed-false banner still takes a
+    // spacing slot in the body, which would push the playlist card down 24 px.
     let first_sync_notice = crate::ui::rows::banner("");
+    first_sync_notice.set_visible(false);
     let body = gtk4::Box::new(gtk4::Orientation::Vertical, 24);
     body.append(&first_sync_notice);
     body.append(playlist_card.root());

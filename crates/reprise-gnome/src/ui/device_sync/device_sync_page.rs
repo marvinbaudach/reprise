@@ -284,6 +284,9 @@ impl DeviceSyncPage {
         }
         self.dashboard
             .first_sync_notice
+            .set_visible(notice.is_some());
+        self.dashboard
+            .first_sync_notice
             .set_revealed(notice.is_some());
     }
 
