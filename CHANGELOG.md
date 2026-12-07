@@ -4,6 +4,14 @@ Reprise release notes are curated from the changes that reached the stable
 branch. They describe user-visible changes rather than reproducing commit
 messages.
 
+## [0.1.392] - 2026-12-07
+
+### Android
+
+- The Now Playing visualizer draws each frame without allocating memory for
+  every shape. This removes about a third of the app's Java allocation during
+  playback, which eases the hitches when swiping between songs.
+
 ## [0.1.391] - 2026-12-07
 
 ### Android
