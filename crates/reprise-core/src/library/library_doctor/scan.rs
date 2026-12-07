@@ -12,6 +12,7 @@ use super::local_rules::{self, ReadTrack};
 use super::remote::{self, RemoteProviderError, RemoteResolver};
 use super::remote_merge::{merge_remote_resolution, retain_track_fields, reuse_remote_results};
 use super::scope;
+use super::types::online_gate_open;
 use super::{
     DoctorError, DoctorScanOptions, DoctorScanOutcome, DoctorScanPhase, DoctorScanProgress,
     DoctorScanRequest, DoctorScopeRequest, DoctorTrackSnapshot, FrozenScope, LocalScanRequest,
@@ -249,6 +250,10 @@ impl<'connection> LibraryDoctor<'connection> {
             }
         }
         let (mut proposals, mut unresolved_groups) = local_rules::proposals_for(&read_tracks);
+        // `NET-1a`: the gate was open when the scan started, but a toggle can
+        // land while it runs. It is read again before each album that would
+        // reach the network; once shut, the rest of the scan stays local.
+        let mut remote_gate_shut = false;
         if request.options.remote_enabled {
             let mut publish_phase_progress = |phase, completed_tracks, summary| {
                 progress(DoctorScanProgress {
@@ -307,6 +312,8 @@ impl<'connection> LibraryDoctor<'connection> {
                         &mut proposals,
                         &mut unresolved_groups,
                     );
+                } else if remote_gate_shut || !online_gate_open(self.db) {
+                    remote_gate_shut = true;
                 } else {
                     let query = album_query(&read_tracks, &indices);
                     let album_resolution = if let Some(query) = query {
@@ -410,7 +417,13 @@ impl<'connection> LibraryDoctor<'connection> {
             conn: self.conn,
             scope_kind: request.scope.kind(),
             created_at,
-            options: request.options,
+            // A scan whose remote pass was cut short must not pose as a
+            // remote one, or a later scan would reuse its half-resolved albums.
+            options: if remote_gate_shut {
+                DoctorScanOptions::local_only()
+            } else {
+                request.options
+            },
             checked_tracks: read_tracks.len(),
             skipped_tracks,
             tracks: &snapshot_tracks,

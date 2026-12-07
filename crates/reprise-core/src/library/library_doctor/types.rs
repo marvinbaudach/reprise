@@ -70,14 +70,19 @@ impl DoctorScanOptions {
         if !self.remote_enabled {
             return self;
         }
-        let gate_open = crate::online_sources::is_enabled(db).unwrap_or_else(|error| {
-            tracing::warn!(%error, "could not read the online-sources gate; scanning local-only");
-            false
-        });
         Self {
-            remote_enabled: gate_open,
+            remote_enabled: online_gate_open(db),
         }
     }
+}
+
+/// The gate as the scan reads it, at its start and again between albums: a
+/// shut gate — or one that cannot be read — means no network.
+pub(super) fn online_gate_open(db: &crate::db::Db) -> bool {
+    crate::online_sources::is_enabled(db).unwrap_or_else(|error| {
+        tracing::warn!(%error, "could not read the online-sources gate; scanning local-only");
+        false
+    })
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
