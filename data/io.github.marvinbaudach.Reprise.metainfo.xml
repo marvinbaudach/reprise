@@ -139,6 +139,12 @@
     <!-- One entry per promoted release, not per merge into dev. Every merge
          raises the workspace version; only a promotion to main ships one.
          See docs/agents/branching.md and RELEASING.md. -->
+    <release version="0.1.395" date="2026-12-07" type="stable">
+      <description>
+        <p>On Android, a phone that finds the desktop's device-sync mirror in its music folder now follows it: the phone and the desktop share one library, the desktop's playlists appear on the phone, and listens on the phone are reported back to the desktop. This release also updates serde_json past two security advisories.</p>
+        <p xml:lang="de">Ein Android-Telefon, das in seinem Musikordner den Geräte-Sync-Spiegel des Desktops findet, folgt ihm jetzt: Telefon und Desktop teilen sich eine Bibliothek, die Wiedergabelisten des Desktops erscheinen auf dem Telefon, und auf dem Telefon gehörte Titel werden an den Desktop zurückgemeldet. Außerdem behebt eine neue Version von serde_json zwei Sicherheitshinweise.</p>
+      </description>
+    </release>
     <release version="0.1.392" date="2026-12-07" type="stable">
       <description>
         <p>On Android, the Now Playing visualizer draws each frame without allocating memory for every shape, which removes about a third of the app's allocation during playback and eases hitches when swiping between songs.</p>
