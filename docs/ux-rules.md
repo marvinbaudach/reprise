@@ -1698,13 +1698,15 @@ result.
   `mtp_73_the_hint_shows_while_the_mirror_is_out_of_reach_and_its_action_chooses_a_folder`,
   `mtp_73_the_hint_goes_when_the_granted_folder_changes_to_one_that_holds_the_mirror`,
   `mtp_73_the_picker_opens_at_music_reprise_while_that_folder_exists`.
-- **MTP-74** [planned] [gtk] — **The device page announces what the phone's
+- **MTP-74** [active] [gtk] — **The device page announces what the phone's
   library will become.** Before the first synchronization to a device that
   already holds music outside the Reprise folder, the device page states how
   much music that is, that it stays untouched, and that the Reprise app on the
   phone will show only the desktop's music afterwards. The notice is inline
   information, not a dialog, and the synchronization starts as usual.
-  *Tests:* `mtp_74_first_sync_notice_*` (written with the desktop notice).
+  *Tests:* `mtp_74_first_sync_notice_shows_before_the_first_sync_with_foreign_music`,
+  `mtp_74_first_sync_notice_is_hidden_after_a_sync_recorded_files`,
+  `mtp_74_first_sync_notice_is_hidden_without_foreign_music`.
 
 ## F. Settings & modals
 
