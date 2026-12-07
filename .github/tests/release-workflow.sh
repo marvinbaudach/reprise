@@ -400,11 +400,23 @@ assert "--include" in tag_lookup, "the tag lookup must read the HTTP status"
 assert "/dev/null 2>&1" not in tag_lookup, (
     "the tag lookup must not discard its status; any error would count as 'absent'"
 )
+assert re.search(r'^\s*status=\$\(.*<<< "\$response"\)$', android_create_run, flags=re.MULTILINE), (
+    "the tag lookup status must be read from the response, not assigned"
+)
+existing_branch = re.search(
+    r"^\s*200\)\n(.*?)^\s*;;$", android_create_run, flags=re.MULTILINE | re.DOTALL
+)
+assert existing_branch and "exit 0" in existing_branch.group(1), (
+    "an existing Android tag must end the step successfully before any release is created"
+)
 assert re.search(r"^\s*404\) ;;$", android_create_run, flags=re.MULTILINE), (
     "only an explicit HTTP 404 may continue to the release creation"
 )
 assert re.search(r"^\s*\*\)\n(?:.*\n)*?\s*exit 1$", android_create_run, flags=re.MULTILINE), (
     "any status other than 200 and 404 must fail the step"
+)
+assert '--target "$GITHUB_SHA"' in android_create_run, (
+    "the Android release must target this run's commit, which the cleanup compares against"
 )
 assert "--latest=false" in android_create_run, (
     "the Android release must never take 'latest' from the desktop release"
@@ -420,6 +432,12 @@ android_cleanup = next(
     step for step in android_release_steps if "gh release delete" in step.get("run", "")
 )
 assert "failure()" in android_cleanup.get("if", ""), "a failed Android release must be cleaned up"
+assert "steps.create.outputs.attempted == 'true'" in android_cleanup.get("if", ""), (
+    "the Android cleanup must run only when this run started creating the release"
+)
+assert "--cleanup-tag" in android_cleanup["run"], (
+    "the Android cleanup must remove the tag its release created"
+)
 assert "android-v$ANDROID_VERSION" in android_cleanup["run"], (
     "the Android cleanup must delete the Android release"
 )
