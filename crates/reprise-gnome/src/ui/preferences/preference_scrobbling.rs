@@ -17,19 +17,17 @@ pub(in crate::ui) struct ScrobblingSurface {
     pub(in crate::ui) page: adw::NavigationPage,
 }
 
-pub(in crate::ui) fn scrobbling_summary(listenbrainz: bool, lastfm: bool) -> String {
-    let message = match (listenbrainz, lastfm) {
-        (false, false) => strings::SCROBBLING_CONNECT_SERVICES,
-        (true, false) => strings::SCROBBLING_LISTENBRAINZ_ENABLED,
-        (false, true) => strings::SCROBBLING_LASTFM_ENABLED,
-        (true, true) => strings::SCROBBLING_BOTH_ENABLED,
+pub(in crate::ui) fn scrobbling_summary(listenbrainz: bool) -> String {
+    let message = if listenbrainz {
+        strings::SCROBBLING_LISTENBRAINZ_ENABLED
+    } else {
+        strings::SCROBBLING_CONNECT_SERVICES
     };
     strings::text(message)
 }
 
 pub(in crate::ui) fn build_surface(
     listenbrainz: &adw::ExpanderRow,
-    lastfm: &adw::ExpanderRow,
     summary: &str,
 ) -> ScrobblingSurface {
     let entry = crate::ui::rows::action_row()
@@ -51,7 +49,6 @@ pub(in crate::ui) fn build_surface(
 
     let group = adw::PreferencesGroup::new();
     group.add(listenbrainz);
-    group.add(lastfm);
     let detail = adw::PreferencesPage::new();
     detail.add(&group);
     let header = adw::HeaderBar::new();
@@ -79,15 +76,13 @@ pub(in crate::ui) fn present_scrobbling(
 
 pub(in crate::ui) fn build(context: &Rc<PreferencesContext>) -> adw::ActionRow {
     let listenbrainz = context.build_listenbrainz_row();
-    let lastfm = context.build_lastfm_row();
-    let summary = scrobbling_summary(context.listenbrainz.is_active(), context.lastfm.is_active());
-    let surface = build_surface(&listenbrainz, &lastfm, &summary);
+    let summary = scrobbling_summary(context.listenbrainz.is_active());
+    let surface = build_surface(&listenbrainz, &summary);
     let page = surface.page.clone();
     surface
         .open
         .connect_clicked(move |button| present_scrobbling(button, &page));
     subscribe_summary(&context.listenbrainz, context, &surface.entry);
-    subscribe_summary(&context.lastfm, context, &surface.entry);
     surface.entry
 }
 
@@ -102,8 +97,7 @@ fn subscribe_summary(
         let (Some(context), Some(entry)) = (context.upgrade(), entry.upgrade()) else {
             return;
         };
-        let summary =
-            scrobbling_summary(context.listenbrainz.is_active(), context.lastfm.is_active());
+        let summary = scrobbling_summary(context.listenbrainz.is_active());
         entry.set_subtitle(&summary);
     }));
 }
@@ -115,35 +109,22 @@ mod tests {
     use super::*;
 
     #[test]
-    fn scrobbling_entry_summarizes_any_enabled_provider_without_a_master_state() {
-        assert_eq!(
-            scrobbling_summary(false, false),
-            "Connect ListenBrainz, Last.fm, or both"
-        );
-        assert_eq!(scrobbling_summary(true, false), "ListenBrainz enabled");
-        assert_eq!(scrobbling_summary(false, true), "Last.fm enabled");
-        assert_eq!(
-            scrobbling_summary(true, true),
-            "ListenBrainz and Last.fm enabled"
-        );
+    fn scrobbling_entry_summarizes_whether_listenbrainz_is_enabled() {
+        assert_eq!(scrobbling_summary(false), "Connect ListenBrainz");
+        assert_eq!(scrobbling_summary(true), "ListenBrainz enabled");
     }
 
     #[test]
     #[ignore = "requires a display; run via xvfb-run"]
-    fn set_6b_scrobbling_detail_keeps_providers_independent() {
+    fn set_6c_scrobbling_detail_offers_listenbrainz_alone() {
         gtk4::init().unwrap();
         let listenbrainz = crate::ui::rows::expander_row()
             .title("ListenBrainz")
             .show_enable_switch(true)
             .enable_expansion(true)
             .build();
-        let lastfm = crate::ui::rows::expander_row()
-            .title("Last.fm")
-            .show_enable_switch(true)
-            .enable_expansion(false)
-            .build();
 
-        let surface = build_surface(&listenbrainz, &lastfm, "ListenBrainz enabled");
+        let surface = build_surface(&listenbrainz, "ListenBrainz enabled");
 
         assert_eq!(surface.entry.type_(), adw::ActionRow::static_type());
         assert_eq!(surface.entry.title(), "Scrobbling");
@@ -153,9 +134,7 @@ mod tests {
         );
         assert_eq!(surface.page.title(), "Scrobbling");
         assert!(listenbrainz.is_ancestor(&surface.page));
-        assert!(lastfm.is_ancestor(&surface.page));
         assert!(listenbrainz.enables_expansion());
-        assert!(!lastfm.enables_expansion());
     }
 
     #[test]
@@ -165,8 +144,7 @@ mod tests {
         let listenbrainz = crate::ui::rows::expander_row()
             .title("ListenBrainz")
             .build();
-        let lastfm = crate::ui::rows::expander_row().title("Last.fm").build();
-        let surface = build_surface(&listenbrainz, &lastfm, "Not connected");
+        let surface = build_surface(&listenbrainz, "Not connected");
         let group = adw::PreferencesGroup::new();
         group.add(&surface.entry);
         let root_content = adw::PreferencesPage::new();

@@ -2824,7 +2824,6 @@ dependencies = [
  "jiff",
  "libc",
  "lofty",
- "md-5 0.11.0",
  "notify",
  "quick-xml",
  "realfft",

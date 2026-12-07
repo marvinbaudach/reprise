@@ -20,7 +20,6 @@ use crate::ui::now_playing::artist_portrait_worker::ArtistPortraitRuntime;
 pub(super) struct WindowRuntimes {
     pub cover_download: CoverDownloadRuntime,
     pub listenbrainz: Rc<ScrobbleRuntime>,
-    pub lastfm: Rc<ScrobbleRuntime>,
     pub artist_news: Rc<ArtistNewsRuntime>,
     pub concerts: Rc<ConcertsRuntime>,
     pub location_broadcast: Rc<super::super::location_broadcast::LocationBroadcast>,
@@ -42,15 +41,9 @@ pub(super) fn setup(
         reprise_core::scrobbling::ScrobbleProvider::ListenBrainz,
         "ListenBrainz",
     );
-    let lastfm = ScrobbleRuntime::new(
-        db_path.to_path_buf(),
-        reprise_core::scrobbling::ScrobbleProvider::LastFm,
-        "Last.fm",
-    );
-    crate::ui::preferences::preference_lastfm::bootstrap(conn, &lastfm);
+    crate::ui::scrobbling::lastfm_secret::purge_retired_credentials_once(conn);
     crate::ui::preferences::preference_listenbrainz::bootstrap(conn, &listenbrainz);
     super::window_smoke::arm_listenbrainz(conn, &listenbrainz);
-    super::window_smoke::arm_lastfm(conn, &lastfm);
     let artist_news = ArtistNewsRuntime::setup(conn);
     let concerts = ConcertsRuntime::setup(conn);
     let location_broadcast =
@@ -82,7 +75,6 @@ pub(super) fn setup(
             conn.clone(),
             cover_download.clone(),
             listenbrainz.clone(),
-            lastfm.clone(),
             backends,
             app,
         )),
@@ -96,7 +88,6 @@ pub(super) fn setup(
     WindowRuntimes {
         cover_download,
         listenbrainz,
-        lastfm,
         artist_news,
         concerts,
         location_broadcast,

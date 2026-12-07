@@ -89,11 +89,18 @@ echo "== Frontend thinness =="
 # Quick Open names `ActionOutcome::NoConnectionRetry` in its radio dispatch, as
 # the radio view does. The pattern's bare `Connection` counts that variant name,
 # not a database handle: rusqlite rises by one without any new Db access.
+# Last.fm's removal deleted `preference_lastfm.rs`, its keyring handling and
+# the Last.fm half of `preference_dependencies.rs`, and the single ListenBrainz
+# status row replaced the connect/test/disconnect rows: rusqlite drops by
+# twenty-seven, from 115 to 88 (the count is `ConnectionStatus` names).
+# The ListenBrainz scrobbling loop was split out of `scrobble_runtime.rs` into
+# `scrobble_worker.rs` to keep both files under the 800-line cap; it is the
+# same loop, so workers rise by that one file.
 declare -A budget=(
-  [rusqlite]=115
+  [rusqlite]=88
   [filesystem]=13
   [threads]=14
-  [workers]=7
+  [workers]=8
 )
 
 # Prints the frontend's *production* lines as `path:line:code`.

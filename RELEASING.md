@@ -276,18 +276,21 @@ network.
 scripts/check-lyrics-smoke.sh
 ```
 
-## Bundled Last.fm credential
+## Bundled Last.fm API key
 
-Last.fm scrobbling reaches its API through an application key and shared secret
-compiled in with `option_env!` (`crates/reprise-core/src/scrobbling/lastfm.rs`).
-Without them `LastFmClient::bundled()` yields `None` and every user has to
-register their own Last.fm application first. ListenBrainz needs nothing here —
-it authenticates with a per-user token kept in the system keyring.
+Reprise no longer scrobbles to Last.fm. One feature still calls its API: the
+name-based fallback of Concerts "Similar" (`artist.getSimilar`), which uses an
+application key compiled in with `option_env!`
+(`crates/reprise-core/src/concerts/similar.rs`). Without it that fallback
+returns nothing. ListenBrainz needs nothing here — it authenticates with a
+per-user token kept in the system keyring.
 
-The Actions repository secrets are named exactly `REPRISE_LASTFM_API_KEY` and
-`REPRISE_LASTFM_SHARED_SECRET`.
+The Actions repository secret is named exactly `REPRISE_LASTFM_API_KEY`. The
+former `REPRISE_LASTFM_SHARED_SECRET` is no longer read. Delete it from the
+repository's secrets, and reset the shared secret in the Last.fm API account,
+because releases published before this change have it embedded in the binary.
 
-For a plain meson build, exporting them before the build is enough, exactly as
+For a plain meson build, exporting it before the build is enough, exactly as
 for the Ticketmaster key below — meson passes its environment to Cargo.
 
 **The Flatpak build is different, and it is the part that fails quietly.** Cargo
@@ -311,8 +314,8 @@ keep shell tracing off around that step. flatpak-builder keys its build cache on
 the manifest, so patching it invalidates that cache by design.
 
 A Flathub build gets none of this: Flathub builds from the public manifest
-rather than from this workflow, so that channel falls back to per-user
-credentials. See issue #622.
+rather than from this workflow, so that channel ships without the Last.fm API
+key and the Concerts "Similar" name fallback returns nothing.
 
 ## Bundled AcoustID credential
 
@@ -320,14 +323,14 @@ The Library Doctor's audio fingerprinting looks recordings up at
 `https://api.acoustid.org/v2/lookup` with an application key compiled in the
 same way (`crates/reprise-core/src/library/library_doctor/remote/network.rs`).
 
-**Unlike Last.fm, there is no per-user fallback.** `acoustid_request` returns
+**There is no per-user fallback.** `acoustid_request` returns
 `RemoteProviderError::Unavailable` outright when `BUNDLED_ACOUSTID_CLIENT_KEY`
 is `None`, and the start page then reports "AcoustID Unavailable". A build
 without this key ships with fingerprinting off and no way for the user to turn
-it on, so dropping it silently is worse here than it is for Last.fm.
+it on, so dropping it silently is worse here than it is for the Last.fm key.
 
 The Actions repository secret is named exactly `REPRISE_ACOUSTID_CLIENT_KEY`,
-and it travels the same route as the Last.fm pair above: `release.yml` passes it
+and it travels the same route as the Last.fm key above: `release.yml` passes it
 to the Flatpak build step, `scripts/inject-build-credentials.py` writes it into
 the checked-out manifest's `build-options.env`, and everything said about
 sandboxes, anchors, caching and log hygiene applies unchanged.
@@ -498,12 +501,6 @@ Do not point development hooks at the maintainer's real library.
   across restart, retry delivery, disable-without-sending, and Disconnect clearing
   both the keyring item and local pending queue. Never use a production token in
   automated tests or logs.
-- With a disposable Last.fm account and disposable desktop API application, verify
-  masked BYO credentials, browser authorization, account status, playing-now,
-  scrobbling thresholds, restart/offline retry, disable-without-sending, and
-  Disconnect clearing only Last.fm credentials and its independent queue. Never put
-  the API key, shared secret, session key, or real account metadata in the repository,
-  terminal history, screenshots, test fixtures, or logs.
 - Batch-edit multiple copied tracks. Mixed fields must show multiple values and
   unchanged per-track fields must remain untouched.
 - Confirm database-only removal leaves copied files intact. Confirm move to Trash

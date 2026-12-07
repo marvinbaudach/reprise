@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Reprise 0.1.1\n"
 "Report-Msgid-Bugs-To: Marvin Baudach\n"
-"POT-Creation-Date: 2026-12-07 14:13+0100\n"
+"POT-Creation-Date: 2026-12-07 19:49+0100\n"
 "PO-Revision-Date: 2026-07-26 14:47+0200\n"
 "Last-Translator: Marvin Baudach\n"
 "Language-Team: German\n"
@@ -703,6 +703,7 @@ msgstr "Titel konnten nicht aus der Musiksammlung entfernt werden"
 #: crates/reprise-gnome/src/ui/strings.rs:552
 #: crates/reprise-gnome/src/ui/strings_podcasts.rs:88
 #: crates/reprise-gnome/src/ui/strings_radio.rs:62
+#: crates/reprise-gnome/src/ui/strings_scrobbling.rs:35
 #: crates/reprise-view/src/strings/scan.rs:7
 msgid "Retry"
 msgstr "Erneut versuchen"
@@ -4581,77 +4582,64 @@ msgstr ""
 "Abgeschlossene Wiedergaben an ListenBrainz melden (Netzwerk; standardmäßig "
 "aus)"
 
-#: crates/reprise-gnome/src/ui/strings_scrobbling.rs:14
-msgid "Scrobble completed listens to Last.fm (network; off by default)"
-msgstr ""
-"Abgeschlossene Wiedergaben an Last.fm melden (Netzwerk; standardmäßig aus)"
-
-#: crates/reprise-gnome/src/ui/strings_scrobbling.rs:15
+#: crates/reprise-gnome/src/ui/strings_scrobbling.rs:13
 msgid "Scrobbling"
 msgstr "Scrobbling"
 
-#: crates/reprise-gnome/src/ui/strings_scrobbling.rs:16
+#: crates/reprise-gnome/src/ui/strings_scrobbling.rs:14
 msgid "Open Scrobbling Settings"
 msgstr "Scrobbling-Einstellungen öffnen"
 
-#: crates/reprise-gnome/src/ui/strings_scrobbling.rs:17
-msgid "Connect ListenBrainz, Last.fm, or both"
-msgstr "ListenBrainz, Last.fm oder beide verbinden"
+#: crates/reprise-gnome/src/ui/strings_scrobbling.rs:15
+msgid "Connect ListenBrainz"
+msgstr "ListenBrainz verbinden"
 
-#: crates/reprise-gnome/src/ui/strings_scrobbling.rs:18
+#: crates/reprise-gnome/src/ui/strings_scrobbling.rs:16
 msgid "ListenBrainz enabled"
 msgstr "ListenBrainz aktiviert"
 
-#: crates/reprise-gnome/src/ui/strings_scrobbling.rs:19
-msgid "Last.fm enabled"
-msgstr "Last.fm aktiviert"
-
-#: crates/reprise-gnome/src/ui/strings_scrobbling.rs:20
-msgid "ListenBrainz and Last.fm enabled"
-msgstr "ListenBrainz und Last.fm aktiviert"
-
-#: crates/reprise-gnome/src/ui/strings_scrobbling.rs:21
+#: crates/reprise-gnome/src/ui/strings_scrobbling.rs:17
 msgid "Local Features"
 msgstr "Lokale Funktionen"
 
-#: crates/reprise-gnome/src/ui/strings_scrobbling.rs:22
+#: crates/reprise-gnome/src/ui/strings_scrobbling.rs:18
 msgid "Online Content"
 msgstr "Online-Inhalte"
 
-#: crates/reprise-gnome/src/ui/strings_scrobbling.rs:23
+#: crates/reprise-gnome/src/ui/strings_scrobbling.rs:19
 msgid "Connected Services"
 msgstr "Verbundene Dienste"
 
-#: crates/reprise-gnome/src/ui/strings_scrobbling.rs:24
+#: crates/reprise-gnome/src/ui/strings_scrobbling.rs:20
 msgid "ListenBrainz"
 msgstr "ListenBrainz"
 
-#: crates/reprise-gnome/src/ui/strings_scrobbling.rs:25
+#: crates/reprise-gnome/src/ui/strings_scrobbling.rs:21
 msgid "ListenBrainz Account"
 msgstr "ListenBrainz-Konto"
 
-#: crates/reprise-gnome/src/ui/strings_scrobbling.rs:26
+#: crates/reprise-gnome/src/ui/strings_scrobbling.rs:22
 #: crates/reprise-gnome/src/ui/device_sync/device_sync_strings.rs:225
 msgid "Not connected"
 msgstr "Nicht verbunden"
 
-#: crates/reprise-gnome/src/ui/strings_scrobbling.rs:27
+#: crates/reprise-gnome/src/ui/strings_scrobbling.rs:23
 msgid "Connecting…"
 msgstr "Verbindung wird hergestellt…"
 
-#: crates/reprise-gnome/src/ui/strings_scrobbling.rs:28
+#: crates/reprise-gnome/src/ui/strings_scrobbling.rs:24
 msgid "Token rejected"
 msgstr "Token abgelehnt"
 
-#: crates/reprise-gnome/src/ui/strings_scrobbling.rs:29
+#: crates/reprise-gnome/src/ui/strings_scrobbling.rs:25
 msgid "Connection error"
 msgstr "Verbindungsfehler"
 
-#: crates/reprise-gnome/src/ui/strings_scrobbling.rs:30
+#: crates/reprise-gnome/src/ui/strings_scrobbling.rs:26
 msgid "Offline"
 msgstr "Offline"
 
-#: crates/reprise-gnome/src/ui/strings_scrobbling.rs:32
+#: crates/reprise-gnome/src/ui/strings_scrobbling.rs:28
 msgid ""
 "Enter a user token from your ListenBrainz profile. The token is stored in "
 "the system keyring."
@@ -4659,166 +4647,47 @@ msgstr ""
 "Geben Sie ein Benutzertoken aus Ihrem ListenBrainz-Profil ein. Das Token "
 "wird im System-Schlüsselbund gespeichert."
 
-#: crates/reprise-gnome/src/ui/strings_scrobbling.rs:34
+#: crates/reprise-gnome/src/ui/strings_scrobbling.rs:30
 msgid "User token"
 msgstr "Benutzertoken"
 
-#: crates/reprise-gnome/src/ui/strings_scrobbling.rs:35
+#: crates/reprise-gnome/src/ui/strings_scrobbling.rs:31
 msgid "Connect"
 msgstr "Verbinden"
 
-#: crates/reprise-gnome/src/ui/strings_scrobbling.rs:37
+#: crates/reprise-gnome/src/ui/strings_scrobbling.rs:33
 msgid "Requires your ListenBrainz user token"
 msgstr "Erfordert den ListenBrainz-Benutzertoken"
 
-#: crates/reprise-gnome/src/ui/strings_scrobbling.rs:38
+#: crates/reprise-gnome/src/ui/strings_scrobbling.rs:34
 msgid "Disconnect"
 msgstr "Trennen"
 
-#: crates/reprise-gnome/src/ui/strings_scrobbling.rs:40
+#: crates/reprise-gnome/src/ui/strings_scrobbling.rs:37
 msgid "Could not access the system keyring. The token was not stored."
 msgstr ""
 "Auf den System-Schlüsselbund konnte nicht zugegriffen werden. Das Token "
 "wurde nicht gespeichert."
 
-#: crates/reprise-gnome/src/ui/strings_scrobbling.rs:42
-msgid "Could not validate the ListenBrainz token. Try again later."
-msgstr ""
-"Das ListenBrainz-Token konnte nicht geprüft werden. Versuchen Sie es später "
-"erneut."
-
-#: crates/reprise-gnome/src/ui/strings_scrobbling.rs:44
+#: crates/reprise-gnome/src/ui/strings_scrobbling.rs:39
 msgid "Could not remove the ListenBrainz token from the system keyring."
 msgstr ""
 "Das ListenBrainz-Token konnte nicht aus dem System-Schlüsselbund entfernt "
 "werden."
 
-#: crates/reprise-gnome/src/ui/strings_scrobbling.rs:45
-msgid "Last.fm"
-msgstr "Last.fm"
-
-#: crates/reprise-gnome/src/ui/strings_scrobbling.rs:46
-msgid "Last.fm Account"
-msgstr "Last.fm-Konto"
-
-#: crates/reprise-gnome/src/ui/strings_scrobbling.rs:48
-msgid ""
-"Enter credentials for a Last.fm desktop API application. They and the "
-"resulting session are stored only in the system keyring."
-msgstr ""
-"Geben Sie die Zugangsdaten einer Last.fm-Desktop-API-Anwendung ein. Diese "
-"und die daraus erzeugte Sitzung werden ausschließlich im System-"
-"Schlüsselbund gespeichert."
-
-#: crates/reprise-gnome/src/ui/strings_scrobbling.rs:50
-msgid "API key"
-msgstr "API-Schlüssel"
-
-#: crates/reprise-gnome/src/ui/strings_scrobbling.rs:51
-msgid "Shared secret"
-msgstr "Gemeinsames Geheimnis"
-
-#: crates/reprise-gnome/src/ui/strings_scrobbling.rs:52
-msgid "Authorize Reprise in Your Browser"
-msgstr "Reprise im Browser autorisieren"
-
-#: crates/reprise-gnome/src/ui/strings_scrobbling.rs:54
-msgid "After approving access on Last.fm, return here and continue."
-msgstr ""
-"Kehren Sie nach der Freigabe auf Last.fm hierher zurück und fahren Sie fort."
-
-#: crates/reprise-gnome/src/ui/strings_scrobbling.rs:55
-msgid "Continue"
-msgstr "Fortfahren"
-
-#: crates/reprise-gnome/src/ui/strings_scrobbling.rs:56
-msgid "Credentials or authorization rejected"
-msgstr "Zugangsdaten oder Autorisierung abgelehnt"
-
-#: crates/reprise-gnome/src/ui/strings_scrobbling.rs:58
-msgid ""
-"Could not access the system keyring. Last.fm credentials were not stored."
-msgstr ""
-"Auf den System-Schlüsselbund konnte nicht zugegriffen werden. Die Last.fm-"
-"Zugangsdaten wurden nicht gespeichert."
-
-#: crates/reprise-gnome/src/ui/strings_scrobbling.rs:59
-msgid "Could not connect to Last.fm. Try again later."
-msgstr ""
-"Die Verbindung zu Last.fm konnte nicht hergestellt werden. Versuchen Sie es "
-"später erneut."
-
-#: crates/reprise-gnome/src/ui/strings_scrobbling.rs:61
-msgid "Could not remove Last.fm credentials from the system keyring."
-msgstr ""
-"Die Last.fm-Zugangsdaten konnten nicht aus dem System-Schlüsselbund entfernt "
-"werden."
-
-#: crates/reprise-gnome/src/ui/strings_scrobbling.rs:62
-msgid "Open Browser"
-msgstr "Browser öffnen"
-
-#: crates/reprise-gnome/src/ui/strings_scrobbling.rs:64
-msgid "Requires API key and shared secret"
-msgstr "Erfordert API-Schlüssel und Shared Secret"
-
-#: crates/reprise-gnome/src/ui/strings_scrobbling.rs:65
-msgid "Sign in with Last.fm"
-msgstr "Bei Last.fm anmelden"
-
-#: crates/reprise-gnome/src/ui/strings_scrobbling.rs:66
-msgid "Sign in with your Last.fm account. No API key needed."
-msgstr ""
-"Melden Sie sich mit Ihrem Last.fm-Konto an. Es ist kein API-Schlüssel "
-"erforderlich."
-
-#: crates/reprise-gnome/src/ui/strings_scrobbling.rs:67
-msgid "Advanced setup"
-msgstr "Erweiterte Einrichtung"
-
-#: crates/reprise-gnome/src/ui/strings_scrobbling.rs:69
-msgid "Use credentials from your own Last.fm API application"
-msgstr "Zugangsdaten der eigenen Last.fm-API-Anwendung verwenden"
-
-#: crates/reprise-gnome/src/ui/strings_scrobbling.rs:70
-msgid "Last.fm application"
-msgstr "Last.fm-Anwendung"
-
-#: crates/reprise-gnome/src/ui/strings_scrobbling.rs:72
-msgid ""
-"This build carries no Last.fm application key. Register one at https://"
-"www.last.fm/api/account/create."
-msgstr ""
-"Diese Version enthält keinen API-Schlüssel für Last.fm. Registrieren Sie "
-"eine Anwendung unter https://www.last.fm/api/account/create."
-
-#: crates/reprise-gnome/src/ui/strings_scrobbling.rs:74
-msgid "Test connection"
-msgstr "Verbindung testen"
-
-#: crates/reprise-gnome/src/ui/strings_scrobbling.rs:75
-msgid "Test failed — try again later."
-msgstr "Test fehlgeschlagen — versuchen Sie es später erneut."
-
-#: crates/reprise-gnome/src/ui/strings_scrobbling.rs:79
-#, rust-format
-msgid "Connected as {user_name} ✓"
-msgstr "Verbunden als {user_name} ✓"
-
-#: crates/reprise-gnome/src/ui/strings_scrobbling.rs:85
-#: crates/reprise-gnome/src/ui/strings_scrobbling.rs:89
+#: crates/reprise-gnome/src/ui/strings_scrobbling.rs:41
 #, rust-format
 msgid "Connected as {user_name}"
 msgstr "Verbunden als {user_name}"
 
-#: crates/reprise-gnome/src/ui/strings_scrobbling.rs:98
+#: crates/reprise-gnome/src/ui/strings_scrobbling.rs:50
 #, rust-format
 msgid "{n} submitted"
 msgid_plural "{n} submitted"
 msgstr[0] "{n} übermittelt"
 msgstr[1] "{n} übermittelt"
 
-#: crates/reprise-gnome/src/ui/strings_scrobbling.rs:108
+#: crates/reprise-gnome/src/ui/strings_scrobbling.rs:60
 #, rust-format
 msgid "{n} queued"
 msgid_plural "{n} queued"

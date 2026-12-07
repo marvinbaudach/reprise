@@ -1,59 +1,280 @@
 use super::*;
 
-#[test]
-fn unauthorized_worker_stops_without_deleting_offline_queue() {
-    let temp = tempfile::tempdir().unwrap();
-    let path = temp.path().join("worker.db");
-    {
-        let conn = reprise_core::db::Db::open_migrated(Some(&path)).unwrap();
-        let source = queued_conn();
-        for listen in reprise_core::scrobbling::pending(&source, 100).unwrap() {
-            reprise_core::scrobbling::enqueue(&conn, &listen).unwrap();
+use std::path::PathBuf;
+use std::thread::JoinHandle;
+use std::time::Instant;
+
+const STATUS_DEADLINE: Duration = Duration::from_secs(10);
+const STATUS_POLL: Duration = Duration::from_millis(5);
+
+/// A real worker thread on a temporary database, driven through its command
+/// channel and observed through its status channel.
+struct WorkerHarness {
+    _temp: tempfile::TempDir,
+    path: PathBuf,
+    commands: mpsc::Sender<WorkerCommand>,
+    statuses: async_channel::Receiver<(u64, ConnectionStatus)>,
+    handle: Option<JoinHandle<()>>,
+    transport_submitted: Arc<Mutex<Vec<Listen>>>,
+    validate_calls: Arc<AtomicUsize>,
+    playing_now_calls: Arc<AtomicUsize>,
+}
+
+impl WorkerHarness {
+    const GENERATION: u64 = 42;
+
+    fn spawn(transport: FakeTransport, queued: i64) -> Self {
+        let temp = tempfile::tempdir().unwrap();
+        let path = temp.path().join("worker.db");
+        {
+            let db = Db::open_migrated(Some(&path)).unwrap();
+            for listened_at in 1..=queued {
+                reprise_core::scrobbling::enqueue(&db, &sample_listen(listened_at)).unwrap();
+            }
+        }
+        let (commands, command_receiver) = mpsc::channel();
+        let (status_sender, statuses) = async_channel::unbounded();
+        let transport_submitted = transport.submitted.clone();
+        let validate_calls = transport.validate_calls.clone();
+        let playing_now_calls = transport.playing_now_calls.clone();
+        let worker_path = path.clone();
+        let handle = std::thread::spawn(move || {
+            run_worker(
+                WorkerConfig {
+                    database_path: &worker_path,
+                    provider: ScrobbleProvider::ListenBrainz,
+                    service: "ListenBrainz",
+                    credential: "token",
+                    generation: Self::GENERATION,
+                },
+                &command_receiver,
+                &status_sender,
+                &transport,
+                WorkerCoordination {
+                    drain_lock: &Mutex::new(()),
+                    cancelled: &AtomicBool::new(false),
+                },
+            );
+        });
+        Self {
+            _temp: temp,
+            path,
+            commands,
+            statuses,
+            handle: Some(handle),
+            transport_submitted,
+            validate_calls,
+            playing_now_calls,
         }
     }
-    let (_command_sender, command_receiver) = mpsc::channel();
-    let (status_sender, status_receiver) = async_channel::unbounded();
-    run_worker(
-        WorkerConfig {
-            database_path: &path,
-            provider: ScrobbleProvider::ListenBrainz,
-            service: "ListenBrainz",
-            credential: "bad-token",
-            generation: 9,
-        },
-        &command_receiver,
-        &status_sender,
-        &FakeTransport {
-            validation: Err(TransportError::Unauthorized),
-            result: Ok(()),
-            submitted: Arc::new(Mutex::new(Vec::new())),
-        },
-        WorkerCoordination {
-            drain_lock: &Mutex::new(()),
-            cancelled: &AtomicBool::new(false),
-        },
-    );
-    let mut statuses = Vec::new();
-    while let Ok(status) = status_receiver.try_recv() {
-        statuses.push(status);
+
+    fn send(&self, command: WorkerCommand) {
+        self.commands.send(command).unwrap();
     }
-    assert!(statuses.contains(&(9, ConnectionStatus::Unauthorized)));
-    let conn = reprise_core::db::Db::open_migrated(Some(&path)).unwrap();
-    assert_eq!(
-        reprise_core::scrobbling::pending_count(&conn).unwrap(),
-        2
+
+    fn enqueue(&self, listened_at: i64) {
+        let db = Db::open_migrated(Some(&self.path)).unwrap();
+        reprise_core::scrobbling::enqueue(&db, &sample_listen(listened_at)).unwrap();
+    }
+
+    fn pending(&self) -> usize {
+        let db = Db::open_migrated(Some(&self.path)).unwrap();
+        reprise_core::scrobbling::pending_count(&db).unwrap()
+    }
+
+    fn is_running(&self) -> bool {
+        self.handle
+            .as_ref()
+            .is_some_and(|handle| !handle.is_finished())
+    }
+
+    /// Returns the first status, from now on, that satisfies `wanted`.
+    fn wait_for(&self, wanted: impl Fn(&ConnectionStatus) -> bool) -> ConnectionStatus {
+        let started = Instant::now();
+        let mut seen = Vec::new();
+        while started.elapsed() < STATUS_DEADLINE {
+            match self.statuses.try_recv() {
+                Ok((generation, status)) => {
+                    assert_eq!(generation, Self::GENERATION);
+                    if wanted(&status) {
+                        return status;
+                    }
+                    seen.push(status);
+                }
+                Err(_) => std::thread::sleep(STATUS_POLL),
+            }
+        }
+        panic!("no matching status within the deadline; saw {seen:?}");
+    }
+
+    fn wait_until(&self, condition: impl Fn() -> bool) {
+        let started = Instant::now();
+        while !condition() {
+            assert!(started.elapsed() < STATUS_DEADLINE, "condition never held");
+            std::thread::sleep(STATUS_POLL);
+        }
+    }
+
+    fn stop(&mut self) {
+        self.send(WorkerCommand::Stop);
+        self.join();
+    }
+
+    fn join(&mut self) {
+        if let Some(handle) = self.handle.take() {
+            handle.join().unwrap();
+        }
+    }
+}
+
+fn connected(pending: usize, submitted: usize) -> impl Fn(&ConnectionStatus) -> bool {
+    move |status| {
+        *status
+            == ConnectionStatus::Connected {
+                user_name: "tester".to_string(),
+                pending,
+                submitted,
+            }
+    }
+}
+
+fn is_error_with_pending(pending: usize) -> impl Fn(&ConnectionStatus) -> bool {
+    move |status| {
+        matches!(
+            status,
+            ConnectionStatus::Error { pending: queued, .. } if *queued == pending
+        )
+    }
+}
+
+#[test]
+fn worker_validates_flushes_and_stops_on_command() {
+    let mut harness = WorkerHarness::spawn(FakeTransport::healthy(), 2);
+    harness.wait_for(connected(0, 2));
+    harness.stop();
+    assert_eq!(harness.transport_submitted.lock().unwrap().len(), 2);
+    assert_eq!(harness.pending(), 0);
+}
+
+fn assert_failed_playing_now_does_not_block_the_drain(error: TransportError) {
+    let mut harness =
+        WorkerHarness::spawn(FakeTransport::healthy().playing_now_fails_with(error), 0);
+    harness.wait_for(connected(0, 0));
+
+    harness.send(WorkerCommand::PlayingNow(sample_track()));
+    harness.wait_until(|| harness.playing_now_calls.load(Ordering::SeqCst) == 1);
+    harness.enqueue(1);
+    harness.enqueue(2);
+    harness.send(WorkerCommand::Flush);
+
+    let last = harness.wait_for(connected(0, 2));
+    assert!(matches!(last, ConnectionStatus::Connected { .. }));
+    assert_eq!(harness.transport_submitted.lock().unwrap().len(), 2);
+    assert!(harness.is_running());
+    harness.stop();
+}
+
+#[test]
+fn playing_now_rejection_keeps_the_worker_draining() {
+    assert_failed_playing_now_does_not_block_the_drain(TransportError::rejected(400));
+}
+
+#[test]
+fn playing_now_network_failure_does_not_block_the_drain() {
+    assert_failed_playing_now_does_not_block_the_drain(TransportError::Network);
+}
+
+#[test]
+fn submit_rejection_reports_error_keeps_rows_and_retries_on_flush() {
+    let transport = FakeTransport::healthy().first_submit(Err(TransportError::Rejected {
+        status: 400,
+        reason: "payload refused".to_string(),
+    }));
+    let mut harness = WorkerHarness::spawn(transport, 2);
+
+    harness.wait_for(is_error_with_pending(2));
+    assert_eq!(harness.pending(), 2);
+    assert!(harness.is_running());
+
+    harness.send(WorkerCommand::Flush);
+    harness.wait_for(connected(0, 2));
+    assert_eq!(harness.pending(), 0);
+    assert_eq!(harness.transport_submitted.lock().unwrap().len(), 2);
+    harness.stop();
+}
+
+#[test]
+fn unauthorized_worker_parks_without_deleting_offline_queue() {
+    let transport = FakeTransport::healthy().first_validation(Err(TransportError::Unauthorized));
+    let mut harness = WorkerHarness::spawn(transport, 2);
+
+    harness.wait_for(|status| *status == ConnectionStatus::Unauthorized);
+    assert_eq!(harness.pending(), 2);
+    assert!(harness.is_running());
+    assert_eq!(harness.validate_calls.load(Ordering::SeqCst), 1);
+
+    harness.send(WorkerCommand::Flush);
+    harness.wait_for(connected(0, 2));
+    assert_eq!(harness.validate_calls.load(Ordering::SeqCst), 2);
+    harness.stop();
+}
+
+#[test]
+fn playing_now_unauthorized_parks_and_revalidates_on_the_next_flush() {
+    let mut harness = WorkerHarness::spawn(
+        FakeTransport::healthy().playing_now_fails_with(TransportError::Unauthorized),
+        0,
     );
+    harness.wait_for(connected(0, 0));
+    assert_eq!(harness.validate_calls.load(Ordering::SeqCst), 1);
+
+    harness.send(WorkerCommand::PlayingNow(sample_track()));
+    harness.wait_for(|status| *status == ConnectionStatus::Unauthorized);
+    assert!(harness.is_running());
+
+    harness.send(WorkerCommand::Flush);
+    harness.wait_for(connected(0, 0));
+    assert_eq!(harness.validate_calls.load(Ordering::SeqCst), 2);
+    harness.stop();
+}
+
+#[test]
+fn validation_rejection_parks_instead_of_exiting() {
+    let transport =
+        FakeTransport::healthy().first_validation(Err(TransportError::rejected(403)));
+    let mut harness = WorkerHarness::spawn(transport, 2);
+
+    harness.wait_for(is_error_with_pending(2));
+    assert!(harness.is_running());
+    assert_eq!(harness.pending(), 2);
+
+    harness.send(WorkerCommand::PlayingNow(sample_track()));
+    harness.wait_for(connected(0, 2));
+    assert_eq!(harness.playing_now_calls.load(Ordering::SeqCst), 1);
+    harness.stop();
+}
+
+#[test]
+fn parked_worker_ends_when_the_command_channel_closes() {
+    let transport = FakeTransport::healthy().first_validation(Err(TransportError::Unauthorized));
+    let mut harness = WorkerHarness::spawn(transport, 0);
+    harness.wait_for(|status| *status == ConnectionStatus::Unauthorized);
+
+    let (closed, _) = mpsc::channel();
+    harness.commands = closed;
+    harness.join();
+    assert!(!harness.is_running());
 }
 
 #[test]
 fn cancelled_worker_performs_no_network_or_status_work() {
     let temp = tempfile::tempdir().unwrap();
     let path = temp.path().join("cancelled.db");
-    let conn = reprise_core::db::Db::open_migrated(Some(&path)).unwrap();
-    drop(conn);
+    drop(Db::open_migrated(Some(&path)).unwrap());
     let (_command_sender, command_receiver) = mpsc::channel();
     let (status_sender, status_receiver) = async_channel::unbounded();
     let cancelled = AtomicBool::new(true);
+    let transport = FakeTransport::new(Err(TransportError::Unauthorized), Ok(()));
     run_worker(
         WorkerConfig {
             database_path: &path,
@@ -64,53 +285,12 @@ fn cancelled_worker_performs_no_network_or_status_work() {
         },
         &command_receiver,
         &status_sender,
-        &FakeTransport {
-            validation: Err(TransportError::Unauthorized),
-            result: Ok(()),
-            submitted: Arc::new(Mutex::new(Vec::new())),
-        },
+        &transport,
         WorkerCoordination {
             drain_lock: &Mutex::new(()),
             cancelled: &cancelled,
         },
     );
     assert!(status_receiver.try_recv().is_err());
-}
-
-#[test]
-fn lastfm_flush_acknowledges_only_the_lastfm_queue() {
-    let conn = queued_conn();
-    let listen = reprise_core::scrobbling::pending(&conn, 1)
-        .unwrap()
-        .pop()
-        .unwrap();
-    reprise_core::scrobbling::enqueue_for(
-        &conn,
-        ScrobbleProvider::LastFm,
-        &listen,
-    )
-    .unwrap();
-    let transport = FakeTransport {
-        validation: Ok("tester".to_string()),
-        result: Ok(()),
-        submitted: Arc::new(Mutex::new(Vec::new())),
-    };
-
-    flush_pending(
-        &conn,
-        ScrobbleProvider::LastFm,
-        &transport,
-        "session-key",
-    )
-    .unwrap();
-
-    assert_eq!(
-        reprise_core::scrobbling::pending_count_for(&conn, ScrobbleProvider::LastFm)
-            .unwrap(),
-        0
-    );
-    assert_eq!(
-        reprise_core::scrobbling::pending_count(&conn).unwrap(),
-        2
-    );
+    assert_eq!(transport.validate_calls.load(Ordering::SeqCst), 0);
 }

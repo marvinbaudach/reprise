@@ -3,7 +3,6 @@
 use super::ScrobbleProvider;
 
 const FOUR_MINUTES_MS: i64 = 4 * 60 * 1_000;
-const LASTFM_MIN_TRACK_DURATION_MS: i64 = 30 * 1_000;
 
 /// ListenBrainz's documented threshold: half the track or four minutes,
 /// whichever comes first.
@@ -18,11 +17,9 @@ pub fn should_scrobble(position_ms: i64, duration_ms: i64) -> bool {
 
 /// Applies the provider's published eligibility rules to a completed play.
 pub fn should_scrobble_for(provider: ScrobbleProvider, position_ms: i64, duration_ms: i64) -> bool {
-    should_scrobble(position_ms, duration_ms)
-        && match provider {
-            ScrobbleProvider::ListenBrainz => true,
-            ScrobbleProvider::LastFm => duration_ms > LASTFM_MIN_TRACK_DURATION_MS,
-        }
+    match provider {
+        ScrobbleProvider::ListenBrainz => should_scrobble(position_ms, duration_ms),
+    }
 }
 
 #[cfg(test)]
@@ -50,12 +47,7 @@ mod tests {
     }
 
     #[test]
-    fn lastfm_rejects_tracks_at_or_below_thirty_seconds() {
-        assert!(!should_scrobble_for(
-            ScrobbleProvider::LastFm,
-            15_000,
-            30_000
-        ));
+    fn listenbrainz_accepts_a_thirty_second_track_at_half() {
         assert!(should_scrobble_for(
             ScrobbleProvider::ListenBrainz,
             15_000,

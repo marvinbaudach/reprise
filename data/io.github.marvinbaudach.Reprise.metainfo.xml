@@ -19,15 +19,15 @@
       Reprise is a native music player for GNOME with a fast, column-based
       library, playlists, a play queue, album covers, synchronized played-track
       lyrics, tag editing, and MPRIS integration for media keys and the lock screen.
-      Optional ListenBrainz and Last.fm scrobbling can report completed listens
-      after explicit account setup.
+      Optional ListenBrainz scrobbling can report completed listens after
+      explicit account setup.
     </p>
     <p xml:lang="de">
       Reprise ist eine native Musikwiedergabe für GNOME mit einer schnellen,
       spaltenbasierten Sammlung, Wiedergabelisten, Warteschlange, Albumcovern,
       synchronisierten Songtexten für laufende Titel, Tag-Bearbeitung und
       MPRIS-Integration für Medientasten und Sperrbildschirm. Optionales
-      ListenBrainz- und Last.fm-Scrobbling kann nach ausdrücklicher Kontoeinrichtung
+      ListenBrainz-Scrobbling kann nach ausdrücklicher Kontoeinrichtung
       abgeschlossene Wiedergaben melden.
     </p>
     <p xml:lang="es">
@@ -35,7 +35,7 @@
       rápida basada en columnas, listas de reproducción, cola de reproducción,
       carátulas, letras sincronizadas para la pista en curso, edición de etiquetas
       e integración con MPRIS para las teclas multimedia y la pantalla de bloqueo.
-      El scrobbling opcional de ListenBrainz y Last.fm puede informar de las
+      El scrobbling opcional de ListenBrainz puede informar de las
       reproducciones completadas después de configurar una cuenta expresamente.
     </p>
     <p>
@@ -43,19 +43,18 @@
       explicit tag-edit or move-to-trash confirmation. Missing covers are retrieved
       automatically. For tracks you play, title, artist, album, and duration are sent
       to LRCLIB for lyrics; file paths and the rest of the library are not sent.
-      ListenBrainz and Last.fm are disabled by default; credentials stay in the system
-      keyring and each service has an independent local offline queue. Last.fm requires
-      the user's own API credentials.
+      ListenBrainz scrobbling is disabled by default; its token stays in the system
+      keyring and completed listens wait in a local offline queue until they are sent.
     </p>
     <p xml:lang="de">
       Die Sammlung bleibt lokal. Reprise verändert Musikdateien nur nach einer
       ausdrücklichen Bestätigung zur Tag-Bearbeitung oder zum Verschieben in den
       Papierkorb. Fehlende Cover werden automatisch abgerufen. Für abgespielte Titel
       werden Titel, Interpret, Album und Dauer für Songtexte an LRCLIB gesendet;
-      Dateipfade und die übrige Sammlung werden nicht übertragen. ListenBrainz und
-      Last.fm sind standardmäßig aus. Zugangsdaten bleiben im System-Schlüsselbund;
-      beide Dienste haben getrennte Offline-Warteschlangen. Last.fm erfordert eigene
-      API-Zugangsdaten.
+      Dateipfade und die übrige Sammlung werden nicht übertragen.
+      ListenBrainz-Scrobbling ist standardmäßig aus. Das Token bleibt im
+      System-Schlüsselbund; abgeschlossene Wiedergaben warten in einer lokalen
+      Offline-Warteschlange, bis sie gesendet werden.
     </p>
     <p xml:lang="es">
       Tu biblioteca permanece local. Reprise solo modifica archivos de música
@@ -63,10 +62,9 @@
       la papelera. Las carátulas que faltan se obtienen automáticamente. Para las
       pistas que reproduces se envían a LRCLIB el título, el artista, el álbum y
       la duración para buscar letras; no se envían las rutas de archivo ni el
-      resto de la biblioteca. ListenBrainz y Last.fm están desactivados de forma
-      predeterminada; las credenciales permanecen en el depósito de claves del sistema y
-      cada servicio tiene su propia cola local sin conexión. Last.fm requiere las
-      credenciales de API del usuario.
+      resto de la biblioteca. El scrobbling de ListenBrainz está desactivado de forma
+      predeterminada; el token permanece en el depósito de claves del sistema y las
+      reproducciones completadas esperan en una cola local sin conexión hasta que se envían.
     </p>
   </description>
   <launchable type="desktop-id">io.github.marvinbaudach.Reprise.desktop</launchable>

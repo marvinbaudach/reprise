@@ -1,12 +1,12 @@
-//! Source-agnostic remote stats types used to display ListenBrainz and
-//! Last.fm listening data in the "My Stats" screen. A remote source
+//! Source-agnostic remote stats types used to display ListenBrainz
+//! listening data in the "My Stats" screen. A remote source
 //! **replaces** the local view entirely — its data is never summed with local
 //! counters.
 //!
 //! These compatibility types are intentionally isolated from the editorial
 //! My Stats screen: STATS-0 requires that screen to use local `listen_events`
-//! only. The remote clients remain available for their existing, unwired
-//! fetch paths and never feed `stats_snapshot::compute`.
+//! only. The remote client remains available for its existing, unwired
+//! fetch path and never feed `stats_snapshot::compute`.
 
 use super::stats_screen::{HeadlineTotals, MonthlyListens, TopAlbum, TopArtist};
 
@@ -15,7 +15,6 @@ use super::stats_screen::{HeadlineTotals, MonthlyListens, TopAlbum, TopArtist};
 pub enum StatsSource {
     Local,
     ListenBrainz { username: String },
-    LastFm { username: String },
 }
 
 /// A complete stats payload from a remote service, ready for the UI layer.

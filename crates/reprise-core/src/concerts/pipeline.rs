@@ -85,7 +85,7 @@ pub fn refresh_cancellable_with_progress(
         today,
         now,
         force,
-        (&HttpSimilarFetch, crate::scrobbling::BUNDLED_API_KEY),
+        (&HttpSimilarFetch, super::similar::BUNDLED_API_KEY),
         &RefreshControl {
             cancelled,
             progress,
@@ -132,7 +132,7 @@ fn refresh_cancellable_in(
         today,
         now,
         force,
-        (&HttpSimilarFetch, crate::scrobbling::BUNDLED_API_KEY),
+        (&HttpSimilarFetch, super::similar::BUNDLED_API_KEY),
         &RefreshControl {
             cancelled,
             progress: &|_, _| {},
