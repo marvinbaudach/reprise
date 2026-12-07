@@ -177,6 +177,62 @@ class VisualizerScenePixelsTest {
         assertStopsAfterTheFirstRecord(unknown)
     }
 
+    @Test
+    fun everyRecordDrawsWithItsOwnHeader() {
+        val bitmap = render(
+            flatScene(
+                rectOf(colour = floatArrayOf(1f, 0f, 0f), x = 5f),
+                rectOf(colour = floatArrayOf(0f, 1f, 0f), x = 40f),
+                polylineAt(y = 50f, width = 0f, glow = 0f),
+                polylineAt(y = 70f, width = 4f, glow = 0f),
+                polylineAt(y = 88f, width = 2f, glow = 1f),
+                rectOf(colour = floatArrayOf(1f, 1f, 0f), x = 75f),
+            ),
+        )
+
+        assertTrue(Color.red(bitmap.getPixel(10, 10)) > 250 && Color.green(bitmap.getPixel(10, 10)) < 10)
+        assertTrue(Color.green(bitmap.getPixel(45, 10)) > 250 && Color.red(bitmap.getPixel(45, 10)) < 10)
+        assertTrue(Color.red(bitmap.getPixel(80, 10)) > 250 && Color.green(bitmap.getPixel(80, 10)) > 250)
+        // A zero-width stroke is skipped, a plain stroke has no halo, a glowing one does.
+        assertEquals(0, Color.blue(bitmap.getPixel(50, 50)))
+        assertTrue(Color.blue(bitmap.getPixel(50, 70)) > 250)
+        assertEquals(0, Color.blue(bitmap.getPixel(50, 73)))
+        assertTrue(Color.blue(bitmap.getPixel(50, 90)) > 30)
+    }
+
+    @Test
+    fun opacityScalesEveryRecordAlpha() {
+        val scene = flatScene(
+            rectOf(colour = floatArrayOf(1f, 0f, 0f), x = 5f),
+            rectOf(colour = floatArrayOf(1f, 0f, 0f), x = 40f),
+        )
+
+        val faded = render(scene, opacity = 0.5f)
+
+        for (x in intArrayOf(10, 45)) {
+            assertTrue(Color.red(faded.getPixel(x, 10)) in 100..160)
+        }
+    }
+
+    @Test
+    fun aPolylineWithFewerThanTwoPointsStopsTheScene() {
+        for (count in 0..1) {
+            val polyline = floatArrayOf(1f, 0f, 1f, 0f, 1f, 2f, 0.6f, count.toFloat()) +
+                FloatArray(count * 2) { 30f }
+            assertStopsAfterTheFirstRecord(polyline)
+        }
+    }
+
+    private fun rectOf(colour: FloatArray, x: Float): FloatArray = floatArrayOf(
+        0f, colour[0], colour[1], colour[2], 1f, 0f, 0f, 4f,
+        x, 5f, 15f, 15f,
+    )
+
+    private fun polylineAt(y: Float, width: Float, glow: Float): FloatArray = floatArrayOf(
+        1f, 0f, 0f, 1f, 1f, width, glow, 2f,
+        10f, y, 90f, y,
+    )
+
     /**
      * Renders a good record, the [bad] record and a second good record. Only the first good
      * record may reach the bitmap: the bad one fails closed and so does everything after it.
@@ -192,7 +248,7 @@ class VisualizerScenePixelsTest {
         assertEquals(bad.joinToString(), expected, bitmap.litPixels())
     }
 
-    private fun render(scene: ByteArray): Bitmap {
+    private fun render(scene: ByteArray, opacity: Float = 1f): Bitmap {
         val bitmap = Bitmap.createBitmap(SIDE, SIDE, Bitmap.Config.ARGB_8888)
         CanvasDrawScope().draw(
             density = Density(1f),
@@ -204,6 +260,7 @@ class VisualizerScenePixelsTest {
             drawVisualizerScene(
                 buffer = scene,
                 bounds = Rect(Offset.Zero, size),
+                opacity = opacity,
             )
         }
         return bitmap
