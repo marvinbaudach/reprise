@@ -139,6 +139,12 @@
     <!-- One entry per promoted release, not per merge into dev. Every merge
          raises the workspace version; only a promotion to main ships one.
          See docs/agents/branching.md and RELEASING.md. -->
+    <release version="0.1.402" date="2026-12-07" type="stable">
+      <description>
+        <p>The device page warns before a first sync to a phone that already holds music. With online sources switched off, New Releases and the Library Doctor no longer reach the network. Naming a new playlist no longer pulls the view into it, podcast group headers react to the pointer, and rating stars and the search button have distinct names for screen readers.</p>
+        <p xml:lang="de">Die Geräteseite warnt vor dem ersten Sync auf ein Telefon, das bereits Musik enthält. Bei ausgeschalteten Online-Quellen gehen „Neuerscheinungen“ und der Library Doctor nicht mehr ins Netz. Beim Benennen einer neuen Wiedergabeliste springt die Ansicht nicht mehr in die Liste, die Kopfzeilen der Podcast-Gruppen reagieren auf den Mauszeiger, und die Bewertungssterne und die Suchschaltfläche haben für Screenreader eigene Namen.</p>
+      </description>
+    </release>
     <release version="0.1.395" date="2026-12-07" type="stable">
       <description>
         <p>On Android, a phone that finds the desktop's device-sync mirror in its music folder now follows it: the phone and the desktop share one library, the desktop's playlists appear on the phone, and listens on the phone are reported back to the desktop. This release also updates serde_json past two security advisories.</p>

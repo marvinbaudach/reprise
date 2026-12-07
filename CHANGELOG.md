@@ -4,6 +4,60 @@ Reprise release notes are curated from the changes that reached the stable
 branch. They describe user-visible changes rather than reproducing commit
 messages.
 
+## [0.1.402] - 2026-12-07
+
+### Device sync
+
+- Before the first sync to a phone that already holds music outside the
+  Reprise folder, the device page says how much music is there, that it stays
+  untouched, and that the Reprise app on the phone will show only the
+  desktop's music afterwards. The notice is information only: the sync starts
+  as usual, and the page looks the same for every other device.
+
+### Library
+
+- With the global online-sources switch off, which is the default on a fresh
+  install, the Library Doctor no longer asks MusicBrainz or AcoustID, even
+  from the command line or the MCP server. The switch is checked again
+  between album groups, and a stored scan records whether the remote pass
+  really ran.
+
+### Discovery
+
+- With the global online-sources switch off, New Releases no longer reaches
+  the network: not for the background refresh, not for a manual fetch, and a
+  refresh that is already running stops at the next artist. The status page
+  no longer offers "Fetch now" while the switch is off.
+- Release covers in the Releases view and its popover, and in release
+  notifications, are downloaded only while the switch is on. Covers that are
+  already visible load as soon as it comes on.
+
+### Browsing
+
+- Naming a new playlist no longer pulls the view into it. Committing the
+  name with Enter, Tab or by moving the focus away used to select the empty
+  playlist, so a click on an artist link made while the name was still being
+  edited landed in the new playlist instead of on the artist.
+
+### Playback and presentation
+
+- A podcast or channel group header answers the pointer with the same hover
+  tint as the episode rows. A group that is syncing stays untinted.
+
+### Accessibility
+
+- Each rating star announces its track, such as "Rate Alpha: 3 stars", so the
+  stars of two rows no longer sound alike. The tooltip stays "Rate 3 stars".
+- The search button in the header is announced as "Show search", apart from
+  the search field, which keeps "Search all fields".
+
+### Tools, packaging, and reliability
+
+- A list that becomes shorter than its viewport no longer makes GTK log a
+  critical warning and drop the scroll range Reprise had prepared for it.
+- The exploratory UX test runner now runs every suite, and fails when a suite
+  is left out; two oversized suites are split into smaller files.
+
 ## [0.1.395] - 2026-12-07
 
 ### Android
