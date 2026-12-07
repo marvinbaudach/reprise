@@ -56,6 +56,11 @@ pub(in crate::ui) fn remote_suggestions_row_for(
         if syncing_notify.get() {
             return;
         }
+        // `NET-1a`: with the global gate shut the row is only a display of
+        // "off"; a write to it is the page showing that, never a choice.
+        if !reprise_core::online_sources::is_enabled(&conn).unwrap_or(false) {
+            return;
+        }
         let preference = reprise_core::library_doctor::remote_suggestion_preference(&conn)
             .unwrap_or(reprise_core::library_doctor::RemoteSuggestionPreference {
                 enabled: false,

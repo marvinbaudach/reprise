@@ -62,6 +62,10 @@ pub fn scan_tags(
             "the requested scan scope contains no present tracks".to_owned(),
         ));
     };
+    // `NET-1a`: the scan records whether the remote pass actually ran. A
+    // requested pass that did not was cut by the online-sources switch, and
+    // the caller is told rather than left to assume MusicBrainz was asked.
+    let remote_overridden = remote_enabled && !scan.options.remote_enabled;
     let summary = scan_summary(&scan, scan.options.remote_enabled);
     let applied = if apply_safe {
         let lock_attempt = acquire_tag_write_lock(&db)?;
@@ -85,6 +89,7 @@ pub fn scan_tags(
         conflicts: summary.unresolved_groups,
         checked: summary.checked_tracks,
         skipped: summary.skipped_tracks,
+        remote_overridden,
     })
 }
 

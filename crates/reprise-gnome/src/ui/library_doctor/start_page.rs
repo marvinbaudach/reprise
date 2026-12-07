@@ -1,3 +1,4 @@
+use std::cell::Cell;
 use std::rc::Rc;
 
 use gtk4::prelude::*;
@@ -31,6 +32,9 @@ impl StartPageModel {
 pub(in crate::ui) struct DoctorStartPage {
     root: gtk4::Box,
     remote: adw::SwitchRow,
+    /// `NET-1a`: whether the global online-sources gate was open at the last
+    /// refresh. A shut gate makes the remote row unavailable.
+    online_gate_open: Cell<bool>,
     acoustid_unavailable: adw::ActionRow,
     fingerprint_available: bool,
     run: gtk4::Button,
@@ -153,6 +157,7 @@ impl DoctorStartPage {
         let page = Self {
             root,
             remote,
+            online_gate_open: Cell::new(true),
             acoustid_unavailable,
             fingerprint_available,
             run,
@@ -183,19 +188,39 @@ impl DoctorStartPage {
     }
 
     pub(in crate::ui) fn sync_remote_preference(&self, db: &Db) {
-        let active = reprise_core::library_doctor::remote_suggestion_preference(db)
-            .is_ok_and(|preference| preference.enabled);
-        self.remote.set_active(active);
         self.refresh(db);
     }
 
     pub(in crate::ui) fn set_running(&self, running: bool) {
-        self.remote.set_sensitive(!running);
+        self.remote
+            .set_sensitive(remote_row_sensitive(running, self.online_gate_open.get()));
         self.run.set_sensitive(!running);
         self.revert.set_sensitive(!running);
     }
 
+    /// `NET-1a`: while the global gate is shut the remote row shows off, is
+    /// insensitive and says why. The stored preference is left alone, so it
+    /// is back as it was the moment the gate opens.
+    fn apply_online_gate(&self, db: &Db) {
+        // A gate that cannot be read counts as shut, as in core.
+        let gate_open = reprise_core::online_sources::is_enabled(db).unwrap_or(false);
+        self.online_gate_open.set(gate_open);
+        let stored = reprise_core::library_doctor::remote_suggestion_preference(db)
+            .is_ok_and(|preference| preference.enabled);
+        // The row's change handler ignores a shut gate, so this write to the
+        // displayed state cannot reach the stored preference.
+        self.remote.set_active(remote_effective(stored, gate_open));
+        self.remote
+            .set_sensitive(remote_row_sensitive(false, gate_open));
+        self.remote.set_subtitle(&strings::text(if gate_open {
+            strings::LIBRARY_DOCTOR_REMOTE_DESCRIPTION
+        } else {
+            strings::ONLINE_SOURCES_TURNED_OFF
+        }));
+    }
+
     pub(in crate::ui) fn refresh(&self, db: &Db) {
+        self.apply_online_gate(db);
         self.refresh_remote_availability();
         let source = ViewSource::Library;
         let view = queries::TrackViewQuery::new(&source);
@@ -233,6 +258,16 @@ fn format_scan_time(timestamp: i64) -> String {
 
 const fn show_acoustid_unavailable(remote_active: bool, fingerprint_available: bool) -> bool {
     remote_active && !fingerprint_available
+}
+
+/// What the remote row shows and what a scan started from it asks for: the
+/// stored preference, unless the global gate is shut (`NET-1a`).
+const fn remote_effective(stored: bool, gate_open: bool) -> bool {
+    stored && gate_open
+}
+
+const fn remote_row_sensitive(job_running: bool, gate_open: bool) -> bool {
+    !job_running && gate_open
 }
 
 fn scan_estimate(
@@ -359,6 +394,78 @@ mod tests {
         assert_eq!(
             scan_estimate(390, rates, true),
             strings::doctor_scan_estimate(390, 3)
+        );
+    }
+
+    #[test]
+    fn net_1a_a_shut_gate_takes_the_remote_time_out_of_the_estimate() {
+        let rates = reprise_core::library_doctor::DoctorScanRates {
+            local_tracks_per_minute: Some(390.0),
+            remote_tracks_per_minute: Some(195.0),
+        };
+
+        assert!(remote_effective(true, true));
+        assert!(!remote_effective(true, false));
+        assert!(!remote_effective(false, true));
+        assert_eq!(
+            scan_estimate(390, rates, remote_effective(true, false)),
+            strings::doctor_scan_estimate(390, 1)
+        );
+        assert_eq!(
+            scan_estimate(390, rates, remote_effective(true, true)),
+            strings::doctor_scan_estimate(390, 3)
+        );
+    }
+
+    #[test]
+    fn net_1a_a_shut_gate_or_a_running_job_locks_the_remote_row() {
+        assert!(remote_row_sensitive(false, true));
+        assert!(!remote_row_sensitive(true, true));
+        assert!(!remote_row_sensitive(false, false));
+        assert!(!remote_row_sensitive(true, false));
+    }
+
+    #[test]
+    #[ignore = "requires a display; run via xvfb-run"]
+    fn net_1a_the_remote_row_is_unavailable_while_online_sources_are_off() {
+        if gtk4::init().is_err() {
+            return;
+        }
+        let conn = Rc::new(crate::test_db::open().unwrap());
+        reprise_core::library_doctor::accept_remote_suggestions(&conn).unwrap();
+        reprise_core::online_sources::set_enabled(&conn, false).unwrap();
+        let parent = adw::ApplicationWindow::builder().build();
+        let page = DoctorStartPage::new(&conn, &parent, true, Rc::new(|_| {}));
+
+        assert!(!page.remote.is_active(), "the row must display off");
+        assert!(!page.remote.is_sensitive(), "the row must be unavailable");
+        assert!(!page.remote_active());
+        assert_eq!(
+            page.remote.subtitle().as_deref(),
+            Some(strings::text(strings::ONLINE_SOURCES_TURNED_OFF).as_str())
+        );
+        page.set_running(false);
+        assert!(
+            !page.remote.is_sensitive(),
+            "a finished job must not unlock it"
+        );
+        assert!(
+            reprise_core::library_doctor::remote_suggestion_preference(&conn)
+                .unwrap()
+                .enabled,
+            "the stored preference must survive"
+        );
+
+        reprise_core::online_sources::set_enabled(&conn, true).unwrap();
+        page.sync_remote_preference(&conn);
+        assert!(
+            page.remote.is_active(),
+            "the preference is back with the gate"
+        );
+        assert!(page.remote.is_sensitive());
+        assert_eq!(
+            page.remote.subtitle().as_deref(),
+            Some(strings::text(strings::LIBRARY_DOCTOR_REMOTE_DESCRIPTION).as_str())
         );
     }
 

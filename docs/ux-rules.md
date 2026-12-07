@@ -4083,7 +4083,15 @@ property is set and yet nothing happens.
   pass while the gate is shut, or shut during the pass, finishes local-only and
   is stored as such, whatever the persisted suggestion preference says. A new
   release's notification still shows a cover that is already cached; only the
-  download waits for the gate.*
+  download waits for the gate.* *Amended 2026-12-07 (second): the Library
+  Doctor start page shows the gate too. While it is shut, the MusicBrainz /
+  AcoustID row displays off, is insensitive and carries the "Online sources
+  are turned off" subtitle, and the scan estimate counts no remote time; the
+  stored suggestion preference is not touched and is shown again as it was
+  once the gate opens, as soon as the page is next shown or refreshed. The
+  MCP `music_scan_tags` result carries `remote_overridden: true` when a
+  remote pass was requested, by `remote: true` or by the stored preference,
+  and the gate kept the scan local; the field is absent otherwise.*
 - **NET-2** [replaced by NET-2a] [core] — Updates protect demonstrable prior use:
   existing downloaded covers or portraits activate their module, existing
   library databases keep Online Lyrics, and a previously active

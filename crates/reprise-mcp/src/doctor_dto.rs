@@ -28,14 +28,23 @@ pub struct ScanTagsResult {
     pub conflicts: usize,
     pub checked: usize,
     pub skipped: usize,
+    /// Present only when a remote (MusicBrainz/AcoustID) pass was requested
+    /// but the global online-sources switch was off, so the scan ran local-only.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub remote_overridden: bool,
 }
 
 impl ScanTagsResult {
     pub fn summary(&self) -> String {
-        format!(
+        let summary = format!(
             "Scanned {} track(s): {} applied, {} need review, {} conflict group(s)",
             self.checked, self.applied, self.needs_review, self.conflicts
-        )
+        );
+        if self.remote_overridden {
+            format!("{summary}; the remote pass was skipped because online sources are off")
+        } else {
+            summary
+        }
     }
 }
 
