@@ -167,14 +167,42 @@ pub(super) fn send_due_releases(
     let specs = deliver_release_candidates(db, &releases, now, |spec| {
         send_notification(application, spec, None);
     })?;
-    // The notification itself is local and already out; its cover is a
-    // download, so it waits for the online-sources gate (`NET-1a`).
-    if crate::ui::updates::news_fetch_allowed(db) {
-        for spec in specs {
-            send_with_cover_when_available(application, spec, generation, cover_generation);
+    // The notification itself is local and already out. Its cover is shown
+    // from the cache whatever the gate says; only the download waits for the
+    // online-sources gate (`NET-1a`).
+    let may_download = crate::ui::updates::news_fetch_allowed(db);
+    for spec in specs {
+        let cached = spec
+            .cover_mbid
+            .as_deref()
+            .and_then(reprise_core::cover_download::release_group_cover_path);
+        match cover_source(cached, may_download) {
+            CoverSource::Cached(path) => send_notification(application, &spec, Some(&path)),
+            CoverSource::Download => {
+                send_with_cover_when_available(application, spec, generation, cover_generation);
+            }
+            CoverSource::None => {}
         }
     }
     Ok(releases.len())
+}
+
+/// Where a release notification's cover comes from (`NET-1a`).
+#[derive(Debug, PartialEq, Eq)]
+enum CoverSource {
+    Cached(std::path::PathBuf),
+    Download,
+    None,
+}
+
+/// A cache hit is always shown; a miss is downloaded only while the gate lets
+/// New Releases touch the network.
+fn cover_source(cached: Option<std::path::PathBuf>, may_download: bool) -> CoverSource {
+    match (cached, may_download) {
+        (Some(path), _) => CoverSource::Cached(path),
+        (None, true) => CoverSource::Download,
+        (None, false) => CoverSource::None,
+    }
 }
 
 fn deliver_release_candidates(
@@ -258,8 +286,8 @@ mod tests {
     use reprise_core::concerts::{ConcertRow, TicketAvailability};
 
     use super::{
-        concert_notification_spec, deliver_release_candidates, release_notification_specs,
-        ConcertAnnouncementState,
+        concert_notification_spec, cover_source, deliver_release_candidates,
+        release_notification_specs, ConcertAnnouncementState, CoverSource,
     };
 
     fn release(mbid: &str, artist: &str, title: &str) -> StoredRelease {
@@ -301,6 +329,20 @@ mod tests {
             is_similar: false,
             similar_to: None,
         }
+    }
+
+    #[test]
+    fn net_1a_a_release_notification_shows_a_cached_cover_but_downloads_only_through_the_gate() {
+        let cached = std::path::PathBuf::from("/cache/cover.jpg");
+        for may_download in [true, false] {
+            assert_eq!(
+                cover_source(Some(cached.clone()), may_download),
+                CoverSource::Cached(cached.clone()),
+                "a cache hit is shown whatever the gate says (may_download: {may_download})"
+            );
+        }
+        assert_eq!(cover_source(None, true), CoverSource::Download);
+        assert_eq!(cover_source(None, false), CoverSource::None);
     }
 
     #[test]
