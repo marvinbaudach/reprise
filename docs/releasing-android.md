@@ -131,3 +131,32 @@ set build_tools (find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 \
 An unconfigured local `assembleRelease` deliberately falls back to debug
 signing for size measurements. Publication always sets
 `REPRISE_REQUIRE_RELEASE_SIGNING=1`, so that fallback cannot reach a release.
+
+## Reproducible builds and F-Droid
+
+F-Droid can publish our signature on its own build only when that build is
+byte-identical to the released APK apart from the signature. Four things make
+that hold.
+
+- **Two pins.** `android/ndk-version.txt` pins the NDK and `android/rust-version.txt`
+  pins the Rust toolchain. `scripts/android-build.sh` sets `RUSTUP_TOOLCHAIN` to the
+  pin, so the developer's default toolchain stays theirs, and fails with the exact
+  `rustup toolchain install` command when that toolchain is missing. The release
+  workflow reads both files.
+- **Remapped paths.** The script passes `--remap-path-prefix` for the cargo home
+  (to `/cargo`) and the checkout (to `/src`) through the per-target
+  `CARGO_TARGET_<TRIPLE>_RUSTFLAGS`, so the native library does not embed where it
+  was built. `RUSTFLAGS` and `CARGO_ENCODED_RUSTFLAGS` override that variable and
+  would drop the remap silently, so the script refuses to run while either is set.
+- **No dependency blob in the APK.** `dependenciesInfo { includeInApk = false }`
+  keeps Gradle's encrypted dependency list out of the APK signing block, which
+  F-Droid and IzzyOnDroid reject. The bundle keeps its copy for Play.
+- **One-line `signingConfig`.** fdroidserver strips our release signing by deleting
+  the one line that matches `signingConfig =`. The assignment in
+  `android/app/build.gradle.kts` therefore stays on a single line.
+
+F-Droid's `Binaries:` field substitutes only the version, while the release tag
+is the desktop version. Each release run therefore also publishes
+`android-v<android-version>` at the same commit, carrying the APK and its
+`.sha256` and never marked latest. When that tag already exists, because the run
+moved only the desktop version, the step does nothing.
