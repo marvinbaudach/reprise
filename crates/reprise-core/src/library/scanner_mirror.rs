@@ -138,11 +138,6 @@ impl MirrorScope {
             Self::Ignored | Self::Absent | Self::Whole => root,
         }
     }
-
-    /// Whether the scan has a mirror whose playlists and rules apply.
-    pub(super) fn has_mirror(&self) -> bool {
-        matches!(self, Self::Whole | Self::Within(_))
-    }
 }
 
 /// The directory the last scan followed, if one did.
@@ -243,7 +238,9 @@ pub(super) fn resolve(
 /// full: its metadata list was decoded, no part of the walk failed, and the
 /// walk saw audio. A scan that fell short removes nothing and says so. The
 /// playlists are read, and returned, only for such a walk too: after a failed
-/// one a playlist would be cut short or removed for tracks merely unlisted.
+/// one a playlist would be cut short or removed for tracks merely unlisted. A
+/// clean walk that follows no mirror any more returns an empty set, which
+/// removes the desktop-owned playlists.
 pub(super) fn after_walk(
     source: &dyn LibrarySource,
     writer: &dyn ScanWriter,
@@ -275,7 +272,16 @@ pub(super) fn after_walk(
             );
         }
     }
-    Ok((scope.has_mirror() && walk_clean).then(|| discovery.read_playlists(source)))
+    if !walk_clean {
+        return Ok(None);
+    }
+    Ok(match scope {
+        MirrorScope::Whole | MirrorScope::Within(_) => Some(discovery.read_playlists(source)),
+        // The mirror is no longer followed: the empty set removes the
+        // desktop-owned playlists, which would stay behind as empty ones.
+        MirrorScope::Absent => Some(playlists::MirrorPlaylists::default()),
+        MirrorScope::Ignored => None,
+    })
 }
 
 /// What the scan's tail adds for a mirror: the remembered directory and the

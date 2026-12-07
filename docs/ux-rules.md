@@ -1634,6 +1634,7 @@ result.
   `mtp_70_the_phone_indexes_the_mirror_once_with_the_desktops_ratings`,
   `mtp_70_a_first_scan_of_the_tree_never_indexes_the_mirror_twice`,
   `mtp_70_tracks_outside_the_mirror_leave_with_their_history_and_files_stay`,
+  `mtp_70_the_purged_tracks_are_counted_in_the_reports_vanished`,
   `mtp_70_a_phone_playlist_of_only_own_tracks_is_deleted_and_a_mixed_one_keeps_the_mirror`,
   `mtp_70_an_empty_phone_playlist_that_held_nothing_removed_is_left_alone`,
   `mtp_70_an_unreadable_mirror_deletes_nothing`,
@@ -1665,7 +1666,8 @@ result.
   playlist keeps its identity, a removed file removes the playlist, and an
   entry no mirror track matches is skipped. A file that cannot be read keeps
   its playlist for the next scan, and a scan whose walk was incomplete changes
-  no playlist.
+  no playlist. A scan whose walk completed and finds no mirror any more
+  removes every desktop-owned playlist; the phone's own playlists stay.
   *Tests:* `mtp_72_the_mirrors_playlists_are_listed_on_the_phone`,
   `mtp_72_a_mirror_playlist_appears_as_a_desktop_owned_playlist`,
   `mtp_72_a_changed_file_replaces_the_entries_and_keeps_the_playlist`,
@@ -1673,7 +1675,9 @@ result.
   `mtp_72_an_entry_no_mirror_track_matches_is_skipped`,
   `mtp_72_a_phone_made_playlist_is_never_touched_by_the_replace`,
   `mtp_72_an_unreadable_file_keeps_its_playlist_for_the_next_scan`,
-  `mtp_72_an_unchanged_playlist_writes_no_change`.
+  `mtp_72_an_unchanged_playlist_writes_no_change`,
+  `mtp_72_a_mirror_no_longer_followed_takes_its_playlists_with_it`,
+  `mtp_72_a_scan_that_follows_no_mirror_keeps_the_desktop_playlists`.
 - **MTP-73** [active] [android] — **The library points out a mirror it cannot
   reach.** When `Music/Reprise` exists but lies outside the granted tree, the
   library shows a persistent hint with an action that opens the folder picker

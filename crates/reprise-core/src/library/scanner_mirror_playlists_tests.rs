@@ -1,6 +1,7 @@
 //! MTP-72: the desktop's playlists on the phone.
 
 use super::scan_tests::Phone;
+use crate::device_sync::track_metadata_list::FILE_NAME;
 use crate::library::playlists;
 use crate::library::scanner::tests::completed;
 
@@ -117,6 +118,47 @@ fn mtp_72_a_phone_made_playlist_is_never_touched_by_the_replace() {
     assert_eq!(listed[0].0, mine);
     assert_eq!(listed[0].2, None);
     assert_eq!(playlists::track_ids(&phone.db, mine).unwrap(), [own_track]);
+}
+
+#[test]
+fn mtp_72_a_mirror_no_longer_followed_takes_its_playlists_with_it() {
+    let phone = mirror_with_two_tracks();
+    phone.write_playlist("Road Mix.m3u8", &["one.flac"]);
+    phone.write_playlist("Quiet.m3u8", &["two.flac"]);
+    let mine = playlists::create(&phone.db, "Mine").unwrap();
+    completed(phone.follow());
+    assert_eq!(mirrored_ids(&phone).len(), 3);
+
+    // The mirror's list is gone, so the tree no longer holds a mirror.
+    std::fs::remove_file(phone.mirror_dir().join(FILE_NAME)).unwrap();
+    completed(phone.follow());
+
+    let listed = mirrored_ids(&phone);
+    assert_eq!(listed.len(), 1, "only the phone-made playlist is left");
+    assert_eq!(listed[0].0, mine);
+    assert_eq!(listed[0].2, None);
+    assert_eq!(listed[0].1, "Mine");
+    let positions: Vec<i64> = phone
+        .db
+        .conn()
+        .prepare("SELECT position FROM playlists")
+        .unwrap()
+        .query_map([], |row| row.get(0))
+        .unwrap()
+        .collect::<Result<_, _>>()
+        .unwrap();
+    assert_eq!(positions, [0], "the positions close up after the delete");
+}
+
+#[test]
+fn mtp_72_a_scan_that_follows_no_mirror_keeps_the_desktop_playlists() {
+    let phone = mirror_with_two_tracks();
+    phone.write_playlist("Road Mix.m3u8", &["one.flac"]);
+    completed(phone.follow());
+
+    phone.scan_whole_tree();
+
+    assert_eq!(mirrored_ids(&phone).len(), 1);
 }
 
 #[test]
