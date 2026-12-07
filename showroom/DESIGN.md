@@ -117,7 +117,7 @@ content visibility. Browser tests use an isolated Chromium profile and local med
 ## Progress
 
 - Read the workflow, active ownership, existing design and current dev history.
-- Base: c19ae351c6; isolated branch `feature/showcase-calm-player`.
+- Base: d7bbde9a0a; isolated branch `feature/showcase-calm-player`.
 - No repository lock or coordination board exists in this checkout. Scope is
   `showroom/` only; no other strand's files are edited.
 - Existing handover notes describe old film withdrawals; current dev mounts the

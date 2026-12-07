@@ -31,7 +31,7 @@ gate that has nothing to do with that commit.
 
 The obvious reading — "a 793-line file needs decomposing" — is **wrong**, and
 acting on it would produce exactly the size-driven split this repository already
-has too much of. Measured on `origin/dev` @ `fe89dc51ad`:
+has too much of. Measured on `origin/dev` @ `ac6e4c7f3e`:
 
 | Region | Lines |
 | --- | ---: |

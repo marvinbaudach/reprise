@@ -24,7 +24,7 @@ construction elsewhere.
 **Tech stack:** Rust, gtk4-rs/libadwaita (`libadwaita = "0.9.2"`, feature
 `v1_9`; `set_use_markup` has been available since 1.4).
 
-Read against `origin/dev` at `f4158cc10f`. Every original line reference came
+Read against `origin/dev` at `f035346607`. Every original line reference came
 from that revision; a missing reference means the base differs.
 
 ## Measured finding

@@ -16,7 +16,7 @@ instead of holding the cover on every track change, and download album covers
 desktop sync alone, and there is **no flag to remove**: nothing in the app is
 gated on "synced" — the phone simply never produces the data.
 
-Read against `origin/dev` @ `3403a6e2cb`. Every line number below comes from
+Read against `origin/dev` @ `fe4888560f`. Every line number below comes from
 that state; whoever cannot find one has a different base.
 
 This file carries the shared context, the settled decisions, the rules and
@@ -314,7 +314,7 @@ therefore in neither strand's acceptance):
 
 Post-merge record (2026-09-19, both strands landed as #985 and #986; the
 mother plan is not done until cross-check 3 is complete): checks 1 and 2 ran
-green on `91b2c576c5`. An afternoon re-run of check 3 has now covered every
+green on `4b67c177e2`. An afternoon re-run of check 3 has now covered every
 sub-check except A5 — A2, A3, C1, C3, and Combined pass, A1 fails its timing
 target for MP3/Opus on this x86_64 emulator (FLAC passes), A4 and C4 each
 pass their main claim with one sub-step left inconclusive, and C2 surfaced a

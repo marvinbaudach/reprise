@@ -18,8 +18,8 @@ make alone. The work lives in `-b.md`, `-a1.md` and `-a2.md`.
 
 ## Why — the measurement, not a feeling
 
-Reference runs `33379129770` / `33336825284` (sha `0c962a02`), end-to-end commit
-`afee939a3`. Everything below is read off job and step timestamps.
+Reference runs `33379129770` / `33336825284` (sha `91d9b91e`), end-to-end commit
+`591f55972`. Everything below is read off job and step timestamps.
 
 The 45 minutes are **two serial stages**:
 

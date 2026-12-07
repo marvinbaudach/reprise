@@ -40,7 +40,7 @@ The pagination lambdas a few lines below call the **same** functions with no
 such wrapper, driven by `LaunchedEffect`, which runs on the composition's main
 dispatcher. The whole file contains two `withContext` occurrences.
 
-Affected paths, all measured on `origin/dev` @ `fe89dc51ad`:
+Affected paths, all measured on `origin/dev` @ `ac6e4c7f3e`:
 
 | Call site | What the user is doing |
 | --- | --- |

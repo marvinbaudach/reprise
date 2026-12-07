@@ -14,7 +14,7 @@ resolved but not in the shape it was filed; two describe harness artefacts
 rather than product defects. This plan records that triage
 with its evidence, and turns what actually remains into tasks.
 
-**Every code reference is against `origin/dev` = `b9d5308011`.** The shared main
+**Every code reference is against `origin/dev` = `2cc9bb0e87`.** The shared main
 checkout lags behind; read with `git show origin/dev:<path>`.
 
 The triage below is a **code and contract reading**, not a re-run of the

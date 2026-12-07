@@ -289,7 +289,7 @@ believing a sync precondition.
 
 ## Amendment, 2026-09-02 — the phone half is specified, and the docs are back
 
-**These four handovers were deleted from `origin/dev` by PR #802** (`ad11b31b39`,
+**These four handovers were deleted from `origin/dev` by PR #802** (`018b0a5a9f`,
 "completed plan records") while this file's own "What is left" lists five
 unfinished steps. They were restored from `showreel-recut-and-drivers` into
 `docs/plans/` on 2026-09-02: `showreel-58s`, `showreel-56s`, `showreel-66s`,
@@ -373,7 +373,7 @@ ground; replace it with the cards' ink `#EAF2F1`, exactly as `cardkit.py` does.
 **The user reversed the info-panel decision**: the right-hand column stays in the
 picture. `roh-gnome-tour-2026-09-02-panelopen.mp4` (150.6 s, 2880x1800, VERDICT
 PASS, seven stations, no retries) is in `SHOWREEL_DIR`. Build: the `origin/dev`
-nightly `8a5c36227c`. Player dressed and paused, *Welcome to the Family* at 0:04.
+nightly `e28756d1d1`. Player dressed and paused, *Welcome to the Family* at 0:04.
 
 **How the panel is actually controlled, measured today and contradicting both
 earlier claims.** The lever is the DB key written while the app is **stopped**,

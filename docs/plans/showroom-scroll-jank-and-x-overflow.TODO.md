@@ -45,7 +45,7 @@ a desktop browser looked clean.
 
 ### Measured, before and after
 
-Both arms built from the same tree (`origin/dev` at 4982f4f47b vs. the fix),
+Both arms built from the same tree (`origin/dev` at a683713647 vs. the fix),
 served as static builds, Chromium 151 headless, one page per viewport width,
 scrolled top to bottom first so every reveal has run. The number is the
 document's own width against the viewport it was given. It establishes whether

@@ -10,7 +10,7 @@
 
 export const REPOSITORY = 'https://github.com/marvinbaudach/reprise';
 
-export const BASELINE_COMMIT = 'a8d91469f8';
+export const BASELINE_COMMIT = '2711e5aa44';
 
 export function permalink(path: string): string {
   return `${REPOSITORY}/blob/${BASELINE_COMMIT}/${path}`;

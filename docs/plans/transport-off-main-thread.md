@@ -10,9 +10,9 @@ merge_order: a,b
 ---
 # Play, skip, pause, seek and stop never freeze the window on a stuck source
 
-Closes #1327. Follow-up of #1323, which #1329 (`a3b9beb3e8`) fixed for the start
+Closes #1327. Follow-up of #1323, which #1329 (`9c79ee130a`) fixed for the start
 watchdog's own restart; its plan listed the paths below as known residuals. Base:
-`origin/dev` at `003ae49fd3`.
+`origin/dev` at `013515707f`.
 
 This is the mother plan. It holds the shared context, the decisions, the cut and
 the post-merge check, and it stays frozen once the plan phase ends. The work is
@@ -92,7 +92,7 @@ issue's core.
 
 ## Coordination
 
-- #1332 (`003ae49fd3`, the seek dedupe) has landed. Strand A's line numbers in
+- #1332 (`013515707f`, the seek dedupe) has landed. Strand A's line numbers in
   `segment.rs` are from after it.
 - #1316 (a CUE start hanging in PAUSED after preroll) is still open. When this
   plan was written it had no branch and no worktree. If a branch for it appears

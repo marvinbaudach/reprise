@@ -10,7 +10,7 @@ created: 2026-11-11
 
 Strand B of `docs/plans/transport-off-main-thread.md` (closes #1327 together with
 strand A). Read the mother plan first. Line numbers are from `origin/dev` at
-`003ae49fd3`.
+`013515707f`.
 
 ## Problem
 

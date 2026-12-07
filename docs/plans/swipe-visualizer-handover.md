@@ -16,7 +16,7 @@ On the phone, a committed horizontal swipe in Now Playing with the visualizer on
 pictures that belong to neither song before the new song's bars appear. Measured on device
 (0.1.228, two runs, AFTER THE SILENCE → Interlude, logcat aligned to video, times from release):
 
-| time | card shows | cause (code read on origin/dev `e6524d5b84`) |
+| time | card shows | cause (code read on origin/dev `f098b7d223`) |
 |---|---|---|
 | drag | the incoming song's **stored spectrogram at the outgoing song's playhead** | every panel gets the shared `playback`; `SceneDriver.fallbackBands` reads the neighbour's frames at that position (`SceneDriver.kt:227-233`, `NowPlayingScene.kt:157`), clamped to its last frame (`SpectrogramFrames.kt:23-27`) |
 | −140 … +200 ms | **empty card**: bars 0, caps frozen mid-height | `controls.next()` at release (`NowPlayingSheet.kt:237`) resets the shared playhead to 0, so the neighbour now shows its quiet intro frame. It ingests only on a new frame index (`SceneDriver.kt:152-154`), and caps decay only inside `ingest` (`engine.rs:16, 274-280`), so the caps freeze. `currentIndex` flips only on the transport answer (`NowPlayingSheet.kt:278-285`, grace 1500 ms) |
