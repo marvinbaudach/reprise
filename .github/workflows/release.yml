@@ -911,11 +911,13 @@ jobs:
           set -euo pipefail
           # Only an explicit 404 means "absent". Any other answer, or none, fails the
           # step: guessing "absent" would let the cleanup delete a published release.
-          response=$(gh api --include "repos/$GITHUB_REPOSITORY/git/ref/tags/android-v$ANDROID_VERSION" 2>/dev/null || true)
+          # gh reports a 404 on stderr as well; the status line on stdout is what counts.
+          response=$(gh api --include "repos/$GITHUB_REPOSITORY/git/ref/tags/android-v$ANDROID_VERSION" || true)
           status=$(sed -n '1s|^HTTP/[0-9.]* \([0-9][0-9][0-9]\).*|\1|p' <<< "$response")
           case "$status" in
             200)
-              echo "android-v$ANDROID_VERSION already exists; the Android version did not move in $TAG." >> "$GITHUB_STEP_SUMMARY"
+              echo "android-v$ANDROID_VERSION already exists; the Android version did not move in $TAG." \
+                >> "$GITHUB_STEP_SUMMARY"
               exit 0
               ;;
             404) ;;
@@ -924,6 +926,8 @@ jobs:
               exit 1
               ;;
           esac
+          notes="Android app $ANDROID_VERSION, published with the desktop release $TAG."
+          notes+=" This release exists so F-Droid can fetch the signed APK; see $TAG for the changelog."
           # Marks that this run found the tag absent and is creating it.
           echo "attempted=true" >> "$GITHUB_OUTPUT"
           gh release create "android-v$ANDROID_VERSION" \
@@ -931,7 +935,7 @@ jobs:
             --target "$GITHUB_SHA" \
             --latest=false \
             --title "Reprise Android $ANDROID_VERSION" \
-            --notes "Android app $ANDROID_VERSION, published with the desktop release $TAG. This release exists so F-Droid can fetch the signed APK; see $TAG for the changelog." \
+            --notes "$notes" \
             "dist/Reprise-Android-$ANDROID_VERSION.apk" \
             "dist/Reprise-Android-$ANDROID_VERSION.apk.sha256"
 
@@ -939,7 +943,8 @@ jobs:
         if: failure() && steps.create.outputs.attempted == 'true'
         run: |
           # Delete only a release this run created: it targets this run's commit.
-          target=$(gh release view "android-v$ANDROID_VERSION" --repo "$GITHUB_REPOSITORY" --json targetCommitish --jq .targetCommitish || true)
+          target=$(gh release view "android-v$ANDROID_VERSION" --repo "$GITHUB_REPOSITORY" \
+            --json targetCommitish --jq .targetCommitish || true)
           if [[ $target == "$GITHUB_SHA" ]]; then
             gh release delete "android-v$ANDROID_VERSION" --repo "$GITHUB_REPOSITORY" --yes --cleanup-tag || true
           fi
