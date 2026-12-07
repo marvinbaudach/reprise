@@ -139,6 +139,12 @@
     <!-- One entry per promoted release, not per merge into dev. Every merge
          raises the workspace version; only a promotion to main ships one.
          See docs/agents/branching.md and RELEASING.md. -->
+    <release version="0.1.392" date="2026-12-07" type="stable">
+      <description>
+        <p>On Android, the Now Playing visualizer draws each frame without allocating memory for every shape, which removes about a third of the app's allocation during playback and eases hitches when swiping between songs.</p>
+        <p xml:lang="de">Unter Android zeichnet der Visualizer im Now-Playing-Bildschirm jedes Bild, ohne für jede Form Speicher anzufordern. Das spart etwa ein Drittel der Speicherzuweisungen der App während der Wiedergabe und mindert Ruckler beim Wischen zwischen Titeln.</p>
+      </description>
+    </release>
     <release version="0.1.391" date="2026-12-07" type="stable">
       <description>
         <p>Every release now also carries a signed Android App Bundle for Google Play, and Reprise publishes a privacy policy that names every service the Android app contacts.</p>
