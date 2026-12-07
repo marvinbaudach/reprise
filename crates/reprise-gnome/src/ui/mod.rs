@@ -75,6 +75,8 @@ mod list_geometry_content;
 mod list_geometry_header;
 mod list_geometry_layout;
 mod list_geometry_row_height;
+#[cfg(test)]
+mod list_geometry_viewport_display_tests;
 mod list_store_delta;
 pub(in crate::ui) mod location_broadcast;
 mod lyrics;
