@@ -92,6 +92,13 @@ D1 was chosen by the user; for D2–D4 and the strand cut the user answered "Go"
   failure class. The app is publicly distributed, so nothing is deleted; Disconnect still
   clears the whole table, quarantined rows included. `Rejected` from `validate_token` still
   parks as (a) says.
+  **Evidence rule.** A refusal that hits every listen of a batch points at something app-wide
+  (a clock that is ahead, a payload regression, a proxy, a wrong API root), so refused singles
+  are collected, not quarantined at once. They are quarantined only when at least one listen of
+  the same top-level batch was accepted; otherwise the original refusal is returned and every
+  row stays queued (Error and park, as under (a)). The search stops at once when the first
+  split finds both halves refused with nothing accepted. A single listen whose artist or title
+  is empty is bad data in that row alone and is quarantined without a request.
 
 ## Invariants the code must meet
 

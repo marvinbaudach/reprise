@@ -215,6 +215,18 @@ fn a_refused_listen_is_quarantined_and_newer_listens_still_go_out() {
 }
 
 #[test]
+fn a_refusal_of_every_listen_reports_an_error_and_quarantines_nothing() {
+    let transport = FakeTransport::healthy().refusing(&[1, 2, 3]);
+    let mut harness = WorkerHarness::spawn(transport, 3);
+
+    harness.wait_for(is_error_with_pending(3));
+    assert_eq!(harness.pending(), 3);
+    assert_eq!(harness.quarantined(), 0);
+    assert!(harness.is_running());
+    harness.stop();
+}
+
+#[test]
 fn a_throttle_in_the_middle_of_isolation_goes_offline_and_quarantines_nothing() {
     let transport = FakeTransport::healthy()
         .first_submit(Err(TransportError::rejected(400)))
