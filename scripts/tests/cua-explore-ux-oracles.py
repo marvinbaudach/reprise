@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """UX oracle and deterministic explorer tests for cua-explore."""
 
+import dataclasses
 import pathlib
 import sys
 import unittest
@@ -11,7 +12,7 @@ EXPLORE_ROOT = REPO_ROOT / "scripts" / "cua-explore"
 sys.path.insert(0, str(EXPLORE_ROOT))
 
 from protocol import load_mission  # noqa: E402
-from oracles import ActionEvidence, OracleEngine  # noqa: E402
+from oracles import ActionEvidence, Frame, OracleEngine  # noqa: E402
 from explorer import DeterministicExplorer  # noqa: E402
 from cua_explore_snapshots import element, snapshot  # noqa: E402
 
@@ -46,6 +47,77 @@ class UxOracleTests(unittest.TestCase):
         findings = self.engine.inspect_snapshot(state)
 
         self.assertIn("invisible-actionable", {finding.code for finding in findings})
+
+    def test_an_action_inside_an_open_popup_is_visible(self) -> None:
+        # A popover is its own window and its list can outgrow the main one.
+        state = dataclasses.replace(
+            snapshot([element(1, "Genre", x=300, y=900)]),
+            popups=(Frame(250, 850, 200, 200),),
+        )
+
+        self.assertEqual(self.engine.inspect_snapshot(state), [])
+
+    def test_an_action_outside_window_and_popup_is_still_reported(self) -> None:
+        state = dataclasses.replace(
+            snapshot([element(1, "Genre", x=300, y=1400)]),
+            popups=(Frame(250, 850, 200, 200),),
+        )
+
+        self.assertEqual(
+            [finding.code for finding in self.engine.inspect_snapshot(state)],
+            ["invisible-actionable"],
+        )
+
+    def test_an_off_screen_action_is_reported_once_across_steps(self) -> None:
+        state = snapshot([element(1, "Hidden Save", x=1300, y=20)])
+        other = snapshot(
+            [element(1, "Hidden Save", x=1300, y=20), element(2, "Hidden Undo", x=1300, y=60)],
+            state_id="later",
+        )
+
+        first = self.engine.inspect_snapshot(state)
+        second = self.engine.inspect_snapshot(state)
+        third = self.engine.inspect_snapshot(other)
+
+        self.assertEqual(len(first), 1)
+        self.assertEqual(second, [])
+        self.assertEqual(
+            [finding.evidence["element"] for finding in third], ["button|Hidden Undo|0"]
+        )
+
+    def test_a_default_selection_in_a_freshly_opened_panel_is_not_a_misroute(
+        self,
+    ) -> None:
+        before = snapshot([element(1, "Toggle info panel")])
+        after = snapshot(
+            [
+                element(1, "Toggle info panel"),
+                element(2, "Up Next", role="row", selected=True),
+            ],
+            state_id="after",
+        )
+
+        findings = self.engine.analyze(
+            ActionEvidence.activate("Toggle info panel", effect="confirmed"),
+            before,
+            after,
+        )
+
+        self.assertNotIn("misrouted-click", {finding.code for finding in findings})
+
+    def test_an_existing_node_that_takes_the_activation_is_still_a_misroute(
+        self,
+    ) -> None:
+        before = snapshot([element(1, "Play"), element(2, "Pause")])
+        after = snapshot(
+            [element(1, "Play"), element(2, "Pause", focused=True)], state_id="after"
+        )
+
+        findings = self.engine.analyze(
+            ActionEvidence.activate("Play", effect="confirmed"), before, after
+        )
+
+        self.assertIn("misrouted-click", {finding.code for finding in findings})
 
     def test_a_snapshot_without_screenshot_dimensions_is_judged_by_the_window(
         self,

@@ -82,10 +82,16 @@ if [[ "${PLAY11_MATRIX_INNER:-}" == "1" ]]; then
   # fails there — GTK then logs a Gtk-CRITICAL that has nothing to do with the
   # product and would poison the clean-log assertion. Run the bus and registry
   # explicitly so the log stays honest.
-  /usr/lib/at-spi-bus-launcher --launch-immediately --a11y=1 --screen-reader=1 \
+  # at-spi2-core 2.62 aborts on --a11y=1 and --screen-reader=1 (exit 134), so
+  # the status is set on the bus after the launcher is up.
+  /usr/lib/at-spi-bus-launcher --launch-immediately \
     >"$OUT/at-spi.log" 2>&1 &
   atspi_pid=$!
   sleep 1.5
+  gdbus call --session --dest org.a11y.Bus --object-path /org/a11y/bus \
+    --method org.freedesktop.DBus.Properties.Set \
+    org.a11y.Status IsEnabled '<true>' \
+    >>"$OUT/at-spi.log" 2>&1
   a11y_address=$(gdbus call --session -d org.a11y.Bus -o /org/a11y/bus \
     -m org.a11y.Bus.GetAddress 2>&1 | sed -E "s/^\('//; s/',?\)$//")
   export AT_SPI_BUS_ADDRESS="$a11y_address"
