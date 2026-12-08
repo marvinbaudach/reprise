@@ -32,11 +32,34 @@ const fn remote_toggle_action(
     }
 }
 
+/// The remote-suggestions switch row with a way to change what it *shows*
+/// without that counting as the user's choice.
+pub(in crate::ui) struct RemoteSuggestionsRow {
+    row: adw::SwitchRow,
+    syncing: Rc<Cell<bool>>,
+}
+
+impl RemoteSuggestionsRow {
+    /// Sets the displayed state only: the change handler never sees it, so no
+    /// enable, disable or confirmation follows and nothing is written.
+    pub(super) fn set_displayed_active(&self, active: bool) {
+        set_active_without_notify(&self.row, &self.syncing, active);
+    }
+}
+
+impl std::ops::Deref for RemoteSuggestionsRow {
+    type Target = adw::SwitchRow;
+
+    fn deref(&self) -> &adw::SwitchRow {
+        &self.row
+    }
+}
+
 pub(in crate::ui) fn remote_suggestions_row_for(
     conn: &Rc<Db>,
     parent: &impl IsA<gtk4::Widget>,
     on_changed: Rc<dyn Fn(bool)>,
-) -> adw::SwitchRow {
+) -> RemoteSuggestionsRow {
     let preference = reprise_core::library_doctor::remote_suggestion_preference(conn).unwrap_or(
         reprise_core::library_doctor::RemoteSuggestionPreference {
             enabled: false,
@@ -89,7 +112,7 @@ pub(in crate::ui) fn remote_suggestions_row_for(
             }
         }
     });
-    row
+    RemoteSuggestionsRow { row, syncing }
 }
 
 fn set_active_without_notify(row: &adw::SwitchRow, syncing: &Cell<bool>, active: bool) {

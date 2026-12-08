@@ -145,6 +145,50 @@ fn doc_11a_scan_tags_does_not_write_without_apply_safe() {
 }
 
 #[test]
+fn net_1a_scan_tags_says_when_the_online_switch_overrode_remote_true() {
+    let dir = TempDir::new().unwrap();
+    let track = fixture_track(dir.path(), "gated.flac", "Gated");
+    let (path, ids) = fixture_db(&dir, &[track]);
+    set_bool_setting(&path, reprise_core::online_sources::ENABLED_KEY, false);
+    let mut client = McpClient::start(&path);
+
+    let overridden_response = client.call_tool(
+        "music_scan_tags",
+        json!({ "scope": "selection", "track_ids": ids, "remote": true }),
+    );
+    let overridden = structured_ok(&overridden_response);
+    assert!(
+        overridden_response["result"]["content"][0]["text"]
+            .as_str()
+            .is_some_and(|text| text.contains("skipped or cut short by the online-sources switch")),
+        "the text summary must say it too: {overridden_response}"
+    );
+    let local = structured_ok(&client.call_tool(
+        "music_scan_tags",
+        json!({ "scope": "selection", "track_ids": ids, "remote": false }),
+    ));
+
+    // The stored preference asks for the remote pass too, with no `remote`
+    // argument at all; the shut switch still keeps the scan local.
+    reprise_core::library_doctor::accept_remote_suggestions(
+        &reprise_core::db::Db::open_migrated(Some(&path)).unwrap(),
+    )
+    .unwrap();
+    let from_preference = structured_ok(&client.call_tool(
+        "music_scan_tags",
+        json!({ "scope": "selection", "track_ids": ids }),
+    ));
+
+    assert_eq!(overridden["checked"], 1);
+    assert_eq!(overridden["remote_overridden"], true);
+    assert_eq!(from_preference["remote_overridden"], true);
+    assert!(
+        local.get("remote_overridden").is_none(),
+        "a scan that never asked for remote has nothing to report: {local}"
+    );
+}
+
+#[test]
 fn doc_11a_review_tags_groups_by_album_and_filters_by_category() {
     let dir = TempDir::new().unwrap();
     let tracks = vec![
