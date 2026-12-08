@@ -2,7 +2,7 @@
 slug: android-rust-toolchain-toml
 worktree: /home/marvin/Projects/reprise-android-rust-toolchain-toml
 branch: feature/android-rust-toolchain-toml
-phase: reviewed
+phase: refactored
 codex_session:
 created: 2026-12-08
 ---
