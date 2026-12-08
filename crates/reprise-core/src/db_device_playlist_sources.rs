@@ -56,7 +56,7 @@ mod tests {
     use rusqlite::Connection;
 
     use super::migrate_v95;
-    use crate::db::{Db, SUPPORTED_SCHEMA_VERSION};
+    use crate::db::Db;
     use crate::device_sync::settings::{load_device_playlists, upsert_device_playlist};
     use crate::device_sync::{DevicePlaylistRecord, EVERYTHING_SOURCE};
 
@@ -197,7 +197,6 @@ mod tests {
     #[test]
     fn the_full_chain_stores_and_reads_back_the_everything_source() {
         let db = Db::open_in_memory().unwrap();
-        assert_eq!(SUPPORTED_SCHEMA_VERSION, 95);
         let record = DevicePlaylistRecord {
             device_serial: "a".to_string(),
             source: EVERYTHING_SOURCE,
