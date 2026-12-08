@@ -26,6 +26,9 @@ pub use load_more::load_more_youtube;
 mod sync;
 pub use sync::{sync_subscription, SyncAbort, SyncError, SyncProgress};
 
+#[path = "pipeline_episode_artwork.rs"]
+mod episode_artwork;
+
 const OFFICIAL_YOUTUBE_LIMIT: usize = 15;
 
 pub trait FeedFetcher {
@@ -566,6 +569,10 @@ mod sync_tests;
 #[cfg(test)]
 #[path = "pipeline_artwork_tests.rs"]
 mod artwork_tests;
+
+#[cfg(test)]
+#[path = "pipeline_episode_artwork_tests.rs"]
+mod episode_artwork_tests;
 
 #[cfg(test)]
 #[path = "pipeline_tag_tests.rs"]

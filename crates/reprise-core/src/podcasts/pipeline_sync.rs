@@ -8,6 +8,7 @@ use std::time::Instant;
 
 use rusqlite::{Connection, Transaction, TransactionBehavior};
 
+use super::episode_artwork::plan_episode_artwork;
 use super::{
     adopt_resolved_channel_url, clear_retry, elapsed_ms, previous_attempt, reclaim_download,
     record_failed_outcome_in, set_retry, FeedFetcher, PipelineError, RefreshSummary, RetryKey,
@@ -15,6 +16,7 @@ use super::{
 };
 use crate::db::Db;
 use crate::podcasts::config::PodcastConfig;
+use crate::podcasts::feed::ParsedEpisode;
 use crate::podcasts::refresh::RefreshPolicy;
 use crate::podcasts::store::FetchSuccess;
 use crate::podcasts::{PodcastError, PodcastKind, SubscriptionRow};
@@ -253,21 +255,36 @@ pub(super) fn refresh_one_in(params: RefreshOneParams<'_, '_>) -> Result<(), Pip
     });
     abort_if_requested(abort)?;
 
-    // Before the write lock: this may fetch an image. The step is announced
-    // right before that fetch, so the label is true while the user waits; a
-    // refresh with nothing to fetch announces it at the lock below instead.
+    // Before the write lock: this may fetch images. The step is announced
+    // right before the first fetch, so the label is true while the user waits;
+    // a refresh with nothing to fetch announces it at the lock below instead.
     let mut announced = false;
-    let image = adoptable_image_url(
-        conn,
-        feed_fetcher,
-        subscription.image_url.as_deref(),
-        read.feed.image_url.as_deref(),
-        &mut || {
+    let mut announce = || {
+        if !announced {
             announced = true;
             on_progress(SyncProgress::FetchingArtwork);
+        }
+    };
+    let image = adoptable_image_url(
+        conn,
+        subscription.image_url.as_deref(),
+        read.feed.image_url.as_deref(),
+        &mut |url| {
+            announce();
+            feed_fetcher.fetch_artwork(url)
         },
     );
     abort_if_requested(abort)?;
+    let episode_art = plan_episode_artwork(
+        conn,
+        subscription.id,
+        &read.feed.episodes,
+        abort,
+        &mut |url| {
+            announce();
+            feed_fetcher.fetch_artwork(url)
+        },
+    )?;
 
     // Take the write lock before the active read. This makes removal from a
     // second connection wait or fail before the check instead of committing
@@ -304,10 +321,22 @@ pub(super) fn refresh_one_in(params: RefreshOneParams<'_, '_>) -> Result<(), Pip
         if baseline.contains(&episode.guid) {
             continue;
         }
+        // `#1554`: an episode that keeps its stored image URL is written with
+        // no URL, which the upsert reads as "leave the column alone".
+        let keeping_image;
+        let stored_form = if episode_art.keeps_stored_image(&episode.guid) {
+            keeping_image = ParsedEpisode {
+                image_url: None,
+                ..episode.clone()
+            };
+            &keeping_image
+        } else {
+            episode
+        };
         let Some(upsert) = crate::podcasts::store::upsert_episode_in(
             &transaction,
             subscription.id,
-            episode,
+            stored_form,
             first_seen_at,
         )?
         else {
@@ -328,6 +357,8 @@ pub(super) fn refresh_one_in(params: RefreshOneParams<'_, '_>) -> Result<(), Pip
     }
     abort_if_requested(abort)?;
     let response = read.response.as_ref();
+    let declined_while_gate_closed =
+        image.declined_while_gate_closed || episode_art.declined_while_gate_closed;
     crate::podcasts::store::update_fetch_success_in(
         &transaction,
         subscription.id,
@@ -338,10 +369,10 @@ pub(super) fn refresh_one_in(params: RefreshOneParams<'_, '_>) -> Result<(), Pip
             // keeps the validators it would be answered `304` with.
             etag: response
                 .and_then(|value| value.etag.as_deref())
-                .filter(|_| !image.declined_while_gate_closed),
+                .filter(|_| !declined_while_gate_closed),
             last_modified: response
                 .and_then(|value| value.last_modified.as_deref())
-                .filter(|_| !image.declined_while_gate_closed),
+                .filter(|_| !declined_while_gate_closed),
             title: match subscription.kind {
                 PodcastKind::Rss => read.feed.title.as_deref(),
                 PodcastKind::Youtube => crate::podcasts::youtube::subscription_title(&read.feed),
@@ -395,12 +426,11 @@ pub(super) fn refresh_one_in(params: RefreshOneParams<'_, '_>) -> Result<(), Pip
 /// URL replaces it only once its own image is on disk too: fetched here when
 /// artwork loading is on, never when it is off. The cache itself is left
 /// alone, so no entry can ever answer for a URL it was not fetched from.
-fn adoptable_image_url<'a>(
+pub(super) fn adoptable_image_url<'a>(
     conn: &Connection,
-    feed_fetcher: &dyn FeedFetcher,
     stored: Option<&str>,
     reported: Option<&'a str>,
-    before_fetch: &mut dyn FnMut(),
+    fetch: &mut dyn FnMut(&str) -> Result<Vec<u8>, String>,
 ) -> AdoptedImage<'a> {
     use crate::remote_image::{resolve, CacheScope, ImageOutcome};
     let Some(new) = reported else {
@@ -423,10 +453,7 @@ fn adoptable_image_url<'a>(
     }
     let allowed =
         crate::online_sources::network_allowed_or_off_in(conn, &crate::modules::ARTWORK_MODULE);
-    match resolve(Some(new), scope, allowed, &mut |url| {
-        before_fetch();
-        feed_fetcher.fetch_artwork(url)
-    }) {
+    match resolve(Some(new), scope, allowed, fetch) {
         ImageOutcome::Cached(_) | ImageOutcome::Fetched(_) => adopt,
         // Only a closed gate is worth re-reading the body for. A failed fetch
         // keeps the validators, so a permanently unfetchable image is retried
@@ -441,11 +468,11 @@ fn adoptable_image_url<'a>(
 
 /// What [`adoptable_image_url`] decided for a refresh.
 #[derive(Clone, Copy, Debug, Default)]
-struct AdoptedImage<'a> {
+pub(super) struct AdoptedImage<'a> {
     /// The URL to store, or `None` to keep the stored one.
-    url: Option<&'a str>,
+    pub(super) url: Option<&'a str>,
     /// The feed's new image was declined only because artwork loading is off.
-    declined_while_gate_closed: bool,
+    pub(super) declined_while_gate_closed: bool,
 }
 
 /// Records this subscription's refresh cost on the summary and logs it, so a

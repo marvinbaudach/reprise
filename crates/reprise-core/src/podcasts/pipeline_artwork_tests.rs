@@ -16,7 +16,7 @@ use crate::remote_image::{self, CacheScope, ImageOutcome};
 
 const FEED: &str = "https://example.test/artwork-feed";
 
-fn png(side: u32) -> Vec<u8> {
+pub(super) fn png(side: u32) -> Vec<u8> {
     let mut buffer = std::io::Cursor::new(Vec::new());
     image::DynamicImage::new_rgb8(side, side)
         .write_to(&mut buffer, image::ImageFormat::Png)
@@ -24,7 +24,7 @@ fn png(side: u32) -> Vec<u8> {
     buffer.into_inner()
 }
 
-fn cache_image(url: &str, bytes: &[u8]) {
+pub(super) fn cache_image(url: &str, bytes: &[u8]) {
     let outcome = remote_image::resolve(Some(url), CacheScope::Persistent, true, &mut |_| {
         Ok(bytes.to_vec())
     });
@@ -114,11 +114,11 @@ fn refresh(
     (stored, feed.fetched.into_inner())
 }
 
-fn allow_artwork(db: &Db) {
+pub(super) fn allow_artwork(db: &Db) {
     crate::modules::set_enabled(db, &crate::modules::ARTWORK_MODULE, true).unwrap();
 }
 
-fn cache_only(url: &str) -> ImageOutcome {
+pub(super) fn cache_only(url: &str) -> ImageOutcome {
     remote_image::resolve(Some(url), CacheScope::Persistent, false, &mut |_| {
         panic!("a cache-only lookup must not fetch")
     })
