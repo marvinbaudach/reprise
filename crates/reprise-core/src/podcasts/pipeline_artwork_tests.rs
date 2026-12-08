@@ -255,3 +255,169 @@ fn a_feed_claiming_another_shows_artwork_url_cannot_fill_that_cache_entry() {
         "no cache entry may exist under a URL nothing was fetched from"
     );
 }
+
+/// A server that honours conditional GET: it answers `304` while the
+/// subscription still holds the ETag it served, and `200` with the body
+/// otherwise. `log` records the order of feed reads, artwork fetches and
+/// progress events.
+struct ConditionalFeed {
+    image_url: String,
+    etag: &'static str,
+    artwork: Result<Vec<u8>, String>,
+    log: std::rc::Rc<RefCell<Vec<String>>>,
+}
+
+impl FeedFetcher for ConditionalFeed {
+    fn fetch(&self, subscription: &SubscriptionRow) -> Result<Response, PodcastError> {
+        if subscription.etag.as_deref() == Some(self.etag) {
+            self.log.borrow_mut().push("feed: 304".to_owned());
+            return Err(PodcastError::NotModified);
+        }
+        self.log.borrow_mut().push("feed: 200".to_owned());
+        Ok(Response {
+            etag: Some(self.etag.to_owned()),
+            ..feed_with_image(&self.image_url)
+        })
+    }
+
+    fn download(&self, _: &str, _: &Path) -> Result<(), PodcastError> {
+        Err(PodcastError::Transport("no downloads here".to_owned()))
+    }
+
+    fn fetch_artwork(&self, url: &str) -> Result<Vec<u8>, String> {
+        self.log.borrow_mut().push(format!("artwork: {url}"));
+        self.artwork.clone()
+    }
+}
+
+fn conditional_refresh(db: &Db, id: i64, feed: &ConditionalFeed) {
+    sync_subscription(
+        db,
+        feed,
+        &FakeYoutube,
+        10,
+        id,
+        &SyncAbort::new(),
+        &mut |event| {
+            if event == SyncProgress::FetchingArtwork {
+                feed.log
+                    .borrow_mut()
+                    .push("progress: fetching artwork".to_owned());
+            }
+        },
+    )
+    .unwrap();
+}
+
+fn stored_image(db: &Db, id: i64) -> Option<String> {
+    crate::podcasts::store::subscription(db, id)
+        .unwrap()
+        .unwrap()
+        .image_url
+}
+
+fn conditional_feed(new: &str, artwork: Result<Vec<u8>, String>) -> ConditionalFeed {
+    ConditionalFeed {
+        image_url: new.to_owned(),
+        etag: "\"v2\"",
+        artwork,
+        log: std::rc::Rc::default(),
+    }
+}
+
+/// While the gate is closed the new image is declined, and the validator that
+/// would answer the next refresh with `304` must not be saved with it: the
+/// refresh after the gate opens has to read the body again to adopt the art.
+#[test]
+fn art_declined_by_a_closed_gate_is_adopted_by_the_first_refresh_after_it_opens() {
+    let old = "https://cdn.test/1514/gate-old.png";
+    let new = "https://cdn.test/1514/gate-new.png";
+    cache_image(old, &png(1));
+    let db = conn();
+    let id = subscribe_with_image(&db, FEED, old);
+    let feed = conditional_feed(new, Ok(png(2)));
+
+    conditional_refresh(&db, id, &feed);
+    assert_eq!(stored_image(&db, id).as_deref(), Some(old));
+
+    allow_artwork(&db);
+    conditional_refresh(&db, id, &feed);
+
+    assert_eq!(
+        stored_image(&db, id).as_deref(),
+        Some(new),
+        "log: {:?}",
+        feed.log.borrow()
+    );
+}
+
+/// With the gate open and the fetch failing, the validator is kept: every
+/// refresh must not download the whole feed again to retry a broken image.
+/// A permanently unfetchable image is retried only when the feed body changes.
+#[test]
+fn art_whose_fetch_failed_is_not_retried_while_the_feed_is_unchanged() {
+    let old = "https://cdn.test/1514/retry-old.png";
+    let new = "https://cdn.test/1514/retry-new.png";
+    cache_image(old, &png(1));
+    let db = conn();
+    allow_artwork(&db);
+    let id = subscribe_with_image(&db, FEED, old);
+    let feed = conditional_feed(new, Err("offline".to_owned()));
+
+    conditional_refresh(&db, id, &feed);
+    conditional_refresh(&db, id, &feed);
+
+    assert_eq!(stored_image(&db, id).as_deref(), Some(old));
+    let artwork_fetches = feed
+        .log
+        .borrow()
+        .iter()
+        .filter(|entry| entry.starts_with("artwork:"))
+        .count();
+    assert_eq!(artwork_fetches, 1, "log: {:?}", feed.log.borrow());
+    assert_eq!(
+        feed.log.borrow().last().map(String::as_str),
+        Some("feed: 304")
+    );
+}
+
+#[test]
+fn the_fetching_artwork_step_is_announced_before_the_image_is_fetched() {
+    let old = "https://cdn.test/1514/order-old.png";
+    let new = "https://cdn.test/1514/order-new.png";
+    cache_image(old, &png(1));
+    let db = conn();
+    allow_artwork(&db);
+    let id = subscribe_with_image(&db, FEED, old);
+    let feed = conditional_feed(new, Ok(png(2)));
+
+    conditional_refresh(&db, id, &feed);
+
+    assert_eq!(
+        *feed.log.borrow(),
+        [
+            "feed: 200".to_owned(),
+            "progress: fetching artwork".to_owned(),
+            format!("artwork: {new}"),
+        ]
+    );
+}
+
+/// The measured case: a feed whose image URL is plain `http://` and answers
+/// `301`, which artwork fetching refuses to follow. The show must keep the
+/// image it already has instead of dropping to the placeholder.
+#[test]
+fn a_feed_image_that_redirects_keeps_the_cached_art() {
+    let old = "https://cdn.test/1514/redirect-old.png";
+    let new = "http://cdn.test/1514/redirect-new.png";
+    cache_image(old, &png(1));
+    let db = conn();
+    allow_artwork(&db);
+    let id = subscribe_with_image(&db, FEED, old);
+
+    let (stored, fetched) = refresh(&db, id, new, Err(PodcastError::HttpStatus(301).to_string()));
+
+    assert_eq!(stored.as_deref(), Some(old));
+    assert_eq!(fetched, [new]);
+    assert!(matches!(cache_only(old), ImageOutcome::Cached(_)));
+}

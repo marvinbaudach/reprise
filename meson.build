@@ -1,7 +1,7 @@
 project(
   'reprise',
   'rust',
-  version: '0.1.411',
+  version: '0.1.412',
   license: 'GPL-3.0-or-later',
   meson_version: '>= 1.3.0',
 )
