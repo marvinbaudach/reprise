@@ -13,8 +13,10 @@ def hidden_actionables(
 
     A popover is its own window and its list can outgrow the main window, so an
     element inside an open popup's rectangle is visible even when the window
-    rectangle does not contain it. An element already reported on an earlier
-    step is the same finding, not a new one.
+    rectangle does not contain it. Membership is the element's centre, as in the
+    agents' `in_popup` matcher, so a control that only grazes a popup's edge
+    from outside still counts as off-screen. An element already reported on an
+    earlier step is the same finding, not a new one.
     """
     for element in snapshot.elements:
         if not element.enabled or not element.actionable:
@@ -24,8 +26,16 @@ def hidden_actionables(
         if element.visible and element.frame.intersects_rect(viewport):
             continue
         if element.visible and any(
-            element.frame.intersects_rect(popup) for popup in snapshot.popups
+            _contains_centre(popup, element.frame) for popup in snapshot.popups
         ):
             continue
         reported.add(element.stable_key)
         yield element
+
+
+def _contains_centre(outer: Any, inner: Any) -> bool:
+    x, y = inner.center
+    return (
+        outer.x <= x <= outer.x + outer.width
+        and outer.y <= y <= outer.y + outer.height
+    )

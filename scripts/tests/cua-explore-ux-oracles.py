@@ -68,6 +68,19 @@ class UxOracleTests(unittest.TestCase):
             ["invisible-actionable"],
         )
 
+    def test_an_action_only_grazing_a_popup_edge_is_still_reported(self) -> None:
+        # Centre membership, not overlap: x 1190-1290 touches the popup at 1280-1480
+        # but its centre is outside it, and it is outside the window.
+        state = dataclasses.replace(
+            snapshot([element(1, "Genre", x=1190, y=900, w=100)]),
+            popups=(Frame(1280, 850, 200, 200),),
+        )
+
+        self.assertEqual(
+            [finding.code for finding in self.engine.inspect_snapshot(state)],
+            ["invisible-actionable"],
+        )
+
     def test_an_off_screen_action_is_reported_once_across_steps(self) -> None:
         state = snapshot([element(1, "Hidden Save", x=1300, y=20)])
         other = snapshot(
