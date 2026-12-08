@@ -102,8 +102,15 @@ echo "== Frontend thinness =="
 # The set-aside listens row (#1548) keeps its count through "Connecting…" and
 # names that status twice in the row model: rusqlite rises by two, both of them
 # `ConnectionStatus` names, not database access.
+# The rusqlite pattern was corrected: bare `Connection` matched as a substring,
+# so it also counted `ConnectionStatus`, `NoConnectionRetry` and the "Connection
+# error" string literal, none of them database access. It now matches
+# `Connection` only as a whole word that is not opening a string literal.
+# Counts before and after this correction are not comparable: 89 became 46, all
+# of the difference being those false matches (40 `ConnectionStatus`, 2
+# `NoConnectionRetry`, 1 literal); the 46 left are all `rusqlite::` paths.
 declare -A budget=(
-  [rusqlite]=89
+  [rusqlite]=46
   [filesystem]=13
   [threads]=14
   [workers]=8
@@ -182,7 +189,7 @@ check_ban() {
   fi
 }
 
-check_budget rusqlite 'rusqlite::|use rusqlite|params!|\.prepare\(|\.query_row\(|Connection'
+check_budget rusqlite 'rusqlite::|use rusqlite|params!|\.prepare\(|\.query_row\(|(^|[^"[:alnum:]_])Connection\b'
 check_ban db_handle_access '\.conn\('
 check_budget filesystem 'std::fs::|use std::fs|File::open|File::create|create_dir|remove_file'
 check_budget threads 'thread::spawn|thread::Builder'
