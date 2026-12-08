@@ -13,6 +13,12 @@
 //! refusal that hits every listen of a batch points at something app-wide (a
 //! wrong clock, a payload regression, a proxy, a bad API root); then nothing is
 //! quarantined and the refusal is returned, so every row stays queued.
+//!
+//! One exception: listens the user just released from quarantine
+//! (`released`) are a request to try them again. A batch made only of
+//! them that the service refuses whole is quarantined again and the drain
+//! succeeds, because the user's retry is the evidence; a batch that also holds
+//! fresh listens keeps the rule above.
 
 use reprise_core::db::Db;
 use reprise_core::scrobbling::{
@@ -53,6 +59,8 @@ struct Drain<'a, T: ScrobblerTransport + ?Sized> {
     transport: &'a T,
     credential: &'a str,
     isolation_budget: usize,
+    /// Queue ids of listens the user released from the set-aside state.
+    released: &'a [i64],
     /// Listens of the current top-level batch the service accepted.
     accepted: usize,
     /// Single listens of the current top-level batch the service refused.
@@ -66,6 +74,7 @@ pub(super) fn flush_pending<T: ScrobblerTransport + ?Sized>(
     provider: ScrobbleProvider,
     transport: &T,
     credential: &str,
+    released: &[i64],
 ) -> Result<usize, FlushError> {
     let mut drain = Drain {
         db,
@@ -73,6 +82,7 @@ pub(super) fn flush_pending<T: ScrobblerTransport + ?Sized>(
         transport,
         credential,
         isolation_budget: MAX_ISOLATION_REQUESTS,
+        released,
         accepted: 0,
         suspects: Vec::new(),
         quarantined: 0,
@@ -125,8 +135,21 @@ impl<T: ScrobblerTransport + ?Sized> Drain<'_, T> {
             Err(error) => Err(error),
         };
         let evidence = self.accepted > 0;
+        // The user asked for these listens to be tried again; the service
+        // refusing every one of them is the answer to that request, not a sign
+        // that the connection is broken.
+        let retried_only = !evidence && self.is_released(listens);
         match outcome {
             Ok(()) if evidence => self.quarantine_suspects(),
+            Ok(()) if retried_only => match self.suspects.first().map(|s| s.error.clone()) {
+                Some(refusal) => self.quarantine_all(listens, &refusal),
+                None => Ok(()),
+            },
+            Err(FlushError::Transport(refusal @ TransportError::Rejected { .. }))
+                if retried_only =>
+            {
+                self.quarantine_all(listens, &refusal)
+            }
             Ok(()) => self.refuse_everything(),
             // `Rejected` leaves the isolation only when it gave up (budget spent
             // or the first split refused both halves). Whatever was accepted
@@ -138,6 +161,30 @@ impl<T: ScrobblerTransport + ?Sized> Drain<'_, T> {
             }
             Err(error) => Err(error),
         }
+    }
+
+    /// Whether every listen of the batch is one the user released.
+    fn is_released(&self, listens: &[Listen]) -> bool {
+        listens
+            .iter()
+            .all(|listen| listen.id.is_some_and(|id| self.released.contains(&id)))
+    }
+
+    /// Sets the whole batch aside again; the drain goes on without an error.
+    fn quarantine_all(
+        &mut self,
+        listens: &[Listen],
+        refusal: &TransportError,
+    ) -> Result<(), FlushError> {
+        self.suspects.clear();
+        for listen in listens {
+            let id = listen.id.ok_or(FlushError::MissingQueueId)?;
+            self.quarantine(&Suspect {
+                id,
+                error: refusal.clone(),
+            })?;
+        }
+        Ok(())
     }
 
     /// Nothing was accepted: the refusal is not about one listen. Keeps every

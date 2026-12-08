@@ -138,18 +138,26 @@ pub fn quarantined_count_for(
 }
 
 /// Puts every listen that was set aside back into the queue for one more
-/// attempt, and returns how many. The ids and the order are unchanged, so the
+/// attempt, and returns their ids, oldest first. The order is unchanged, so the
 /// next drain submits them oldest first; whether the service refuses any of
-/// them again is for that drain's evidence rule to decide.
+/// them again is for that drain to decide, which is why the caller needs the
+/// ids.
 pub fn release_quarantined_for(
     db: &crate::db::Db,
     provider: ScrobbleProvider,
-) -> Result<usize, QueueError> {
-    let sql = format!(
-        "UPDATE {} SET quarantined_at = NULL WHERE quarantined_at IS NOT NULL",
-        provider.table()
-    );
-    db.conn().execute(&sql, []).map_err(QueueError::from)
+) -> Result<Vec<i64>, QueueError> {
+    let table = provider.table();
+    let transaction = db.conn().unchecked_transaction()?;
+    let ids = {
+        let sql = format!("SELECT id FROM {table} WHERE quarantined_at IS NOT NULL ORDER BY id");
+        let mut statement = transaction.prepare(&sql)?;
+        let rows = statement.query_map([], |row| row.get::<_, i64>(0))?;
+        rows.collect::<Result<Vec<_>, _>>()?
+    };
+    let sql = format!("UPDATE {table} SET quarantined_at = NULL WHERE quarantined_at IS NOT NULL");
+    transaction.execute(&sql, [])?;
+    transaction.commit()?;
+    Ok(ids)
 }
 
 pub fn acknowledge_for(
@@ -373,7 +381,10 @@ mod tests {
         quarantine_for(&conn, provider, first).unwrap();
         quarantine_for(&conn, provider, third).unwrap();
 
-        assert_eq!(release_quarantined_for(&conn, provider).unwrap(), 2);
+        assert_eq!(
+            release_quarantined_for(&conn, provider).unwrap(),
+            vec![first, third]
+        );
 
         assert_eq!(quarantined_count_for(&conn, provider).unwrap(), 0);
         assert_eq!(pending_count_for(&conn, provider).unwrap(), 3);
@@ -383,7 +394,7 @@ mod tests {
             .map(|item| item.id)
             .collect::<Vec<_>>();
         assert_eq!(pending_ids, vec![Some(first), Some(second), Some(third)]);
-        assert_eq!(release_quarantined_for(&conn, provider).unwrap(), 0);
+        assert!(release_quarantined_for(&conn, provider).unwrap().is_empty());
     }
 
     #[test]

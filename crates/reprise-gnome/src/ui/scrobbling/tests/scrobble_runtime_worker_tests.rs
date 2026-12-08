@@ -18,6 +18,7 @@ struct WorkerHarness {
     transport_submitted: Arc<Mutex<Vec<Listen>>>,
     validate_calls: Arc<AtomicUsize>,
     playing_now_calls: Arc<AtomicUsize>,
+    released: Arc<Mutex<Vec<i64>>>,
 }
 
 impl WorkerHarness {
@@ -38,6 +39,8 @@ impl WorkerHarness {
         let validate_calls = transport.validate_calls.clone();
         let playing_now_calls = transport.playing_now_calls.clone();
         let worker_path = path.clone();
+        let released = Arc::new(Mutex::new(Vec::new()));
+        let worker_released = released.clone();
         let handle = std::thread::spawn(move || {
             run_worker(
                 WorkerConfig {
@@ -53,6 +56,7 @@ impl WorkerHarness {
                 WorkerCoordination {
                     drain_lock: &Mutex::new(()),
                     cancelled: &AtomicBool::new(false),
+                    released: &worker_released,
                 },
             );
         });
@@ -65,6 +69,7 @@ impl WorkerHarness {
             transport_submitted,
             validate_calls,
             playing_now_calls,
+            released,
         }
     }
 
@@ -234,7 +239,8 @@ fn a_released_listen_is_submitted_again_and_set_aside_again_only_if_still_refuse
         let db = Db::open_migrated(Some(&harness.path)).unwrap();
         let released =
             scrobbling::release_quarantined_for(&db, ScrobbleProvider::ListenBrainz).unwrap();
-        assert_eq!(released, 1);
+        assert_eq!(released.len(), 1);
+        harness.released.lock().unwrap().extend(released);
     }
     assert_eq!(harness.pending(), 1);
     harness.enqueue(4);
@@ -245,6 +251,45 @@ fn a_released_listen_is_submitted_again_and_set_aside_again_only_if_still_refuse
     assert_eq!(harness.pending(), 0);
     let sent = harness.transport_submitted.lock().unwrap().clone();
     assert!(sent.iter().any(|listen| listen.listened_at == 4));
+    harness.stop();
+}
+
+#[test]
+fn a_single_released_listen_the_service_still_refuses_is_set_aside_again_not_an_error() {
+    let transport = FakeTransport::healthy().refusing(&[2]);
+    let mut harness = WorkerHarness::spawn(transport, 2);
+    harness.wait_for(|status| matches!(status, ConnectionStatus::Connected { set_aside: 1, .. }));
+
+    // The only thing queued is the released listen, and the service refuses it
+    // again. The connection is fine, so this is not an error.
+    {
+        let db = Db::open_migrated(Some(&harness.path)).unwrap();
+        let released =
+            scrobbling::release_quarantined_for(&db, ScrobbleProvider::ListenBrainz).unwrap();
+        harness.released.lock().unwrap().extend(released);
+    }
+    harness.send(WorkerCommand::Flush);
+
+    let status = harness.wait_for(|status| {
+        matches!(
+            status,
+            ConnectionStatus::Connected { .. } | ConnectionStatus::Error { .. }
+        )
+    });
+    assert!(
+        matches!(
+            status,
+            ConnectionStatus::Connected {
+                pending: 0,
+                set_aside: 1,
+                ..
+            }
+        ),
+        "{status:?}"
+    );
+    assert_eq!(harness.quarantined(), 1);
+    assert!(harness.released.lock().unwrap().is_empty());
+    assert!(harness.is_running());
     harness.stop();
 }
 
@@ -366,6 +411,7 @@ fn cancelled_worker_performs_no_network_or_status_work() {
         WorkerCoordination {
             drain_lock: &Mutex::new(()),
             cancelled: &cancelled,
+            released: &Mutex::new(Vec::new()),
         },
     );
     assert!(status_receiver.try_recv().is_err());

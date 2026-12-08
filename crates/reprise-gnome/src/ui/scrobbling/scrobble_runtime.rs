@@ -8,7 +8,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{mpsc, Arc, Mutex};
 
 use gtk4::glib;
-use reprise_core::scrobbling::{ScrobbleProvider, ScrobblerTransport, TrackMetadata};
+use reprise_core::scrobbling::{self, ScrobbleProvider, ScrobblerTransport, TrackMetadata};
 
 use super::scrobble_worker::{run_worker, WorkerCommand, WorkerConfig, WorkerCoordination};
 
@@ -78,6 +78,7 @@ pub(in crate::ui) struct ScrobbleRuntime {
     status: RefCell<ConnectionStatus>,
     subscribers: RefCell<Vec<StatusCallback>>,
     drain_lock: Arc<Mutex<()>>,
+    released: Arc<Mutex<Vec<i64>>>,
 }
 
 impl ScrobbleRuntime {
@@ -96,6 +97,7 @@ impl ScrobbleRuntime {
             status: RefCell::new(ConnectionStatus::Disabled),
             subscribers: RefCell::new(Vec::new()),
             drain_lock: Arc::new(Mutex::new(())),
+            released: Arc::new(Mutex::new(Vec::new())),
         })
     }
 
@@ -135,6 +137,7 @@ impl ScrobbleRuntime {
         let provider = self.provider;
         let service = self.service;
         let drain_lock = self.drain_lock.clone();
+        let released = self.released.clone();
         std::thread::spawn(move || {
             run_worker(
                 WorkerConfig {
@@ -150,6 +153,7 @@ impl ScrobbleRuntime {
                 WorkerCoordination {
                     drain_lock: &drain_lock,
                     cancelled: &cancelled,
+                    released: &released,
                 },
             );
         });
@@ -184,6 +188,34 @@ impl ScrobbleRuntime {
     pub(in crate::ui) fn flush(&self) {
         if self.active.get() {
             self.send(WorkerCommand::Flush);
+        }
+    }
+
+    /// Puts the listens the service refused back into the queue and asks the
+    /// worker to drain it. `release` does the queue write and returns the ids it
+    /// released. Returns whether it did: a runtime without a live worker, or a
+    /// release that failed, leaves the queue as it was. Without a worker the
+    /// drain would go nowhere, and the status row's Retry is the way back.
+    pub(in crate::ui) fn retry_set_aside(
+        &self,
+        release: impl FnOnce() -> Result<Vec<i64>, scrobbling::QueueError>,
+    ) -> bool {
+        if !self.active.get() || self.command.borrow().is_none() {
+            return false;
+        }
+        match release() {
+            Ok(ids) => {
+                self.released
+                    .lock()
+                    .unwrap_or_else(std::sync::PoisonError::into_inner)
+                    .extend(ids);
+                self.flush();
+                true
+            }
+            Err(error) => {
+                tracing::warn!(%error, "could not release set-aside listens");
+                false
+            }
         }
     }
 
@@ -341,5 +373,58 @@ mod tests {
         assert_eq!(published.len(), 2);
         assert_eq!(published[1], error);
         assert!(runtime.command.borrow().is_none());
+    }
+
+    fn runtime_with_worker() -> (Rc<ScrobbleRuntime>, mpsc::Receiver<WorkerCommand>) {
+        let runtime = ScrobbleRuntime::new(
+            PathBuf::from("unused.db"),
+            ScrobbleProvider::ListenBrainz,
+            "ListenBrainz",
+        );
+        let (sender, receiver) = mpsc::channel();
+        runtime.command.borrow_mut().replace(WorkerControl {
+            sender,
+            cancelled: Arc::new(AtomicBool::new(false)),
+        });
+        runtime.active.set(true);
+        (runtime, receiver)
+    }
+
+    #[test]
+    fn a_retry_with_a_live_worker_releases_and_asks_for_a_drain() {
+        let (runtime, receiver) = runtime_with_worker();
+
+        assert!(runtime.retry_set_aside(|| Ok(vec![5, 6])));
+
+        assert!(matches!(receiver.try_recv(), Ok(WorkerCommand::Flush)));
+        assert_eq!(*runtime.released.lock().unwrap(), vec![5, 6]);
+    }
+
+    #[test]
+    fn a_retry_without_a_live_worker_releases_nothing() {
+        let runtime = ScrobbleRuntime::new(
+            PathBuf::from("unused.db"),
+            ScrobbleProvider::ListenBrainz,
+            "ListenBrainz",
+        );
+        let released = Cell::new(false);
+
+        assert!(!runtime.retry_set_aside(|| {
+            released.set(true);
+            Ok(vec![1])
+        }));
+
+        assert!(!released.get());
+        assert!(runtime.released.lock().unwrap().is_empty());
+    }
+
+    #[test]
+    fn a_retry_whose_release_fails_asks_for_no_drain() {
+        let (runtime, receiver) = runtime_with_worker();
+
+        assert!(!runtime.retry_set_aside(|| Err(scrobbling::QueueError::InvalidCount)));
+
+        assert!(receiver.try_recv().is_err());
+        assert!(runtime.released.lock().unwrap().is_empty());
     }
 }

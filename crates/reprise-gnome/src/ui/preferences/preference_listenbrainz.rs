@@ -205,14 +205,13 @@ impl PreferencesContext {
     /// drain it. The row hides itself when the worker's next status says none
     /// are left set aside.
     fn retry_set_aside_listens(&self) {
-        if let Err(error) = reprise_core::scrobbling::release_quarantined_for(
-            &self.conn,
-            reprise_core::scrobbling::ScrobbleProvider::ListenBrainz,
-        ) {
-            tracing::warn!(%error, "could not release set-aside ListenBrainz listens");
-            return;
-        }
-        self.listenbrainz.flush();
+        let conn = &self.conn;
+        self.listenbrainz.retry_set_aside(|| {
+            reprise_core::scrobbling::release_quarantined_for(
+                conn,
+                reprise_core::scrobbling::ScrobbleProvider::ListenBrainz,
+            )
+        });
     }
 
     pub(in crate::ui) fn change_listenbrainz_activation(

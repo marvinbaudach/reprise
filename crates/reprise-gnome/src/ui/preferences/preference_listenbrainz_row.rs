@@ -145,6 +145,9 @@ struct RowState {
     kind: Cell<ButtonKind>,
     /// Connect was pressed and the worker has not answered yet.
     connect_pressed: Cell<bool>,
+    /// The set-aside count of the last status that reported one. "Connecting…"
+    /// reports none, and the row must not blink away while a worker revalidates.
+    set_aside: Cell<usize>,
 }
 
 /// The token entry, the status row with its one button, and the hint.
@@ -221,6 +224,7 @@ impl StatusRow {
                 enabled: Cell::new(false),
                 kind: Cell::new(ButtonKind::Connect),
                 connect_pressed: Cell::new(false),
+                set_aside: Cell::new(0),
             }),
         };
         let weak = row.downgrade();
@@ -269,6 +273,9 @@ impl StatusRow {
             self.token.set_text("");
         }
         *self.state.status.borrow_mut() = status.clone();
+        if *status != ConnectionStatus::Connecting {
+            self.state.set_aside.set(status.counts().2);
+        }
         // A hidden entry cannot be typed into, so clearing it loses no input;
         // left filled, the token would reappear in a later status that shows
         // the entry again.
@@ -287,7 +294,12 @@ impl StatusRow {
     fn refresh(&self) {
         let status = self.state.status.borrow().clone();
         let enabled = self.state.enabled.get();
-        let model = connection_row(&status, !self.token_text().is_empty());
+        let mut model = connection_row(&status, !self.token_text().is_empty());
+        if status == ConnectionStatus::Connecting {
+            model.set_aside = Some(self.state.set_aside.get())
+                .filter(|count| *count > 0)
+                .map(strings::listenbrainz_set_aside);
+        }
 
         self.token.set_visible(model.token_visible);
         self.token.set_sensitive(enabled && model.token_sensitive);
@@ -619,6 +631,16 @@ mod tests {
         assert!(row.set_aside_button.is_sensitive());
         row.show_status(&connected(1));
         assert_eq!(row.set_aside_row.title(), "1 listen set aside");
+
+        // Revalidating after an outage does not make the row blink away.
+        row.show_status(&connected(3));
+        row.show_status(&ConnectionStatus::Connecting);
+        assert!(row.set_aside_row.get_visible());
+        assert_eq!(row.set_aside_row.title(), "3 listens set aside");
+        row.show_status(&ConnectionStatus::Disabled);
+        assert!(!row.set_aside_row.get_visible());
+        row.show_status(&ConnectionStatus::Connecting);
+        assert!(!row.set_aside_row.get_visible());
 
         // Offline and Error keep a worker that a retry wakes; the other
         // states have none, so they offer nothing.
