@@ -18,6 +18,7 @@ pub(super) fn wire_library_doctor(
         sidebar,
         toast_overlay,
         stats_view,
+        preferences,
         ..
     } = *w;
     let refresh_doctor_views = {
@@ -46,6 +47,14 @@ pub(super) fn wire_library_doctor(
     );
     super::startup_report::mark("LibraryDoctorLauncher::new");
     library_doctor.observe_tag_writes_from(track_list);
+    {
+        let library_doctor = Rc::downgrade(&library_doctor);
+        preferences.add_on_online_module_state_changed(move || {
+            if let Some(library_doctor) = library_doctor.upgrade() {
+                library_doctor.online_sources_changed();
+            }
+        });
+    }
     {
         let library_doctor = Rc::downgrade(&library_doctor);
         stats_view.on_materialized(move |stats| {

@@ -146,6 +146,34 @@ fn net_1a_an_external_online_sources_switch_change_refreshes_the_running_runtime
 
 #[test]
 #[ignore = "requires a display; run via xvfb-run"]
+fn net_1a_a_flip_of_the_online_switch_reaches_every_installed_listener() {
+    let _main_context = crate::ui::test_main_context::lock_main_context();
+    let handles = build_online_module_handles();
+    handles
+        .preferences
+        .set_online_sources_enabled(true)
+        .expect("enable online sources");
+    let first = Rc::new(Cell::new(0));
+    let second = Rc::new(Cell::new(0));
+    handles.preferences.set_on_online_module_state_changed({
+        let first = first.clone();
+        move || first.set(first.get() + 1)
+    });
+    handles.preferences.add_on_online_module_state_changed({
+        let second = second.clone();
+        move || second.set(second.get() + 1)
+    });
+
+    handles
+        .preferences
+        .set_online_sources_enabled(false)
+        .expect("disable online sources");
+
+    assert_eq!((first.get(), second.get()), (1, 1));
+}
+
+#[test]
+#[ignore = "requires a display; run via xvfb-run"]
 fn net_5_enabling_artwork_through_preferences_starts_the_wired_cover_pass() {
     let _main_context = crate::ui::test_main_context::lock_main_context();
     let handles = build_online_module_handles();

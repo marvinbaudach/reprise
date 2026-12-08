@@ -9,6 +9,10 @@ pub(super) type OnlineModuleStateCallback = Rc<dyn Fn()>;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) struct OnlineSourceState {
+    /// The global switch itself: surfaces that follow it directly (the Library
+    /// Doctor start page) must hear of a flip even while every source module
+    /// is off.
+    gate: bool,
     podcasts: bool,
     youtube: bool,
     radio: bool,
@@ -17,6 +21,7 @@ pub(super) struct OnlineSourceState {
 impl OnlineSourceState {
     pub(super) fn read(conn: &reprise_core::db::Db) -> Self {
         Self {
+            gate: reprise_core::online_sources::is_enabled(conn).unwrap_or(false),
             podcasts: reprise_core::online_sources::network_allowed_or_off(
                 conn,
                 &reprise_core::modules::PODCASTS_MODULE,
@@ -76,6 +81,18 @@ impl PreferencesContext {
     pub(in crate::ui) fn set_on_online_module_state_changed(&self, callback: impl Fn() + 'static) {
         self.on_online_module_state_changed
             .replace(Some(Rc::new(callback)));
+    }
+
+    /// Adds a listener after the ones already installed, which keep running.
+    pub(in crate::ui) fn add_on_online_module_state_changed(&self, callback: impl Fn() + 'static) {
+        let previous = self.on_online_module_state_changed.borrow().clone();
+        self.on_online_module_state_changed
+            .replace(Some(Rc::new(move || {
+                if let Some(previous) = &previous {
+                    previous();
+                }
+                callback();
+            })));
     }
 
     pub(in crate::ui) fn refresh_online_module_state(&self, reason: &'static str) {

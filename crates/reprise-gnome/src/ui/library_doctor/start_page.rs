@@ -31,10 +31,10 @@ impl StartPageModel {
 
 pub(in crate::ui) struct DoctorStartPage {
     root: gtk4::Box,
-    remote: adw::SwitchRow,
-    /// `NET-1a`: whether the global online-sources gate was open at the last
-    /// refresh. A shut gate makes the remote row unavailable.
-    online_gate_open: Cell<bool>,
+    remote: remote_toggle::RemoteSuggestionsRow,
+    conn: Rc<Db>,
+    /// Whether a Doctor job holds the page, which locks the remote row.
+    job_running: Cell<bool>,
     acoustid_unavailable: adw::ActionRow,
     fingerprint_available: bool,
     run: gtk4::Button,
@@ -97,7 +97,7 @@ impl DoctorStartPage {
         remote.set_subtitle(&strings::text(strings::LIBRARY_DOCTOR_REMOTE_DESCRIPTION));
         remote.add_css_class("card");
         remote.add_css_class("doctor-start-remote");
-        column.append(&remote);
+        column.append(&*remote);
 
         let acoustid_unavailable = crate::ui::rows::action_row()
             .title(strings::text(strings::DOCTOR_ACOUSTID_UNAVAILABLE))
@@ -157,7 +157,8 @@ impl DoctorStartPage {
         let page = Self {
             root,
             remote,
-            online_gate_open: Cell::new(true),
+            conn: conn.clone(),
+            job_running: Cell::new(false),
             acoustid_unavailable,
             fingerprint_available,
             run,
@@ -192,8 +193,9 @@ impl DoctorStartPage {
     }
 
     pub(in crate::ui) fn set_running(&self, running: bool) {
-        self.remote
-            .set_sensitive(remote_row_sensitive(running, self.online_gate_open.get()));
+        self.job_running.set(running);
+        // The switch is read again: it may have changed while the job ran.
+        self.apply_online_gate(&self.conn);
         self.run.set_sensitive(!running);
         self.revert.set_sensitive(!running);
     }
@@ -204,14 +206,14 @@ impl DoctorStartPage {
     fn apply_online_gate(&self, db: &Db) {
         // A gate that cannot be read counts as shut, as in core.
         let gate_open = reprise_core::online_sources::is_enabled(db).unwrap_or(false);
-        self.online_gate_open.set(gate_open);
         let stored = reprise_core::library_doctor::remote_suggestion_preference(db)
             .is_ok_and(|preference| preference.enabled);
-        // The row's change handler ignores a shut gate, so this write to the
-        // displayed state cannot reach the stored preference.
-        self.remote.set_active(remote_effective(stored, gate_open));
+        // Display only: the row's change handler never sees it, so the stored
+        // preference is neither written nor confirmed again.
         self.remote
-            .set_sensitive(remote_row_sensitive(false, gate_open));
+            .set_displayed_active(remote_effective(stored, gate_open));
+        self.remote
+            .set_sensitive(remote_row_sensitive(self.job_running.get(), gate_open));
         self.remote.set_subtitle(&strings::text(if gate_open {
             strings::LIBRARY_DOCTOR_REMOTE_DESCRIPTION
         } else {
@@ -427,15 +429,33 @@ mod tests {
 
     #[test]
     #[ignore = "requires a display; run via xvfb-run"]
-    fn net_1a_the_remote_row_is_unavailable_while_online_sources_are_off() {
+    fn net_1a_the_shown_start_page_follows_the_online_sources_switch() {
         if gtk4::init().is_err() {
             return;
         }
         let conn = Rc::new(crate::test_db::open().unwrap());
         reprise_core::library_doctor::accept_remote_suggestions(&conn).unwrap();
-        reprise_core::online_sources::set_enabled(&conn, false).unwrap();
+        reprise_core::online_sources::set_enabled(&conn, true).unwrap();
+        seed_tracks_and_rates(&conn);
+        let writes = Rc::new(Cell::new(0));
         let parent = adw::ApplicationWindow::builder().build();
-        let page = DoctorStartPage::new(&conn, &parent, true, Rc::new(|_| {}));
+        let page = DoctorStartPage::new(&conn, &parent, true, {
+            let writes = writes.clone();
+            Rc::new(move |_| writes.set(writes.get() + 1))
+        });
+        let window = adw::ApplicationWindow::builder()
+            .content(page.widget())
+            .build();
+        window.present();
+        while gtk4::glib::MainContext::default().iteration(false) {}
+        assert!(page.remote.is_active());
+        assert!(page.remote.is_sensitive());
+        assert_eq!(page.estimate.text(), strings::doctor_scan_estimate(390, 3));
+
+        // The switch goes off while the page is shown: the same call the
+        // online-sources change callback makes, with no reopening.
+        reprise_core::online_sources::set_enabled(&conn, false).unwrap();
+        page.sync_remote_preference(&conn);
 
         assert!(!page.remote.is_active(), "the row must display off");
         assert!(!page.remote.is_sensitive(), "the row must be unavailable");
@@ -444,11 +464,7 @@ mod tests {
             page.remote.subtitle().as_deref(),
             Some(strings::text(strings::ONLINE_SOURCES_TURNED_OFF).as_str())
         );
-        page.set_running(false);
-        assert!(
-            !page.remote.is_sensitive(),
-            "a finished job must not unlock it"
-        );
+        assert_eq!(page.estimate.text(), strings::doctor_scan_estimate(390, 1));
         assert!(
             reprise_core::library_doctor::remote_suggestion_preference(&conn)
                 .unwrap()
@@ -456,17 +472,71 @@ mod tests {
             "the stored preference must survive"
         );
 
+        // A job that ends reads the switch again: it came back unseen while
+        // the job ran, so the row is available the moment the job is over.
+        page.set_running(true);
+        assert!(!page.remote.is_sensitive());
+        reprise_core::online_sources::set_enabled(&conn, true).unwrap();
+        page.set_running(false);
+        assert!(
+            page.remote.is_sensitive(),
+            "the job's end must re-read the switch"
+        );
+        reprise_core::online_sources::set_enabled(&conn, false).unwrap();
+        page.set_running(true);
+        page.set_running(false);
+        assert!(
+            !page.remote.is_sensitive(),
+            "a finished job must not unlock it"
+        );
+
+        // The switch comes back: the preference is shown again as it was.
         reprise_core::online_sources::set_enabled(&conn, true).unwrap();
         page.sync_remote_preference(&conn);
         assert!(
             page.remote.is_active(),
-            "the preference is back with the gate"
+            "the preference is back with the switch"
         );
         assert!(page.remote.is_sensitive());
         assert_eq!(
             page.remote.subtitle().as_deref(),
             Some(strings::text(strings::LIBRARY_DOCTOR_REMOTE_DESCRIPTION).as_str())
         );
+        assert_eq!(page.estimate.text(), strings::doctor_scan_estimate(390, 3));
+        assert_eq!(
+            writes.get(),
+            0,
+            "showing the switch must never write the preference"
+        );
+
+        // A running job keeps the row locked whatever the switch says.
+        page.set_running(true);
+        page.sync_remote_preference(&conn);
+        assert!(!page.remote.is_sensitive());
+        page.set_running(false);
+        assert!(page.remote.is_sensitive());
+        window.close();
+    }
+
+    fn seed_tracks_and_rates(conn: &Db) {
+        let connection = crate::test_db::connection(conn);
+        for index in 0..390 {
+            connection
+                .execute(
+                    "INSERT INTO tracks (path, title, artist, duration_ms, added_at) \
+                     VALUES (?1, ?2, 'Artist', 60000, 0)",
+                    rusqlite::params![format!("/test/start-{index}.flac"), format!("T{index}")],
+                )
+                .unwrap();
+        }
+        // 390 tracks: one minute locally, two more for the remote pass.
+        reprise_core::library_doctor::record_scan_rates(
+            conn,
+            390,
+            std::time::Duration::from_secs(60),
+            Some(std::time::Duration::from_secs(120)),
+        )
+        .unwrap();
     }
 
     #[test]

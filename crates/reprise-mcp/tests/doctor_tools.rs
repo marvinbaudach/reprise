@@ -152,10 +152,17 @@ fn net_1a_scan_tags_says_when_the_online_switch_overrode_remote_true() {
     set_bool_setting(&path, reprise_core::online_sources::ENABLED_KEY, false);
     let mut client = McpClient::start(&path);
 
-    let overridden = structured_ok(&client.call_tool(
+    let overridden_response = client.call_tool(
         "music_scan_tags",
         json!({ "scope": "selection", "track_ids": ids, "remote": true }),
-    ));
+    );
+    let overridden = structured_ok(&overridden_response);
+    assert!(
+        overridden_response["result"]["content"][0]["text"]
+            .as_str()
+            .is_some_and(|text| text.contains("skipped or cut short by the online-sources switch")),
+        "the text summary must say it too: {overridden_response}"
+    );
     let local = structured_ok(&client.call_tool(
         "music_scan_tags",
         json!({ "scope": "selection", "track_ids": ids, "remote": false }),
