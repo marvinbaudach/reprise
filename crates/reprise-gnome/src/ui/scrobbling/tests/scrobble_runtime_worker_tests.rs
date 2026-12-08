@@ -18,6 +18,7 @@ struct WorkerHarness {
     transport_submitted: Arc<Mutex<Vec<Listen>>>,
     validate_calls: Arc<AtomicUsize>,
     playing_now_calls: Arc<AtomicUsize>,
+    released: Arc<Mutex<Vec<i64>>>,
 }
 
 impl WorkerHarness {
@@ -38,6 +39,8 @@ impl WorkerHarness {
         let validate_calls = transport.validate_calls.clone();
         let playing_now_calls = transport.playing_now_calls.clone();
         let worker_path = path.clone();
+        let released = Arc::new(Mutex::new(Vec::new()));
+        let worker_released = released.clone();
         let handle = std::thread::spawn(move || {
             run_worker(
                 WorkerConfig {
@@ -53,6 +56,7 @@ impl WorkerHarness {
                 WorkerCoordination {
                     drain_lock: &Mutex::new(()),
                     cancelled: &AtomicBool::new(false),
+                    released: &worker_released,
                 },
             );
         });
@@ -65,6 +69,7 @@ impl WorkerHarness {
             transport_submitted,
             validate_calls,
             playing_now_calls,
+            released,
         }
     }
 
@@ -134,12 +139,15 @@ impl WorkerHarness {
 
 fn connected(pending: usize, submitted: usize) -> impl Fn(&ConnectionStatus) -> bool {
     move |status| {
-        *status
-            == ConnectionStatus::Connected {
-                user_name: "tester".to_string(),
-                pending,
-                submitted,
-            }
+        matches!(
+            status,
+            ConnectionStatus::Connected {
+                user_name,
+                pending: queued,
+                submitted: sent,
+                ..
+            } if user_name == "tester" && *queued == pending && *sent == submitted
+        )
     }
 }
 
@@ -215,6 +223,77 @@ fn a_refused_listen_is_quarantined_and_newer_listens_still_go_out() {
 }
 
 #[test]
+fn a_released_listen_is_submitted_again_and_set_aside_again_only_if_still_refused() {
+    let transport = FakeTransport::healthy().refusing(&[2]);
+    let mut harness = WorkerHarness::spawn(transport, 3);
+    let set_aside_one = |status: &ConnectionStatus| {
+        matches!(status, ConnectionStatus::Connected { set_aside: 1, .. })
+    };
+    harness.wait_for(set_aside_one);
+    assert_eq!(harness.quarantined(), 1);
+
+    // The user releases the set-aside listen. A newer listen joins it, so the
+    // service accepts something in the same drain: that is the evidence that
+    // the refused listen itself is at fault.
+    {
+        let db = Db::open_migrated(Some(&harness.path)).unwrap();
+        let released =
+            scrobbling::release_quarantined_for(&db, ScrobbleProvider::ListenBrainz).unwrap();
+        assert_eq!(released.len(), 1);
+        harness.released.lock().unwrap().extend(released);
+    }
+    assert_eq!(harness.pending(), 1);
+    harness.enqueue(4);
+    harness.send(WorkerCommand::Flush);
+
+    harness.wait_for(set_aside_one);
+    assert_eq!(harness.quarantined(), 1);
+    assert_eq!(harness.pending(), 0);
+    let sent = harness.transport_submitted.lock().unwrap().clone();
+    assert!(sent.iter().any(|listen| listen.listened_at == 4));
+    harness.stop();
+}
+
+#[test]
+fn a_single_released_listen_the_service_still_refuses_is_set_aside_again_not_an_error() {
+    let transport = FakeTransport::healthy().refusing(&[2]);
+    let mut harness = WorkerHarness::spawn(transport, 2);
+    harness.wait_for(|status| matches!(status, ConnectionStatus::Connected { set_aside: 1, .. }));
+
+    // The only thing queued is the released listen, and the service refuses it
+    // again. The connection is fine, so this is not an error.
+    {
+        let db = Db::open_migrated(Some(&harness.path)).unwrap();
+        let released =
+            scrobbling::release_quarantined_for(&db, ScrobbleProvider::ListenBrainz).unwrap();
+        harness.released.lock().unwrap().extend(released);
+    }
+    harness.send(WorkerCommand::Flush);
+
+    let status = harness.wait_for(|status| {
+        matches!(
+            status,
+            ConnectionStatus::Connected { .. } | ConnectionStatus::Error { .. }
+        )
+    });
+    assert!(
+        matches!(
+            status,
+            ConnectionStatus::Connected {
+                pending: 0,
+                set_aside: 1,
+                ..
+            }
+        ),
+        "{status:?}"
+    );
+    assert_eq!(harness.quarantined(), 1);
+    assert!(harness.released.lock().unwrap().is_empty());
+    assert!(harness.is_running());
+    harness.stop();
+}
+
+#[test]
 fn a_refusal_of_every_listen_reports_an_error_and_quarantines_nothing() {
     let transport = FakeTransport::healthy().refusing(&[1, 2, 3]);
     let mut harness = WorkerHarness::spawn(transport, 3);
@@ -235,7 +314,7 @@ fn a_throttle_in_the_middle_of_isolation_goes_offline_and_quarantines_nothing() 
     let mut harness = WorkerHarness::spawn(transport, 4);
 
     harness.wait_for(|status| {
-        matches!(status, ConnectionStatus::Offline { pending: 2, submitted: 2 })
+        matches!(status, ConnectionStatus::Offline { pending: 2, submitted: 2, .. })
     });
     assert_eq!(harness.pending(), 2);
     assert_eq!(harness.quarantined(), 0);
@@ -332,6 +411,7 @@ fn cancelled_worker_performs_no_network_or_status_work() {
         WorkerCoordination {
             drain_lock: &Mutex::new(()),
             cancelled: &cancelled,
+            released: &Mutex::new(Vec::new()),
         },
     );
     assert!(status_receiver.try_recv().is_err());

@@ -99,8 +99,11 @@ echo "== Frontend thinness =="
 # The refused-listen quarantine (#1535) moved the flush out of
 # `scrobble_worker.rs` into `scrobble_flush.rs`; the reshaped worker names
 # one rusqlite-counted identifier fewer: rusqlite goes from 88 to 87.
+# The set-aside listens row (#1548) keeps its count through "Connecting…" and
+# names that status twice in the row model: rusqlite rises by two, both of them
+# `ConnectionStatus` names, not database access.
 declare -A budget=(
-  [rusqlite]=87
+  [rusqlite]=89
   [filesystem]=13
   [threads]=14
   [workers]=8

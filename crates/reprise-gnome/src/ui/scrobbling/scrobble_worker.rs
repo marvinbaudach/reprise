@@ -43,6 +43,9 @@ pub(super) struct WorkerConfig<'a> {
 pub(super) struct WorkerCoordination<'a> {
     pub(super) drain_lock: &'a Mutex<()>,
     pub(super) cancelled: &'a AtomicBool,
+    /// Ids of listens the user released from the set-aside state and no
+    /// finished drain has settled yet.
+    pub(super) released: &'a Mutex<Vec<i64>>,
 }
 
 type StatusSender = async_channel::Sender<(u64, ConnectionStatus)>;
@@ -129,10 +132,37 @@ impl<T: ScrobblerTransport + ?Sized> Worker<'_, T> {
         })
     }
 
+    /// The released listens the next drain treats as retried.
+    fn released(&self) -> Vec<i64> {
+        self.coordination
+            .released
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .clone()
+    }
+
+    /// A drain finished: the listens it was told about are settled. Ids released
+    /// while it ran stay for the next one.
+    fn settle_released(&self, settled: &[i64]) {
+        self.coordination
+            .released
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .retain(|id| !settled.contains(id));
+    }
+
+    fn set_aside(&self) -> usize {
+        scrobbling::quarantined_count_for(self.db, self.config.provider).unwrap_or_else(|error| {
+            tracing::warn!(%error, service = self.config.service, "could not count set-aside scrobbles");
+            0
+        })
+    }
+
     fn publish_error(&self) {
         self.publish(ConnectionStatus::Error {
             pending: self.pending(),
             submitted: self.submitted(),
+            set_aside: self.set_aside(),
         });
     }
 
@@ -209,6 +239,7 @@ impl<T: ScrobblerTransport + ?Sized> Worker<'_, T> {
     /// may wait for commands; `Ok(false)` means a failure was handled and the
     /// loop should start over.
     fn flush(&mut self) -> Result<bool, WorkerExit> {
+        let released = self.released();
         let result = {
             let _guard = self
                 .coordination
@@ -220,15 +251,18 @@ impl<T: ScrobblerTransport + ?Sized> Worker<'_, T> {
                 self.config.provider,
                 self.transport,
                 self.config.credential,
+                &released,
             )
         };
         match result {
             Ok(pending) => {
+                self.settle_released(&released);
                 self.backoff = INITIAL_BACKOFF;
                 self.publish(ConnectionStatus::Connected {
                     user_name: self.user_name.clone().unwrap_or_default(),
                     pending,
                     submitted: self.submitted(),
+                    set_aside: self.set_aside(),
                 });
                 Ok(true)
             }
@@ -282,6 +316,7 @@ impl<T: ScrobblerTransport + ?Sized> Worker<'_, T> {
                 self.publish(ConnectionStatus::Offline {
                     pending: self.pending(),
                     submitted: self.submitted(),
+                    set_aside: self.set_aside(),
                 });
                 wait_for_retry(
                     self.receiver,
@@ -327,6 +362,7 @@ pub(super) fn run_worker<T: ScrobblerTransport + ?Sized>(
                 ConnectionStatus::Error {
                     pending: 0,
                     submitted: 0,
+                    set_aside: 0,
                 },
             ));
             WorkerExit::DatabaseUnavailable
@@ -477,7 +513,14 @@ mod tests {
         let conn = queued_conn();
         let transport = FakeTransport::healthy();
         assert_eq!(
-            flush_pending(&conn, ScrobbleProvider::ListenBrainz, &transport, "token",).unwrap(),
+            flush_pending(
+                &conn,
+                ScrobbleProvider::ListenBrainz,
+                &transport,
+                "token",
+                &[]
+            )
+            .unwrap(),
             0
         );
         assert_eq!(
@@ -501,7 +544,13 @@ mod tests {
             Err(TransportError::Retryable(503)),
         );
         assert!(matches!(
-            flush_pending(&conn, ScrobbleProvider::ListenBrainz, &transport, "token",),
+            flush_pending(
+                &conn,
+                ScrobbleProvider::ListenBrainz,
+                &transport,
+                "token",
+                &[]
+            ),
             Err(FlushError::Transport(TransportError::Retryable(503)))
         ));
         assert_eq!(reprise_core::scrobbling::pending_count(&conn).unwrap(), 2);
@@ -513,7 +562,13 @@ mod tests {
         let transport =
             FakeTransport::new(Ok("tester".to_string()), Err(TransportError::Unauthorized));
         assert!(matches!(
-            flush_pending(&conn, ScrobbleProvider::ListenBrainz, &transport, "token",),
+            flush_pending(
+                &conn,
+                ScrobbleProvider::ListenBrainz,
+                &transport,
+                "token",
+                &[]
+            ),
             Err(FlushError::Transport(TransportError::Unauthorized))
         ));
         assert_eq!(reprise_core::scrobbling::pending_count(&conn).unwrap(), 2);

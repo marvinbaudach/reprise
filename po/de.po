@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Reprise 0.1.1\n"
 "Report-Msgid-Bugs-To: Marvin Baudach\n"
-"POT-Creation-Date: 2026-12-07 19:49+0100\n"
+"POT-Creation-Date: 2026-12-08 06:16+0100\n"
 "PO-Revision-Date: 2026-07-26 14:47+0200\n"
 "Last-Translator: Marvin Baudach\n"
 "Language-Team: German\n"
@@ -4663,31 +4663,42 @@ msgstr "Erfordert den ListenBrainz-Benutzertoken"
 msgid "Disconnect"
 msgstr "Trennen"
 
-#: crates/reprise-gnome/src/ui/strings_scrobbling.rs:37
+#: crates/reprise-gnome/src/ui/strings_scrobbling.rs:36
+msgid "Retry Set-Aside Listens"
+msgstr "Zurückgestellte Wiedergaben erneut senden"
+
+#: crates/reprise-gnome/src/ui/strings_scrobbling.rs:38
 msgid "Could not access the system keyring. The token was not stored."
 msgstr ""
 "Auf den System-Schlüsselbund konnte nicht zugegriffen werden. Das Token "
 "wurde nicht gespeichert."
 
-#: crates/reprise-gnome/src/ui/strings_scrobbling.rs:39
+#: crates/reprise-gnome/src/ui/strings_scrobbling.rs:40
 msgid "Could not remove the ListenBrainz token from the system keyring."
 msgstr ""
 "Das ListenBrainz-Token konnte nicht aus dem System-Schlüsselbund entfernt "
 "werden."
 
-#: crates/reprise-gnome/src/ui/strings_scrobbling.rs:41
+#: crates/reprise-gnome/src/ui/strings_scrobbling.rs:42
 #, rust-format
 msgid "Connected as {user_name}"
 msgstr "Verbunden als {user_name}"
 
-#: crates/reprise-gnome/src/ui/strings_scrobbling.rs:50
+#: crates/reprise-gnome/src/ui/strings_scrobbling.rs:49
+#, rust-format
+msgid "{n} listen set aside"
+msgid_plural "{n} listens set aside"
+msgstr[0] "{n} Wiedergabe zurückgestellt"
+msgstr[1] "{n} Wiedergaben zurückgestellt"
+
+#: crates/reprise-gnome/src/ui/strings_scrobbling.rs:62
 #, rust-format
 msgid "{n} submitted"
 msgid_plural "{n} submitted"
 msgstr[0] "{n} übermittelt"
 msgstr[1] "{n} übermittelt"
 
-#: crates/reprise-gnome/src/ui/strings_scrobbling.rs:60
+#: crates/reprise-gnome/src/ui/strings_scrobbling.rs:72
 #, rust-format
 msgid "{n} queued"
 msgid_plural "{n} queued"

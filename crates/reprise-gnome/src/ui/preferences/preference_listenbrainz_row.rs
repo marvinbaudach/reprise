@@ -37,6 +37,9 @@ pub(in crate::ui) struct RowModel {
     pub button: ButtonKind,
     pub button_sensitive: bool,
     pub button_suggested: bool,
+    /// The title of the row that offers the set-aside listens another
+    /// attempt; `None` hides that row (SET-6d).
+    pub set_aside: Option<String>,
 }
 
 pub(in crate::ui) fn status_text(status: &ConnectionStatus) -> String {
@@ -47,12 +50,15 @@ pub(in crate::ui) fn status_text(status: &ConnectionStatus) -> String {
             user_name,
             pending,
             submitted,
+            ..
         } => (
             strings::listenbrainz_connected(user_name),
             *submitted,
             *pending,
         ),
-        ConnectionStatus::Offline { pending, submitted } => (
+        ConnectionStatus::Offline {
+            pending, submitted, ..
+        } => (
             strings::text(strings::LISTENBRAINZ_OFFLINE),
             *submitted,
             *pending,
@@ -60,7 +66,9 @@ pub(in crate::ui) fn status_text(status: &ConnectionStatus) -> String {
         ConnectionStatus::Unauthorized => {
             return strings::text(strings::LISTENBRAINZ_TOKEN_REJECTED)
         }
-        ConnectionStatus::Error { pending, submitted } => (
+        ConnectionStatus::Error {
+            pending, submitted, ..
+        } => (
             strings::text(strings::LISTENBRAINZ_CONNECTION_ERROR),
             *submitted,
             *pending,
@@ -84,6 +92,9 @@ pub(in crate::ui) fn connection_row(status: &ConnectionStatus, entry_has_text: b
         button: ButtonKind::Connect,
         button_sensitive: true,
         button_suggested: false,
+        set_aside: Some(status.counts().2)
+            .filter(|count| *count > 0)
+            .map(strings::listenbrainz_set_aside),
     };
     match status {
         ConnectionStatus::Disabled => RowModel {
@@ -134,6 +145,9 @@ struct RowState {
     kind: Cell<ButtonKind>,
     /// Connect was pressed and the worker has not answered yet.
     connect_pressed: Cell<bool>,
+    /// The set-aside count of the last status that reported one. "Connecting…"
+    /// reports none, and the row must not blink away while a worker revalidates.
+    set_aside: Cell<usize>,
 }
 
 /// The token entry, the status row with its one button, and the hint.
@@ -142,6 +156,8 @@ pub(in crate::ui) struct StatusRow {
     pub token: adw::PasswordEntryRow,
     pub status_row: adw::ActionRow,
     pub button: gtk4::Button,
+    pub set_aside_row: adw::ActionRow,
+    pub set_aside_button: gtk4::Button,
     pub hint: adw::ActionRow,
     state: Rc<RowState>,
 }
@@ -152,6 +168,8 @@ pub(in crate::ui) struct WeakStatusRow {
     token: glib::WeakRef<adw::PasswordEntryRow>,
     status_row: glib::WeakRef<adw::ActionRow>,
     button: glib::WeakRef<gtk4::Button>,
+    set_aside_row: glib::WeakRef<adw::ActionRow>,
+    set_aside_button: glib::WeakRef<gtk4::Button>,
     hint: glib::WeakRef<adw::ActionRow>,
     state: Rc<RowState>,
 }
@@ -162,6 +180,8 @@ impl WeakStatusRow {
             token: self.token.upgrade()?,
             status_row: self.status_row.upgrade()?,
             button: self.button.upgrade()?,
+            set_aside_row: self.set_aside_row.upgrade()?,
+            set_aside_button: self.set_aside_button.upgrade()?,
             hint: self.hint.upgrade()?,
             state: self.state.clone(),
         })
@@ -178,6 +198,15 @@ impl StatusRow {
             .activatable_widget(&button)
             .build();
         status_row.add_suffix(&button);
+        let set_aside_button = gtk4::Button::builder()
+            .valign(gtk4::Align::Center)
+            .label(strings::text(strings::LISTENBRAINZ_RETRY_SET_ASIDE))
+            .build();
+        let set_aside_row = crate::ui::rows::action_row()
+            .activatable_widget(&set_aside_button)
+            .build();
+        set_aside_row.set_visible(false);
+        set_aside_row.add_suffix(&set_aside_button);
         let hint = crate::ui::rows::action_row()
             .subtitle(strings::text(strings::LISTENBRAINZ_DIALOG_BODY))
             .build();
@@ -187,12 +216,15 @@ impl StatusRow {
             token,
             status_row,
             button,
+            set_aside_row,
+            set_aside_button,
             hint,
             state: Rc::new(RowState {
                 status: RefCell::new(ConnectionStatus::Disabled),
                 enabled: Cell::new(false),
                 kind: Cell::new(ButtonKind::Connect),
                 connect_pressed: Cell::new(false),
+                set_aside: Cell::new(0),
             }),
         };
         let weak = row.downgrade();
@@ -210,6 +242,8 @@ impl StatusRow {
             token: self.token.downgrade(),
             status_row: self.status_row.downgrade(),
             button: self.button.downgrade(),
+            set_aside_row: self.set_aside_row.downgrade(),
+            set_aside_button: self.set_aside_button.downgrade(),
             hint: self.hint.downgrade(),
             state: self.state.clone(),
         }
@@ -239,6 +273,9 @@ impl StatusRow {
             self.token.set_text("");
         }
         *self.state.status.borrow_mut() = status.clone();
+        if *status != ConnectionStatus::Connecting {
+            self.state.set_aside.set(status.counts().2);
+        }
         // A hidden entry cannot be typed into, so clearing it loses no input;
         // left filled, the token would reappear in a later status that shows
         // the entry again.
@@ -257,12 +294,21 @@ impl StatusRow {
     fn refresh(&self) {
         let status = self.state.status.borrow().clone();
         let enabled = self.state.enabled.get();
-        let model = connection_row(&status, !self.token_text().is_empty());
+        let mut model = connection_row(&status, !self.token_text().is_empty());
+        if status == ConnectionStatus::Connecting {
+            model.set_aside = Some(self.state.set_aside.get())
+                .filter(|count| *count > 0)
+                .map(strings::listenbrainz_set_aside);
+        }
 
         self.token.set_visible(model.token_visible);
         self.token.set_sensitive(enabled && model.token_sensitive);
         self.hint.set_sensitive(enabled);
         self.status_row.set_sensitive(enabled);
+        self.set_aside_row.set_visible(model.set_aside.is_some());
+        self.set_aside_row.set_sensitive(enabled);
+        self.set_aside_row
+            .set_title(model.set_aside.as_deref().unwrap_or_default());
         self.status_row.set_title(&model.text);
         self.status_row
             .set_subtitle(model.reason.as_deref().unwrap_or_default());
@@ -294,14 +340,17 @@ mod tests {
                 user_name: "listener".to_string(),
                 pending: 2,
                 submitted: 5,
+                set_aside: 2,
             },
             ConnectionStatus::Offline {
                 pending: 3,
                 submitted: 0,
+                set_aside: 0,
             },
             ConnectionStatus::Error {
                 pending: 1,
                 submitted: 5,
+                set_aside: 1,
             },
             ConnectionStatus::Unauthorized,
         ]
@@ -346,6 +395,7 @@ mod tests {
                 user_name: "listener".to_string(),
                 pending: 3,
                 submitted: 42,
+                set_aside: 0,
             },
             false,
         );
@@ -361,6 +411,7 @@ mod tests {
             &ConnectionStatus::Offline {
                 pending: 3,
                 submitted: 0,
+                set_aside: 0,
             },
             false,
         );
@@ -369,6 +420,7 @@ mod tests {
             &ConnectionStatus::Error {
                 pending: 1,
                 submitted: 5,
+                set_aside: 0,
             },
             false,
         );
@@ -428,6 +480,7 @@ mod tests {
                 user_name: "listener".to_string(),
                 pending: 0,
                 submitted: 0,
+                set_aside: 0,
             }),
             "Connected as listener"
         );
@@ -435,6 +488,39 @@ mod tests {
             status_text(&ConnectionStatus::Unauthorized),
             "Token rejected"
         );
+    }
+
+    #[test]
+    fn set_aside_listens_are_named_only_while_a_worker_can_retry_them() {
+        let with = |status: ConnectionStatus| connection_row(&status, false).set_aside;
+        assert_eq!(
+            with(ConnectionStatus::Connected {
+                user_name: "listener".to_string(),
+                pending: 0,
+                submitted: 0,
+                set_aside: 1,
+            })
+            .as_deref(),
+            Some("1 listen set aside")
+        );
+        assert_eq!(
+            with(ConnectionStatus::Offline {
+                pending: 0,
+                submitted: 0,
+                set_aside: 3,
+            })
+            .as_deref(),
+            Some("3 listens set aside")
+        );
+        for status in all_states() {
+            let (_, _, set_aside) = status.counts();
+            assert_eq!(
+                connection_row(&status, false).set_aside.is_some(),
+                set_aside > 0,
+                "{status:?}"
+            );
+        }
+        assert_eq!(with(ConnectionStatus::Unauthorized), None);
     }
 
     #[test]
@@ -496,6 +582,7 @@ mod tests {
             user_name: "listener".to_string(),
             pending: 0,
             submitted: 0,
+            set_aside: 0,
         });
         row.show_status(&ConnectionStatus::Unauthorized);
         assert_eq!(row.token.text(), "");
@@ -504,6 +591,7 @@ mod tests {
             user_name: "listener".to_string(),
             pending: 0,
             submitted: 0,
+            set_aside: 0,
         });
         row.show_status(&ConnectionStatus::Disabled);
         assert_eq!(row.token.text(), "");
@@ -512,5 +600,67 @@ mod tests {
         row.set_enabled(false);
         assert!(!row.button.is_sensitive());
         assert!(!row.status_row.is_sensitive());
+    }
+
+    #[test]
+    #[ignore = "requires a display; run via xvfb-run"]
+    fn set_6d_set_aside_listens_show_their_count_and_one_retry() {
+        gtk4::init().unwrap();
+        let row = StatusRow::new();
+        row.set_enabled(true);
+        let connected = |set_aside| ConnectionStatus::Connected {
+            user_name: "listener".to_string(),
+            pending: 0,
+            submitted: 4,
+            set_aside,
+        };
+
+        // Nothing is set aside: no row, so the page is unchanged.
+        row.show_status(&connected(0));
+        assert!(!row.set_aside_row.get_visible());
+
+        // The worker reports set-aside listens: the row names how many and
+        // offers the one action.
+        row.show_status(&connected(3));
+        assert!(row.set_aside_row.get_visible());
+        assert_eq!(row.set_aside_row.title(), "3 listens set aside");
+        assert_eq!(
+            row.set_aside_button.label().as_deref(),
+            Some("Retry Set-Aside Listens")
+        );
+        assert!(row.set_aside_button.is_sensitive());
+        row.show_status(&connected(1));
+        assert_eq!(row.set_aside_row.title(), "1 listen set aside");
+
+        // Revalidating after an outage does not make the row blink away.
+        row.show_status(&connected(3));
+        row.show_status(&ConnectionStatus::Connecting);
+        assert!(row.set_aside_row.get_visible());
+        assert_eq!(row.set_aside_row.title(), "3 listens set aside");
+        row.show_status(&ConnectionStatus::Disabled);
+        assert!(!row.set_aside_row.get_visible());
+        row.show_status(&ConnectionStatus::Connecting);
+        assert!(!row.set_aside_row.get_visible());
+
+        // Offline and Error keep a worker that a retry wakes; the other
+        // states have none, so they offer nothing.
+        for status in all_states() {
+            row.show_status(&status);
+            assert_eq!(
+                row.set_aside_row.get_visible(),
+                status.counts().2 > 0,
+                "{status:?}"
+            );
+        }
+
+        // The retry released them and the worker's next status counts none.
+        row.show_status(&connected(0));
+        assert!(!row.set_aside_row.get_visible());
+
+        // Disabling the module greys the row with the rest of the body.
+        row.show_status(&connected(2));
+        row.set_enabled(false);
+        assert!(!row.set_aside_row.is_sensitive());
+        assert!(!row.set_aside_button.is_sensitive());
     }
 }

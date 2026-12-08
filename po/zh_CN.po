@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Reprise 0.1.0\n"
 "Report-Msgid-Bugs-To: Marvin Baudach\n"
-"POT-Creation-Date: 2026-12-07 19:49+0100\n"
+"POT-Creation-Date: 2026-12-08 06:16+0100\n"
 "PO-Revision-Date: 2026-07-20 11:38+0200\n"
 "Last-Translator: Reprise contributors\n"
 "Language-Team: Simplified Chinese\n"
@@ -4426,27 +4426,37 @@ msgstr ""
 msgid "Disconnect"
 msgstr "断开连接"
 
-#: crates/reprise-gnome/src/ui/strings_scrobbling.rs:37
+#: crates/reprise-gnome/src/ui/strings_scrobbling.rs:36
+msgid "Retry Set-Aside Listens"
+msgstr ""
+
+#: crates/reprise-gnome/src/ui/strings_scrobbling.rs:38
 msgid "Could not access the system keyring. The token was not stored."
 msgstr ""
 
-#: crates/reprise-gnome/src/ui/strings_scrobbling.rs:39
+#: crates/reprise-gnome/src/ui/strings_scrobbling.rs:40
 msgid "Could not remove the ListenBrainz token from the system keyring."
 msgstr ""
 
-#: crates/reprise-gnome/src/ui/strings_scrobbling.rs:41
+#: crates/reprise-gnome/src/ui/strings_scrobbling.rs:42
 #, rust-format
 msgid "Connected as {user_name}"
 msgstr ""
 
-#: crates/reprise-gnome/src/ui/strings_scrobbling.rs:50
+#: crates/reprise-gnome/src/ui/strings_scrobbling.rs:49
+#, rust-format
+msgid "{n} listen set aside"
+msgid_plural "{n} listens set aside"
+msgstr[0] ""
+
+#: crates/reprise-gnome/src/ui/strings_scrobbling.rs:62
 #, rust-format
 msgid "{n} submitted"
 msgid_plural "{n} submitted"
 msgstr[0] ""
 msgstr[1] ""
 
-#: crates/reprise-gnome/src/ui/strings_scrobbling.rs:60
+#: crates/reprise-gnome/src/ui/strings_scrobbling.rs:72
 #, rust-format
 msgid "{n} queued"
 msgid_plural "{n} queued"

@@ -33,12 +33,24 @@ pub const LISTENBRAINZ_CONNECT: &str = N_!("Connect");
 pub const CONNECT_REQUIRES_TOKEN: &str = N_!("Requires your ListenBrainz user token");
 pub const LISTENBRAINZ_DISCONNECT: &str = N_!("Disconnect");
 pub const LISTENBRAINZ_RETRY: &str = N_!("Retry");
+pub const LISTENBRAINZ_RETRY_SET_ASIDE: &str = N_!("Retry Set-Aside Listens");
 pub const LISTENBRAINZ_KEYRING_ERROR: &str =
     N_!("Could not access the system keyring. The token was not stored.");
 pub const LISTENBRAINZ_DISCONNECT_ERROR: &str =
     N_!("Could not remove the ListenBrainz token from the system keyring.");
 pub fn listenbrainz_connected(user_name: &str) -> String {
     formatted(N_!("Connected as {user_name}"), &[("user_name", user_name)])
+}
+
+/// The title of the row that offers the set-aside listens another attempt.
+pub fn listenbrainz_set_aside(count: usize) -> String {
+    let n = count.to_string();
+    plural(
+        "{n} listen set aside",
+        "{n} listens set aside",
+        count,
+        &[("n", &n)],
+    )
 }
 
 /// Builds a combined "N submitted · M queued" suffix.
