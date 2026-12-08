@@ -8,6 +8,7 @@ const DISPLAY_FRAME: Duration = Duration::from_millis(16);
 const TICK_MUST_RETURN_WITHIN: Duration = Duration::from_millis(250);
 const SCENE_SIDE: f32 = 272.0;
 const LIFECYCLE_ROUNDS: usize = 25;
+const DEADLOCK_DEADLINE: Duration = Duration::from_secs(10);
 
 fn playing_engine_with_pcm() -> (Arc<AndroidVisualEngine>, Arc<FakeMonotonicClock>) {
     let clock = Arc::new(FakeMonotonicClock::default());
@@ -207,4 +208,71 @@ fn an_engine_that_never_received_pcm_starts_no_thread() {
 
     // The engine holds the only reference; a worker thread would hold a second.
     assert_eq!(probe.strong_count(), 1);
+}
+
+#[test]
+fn an_engine_whose_thread_cannot_start_never_deadlocks_the_tick_and_a_resume() {
+    const ROUNDS: usize = 3_000;
+    let (engine, _clock) = playing_engine_with_pcm();
+    engine.refuse_analysis_thread_for_testing();
+    let (done_sender, done_receiver) = mpsc::channel();
+    let ticker = {
+        let engine = Arc::clone(&engine);
+        let done = done_sender.clone();
+        thread::spawn(move || {
+            for _ in 0..ROUNDS {
+                engine.tick();
+            }
+            done.send("tick").expect("test receiver remains alive");
+        })
+    };
+    let resumer = {
+        let engine = Arc::clone(&engine);
+        thread::spawn(move || {
+            for _ in 0..ROUNDS {
+                engine.reset_audio_history();
+            }
+            done_sender
+                .send("reset_audio_history")
+                .expect("test receiver remains alive");
+        })
+    };
+
+    for _ in 0..2 {
+        assert!(
+            done_receiver.recv_timeout(DEADLOCK_DEADLINE).is_ok(),
+            "tick and reset_audio_history deadlocked on the two locks"
+        );
+    }
+    ticker.join().expect("the ticking thread finishes");
+    resumer.join().expect("the resuming thread finishes");
+}
+
+#[test]
+fn a_panic_in_the_analysis_turns_live_analysis_off_and_the_tick_carries_on() {
+    let (engine, clock) = playing_engine_with_pcm();
+    engine.panic_in_next_analysis_for_testing();
+    clock.advance(DISPLAY_FRAME);
+    engine.tick();
+
+    // A later submit notices the dead thread; the exit is not instant.
+    let started = std::time::Instant::now();
+    while !engine.analysis_is_off_for_testing() {
+        assert!(
+            started.elapsed() < DEADLOCK_DEADLINE,
+            "the engine never noticed its analysis thread died"
+        );
+        clock.advance(DISPLAY_FRAME);
+        engine.tick();
+        thread::yield_now();
+    }
+
+    clock.advance(DISPLAY_FRAME);
+    assert!(
+        tick_on_another_thread(&engine).is_ok(),
+        "the tick waited on a dead analysis thread"
+    );
+    feed_pcm(&engine, 1);
+    engine.reset_audio_history();
+    assert!(engine.analysis_is_off_for_testing());
 }

@@ -12,6 +12,7 @@
 //! the engine, never the engine itself, so dropping the engine drops the
 //! worker, which stops and joins its thread.
 
+use std::io;
 use std::mem;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
@@ -40,14 +41,20 @@ struct Shared {
     busy: AtomicBool,
     stop: AtomicBool,
     ready: Mutex<Option<PublishedFrame>>,
+    /// Makes the next job panic under the lock, as a fault in the analysis would.
+    #[cfg(test)]
+    panic_next_job: AtomicBool,
 }
 
 enum ThreadSlot {
     NotStarted,
     Running(JoinHandle<()>),
-    /// The thread could not be started: analysis runs on the ticking thread,
-    /// which is the behaviour before the worker existed.
-    Inline,
+    /// The thread could not be started or has died: live analysis is off for
+    /// this engine, and the display holds or decays as it does without PCM.
+    /// Never analysed on the ticking thread: the tick holds `state` and the
+    /// analysis takes `live_audio`, the order `reset_audio_history` takes them
+    /// the other way round.
+    Off,
 }
 
 pub(super) struct AnalysisWorker {
@@ -60,6 +67,9 @@ pub(super) struct AnalysisWorker {
     /// tests of the non-blocking property switch this off.
     #[cfg(test)]
     settle_after_submit: AtomicBool,
+    /// Makes the next thread start fail, as it does when the OS refuses one.
+    #[cfg(test)]
+    fail_spawn: AtomicBool,
 }
 
 impl AnalysisWorker {
@@ -76,11 +86,15 @@ impl AnalysisWorker {
                 busy: AtomicBool::new(false),
                 stop: AtomicBool::new(false),
                 ready: Mutex::new(None),
+                #[cfg(test)]
+                panic_next_job: AtomicBool::new(false),
             }),
             thread: Mutex::new(ThreadSlot::NotStarted),
             pcm_seen: AtomicBool::new(false),
             #[cfg(test)]
             settle_after_submit: AtomicBool::new(true),
+            #[cfg(test)]
+            fail_spawn: AtomicBool::new(false),
         }
     }
 
@@ -94,26 +108,29 @@ impl AnalysisWorker {
         if !self.pcm_seen.load(Ordering::Acquire) {
             return;
         }
-        let nanos = u64::try_from(elapsed.as_nanos()).unwrap_or(u64::MAX);
-        // `fetch_update` cannot fail with a closure that always answers `Some`.
-        let _ = self
-            .shared
-            .owed_nanos
-            .fetch_update(Ordering::SeqCst, Ordering::SeqCst, |owed| {
-                Some(owed.saturating_add(nanos))
-            });
-        self.shared.requested.store(true, Ordering::SeqCst);
-
-        let mut thread = self.lock_thread();
-        if matches!(*thread, ThreadSlot::NotStarted) {
-            *thread = spawn_worker(&self.shared);
-        }
-        match &*thread {
-            ThreadSlot::Running(handle) => handle.thread().unpark(),
-            ThreadSlot::NotStarted | ThreadSlot::Inline => {
-                drop(thread);
-                run_requested_job(&self.shared);
+        {
+            let mut thread = self.lock_thread();
+            if matches!(*thread, ThreadSlot::NotStarted) {
+                #[cfg(test)]
+                let refused = self.spawn_is_refused();
+                #[cfg(not(test))]
+                let refused = false;
+                *thread = spawn_worker(&self.shared, refused);
             }
+            retire_if_finished(&mut thread);
+            let ThreadSlot::Running(handle) = &*thread else {
+                return;
+            };
+            let nanos = u64::try_from(elapsed.as_nanos()).unwrap_or(u64::MAX);
+            // `fetch_update` cannot fail with a closure that always answers `Some`.
+            let _ =
+                self.shared
+                    .owed_nanos
+                    .fetch_update(Ordering::SeqCst, Ordering::SeqCst, |owed| {
+                        Some(owed.saturating_add(nanos))
+                    });
+            self.shared.requested.store(true, Ordering::SeqCst);
+            handle.thread().unpark();
         }
         #[cfg(test)]
         self.settle_if_enabled();
@@ -133,6 +150,11 @@ impl AnalysisWorker {
     /// Drops a finished frame nobody will show, so it cannot surface later.
     pub(super) fn discard_ready(&self) {
         self.shared.lock_ready().take();
+    }
+
+    #[cfg(test)]
+    fn spawn_is_refused(&self) -> bool {
+        self.fail_spawn.load(Ordering::SeqCst)
     }
 
     fn lock_thread(&self) -> std::sync::MutexGuard<'_, ThreadSlot> {
@@ -163,17 +185,60 @@ impl Shared {
     }
 }
 
-fn spawn_worker(shared: &Arc<Shared>) -> ThreadSlot {
+fn spawn_worker(shared: &Arc<Shared>, refused: bool) -> ThreadSlot {
     let worker_shared = Arc::clone(shared);
-    match thread::Builder::new()
-        .name(WORKER_THREAD_NAME.to_owned())
-        .spawn(move || worker_loop(&worker_shared))
-    {
+    let spawned = if refused {
+        Err(io::Error::other("thread start refused"))
+    } else {
+        thread::Builder::new()
+            .name(WORKER_THREAD_NAME.to_owned())
+            .spawn(move || worker_loop(&worker_shared))
+    };
+    match spawned {
         Ok(handle) => ThreadSlot::Running(handle),
         Err(error) => {
-            tracing::warn!(%error, "visualizer analysis thread did not start; analysing on the display tick");
-            ThreadSlot::Inline
+            tracing::warn!(%error, "visualizer analysis thread did not start; live analysis is off");
+            ThreadSlot::Off
         }
+    }
+}
+
+/// A worker that exited on its own died in an analysis. Said once, because the
+/// slot is `Off` from then on and nothing is submitted to it again.
+fn retire_if_finished(slot: &mut ThreadSlot) {
+    if !matches!(slot, ThreadSlot::Running(handle) if handle.is_finished()) {
+        return;
+    }
+    if let ThreadSlot::Running(handle) = mem::replace(slot, ThreadSlot::Off) {
+        log_worker_exit(handle.join());
+        tracing::warn!("visualizer analysis thread stopped; live analysis is off");
+    }
+}
+
+fn log_worker_exit(outcome: thread::Result<()>) {
+    if let Err(payload) = outcome {
+        let reason = payload
+            .downcast_ref::<&str>()
+            .copied()
+            .or_else(|| payload.downcast_ref::<String>().map(String::as_str))
+            .unwrap_or("no message");
+        tracing::warn!(reason, "visualizer analysis thread panicked");
+    }
+}
+
+/// Clears `busy` however the job ends, a panic included.
+struct BusyGuard<'a>(&'a AtomicBool);
+
+impl<'a> BusyGuard<'a> {
+    fn claim(busy: &'a AtomicBool) -> Self {
+        busy.store(true, Ordering::SeqCst);
+        Self(busy)
+    }
+}
+
+impl Drop for BusyGuard<'_> {
+    fn drop(&mut self) {
+        self.0.store(false, Ordering::SeqCst);
     }
 }
 
@@ -181,9 +246,10 @@ fn worker_loop(shared: &Shared) {
     while !shared.stop.load(Ordering::SeqCst) {
         // Before claiming the request, so a caller that sees neither flag set
         // knows no job is pending.
-        shared.busy.store(true, Ordering::SeqCst);
-        run_requested_job(shared);
-        shared.busy.store(false, Ordering::SeqCst);
+        {
+            let _busy = BusyGuard::claim(&shared.busy);
+            run_requested_job(shared);
+        }
         // An unpark that arrived since the claim leaves its token, so this
         // returns at once instead of losing the wake-up.
         thread::park();
@@ -199,6 +265,10 @@ fn run_requested_job(shared: &Shared) {
             .live_audio
             .lock()
             .unwrap_or_else(PoisonError::into_inner);
+        #[cfg(test)]
+        if shared.panic_next_job.swap(false, Ordering::SeqCst) {
+            panic!("injected analysis panic");
+        }
         // After the lock: ticks that arrived while this job waited for it are
         // analyzed by this job instead of a second one.
         let owed = Duration::from_nanos(shared.owed_nanos.swap(0, Ordering::SeqCst));
@@ -229,8 +299,7 @@ impl Drop for AnalysisWorker {
             .unwrap_or_else(PoisonError::into_inner);
         if let ThreadSlot::Running(handle) = mem::replace(slot, ThreadSlot::NotStarted) {
             handle.thread().unpark();
-            // A worker that panicked has nothing left to clean up.
-            let _ = handle.join();
+            log_worker_exit(handle.join());
         }
     }
 }
@@ -254,9 +323,15 @@ impl AnalysisWorker {
         while self.shared.requested.load(Ordering::SeqCst)
             || self.shared.busy.load(Ordering::SeqCst)
         {
-            if started.elapsed() > GIVE_UP_AFTER {
+            // A worker that died with a request pending never answers it.
+            if !matches!(&*self.lock_thread(), ThreadSlot::Running(handle) if !handle.is_finished())
+            {
                 return;
             }
+            assert!(
+                started.elapsed() <= GIVE_UP_AFTER,
+                "the analysis worker never finished its job"
+            );
             thread::yield_now();
         }
     }
@@ -271,6 +346,22 @@ impl AnalysisWorker {
 /// live outside `visualizer`, so the worker's own fields stay private.
 #[cfg(test)]
 impl super::AndroidVisualEngine {
+    pub(crate) fn panic_in_next_analysis_for_testing(&self) {
+        self.analysis
+            .shared
+            .panic_next_job
+            .store(true, Ordering::SeqCst);
+    }
+
+    /// Whether the engine has given up on live analysis.
+    pub(crate) fn analysis_is_off_for_testing(&self) -> bool {
+        matches!(*self.analysis.lock_thread(), ThreadSlot::Off)
+    }
+
+    pub(crate) fn refuse_analysis_thread_for_testing(&self) {
+        self.analysis.fail_spawn.store(true, Ordering::SeqCst);
+    }
+
     pub(crate) fn set_analysis_settling_for_testing(&self, settle: bool) {
         self.analysis.set_settle_after_submit_for_testing(settle);
     }
