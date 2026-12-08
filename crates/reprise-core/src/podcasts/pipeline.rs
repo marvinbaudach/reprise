@@ -547,6 +547,10 @@ mod youtube_window_tests;
 mod youtube_gate_tests;
 
 #[cfg(test)]
+#[path = "pipeline_load_more_artwork_tests.rs"]
+mod load_more_artwork_tests;
+
+#[cfg(test)]
 #[path = "pipeline_refresh_tests.rs"]
 mod tests;
 
