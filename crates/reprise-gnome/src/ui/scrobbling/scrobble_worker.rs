@@ -16,20 +16,13 @@ use reprise_core::scrobbling::{
     self, ScrobbleProvider, ScrobblerTransport, TrackMetadata, TransportError,
 };
 
+#[cfg(test)]
+use super::scrobble_flush::MAX_ISOLATION_REQUESTS;
+use super::scrobble_flush::{flush_pending, FlushError};
 use super::scrobble_runtime::ConnectionStatus;
 
 const INITIAL_BACKOFF: Duration = Duration::from_secs(5);
 const MAX_BACKOFF: Duration = Duration::from_secs(5 * 60);
-
-#[derive(Debug, thiserror::Error)]
-enum FlushError {
-    #[error("queue error: {0}")]
-    Queue(#[from] scrobbling::QueueError),
-    #[error("transport error: {0}")]
-    Transport(#[from] TransportError),
-    #[error("durable queue returned a row without its local id")]
-    MissingQueueId,
-}
 
 pub(super) enum WorkerCommand {
     PlayingNow(TrackMetadata),
@@ -100,32 +93,6 @@ fn park(
             Ok(())
         }
         Ok(WorkerCommand::Flush) => Ok(()),
-    }
-}
-
-fn flush_pending<T: ScrobblerTransport + ?Sized>(
-    db: &Db,
-    provider: ScrobbleProvider,
-    transport: &T,
-    credential: &str,
-) -> Result<usize, FlushError> {
-    let request_limit = match provider {
-        ScrobbleProvider::ListenBrainz => 1_000,
-    };
-    loop {
-        let listens = scrobbling::pending_for(db, provider, request_limit)?;
-        if listens.is_empty() {
-            return scrobbling::pending_count_for(db, provider).map_err(FlushError::from);
-        }
-        transport.submit(credential, &listens)?;
-        let ids = listens
-            .iter()
-            .filter_map(|listen| listen.id)
-            .collect::<Vec<_>>();
-        if ids.len() != listens.len() {
-            return Err(FlushError::MissingQueueId);
-        }
-        scrobbling::acknowledge_for(db, provider, &ids)?;
     }
 }
 
@@ -391,7 +358,10 @@ mod tests {
         result: Result<(), TransportError>,
         submit_script: Mutex<VecDeque<Result<(), TransportError>>>,
         playing_now_result: Result<(), TransportError>,
+        refused_listened_at: Vec<i64>,
         submitted: Arc<Mutex<Vec<Listen>>>,
+        /// The `listened_at` values of every `submit` call, accepted or not.
+        submit_batches: Arc<Mutex<Vec<Vec<i64>>>>,
         validate_calls: Arc<AtomicUsize>,
         playing_now_calls: Arc<AtomicUsize>,
     }
@@ -407,7 +377,9 @@ mod tests {
                 result,
                 submit_script: Mutex::new(VecDeque::new()),
                 playing_now_result: Ok(()),
+                refused_listened_at: Vec::new(),
                 submitted: Arc::new(Mutex::new(Vec::new())),
+                submit_batches: Arc::new(Mutex::new(Vec::new())),
                 validate_calls: Arc::new(AtomicUsize::new(0)),
                 playing_now_calls: Arc::new(AtomicUsize::new(0)),
             }
@@ -424,6 +396,13 @@ mod tests {
 
         fn first_submit(self, outcome: Result<(), TransportError>) -> Self {
             self.submit_script.lock().unwrap().push_back(outcome);
+            self
+        }
+
+        /// Like ListenBrainz refusing a payload: any batch holding one of these
+        /// listens is answered with a 400.
+        fn refusing(mut self, listened_at: &[i64]) -> Self {
+            self.refused_listened_at = listened_at.to_vec();
             self
         }
 
@@ -446,8 +425,21 @@ mod tests {
         }
 
         fn submit(&self, _token: &str, listens: &[Listen]) -> Result<(), TransportError> {
+            self.submit_batches
+                .lock()
+                .unwrap()
+                .push(listens.iter().map(|listen| listen.listened_at).collect());
             let scripted = self.submit_script.lock().unwrap().pop_front();
-            let outcome = scripted.unwrap_or_else(|| self.result.clone());
+            let outcome = scripted.unwrap_or_else(|| {
+                if listens
+                    .iter()
+                    .any(|listen| self.refused_listened_at.contains(&listen.listened_at))
+                {
+                    Err(TransportError::rejected(400))
+                } else {
+                    self.result.clone()
+                }
+            });
             if outcome.is_ok() {
                 self.submitted.lock().unwrap().extend_from_slice(listens);
             }
@@ -560,6 +552,10 @@ mod tests {
             wait_for_retry(&receiver, &mut backoff, &mut deferred),
             Err(WorkerExit::CommandChannelClosed)
         );
+    }
+
+    mod flush_tests {
+        include!("tests/scrobble_flush_tests.rs");
     }
 
     mod worker_tests {

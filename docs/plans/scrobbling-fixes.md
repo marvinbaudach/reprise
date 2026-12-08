@@ -82,6 +82,23 @@ D1 was chosen by the user; for D2–D4 and the strand cut the user answered "Go"
       listen with a WARN).
   **Decided: (a).** It loses nothing, and the logged reason tells us which payload
   ListenBrainz refuses before we write a targeted fix.
+  **Reversed for `submit` by #1535 (2026-12): bisect plus persistent quarantine.** (a) let one
+  refused listen at the head of the queue block every newer one. A refused batch of more than
+  one listen is now split in halves, down to single listens, and the accepted parts are
+  submitted; only `Rejected` bisects, at most 64 extra requests per flush, and any other
+  answer mid-bisect ends it and is handled as before. A single refused listen, or one whose
+  metadata is invalid, is *kept* with `listenbrainz_queue.quarantined_at` set (schema v94), is
+  never resubmitted automatically, is not counted as queued, and is logged with its row id and
+  failure class. The app is publicly distributed, so nothing is deleted; Disconnect still
+  clears the whole table, quarantined rows included. `Rejected` from `validate_token` still
+  parks as (a) says.
+  **Evidence rule.** A refusal that hits every listen of a batch points at something app-wide
+  (a clock that is ahead, a payload regression, a proxy, a wrong API root), so refused singles
+  are collected, not quarantined at once. They are quarantined only when at least one listen of
+  the same top-level batch was accepted; otherwise the original refusal is returned and every
+  row stays queued (Error and park, as under (a)). The search stops at once when the first
+  split finds both halves refused with nothing accepted. A single listen whose artist or title
+  is empty is bad data in that row alone and is quarantined without a request.
 
 ## Invariants the code must meet
 
@@ -95,7 +112,7 @@ D1 was chosen by the user; for D2–D4 and the strand cut the user answered "Go"
     `Unauthorized`, clears the cached user name and **parks**: the worker blocks on the next
     command, and the next `PlayingNow` or `Flush` validates the token again;
   - `Rejected` and `InvalidMetadata` from `validate_token` or `submit` publish `Error`, keep
-    every row and park the same way (D4 a);
+    every row and park the same way (D4 a; for `submit` the reversal under D4 applies: #1535);
   - `Retryable`, `Network`, `InvalidResponse` keep today's Offline-plus-backoff path;
   - queue errors and a missing queue id publish `Error`, log, and park.
 - **Diagnosable rejections.** `ListenBrainzClient` reads a bounded error body (at most 1 KiB)
@@ -254,7 +271,7 @@ sibling `preference_listenbrainz_row.rs`), `ui/preferences/preference_dependenci
 
 - A keyless source for Concerts "Similar" (D1 c, its own plan).
 - Inlining ListenBrainz into "Connected services" (D3).
-- Isolating a single rejected listen (D4 b).
+- Isolating a single rejected listen (D4 b; done later by #1535, see D4).
 - Collapsing the single-variant `ScrobbleProvider`.
 - Scrobbling on Android (it never had it).
 

@@ -17,7 +17,7 @@ pub use eligibility::{should_scrobble, should_scrobble_for};
 mod queue;
 pub use queue::{
     acknowledge_for, clear_pending_for, enqueue_for, pending_count_for, pending_for,
-    submitted_count_for, ScrobbleProvider,
+    quarantine_for, quarantined_count_for, submitted_count_for, ScrobbleProvider,
 };
 
 const LISTENBRAINZ_API_ROOT: &str = "https://api.listenbrainz.org";
@@ -177,7 +177,7 @@ pub fn pending(db: &crate::db::Db, limit: usize) -> Result<Vec<Listen>, QueueErr
     }
     let mut statement = conn.prepare(
         "SELECT id, listened_at, artist_name, track_name, release_name, duration_ms \
-         FROM listenbrainz_queue ORDER BY id ASC LIMIT ?1",
+         FROM listenbrainz_queue WHERE quarantined_at IS NULL ORDER BY id ASC LIMIT ?1",
     )?;
     let rows = statement.query_map(params![limit as i64], |row| {
         Ok(Listen {
@@ -217,9 +217,11 @@ pub fn clear_pending(db: &crate::db::Db) -> Result<usize, QueueError> {
 
 pub fn pending_count(db: &crate::db::Db) -> Result<usize, QueueError> {
     let conn = db.conn();
-    let count: i64 = conn.query_row("SELECT COUNT(*) FROM listenbrainz_queue", [], |row| {
-        row.get(0)
-    })?;
+    let count: i64 = conn.query_row(
+        "SELECT COUNT(*) FROM listenbrainz_queue WHERE quarantined_at IS NULL",
+        [],
+        |row| row.get(0),
+    )?;
     usize::try_from(count).map_err(|_| QueueError::InvalidCount)
 }
 

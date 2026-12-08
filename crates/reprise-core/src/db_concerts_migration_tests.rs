@@ -367,6 +367,6 @@ fn table_columns(conn: &Connection, table: &str) -> Vec<String> {
 }
 
 #[test]
-fn supported_schema_version_is_v93() {
-    assert_eq!(crate::db::SUPPORTED_SCHEMA_VERSION, 93);
+fn supported_schema_version_is_v94() {
+    assert_eq!(crate::db::SUPPORTED_SCHEMA_VERSION, 94);
 }

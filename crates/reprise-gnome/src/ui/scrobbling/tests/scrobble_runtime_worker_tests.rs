@@ -82,6 +82,11 @@ impl WorkerHarness {
         reprise_core::scrobbling::pending_count(&db).unwrap()
     }
 
+    fn quarantined(&self) -> usize {
+        let db = Db::open_migrated(Some(&self.path)).unwrap();
+        scrobbling::quarantined_count_for(&db, ScrobbleProvider::ListenBrainz).unwrap()
+    }
+
     fn is_running(&self) -> bool {
         self.handle
             .as_ref()
@@ -185,21 +190,59 @@ fn playing_now_network_failure_does_not_block_the_drain() {
 }
 
 #[test]
-fn submit_rejection_reports_error_keeps_rows_and_retries_on_flush() {
-    let transport = FakeTransport::healthy().first_submit(Err(TransportError::Rejected {
-        status: 400,
-        reason: "payload refused".to_string(),
-    }));
-    let mut harness = WorkerHarness::spawn(transport, 2);
+fn a_refused_listen_is_quarantined_and_newer_listens_still_go_out() {
+    let transport = FakeTransport::healthy().refusing(&[2]);
+    let mut harness = WorkerHarness::spawn(transport, 3);
 
-    harness.wait_for(is_error_with_pending(2));
+    harness.wait_for(connected(0, 2));
+    assert_eq!(harness.pending(), 0);
+    assert_eq!(harness.quarantined(), 1);
+    assert!(harness.is_running());
+
+    // A newer listen goes out on the next flush; the refused one stays put.
+    harness.enqueue(4);
+    harness.send(WorkerCommand::Flush);
+    harness.wait_for(connected(0, 3));
+    assert_eq!(harness.quarantined(), 1);
+    let sent = harness.transport_submitted.lock().unwrap().clone();
+    assert_eq!(
+        sent.iter()
+            .filter(|listen| listen.listened_at == 2)
+            .count(),
+        0
+    );
+    harness.stop();
+}
+
+#[test]
+fn a_refusal_of_every_listen_reports_an_error_and_quarantines_nothing() {
+    let transport = FakeTransport::healthy().refusing(&[1, 2, 3]);
+    let mut harness = WorkerHarness::spawn(transport, 3);
+
+    harness.wait_for(is_error_with_pending(3));
+    assert_eq!(harness.pending(), 3);
+    assert_eq!(harness.quarantined(), 0);
+    assert!(harness.is_running());
+    harness.stop();
+}
+
+#[test]
+fn a_throttle_in_the_middle_of_isolation_goes_offline_and_quarantines_nothing() {
+    let transport = FakeTransport::healthy()
+        .first_submit(Err(TransportError::rejected(400)))
+        .first_submit(Ok(()))
+        .first_submit(Err(TransportError::Retryable(429)));
+    let mut harness = WorkerHarness::spawn(transport, 4);
+
+    harness.wait_for(|status| {
+        matches!(status, ConnectionStatus::Offline { pending: 2, submitted: 2 })
+    });
     assert_eq!(harness.pending(), 2);
+    assert_eq!(harness.quarantined(), 0);
     assert!(harness.is_running());
 
     harness.send(WorkerCommand::Flush);
-    harness.wait_for(connected(0, 2));
-    assert_eq!(harness.pending(), 0);
-    assert_eq!(harness.transport_submitted.lock().unwrap().len(), 2);
+    harness.wait_for(connected(0, 4));
     harness.stop();
 }
 

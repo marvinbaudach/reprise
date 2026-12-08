@@ -86,7 +86,7 @@ pub fn pending_for(
     }
     let sql = format!(
         "SELECT id, listened_at, artist_name, track_name, release_name, duration_ms \
-         FROM {} ORDER BY id ASC LIMIT ?1",
+         FROM {} WHERE quarantined_at IS NULL ORDER BY id ASC LIMIT ?1",
         provider.table()
     );
     let mut statement = conn.prepare(&sql)?;
@@ -104,6 +104,37 @@ pub fn pending_for(
     })?;
     rows.collect::<Result<Vec<_>, _>>()
         .map_err(QueueError::from)
+}
+
+/// Sets a listen the service refused aside. The row stays in the table, so
+/// nothing is lost, but [`pending_for`] no longer returns it and
+/// [`pending_count_for`] no longer counts it. Quarantining twice keeps the
+/// first time.
+pub fn quarantine_for(
+    db: &crate::db::Db,
+    provider: ScrobbleProvider,
+    id: i64,
+) -> Result<(), QueueError> {
+    let sql = format!(
+        "UPDATE {} SET quarantined_at = CAST(strftime('%s', 'now') AS INTEGER) \
+         WHERE id = ?1 AND quarantined_at IS NULL",
+        provider.table()
+    );
+    db.conn().execute(&sql, params![id])?;
+    Ok(())
+}
+
+/// Returns how many listens are set aside because the service refused them.
+pub fn quarantined_count_for(
+    db: &crate::db::Db,
+    provider: ScrobbleProvider,
+) -> Result<usize, QueueError> {
+    let sql = format!(
+        "SELECT COUNT(*) FROM {} WHERE quarantined_at IS NOT NULL",
+        provider.table()
+    );
+    let count: i64 = db.conn().query_row(&sql, [], |row| row.get(0))?;
+    usize::try_from(count).map_err(|_| QueueError::InvalidCount)
 }
 
 pub fn acknowledge_for(
@@ -172,7 +203,10 @@ pub fn pending_count_for(
     provider: ScrobbleProvider,
 ) -> Result<usize, QueueError> {
     let conn = db.conn();
-    let sql = format!("SELECT COUNT(*) FROM {}", provider.table());
+    let sql = format!(
+        "SELECT COUNT(*) FROM {} WHERE quarantined_at IS NULL",
+        provider.table()
+    );
     let count: i64 = conn.query_row(&sql, [], |row| row.get(0))?;
     usize::try_from(count).map_err(|_| QueueError::InvalidCount)
 }
@@ -264,6 +298,66 @@ mod tests {
             submitted_count_for(&conn, ScrobbleProvider::ListenBrainz).unwrap(),
             3
         );
+    }
+
+    #[test]
+    fn a_quarantined_listen_is_kept_but_neither_pending_nor_counted() {
+        let conn = conn();
+        let provider = ScrobbleProvider::ListenBrainz;
+        let first = enqueue_for(&conn, provider, &listen(1)).unwrap();
+        let refused = enqueue_for(&conn, provider, &listen(2)).unwrap();
+        let third = enqueue_for(&conn, provider, &listen(3)).unwrap();
+
+        quarantine_for(&conn, provider, refused).unwrap();
+
+        let pending_ids = pending_for(&conn, provider, 10)
+            .unwrap()
+            .iter()
+            .map(|item| item.id)
+            .collect::<Vec<_>>();
+        assert_eq!(pending_ids, vec![Some(first), Some(third)]);
+        assert_eq!(pending_count_for(&conn, provider).unwrap(), 2);
+        assert_eq!(quarantined_count_for(&conn, provider).unwrap(), 1);
+        let kept: i64 = conn
+            .conn()
+            .query_row("SELECT COUNT(*) FROM listenbrainz_queue", [], |row| {
+                row.get(0)
+            })
+            .unwrap();
+        assert_eq!(kept, 3);
+    }
+
+    #[test]
+    fn quarantining_twice_keeps_the_first_time() {
+        let conn = conn();
+        let provider = ScrobbleProvider::ListenBrainz;
+        let id = enqueue_for(&conn, provider, &listen(1)).unwrap();
+        quarantine_for(&conn, provider, id).unwrap();
+        conn.conn()
+            .execute("UPDATE listenbrainz_queue SET quarantined_at = 7", [])
+            .unwrap();
+
+        quarantine_for(&conn, provider, id).unwrap();
+
+        let at: i64 = conn
+            .conn()
+            .query_row("SELECT quarantined_at FROM listenbrainz_queue", [], |row| {
+                row.get(0)
+            })
+            .unwrap();
+        assert_eq!(at, 7);
+    }
+
+    #[test]
+    fn disconnect_clears_quarantined_listens_with_the_rest() {
+        let conn = conn();
+        let provider = ScrobbleProvider::ListenBrainz;
+        enqueue_for(&conn, provider, &listen(1)).unwrap();
+        let refused = enqueue_for(&conn, provider, &listen(2)).unwrap();
+        quarantine_for(&conn, provider, refused).unwrap();
+
+        assert_eq!(clear_pending_for(&conn, provider).unwrap(), 2);
+        assert_eq!(quarantined_count_for(&conn, provider).unwrap(), 0);
     }
 
     #[test]
