@@ -134,12 +134,15 @@ impl WorkerHarness {
 
 fn connected(pending: usize, submitted: usize) -> impl Fn(&ConnectionStatus) -> bool {
     move |status| {
-        *status
-            == ConnectionStatus::Connected {
-                user_name: "tester".to_string(),
-                pending,
-                submitted,
-            }
+        matches!(
+            status,
+            ConnectionStatus::Connected {
+                user_name,
+                pending: queued,
+                submitted: sent,
+                ..
+            } if user_name == "tester" && *queued == pending && *sent == submitted
+        )
     }
 }
 
@@ -215,6 +218,37 @@ fn a_refused_listen_is_quarantined_and_newer_listens_still_go_out() {
 }
 
 #[test]
+fn a_released_listen_is_submitted_again_and_set_aside_again_only_if_still_refused() {
+    let transport = FakeTransport::healthy().refusing(&[2]);
+    let mut harness = WorkerHarness::spawn(transport, 3);
+    let set_aside_one = |status: &ConnectionStatus| {
+        matches!(status, ConnectionStatus::Connected { set_aside: 1, .. })
+    };
+    harness.wait_for(set_aside_one);
+    assert_eq!(harness.quarantined(), 1);
+
+    // The user releases the set-aside listen. A newer listen joins it, so the
+    // service accepts something in the same drain: that is the evidence that
+    // the refused listen itself is at fault.
+    {
+        let db = Db::open_migrated(Some(&harness.path)).unwrap();
+        let released =
+            scrobbling::release_quarantined_for(&db, ScrobbleProvider::ListenBrainz).unwrap();
+        assert_eq!(released, 1);
+    }
+    assert_eq!(harness.pending(), 1);
+    harness.enqueue(4);
+    harness.send(WorkerCommand::Flush);
+
+    harness.wait_for(set_aside_one);
+    assert_eq!(harness.quarantined(), 1);
+    assert_eq!(harness.pending(), 0);
+    let sent = harness.transport_submitted.lock().unwrap().clone();
+    assert!(sent.iter().any(|listen| listen.listened_at == 4));
+    harness.stop();
+}
+
+#[test]
 fn a_refusal_of_every_listen_reports_an_error_and_quarantines_nothing() {
     let transport = FakeTransport::healthy().refusing(&[1, 2, 3]);
     let mut harness = WorkerHarness::spawn(transport, 3);
@@ -235,7 +269,7 @@ fn a_throttle_in_the_middle_of_isolation_goes_offline_and_quarantines_nothing() 
     let mut harness = WorkerHarness::spawn(transport, 4);
 
     harness.wait_for(|status| {
-        matches!(status, ConnectionStatus::Offline { pending: 2, submitted: 2 })
+        matches!(status, ConnectionStatus::Offline { pending: 2, submitted: 2, .. })
     });
     assert_eq!(harness.pending(), 2);
     assert_eq!(harness.quarantined(), 0);

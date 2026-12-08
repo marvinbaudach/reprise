@@ -732,6 +732,7 @@ crates/reprise-gnome/src/ui/preferences/preference_listenbrainz.rs	could not cle
 crates/reprise-gnome/src/ui/preferences/preference_listenbrainz.rs	could not delete ListenBrainz token from keyring
 crates/reprise-gnome/src/ui/preferences/preference_listenbrainz.rs	could not disable tokenless ListenBrainz module
 crates/reprise-gnome/src/ui/preferences/preference_listenbrainz.rs	could not load ListenBrainz token from keyring
+crates/reprise-gnome/src/ui/preferences/preference_listenbrainz.rs	could not release set-aside ListenBrainz listens
 crates/reprise-gnome/src/ui/preferences/preference_listenbrainz.rs	could not save ListenBrainz plugin state
 crates/reprise-gnome/src/ui/preferences/preference_listenbrainz.rs	could not store ListenBrainz token in keyring
 crates/reprise-gnome/src/ui/preferences/preference_location.rs	could not clear app location
@@ -847,6 +848,7 @@ crates/reprise-gnome/src/ui/scrobbling/scrobble_flush.rs	quarantined refused lis
 crates/reprise-gnome/src/ui/scrobbling/scrobble_runtime.rs	scrobbling worker is unavailable
 crates/reprise-gnome/src/ui/scrobbling/scrobble_worker.rs	could not announce the playing track; scrobbles are unaffected
 crates/reprise-gnome/src/ui/scrobbling/scrobble_worker.rs	could not count pending scrobbles
+crates/reprise-gnome/src/ui/scrobbling/scrobble_worker.rs	could not count set-aside scrobbles
 crates/reprise-gnome/src/ui/scrobbling/scrobble_worker.rs	could not count submitted scrobbles
 crates/reprise-gnome/src/ui/scrobbling/scrobble_worker.rs	could not drain scrobbling queue
 crates/reprise-gnome/src/ui/scrobbling/scrobble_worker.rs	could not open scrobbling queue

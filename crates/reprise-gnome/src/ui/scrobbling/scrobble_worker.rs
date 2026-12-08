@@ -129,10 +129,18 @@ impl<T: ScrobblerTransport + ?Sized> Worker<'_, T> {
         })
     }
 
+    fn set_aside(&self) -> usize {
+        scrobbling::quarantined_count_for(self.db, self.config.provider).unwrap_or_else(|error| {
+            tracing::warn!(%error, service = self.config.service, "could not count set-aside scrobbles");
+            0
+        })
+    }
+
     fn publish_error(&self) {
         self.publish(ConnectionStatus::Error {
             pending: self.pending(),
             submitted: self.submitted(),
+            set_aside: self.set_aside(),
         });
     }
 
@@ -229,6 +237,7 @@ impl<T: ScrobblerTransport + ?Sized> Worker<'_, T> {
                     user_name: self.user_name.clone().unwrap_or_default(),
                     pending,
                     submitted: self.submitted(),
+                    set_aside: self.set_aside(),
                 });
                 Ok(true)
             }
@@ -282,6 +291,7 @@ impl<T: ScrobblerTransport + ?Sized> Worker<'_, T> {
                 self.publish(ConnectionStatus::Offline {
                     pending: self.pending(),
                     submitted: self.submitted(),
+                    set_aside: self.set_aside(),
                 });
                 wait_for_retry(
                     self.receiver,
@@ -327,6 +337,7 @@ pub(super) fn run_worker<T: ScrobblerTransport + ?Sized>(
                 ConnectionStatus::Error {
                     pending: 0,
                     submitted: 0,
+                    set_aside: 0,
                 },
             ));
             WorkerExit::DatabaseUnavailable

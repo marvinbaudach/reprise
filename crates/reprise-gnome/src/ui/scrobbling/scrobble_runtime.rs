@@ -20,28 +20,43 @@ pub(in crate::ui) enum ConnectionStatus {
         user_name: String,
         pending: usize,
         submitted: usize,
+        /// Listens the service refused, kept but not resubmitted.
+        set_aside: usize,
     },
     Offline {
         pending: usize,
         submitted: usize,
+        set_aside: usize,
     },
     Unauthorized,
     Error {
         pending: usize,
         submitted: usize,
+        set_aside: usize,
     },
 }
 
 impl ConnectionStatus {
-    /// The `(pending, submitted)` counts this status last reported.
-    fn counts(&self) -> (usize, usize) {
+    /// The `(pending, submitted, set_aside)` counts this status last reported.
+    pub(in crate::ui) fn counts(&self) -> (usize, usize, usize) {
         match self {
             Self::Connected {
-                pending, submitted, ..
+                pending,
+                submitted,
+                set_aside,
+                ..
             }
-            | Self::Offline { pending, submitted }
-            | Self::Error { pending, submitted } => (*pending, *submitted),
-            Self::Disabled | Self::Connecting | Self::Unauthorized => (0, 0),
+            | Self::Offline {
+                pending,
+                submitted,
+                set_aside,
+            }
+            | Self::Error {
+                pending,
+                submitted,
+                set_aside,
+            } => (*pending, *submitted, *set_aside),
+            Self::Disabled | Self::Connecting | Self::Unauthorized => (0, 0, 0),
         }
     }
 }
@@ -178,7 +193,11 @@ impl ScrobbleRuntime {
     pub(in crate::ui) fn mark_credentials_unavailable(&self, pending: usize, submitted: usize) {
         self.generation.set(self.generation.get().wrapping_add(1));
         self.stop_worker();
-        self.set_status(&ConnectionStatus::Error { pending, submitted });
+        self.set_status(&ConnectionStatus::Error {
+            pending,
+            submitted,
+            set_aside: 0,
+        });
     }
 
     /// Hands a command to the worker. A worker that is gone cannot look
@@ -196,8 +215,12 @@ impl ScrobbleRuntime {
         if sender.send(command).is_err() {
             self.command.borrow_mut().take();
             tracing::warn!(service = self.service, "scrobbling worker is unavailable");
-            let (pending, submitted) = self.status().counts();
-            self.set_status(&ConnectionStatus::Error { pending, submitted });
+            let (pending, submitted, set_aside) = self.status().counts();
+            self.set_status(&ConnectionStatus::Error {
+                pending,
+                submitted,
+                set_aside,
+            });
         }
     }
 
@@ -263,7 +286,8 @@ mod tests {
             runtime.status(),
             ConnectionStatus::Error {
                 pending: 2,
-                submitted: 7
+                submitted: 7,
+                set_aside: 0
             }
         );
         assert!(cancelled.load(Ordering::Acquire));
@@ -291,6 +315,7 @@ mod tests {
             user_name: "tester".to_string(),
             pending: 3,
             submitted: 5,
+            set_aside: 1,
         });
         let published = Rc::new(RefCell::new(Vec::new()));
         let sink = published.clone();
@@ -308,6 +333,7 @@ mod tests {
         let error = ConnectionStatus::Error {
             pending: 3,
             submitted: 5,
+            set_aside: 1,
         };
         assert_eq!(runtime.status(), error);
         let published = published.borrow();

@@ -1762,6 +1762,19 @@ result.
   stored: the connection's own validation is the only one. Activation
   applies from the next track: a track that is already playing when
   ListenBrainz becomes active is not scrobbled.
+- **SET-6d** [active] [gtk] — A listen ListenBrainz refused is set aside, not
+  lost (#1544), and the ListenBrainz expander says so. While the status is
+  "Connected", "Offline" or "Connection error" and at least one listen is
+  set aside, a row directly below the status row names how many ("1 listen
+  set aside", "3 listens set aside") and offers one button, "Retry Set-Aside
+  Listens". Without a set-aside listen the row is hidden, and so it is in
+  every other status, where no worker could send them. The button releases
+  every set-aside listen back into the queue and asks the worker to drain it
+  at once, with no dialog. The row follows the worker's next status, so it is
+  not hidden by the press: the drain sets aside again only the listens the
+  service still refuses while it accepts another listen in the same drain
+  (#1544), and the row then counts those. The enable switch greys the row
+  with the rest of the body.
 - **SET-7** [replaced by SET-10] [gtk] — "New Releases" and "Concerts" are peer
   Preferences main pages in the vertical navigation. For these two
   features, the Plugins page keeps only the activation switches; scope,

@@ -56,6 +56,7 @@ fn build_listenbrainz_expander(is_enabled: bool) -> ListenBrainzExpanderSurface 
     let row = StatusRow::new();
     expander.add_row(&row.token);
     expander.add_row(&row.status_row);
+    expander.add_row(&row.set_aside_row);
     expander.add_row(&row.hint);
     row.set_enabled(is_enabled);
 
@@ -188,7 +189,30 @@ impl PreferencesContext {
             }
         });
 
+        // Set-aside listens get one more attempt; the drain's evidence rule
+        // sets aside again only what the service still refuses.
+        let weak = Rc::downgrade(self);
+        surface.row.set_aside_button.connect_clicked(move |_| {
+            if let Some(context) = weak.upgrade() {
+                context.retry_set_aside_listens();
+            }
+        });
+
         surface.expander
+    }
+
+    /// Puts the set-aside listens back into the queue and asks the worker to
+    /// drain it. The row hides itself when the worker's next status says none
+    /// are left set aside.
+    fn retry_set_aside_listens(&self) {
+        if let Err(error) = reprise_core::scrobbling::release_quarantined_for(
+            &self.conn,
+            reprise_core::scrobbling::ScrobbleProvider::ListenBrainz,
+        ) {
+            tracing::warn!(%error, "could not release set-aside ListenBrainz listens");
+            return;
+        }
+        self.listenbrainz.flush();
     }
 
     pub(in crate::ui) fn change_listenbrainz_activation(

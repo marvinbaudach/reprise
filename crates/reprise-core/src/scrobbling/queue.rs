@@ -137,6 +137,21 @@ pub fn quarantined_count_for(
     usize::try_from(count).map_err(|_| QueueError::InvalidCount)
 }
 
+/// Puts every listen that was set aside back into the queue for one more
+/// attempt, and returns how many. The ids and the order are unchanged, so the
+/// next drain submits them oldest first; whether the service refuses any of
+/// them again is for that drain's evidence rule to decide.
+pub fn release_quarantined_for(
+    db: &crate::db::Db,
+    provider: ScrobbleProvider,
+) -> Result<usize, QueueError> {
+    let sql = format!(
+        "UPDATE {} SET quarantined_at = NULL WHERE quarantined_at IS NOT NULL",
+        provider.table()
+    );
+    db.conn().execute(&sql, []).map_err(QueueError::from)
+}
+
 pub fn acknowledge_for(
     db: &crate::db::Db,
     provider: ScrobbleProvider,
@@ -346,6 +361,29 @@ mod tests {
             })
             .unwrap();
         assert_eq!(at, 7);
+    }
+
+    #[test]
+    fn releasing_set_aside_listens_returns_them_to_the_queue_in_order() {
+        let conn = conn();
+        let provider = ScrobbleProvider::ListenBrainz;
+        let first = enqueue_for(&conn, provider, &listen(1)).unwrap();
+        let second = enqueue_for(&conn, provider, &listen(2)).unwrap();
+        let third = enqueue_for(&conn, provider, &listen(3)).unwrap();
+        quarantine_for(&conn, provider, first).unwrap();
+        quarantine_for(&conn, provider, third).unwrap();
+
+        assert_eq!(release_quarantined_for(&conn, provider).unwrap(), 2);
+
+        assert_eq!(quarantined_count_for(&conn, provider).unwrap(), 0);
+        assert_eq!(pending_count_for(&conn, provider).unwrap(), 3);
+        let pending_ids = pending_for(&conn, provider, 10)
+            .unwrap()
+            .iter()
+            .map(|item| item.id)
+            .collect::<Vec<_>>();
+        assert_eq!(pending_ids, vec![Some(first), Some(second), Some(third)]);
+        assert_eq!(release_quarantined_for(&conn, provider).unwrap(), 0);
     }
 
     #[test]
