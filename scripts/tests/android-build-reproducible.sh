@@ -70,20 +70,21 @@ echo "$*" >>"$STUB_DIR/cargo-args"
 env >>"$STUB_DIR/cargo-env"
 echo "---" >>"$STUB_DIR/cargo-env"
 if [[ $1 == build ]]; then
-  mkdir -p "$STUB_REPO/target/$STUB_TARGET/release"
-  : >"$STUB_REPO/target/$STUB_TARGET/release/libreprise_android_ffi.so"
+  mkdir -p "${CARGO_TARGET_DIR:-$STUB_REPO/target}/$STUB_TARGET/release"
+  : >"${CARGO_TARGET_DIR:-$STUB_REPO/target}/$STUB_TARGET/release/libreprise_android_ffi.so"
 fi
 exit 0
 STUB
 chmod +x "$scratch/bin/rustc" "$scratch/bin/cargo"
 
 # Runs the copied script with the fakes. Extra arguments are VAR=value pairs.
-# $invoke_root, when set, is the path the script is started through.
+# $invoke_root, when set, is the path the script is started through; $invoke_cwd,
+# when set, is the directory it is started from.
 # Leaves the exit status in $code and the combined output in $scratch/out.
 run_build() {
   rm -f "$scratch/cargo-env" "$scratch/cargo-cwd" "$scratch/cargo-args" "$scratch/rustc-cwd"
   code=0
-  env \
+  (cd "${invoke_cwd:-.}" && env \
     PATH="$scratch/bin:$PATH" \
     STUB_DIR="$scratch" STUB_REPO="$fake_repo" STUB_TARGET="$target" \
     STUB_RUSTC_VERSION="$pin" \
@@ -91,7 +92,7 @@ run_build() {
     CARGO_HOME="$fake_cargo_home" \
     ANDROID_TARGET="$target" ANDROID_ABI=arm64-v8a ANDROID_API=26 \
     "$@" \
-    "${invoke_root:-$fake_repo}/scripts/android-build.sh" >"$scratch/out" 2>&1 || code=$?
+    "${invoke_root:-$fake_repo}/scripts/android-build.sh" >"$scratch/out" 2>&1) || code=$?
 }
 
 # A rustc or cargo variable the developer's shell may export must not leak in.
@@ -182,7 +183,27 @@ grep -q 'whitespace' "$scratch/out" || die "the error must name the whitespace" 
 run_build STUB_RUSTC_VERSION=1.97.1
 grep -q 'rustup proxy' "$scratch/out" || die "the mismatch error must mention the rustup proxy" "$(cat "$scratch/out")"
 
-# 8. fdroidserver strips the release signing by deleting every line that matches
+# 8. A relative ANDROID_NDK_HOME, ANDROID_HOME, CARGO_HOME or CARGO_TARGET_DIR means
+# "relative to the checkout", whatever directory the script is started from and
+# although cargo and rustc then run from android/.
+mkdir -p "$fake_repo/rel"
+cp -R "$fake_ndk" "$fake_repo/rel/ndk"
+mkdir -p "$fake_repo/rel/sdk" "$fake_repo/rel/cargo-home"
+invoke_cwd="$scratch" run_build ANDROID_NDK_HOME=rel/ndk ANDROID_HOME=rel/sdk \
+  CARGO_HOME=rel/cargo-home CARGO_TARGET_DIR=rel/target
+[[ $code -eq 0 ]] || die "paths relative to the checkout must build from any directory" "exit $code" "$(cat "$scratch/out")"
+[[ -f $fake_repo/rel/target/$target/release/libreprise_android_ffi.so ]] ||
+  die "a relative CARGO_TARGET_DIR must be the directory cargo builds into"
+[[ -f $fake_repo/android/app/src/main/jniLibs/arm64-v8a/libreprise_android_ffi.so ]] ||
+  die "the library must be installed from the relative CARGO_TARGET_DIR"
+for variable in ANDROID_NDK_HOME ANDROID_HOME CARGO_HOME CARGO_TARGET_DIR; do
+  value=$(sed -n "s/^$variable=//p" "$scratch/cargo-env" | sort -u)
+  [[ $value == "$fake_repo"/rel/* ]] ||
+    die "$variable must reach cargo as an absolute path under the checkout" "$variable=$value"
+done
+rm -rf "$fake_repo/rel" "$fake_repo/android/app"
+
+# 9. fdroidserver strips the release signing by deleting every line that matches
 # this pattern (fdroidserver/common.py, gradle_line_matches). Exactly one line must
 # match: a space after `=` stops the match and F-Droid then ships a debug-signed APK.
 fdroid_signing_pattern='^[\t ]*signingConfig\s*[= ]\s*[^ ]*$'

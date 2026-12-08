@@ -13,6 +13,7 @@ set -euo pipefail
 # The physical path: rustc embeds getcwd(), so a symlinked checkout would
 # otherwise slip past the path remap below.
 repo_root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)
+cd "$repo_root"
 
 export ANDROID_NDK_HOME="${ANDROID_NDK_HOME:-/opt/android-ndk}"
 export ANDROID_HOME="${ANDROID_HOME:-$HOME/Android/Sdk}"
@@ -43,6 +44,28 @@ pinned_rust=$(sed -n 's/^channel[[:space:]]*=[[:space:]]*"\([^"]*\)".*/\1/p' "$t
 [ -n "$pinned_rust" ] || { echo "android/rust-toolchain.toml has no channel = \"<version>\" line — it pins the Rust toolchain every Android build uses" >&2; exit 1; }
 # RUSTUP_TOOLCHAIN would outrank the file.
 unset RUSTUP_TOOLCHAIN
+
+# A relative path in these variables means "relative to the checkout", as it did
+# while the script ran from the repository root. The cd below only tells rustup
+# where to look for the toolchain file, so pin them to absolute paths first.
+absolute_from_root() {
+  case $1 in
+    /*) printf '%s\n' "$1" ;;
+    *) printf '%s/%s\n' "$repo_root" "$1" ;;
+  esac
+}
+ANDROID_NDK_HOME=$(absolute_from_root "$ANDROID_NDK_HOME")
+ANDROID_HOME=$(absolute_from_root "$ANDROID_HOME")
+if [ -n "${CARGO_HOME:-}" ]; then
+  CARGO_HOME=$(absolute_from_root "$CARGO_HOME")
+  export CARGO_HOME
+fi
+if [ -n "${CARGO_TARGET_DIR:-}" ]; then
+  CARGO_TARGET_DIR=$(absolute_from_root "$CARGO_TARGET_DIR")
+  export CARGO_TARGET_DIR
+fi
+cargo_home="${CARGO_HOME:-$HOME/.cargo}"
+[ ! -d "$cargo_home" ] || cargo_home=$(cd "$cargo_home" && pwd -P)
 cd "$repo_root/android"
 actual_rust=$(rustc --version 2>/dev/null | awk '{print $2}' || true)
 [ "$actual_rust" = "$pinned_rust" ] || {
@@ -79,8 +102,6 @@ export "CARGO_TARGET_${triple_upper}_LINKER=$cc"
 # The cargo home and the checkout end up in the `.so` as panic-location and
 # debug paths, and they differ between machines. Remapped per target, so host
 # builds (build scripts, uniffi-bindgen) keep their own flags and caches.
-cargo_home="${CARGO_HOME:-$HOME/.cargo}"
-[ ! -d "$cargo_home" ] || cargo_home=$(cd "$cargo_home" && pwd -P)
 # Cargo splits CARGO_TARGET_<TRIPLE>_RUSTFLAGS on whitespace, so a path with a
 # space would break the remap into stray arguments.
 for remapped_path in "$repo_root" "$cargo_home"; do
@@ -95,7 +116,7 @@ kotlin_dir="$repo_root/android/app/src/main/java"
 cargo build --locked --release --manifest-path "$repo_root/Cargo.toml" --target "$target_triple" -p reprise-android-ffi
 
 mkdir -p "$jni_dir"
-install -m 0755 "$repo_root/target/$target_triple/release/$library_name" "$jni_dir/$library_name"
+install -m 0755 "${CARGO_TARGET_DIR:-$repo_root/target}/$target_triple/release/$library_name" "$jni_dir/$library_name"
 
 # Generated from the library that was just built, so the bindings can never
 # describe a different version of it than the one shipped beside them.
