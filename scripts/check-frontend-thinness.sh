@@ -97,7 +97,7 @@ echo "== Frontend thinness =="
 # `scrobble_worker.rs` to keep both files under the 800-line cap; it is the
 # same loop, so workers rise by that one file.
 declare -A budget=(
-  [rusqlite]=88
+  [rusqlite]=87
   [filesystem]=13
   [threads]=14
   [workers]=8
