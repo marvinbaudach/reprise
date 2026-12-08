@@ -122,13 +122,18 @@ impl AnalysisWorker {
                 return;
             };
             let nanos = u64::try_from(elapsed.as_nanos()).unwrap_or(u64::MAX);
-            // `fetch_update` cannot fail with a closure that always answers `Some`.
-            let _ =
-                self.shared
-                    .owed_nanos
-                    .fetch_update(Ordering::SeqCst, Ordering::SeqCst, |owed| {
-                        Some(owed.saturating_add(nanos))
-                    });
+            // A plain compare-exchange loop: `fetch_update` is deprecated on newer
+            // toolchains and its replacement `try_update` is missing on older ones.
+            let owed_nanos = &self.shared.owed_nanos;
+            let mut owed = owed_nanos.load(Ordering::SeqCst);
+            while let Err(actual) = owed_nanos.compare_exchange_weak(
+                owed,
+                owed.saturating_add(nanos),
+                Ordering::SeqCst,
+                Ordering::SeqCst,
+            ) {
+                owed = actual;
+            }
             self.shared.requested.store(true, Ordering::SeqCst);
             handle.thread().unpark();
         }
