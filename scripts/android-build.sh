@@ -13,7 +13,6 @@ set -euo pipefail
 # The physical path: rustc embeds getcwd(), so a symlinked checkout would
 # otherwise slip past the path remap below.
 repo_root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)
-cd "$repo_root"
 
 export ANDROID_NDK_HOME="${ANDROID_NDK_HOME:-/opt/android-ndk}"
 export ANDROID_HOME="${ANDROID_HOME:-$HOME/Android/Sdk}"
@@ -34,16 +33,22 @@ actual_ndk=$(sed -n 's/^Pkg\.Revision[[:space:]]*=[[:space:]]*//p' "$ANDROID_NDK
 
 # One pinned Rust toolchain, for the same reason: a different rustc yields a
 # different `.so`, and F-Droid can only publish our signature on a build it can
-# reproduce byte for byte. The pin lives in android/rust-version.txt, which the
-# release workflow reads as well. RUSTUP_TOOLCHAIN selects it for this script
-# alone, so the developer's default toolchain stays theirs.
-[ -f "$repo_root/android/rust-version.txt" ] || { echo "android/rust-version.txt is missing — it pins the Rust toolchain every Android build uses" >&2; exit 1; }
-pinned_rust=$(tr -d '[:space:]' < "$repo_root/android/rust-version.txt")
-export RUSTUP_TOOLCHAIN="$pinned_rust"
+# reproduce byte for byte. The pin is the standard android/rust-toolchain.toml,
+# which rustup finds from the working directory, so rustc and cargo both run from
+# android/ (cargo gets the workspace through --manifest-path). The repository root
+# has no such file, so desktop builds keep the developer's toolchain.
+toolchain_file="$repo_root/android/rust-toolchain.toml"
+[ -f "$toolchain_file" ] || { echo "android/rust-toolchain.toml is missing — it pins the Rust toolchain every Android build uses" >&2; exit 1; }
+pinned_rust=$(sed -n 's/^channel[[:space:]]*=[[:space:]]*"\([^"]*\)".*/\1/p' "$toolchain_file" | head -n 1)
+[ -n "$pinned_rust" ] || { echo "android/rust-toolchain.toml has no channel = \"<version>\" line — it pins the Rust toolchain every Android build uses" >&2; exit 1; }
+# RUSTUP_TOOLCHAIN would outrank the file.
+unset RUSTUP_TOOLCHAIN
+cd "$repo_root/android"
 actual_rust=$(rustc --version 2>/dev/null | awk '{print $2}' || true)
 [ "$actual_rust" = "$pinned_rust" ] || {
-  echo "rustc is '${actual_rust:-unavailable}', but android/rust-version.txt pins $pinned_rust — run: rustup toolchain install $pinned_rust --profile minimal --target aarch64-linux-android,x86_64-linux-android" >&2
-  echo "rustc on PATH must be the rustup proxy: a distribution rustc ignores RUSTUP_TOOLCHAIN" >&2
+  echo "rustc is '${actual_rust:-unavailable}', but android/rust-toolchain.toml pins $pinned_rust — run: rustup toolchain install $pinned_rust --profile minimal --target aarch64-linux-android,x86_64-linux-android" >&2
+  echo "rustc on PATH must be the rustup proxy: a distribution rustc ignores android/rust-toolchain.toml" >&2
+  echo "RUSTUP_TOOLCHAIN and \`rustup override\` outrank android/rust-toolchain.toml — unset the variable or remove the override" >&2
   exit 1
 }
 
@@ -87,7 +92,7 @@ library_name=libreprise_android_ffi.so
 jni_dir="$repo_root/android/app/src/main/jniLibs/$abi"
 kotlin_dir="$repo_root/android/app/src/main/java"
 
-cargo build --locked --release --target "$target_triple" -p reprise-android-ffi
+cargo build --locked --release --manifest-path "$repo_root/Cargo.toml" --target "$target_triple" -p reprise-android-ffi
 
 mkdir -p "$jni_dir"
 install -m 0755 "$repo_root/target/$target_triple/release/$library_name" "$jni_dir/$library_name"
@@ -95,7 +100,7 @@ install -m 0755 "$repo_root/target/$target_triple/release/$library_name" "$jni_d
 # Generated from the library that was just built, so the bindings can never
 # describe a different version of it than the one shipped beside them.
 mkdir -p "$kotlin_dir"
-cargo run --locked --release --bin uniffi-bindgen -p reprise-android-ffi -- \
+cargo run --locked --release --manifest-path "$repo_root/Cargo.toml" --bin uniffi-bindgen -p reprise-android-ffi -- \
   generate --library "$jni_dir/$library_name" --language kotlin --out-dir "$kotlin_dir"
 
 # Gradle needs an SDK path and the file is gitignored, so write it if absent.
