@@ -39,6 +39,11 @@ pub trait FeedFetcher {
         super::http::get_feed_conditional(url, etag, last_modified)
     }
     fn download(&self, url: &str, destination: &Path) -> Result<(), PodcastError>;
+    /// Fetches the bytes of a show's artwork, for a refresh that has to see the
+    /// image a feed moved to before it lets go of the one it has cached.
+    fn fetch_artwork(&self, url: &str) -> Result<Vec<u8>, String> {
+        super::source_artwork::fetch(url).map_err(|error| error.to_string())
+    }
 
     fn download_with_progress(
         &self,
@@ -550,6 +555,10 @@ mod refresh_policy_tests;
 #[cfg(test)]
 #[path = "pipeline_sync_tests.rs"]
 mod sync_tests;
+
+#[cfg(test)]
+#[path = "pipeline_artwork_tests.rs"]
+mod artwork_tests;
 
 #[cfg(test)]
 #[path = "pipeline_tag_tests.rs"]
