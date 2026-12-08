@@ -96,6 +96,9 @@ echo "== Frontend thinness =="
 # The ListenBrainz scrobbling loop was split out of `scrobble_runtime.rs` into
 # `scrobble_worker.rs` to keep both files under the 800-line cap; it is the
 # same loop, so workers rise by that one file.
+# The refused-listen quarantine (#1535) moved the flush out of
+# `scrobble_worker.rs` into `scrobble_flush.rs`; the reshaped worker names
+# one rusqlite-counted identifier fewer: rusqlite goes from 88 to 87.
 declare -A budget=(
   [rusqlite]=87
   [filesystem]=13
