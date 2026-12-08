@@ -138,11 +138,18 @@ F-Droid can publish our signature on its own build only when that build is
 byte-identical to the released APK apart from the signature. Four things make
 that hold.
 
-- **Two pins.** `android/ndk-version.txt` pins the NDK and `android/rust-version.txt`
-  pins the Rust toolchain. `scripts/android-build.sh` sets `RUSTUP_TOOLCHAIN` to the
-  pin, so the developer's default toolchain stays theirs, and fails with the exact
-  `rustup toolchain install` command when that toolchain is missing. The release
-  workflow reads both files.
+- **Two pins.** `android/ndk-version.txt` pins the NDK and `android/rust-toolchain.toml`
+  pins the Rust toolchain (channel, minimal profile, both Android targets). It is the
+  standard rustup file and sits under `android/` on purpose, so desktop builds stay on
+  rolling stable. `scripts/android-build.sh` runs every `rustc` and `cargo` call from
+  `android/` (cargo reaches the workspace through `--manifest-path`), so rustup selects
+  the pin itself and the developer's default toolchain stays theirs. The script unsets
+  `RUSTUP_TOOLCHAIN`, which would outrank the file, and fails with the exact
+  `rustup toolchain install` command when `rustc --version` differs from the file's
+  `channel`: a distribution `rustc`, a `rustup override` or a missing toolchain all end
+  there. A builder with plain rustup (1.28 or later) gets the same toolchain by running
+  `rustup toolchain install` inside `android/`, which is what the release workflow does.
+  The workflow reads the NDK pin as well.
 - **Remapped paths.** The script passes `--remap-path-prefix` for the cargo home
   (to `/cargo`) and the checkout (to `/src`) through the per-target
   `CARGO_TARGET_<TRIPLE>_RUSTFLAGS`, so the native library does not embed where it
