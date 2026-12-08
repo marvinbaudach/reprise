@@ -38,11 +38,13 @@ from driver_transport import (
     Transport,
     response_dispatched,
 )
+from completion_log import BatchCompletionWatch, CompletionLog
 from hover_preflight import hover_preflight  # noqa: F401  (re-exported)
 from oracles import ActionEvidence, Finding, OracleEngine, Snapshot, normalize_snapshot
 from protocol import ContractError, SCHEMA_VERSION
 from pointer_dispatch import desktop_pointer_payload
 from process_activity import ProcessActivityProbe
+from stall_attribution import baseline_snapshot_cpu_ms
 from ui_vocabulary import (
     ACTIONABLE_ROLES,
     canonical_role,
@@ -119,6 +121,8 @@ class CuaExecutor(MeasuredGeometry):
         generation: int | None = None,
         geometry_measurements: list[dict[str, Any]] | None = None,
         column_headers: bool = False,
+        ambiguity_notes: dict[tuple[str, str], dict[str, Any]] | None = None,
+        completion_log: CompletionLog | None = None,
     ) -> None:
         self.transport = transport
         self.pid = pid
@@ -145,8 +149,11 @@ class CuaExecutor(MeasuredGeometry):
         self.geometry_failures: list[str] = []
         self.geometry_calibration: Any | None = None
         self.geometry_resolution: Any | None = None
-        self._ambiguity_notes: dict[tuple[str, str], dict[str, Any]] = {}
+        # Shared by every launch of a run: a name is one finding per run.
+        self._ambiguity_notes = ambiguity_notes if ambiguity_notes is not None else {}
         self._pending_findings: list[Finding] = []
+        self._batch_watch = BatchCompletionWatch(completion_log)
+        self._operation_complete = False
         self._hover_cursor_disabled = False
         self._state_counter = 0
         self._step_counter = 0
@@ -287,6 +294,7 @@ class CuaExecutor(MeasuredGeometry):
         self, accepted: AcceptedAction | None, evidence: ActionEvidence
     ) -> StepResult:
         self._step_counter += 1
+        self._operation_complete = self._batch_watch.begin(evidence.kind)
         before_raw, before = self._snapshot(f"step-{self._step_counter:04}-before")
         started = time.monotonic()
         # From here on every snapshot round-trip is harness cost inside the
@@ -369,6 +377,7 @@ class CuaExecutor(MeasuredGeometry):
         completed_evidence = dataclasses.replace(
             evidence,
             dispatched=dispatched,
+            operation_logged_complete=self._operation_complete,
             effect=str(effect) if effect is not None else None,
             ax_probe_changed=ax_probe_changed,
             elapsed_ms=action_elapsed_ms,
@@ -380,7 +389,11 @@ class CuaExecutor(MeasuredGeometry):
             snapshot_ms=tuple(self._snapshot_durations_ms),
             snapshot_ms_before_first_change=snapshot_ms_before_first_change,
             response_gaps=tuple(self._snapshot_activity[-len(sample_gaps):]) if sample_gaps else (),
+            snapshot_cpu_ms=baseline_snapshot_cpu_ms(
+                self._snapshot_durations_ms, self._snapshot_activity
+            ),
         )
+        self._batch_watch.end(evidence.kind)
         findings = list(self.oracle_engine.analyze(completed_evidence, before, after, settled=tuple(settled)))
         findings.extend(self._take_harness_findings())
         result = StepResult(before, after, tuple(settled), response, completed_evidence, tuple(findings))
@@ -473,7 +486,9 @@ class CuaExecutor(MeasuredGeometry):
         if isinstance(accepted, ConnectivityAction):
             return self.transport.set_connectivity(accepted.connectivity)
         if isinstance(accepted, WaitAction):
-            time.sleep(accepted.duration_ms / 1000)
+            # An operation the app logged as finished leaves nothing to wait for.
+            if not (accepted.expect_status and self._operation_complete):
+                time.sleep(accepted.duration_ms / 1000)
             return {"effect": "confirmed", "verified": True}
         if isinstance(accepted, FinishAction):
             return {"effect": "confirmed", "verified": True}

@@ -28,6 +28,9 @@ class ActionTrace:
     finding_codes: tuple[str, ...] = ()
     state_changed: bool = False
     after_busy: bool = False
+    # The app logged that the operation a wait was for had finished (see
+    # completion_log), which is an answer to the probe even with no waiting state.
+    completion_logged: bool = False
 
 
 def folded(value: object) -> str:
