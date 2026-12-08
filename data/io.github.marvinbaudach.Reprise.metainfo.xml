@@ -137,6 +137,12 @@
     <!-- One entry per promoted release, not per merge into dev. Every merge
          raises the workspace version; only a promotion to main ships one.
          See docs/agents/branching.md and RELEASING.md. -->
+    <release version="0.1.418" date="2026-12-08" type="stable">
+      <description>
+        <p>Podcast episodes keep their cached image when a feed or a YouTube channel listing rotates the image address, instead of falling back to the placeholder. Podcast artwork now follows up to three redirects, so shows such as Hardcore History keep their cover; every hop is still limited to public addresses.</p>
+        <p xml:lang="de">Podcast-Folgen behalten ihr zwischengespeichertes Bild, wenn ein Feed oder eine YouTube-Kanalliste die Bildadresse wechselt, statt auf den Platzhalter zurückzufallen. Podcast-Bilder folgen jetzt bis zu drei Weiterleitungen, sodass Sendungen wie Hardcore History ihr Cover behalten; jeder Schritt bleibt auf öffentliche Adressen beschränkt.</p>
+      </description>
+    </release>
     <release version="0.1.404" date="2026-12-07" type="stable">
       <description>
         <p>ListenBrainz scrobbling no longer stops when a submission is refused: the status says what happened and queued listens are kept. ListenBrainz now shows one connection status with a button that matches it. Last.fm scrobbling has been removed, and the credentials it stored are deleted. The Android app can now be built reproducibly, so F-Droid can ship it under Reprise's signature.</p>

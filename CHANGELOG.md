@@ -4,6 +4,23 @@ Reprise release notes are curated from the changes that reached the stable
 branch. They describe user-visible changes rather than reproducing commit
 messages.
 
+## [0.1.418] - 2026-12-08
+
+### Podcasts and online sources
+
+- An episode whose feed rotates its image URL keeps its cached image. The
+  new URL is adopted only once its image is cached or has been fetched, so a
+  feed that changes a thumbnail token with every refresh no longer sends the
+  episode back to the placeholder. At most eight such images are fetched per
+  refresh, and with online artwork switched off nothing is fetched.
+- Loading more of a YouTube channel treats thumbnails the same way: an
+  episode keeps its cached image when the listing rotates its thumbnail URL,
+  and the next refresh adopts the new one.
+- Podcast artwork follows up to three redirects. A show whose feed image
+  answers with a redirect, such as Hardcore History, fell back to the
+  placeholder once its cached image was evicted. Every hop is still limited
+  to public addresses.
+
 ## [0.1.404] - 2026-12-07
 
 ### Playback
