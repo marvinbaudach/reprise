@@ -2,7 +2,7 @@
 slug: load-more-episode-artwork
 worktree: /home/marvin/Projects/reprise-load-more-episode-artwork
 branch: feature/load-more-episode-artwork
-phase: planned
+phase: reviewed
 codex_session:
 created: 2026-12-08
 ---

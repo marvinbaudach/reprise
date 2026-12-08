@@ -133,3 +133,60 @@ fn load_more_stores_the_listed_url_of_a_newly_listed_episode() {
     assert_eq!(episode_image(&db, id, "g2").as_deref(), Some(listed));
     assert_eq!(episode_image(&db, id, "g1").as_deref(), Some(stored));
 }
+
+#[test]
+fn load_more_keeps_the_cached_image_while_the_artwork_gate_is_closed() {
+    let old = "https://i.ytimg.test/1554/more-closed-old.jpg?sqp=aaa";
+    let new = "https://i.ytimg.test/1554/more-closed-new.jpg?sqp=bbb";
+    let db = conn();
+    let id = subscribed_with(&db, "g1", old);
+    cache_image(old, &png(1));
+
+    load_more_youtube(&db, &Listing(vec![("g1", new)]), id, 10, 20).unwrap();
+
+    assert_eq!(episode_image(&db, id, "g1").as_deref(), Some(old));
+    assert!(matches!(cache_only(old), ImageOutcome::Cached(_)));
+    assert!(
+        !matches!(cache_only(new), ImageOutcome::Cached(_)),
+        "Load more must not fetch the new image"
+    );
+}
+
+#[test]
+fn load_more_adopts_the_listed_url_at_once_when_the_stored_image_is_not_cached() {
+    let old = "https://i.ytimg.test/1554/more-uncached-old.jpg?sqp=aaa";
+    let new = "https://i.ytimg.test/1554/more-uncached-new.jpg?sqp=bbb";
+    let db = conn();
+    let id = subscribed_with(&db, "g1", old);
+    assert!(
+        !matches!(cache_only(old), ImageOutcome::Cached(_)),
+        "fixture: the stored image must not be cached"
+    );
+
+    load_more_youtube(&db, &Listing(vec![("g1", new)]), id, 10, 20).unwrap();
+
+    assert_eq!(episode_image(&db, id, "g1").as_deref(), Some(new));
+    assert!(
+        !matches!(cache_only(new), ImageOutcome::Cached(_)),
+        "adopting the URL must not fetch its image"
+    );
+}
+
+#[test]
+fn load_more_leaves_a_future_only_baseline_episode_untouched() {
+    let old = "https://i.ytimg.test/1554/more-baseline-old.jpg?sqp=aaa";
+    let new = "https://i.ytimg.test/1554/more-baseline-new.jpg?sqp=bbb";
+    let fresh = "https://i.ytimg.test/1554/more-baseline-fresh.jpg";
+    let db = conn();
+    let id = subscribed_with(&db, "g1", old);
+    store::replace_future_only_baseline(&db, id, &["g1".to_owned()]).unwrap();
+    // The stored image is not cached, so without the baseline the new URL
+    // would be adopted at once.
+
+    let changed =
+        load_more_youtube(&db, &Listing(vec![("g1", new), ("g2", fresh)]), id, 10, 20).unwrap();
+
+    assert_eq!(changed, 1, "only the episode outside the baseline changes");
+    assert_eq!(episode_image(&db, id, "g1").as_deref(), Some(old));
+    assert_eq!(episode_image(&db, id, "g2").as_deref(), Some(fresh));
+}
