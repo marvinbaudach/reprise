@@ -91,6 +91,11 @@ class ActionVocabularyTests(unittest.TestCase):
             "win.about",
             "window.close",
             "default.activate",
+            "editing.start",
+            "song.play-next",
+            "misc.insert-emoji",
+            "text.undo",
+            "sheet.close",
         )
 
         self.assertTrue(all(is_structural_action(name) for name in structural))

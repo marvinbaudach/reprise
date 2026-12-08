@@ -66,6 +66,15 @@ STRUCTURAL_ACTION_PREFIXES = (
     "podcasts.",
     "radio.",
     "seek.",
+    # Still reported as unclassified after the 2026-12-06 run: the entry and
+    # editable-label widget actions (`editing.*`, `misc.*`, `text.*`), the stats
+    # songs row's context menu (`song.*`, stats_songs_row_actions.rs) and the
+    # bottom sheet's `sheet.close`. Same kind: widget-scope GActions.
+    "editing.",
+    "misc.",
+    "text.",
+    "song.",
+    "sheet.",
 )
 # `activate` (a source card's header button, and the search box) and `clear`
 # (the search box) were measured on 0.73 next to `click`; each is a real control.

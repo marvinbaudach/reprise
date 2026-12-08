@@ -20,6 +20,7 @@ from ui_vocabulary import (
     invocable_actions as classify_invocable_actions,
     unknown_action_names as classify_unknown_action_names,
 )
+from oracle_visibility import hidden_actionables
 from search_results import page_items
 from stall_attribution import response_gap_findings
 from tree_labels import unindexed_labels
@@ -375,6 +376,7 @@ class OracleEngine:
 
     def __init__(self) -> None:
         self._reported_unknown_actions: set[str] = set()
+        self._reported_invisible: set[str] = set()
 
     def inspect_snapshot(self, snapshot: Snapshot) -> list[Finding]:
         findings = []
@@ -408,22 +410,19 @@ class OracleEngine:
             # visibility without either is how a run of 79 snapshots produced
             # 981 invented errors.
             return findings
-        for element in snapshot.elements:
-            if not element.enabled or not element.actionable:
-                continue
-            if not element.geometry_trusted:
-                continue
-            if not element.visible or not element.frame.intersects_rect(viewport):
-                findings.append(
-                    Finding(
-                        "invisible-actionable",
-                        "error",
-                        0.95,
-                        f"Enabled action '{element.label or element.role}' is outside the visible window.",
-                        {"element": element.stable_key},
-                        blocks_gate=True,
-                    )
+        for element in hidden_actionables(
+            snapshot, viewport, self._reported_invisible
+        ):
+            findings.append(
+                Finding(
+                    "invisible-actionable",
+                    "error",
+                    0.95,
+                    f"Enabled action '{element.label or element.role}' is outside the visible window.",
+                    {"element": element.stable_key},
+                    blocks_gate=True,
                 )
+            )
         return findings
 
     def analyze(
@@ -565,7 +564,12 @@ class OracleEngine:
                 if element.label and (element.focused or element.selected)
             }
 
-        newly_active = active_labels(after) - active_labels(before)
+        # A panel or popover opened by the click puts its default selection or
+        # focus on nodes that did not exist before it; that is the click
+        # landing, not routing. Only a node that was already there and took the
+        # activation instead of the target is a misroute.
+        existing = {element.label for element in before.elements}
+        newly_active = (active_labels(after) - active_labels(before)) & existing
         if newly_active and action.target_label not in newly_active:
             return [
                 Finding(
