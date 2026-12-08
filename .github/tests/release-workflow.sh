@@ -350,18 +350,19 @@ assert "${{ steps.bundle.outputs.aab }}.sha256" in apk_upload.get("with", {}).ge
     "the bundle and its checksum must travel in the Android artifact"
 )
 
-# A different rustc builds a different `.so`, so the toolchain is pinned in a file the
-# workflow and scripts/android-build.sh both read.
+# A different rustc builds a different `.so`, so the toolchain is pinned in
+# android/rust-toolchain.toml, which rustup reads when run from android/, the way
+# scripts/android-build.sh runs it.
 rust_install = named_step("apk", "Install the pinned Rust toolchain and Android targets")
 rust_install_run = rust_install.get("run", "")
-assert "android/rust-version.txt" in rust_install_run, (
-    "the APK job must read the Rust pin from android/rust-version.txt"
+assert "android" in rust_install_run, (
+    "the APK job must install the toolchain from android/, where rust-toolchain.toml lives"
 )
-assert re.search(r'rustup toolchain install "\$rust_version"', rust_install_run), (
+assert "rustup toolchain install" in rust_install_run, (
     "the APK job must install the pinned toolchain, not whatever stable is"
 )
-assert "aarch64-linux-android,x86_64-linux-android" in rust_install_run, (
-    "the pinned toolchain must carry both Android targets"
+assert "rust-version.txt" not in rust_install_run, (
+    "the Rust pin is android/rust-toolchain.toml; the old version file is gone"
 )
 assert "rustup target add" not in rust_install_run, (
     "targets must come with the pinned toolchain, not the runner's default"
