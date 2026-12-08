@@ -16,6 +16,7 @@ sys.path.insert(0, str(REPO_ROOT / "scripts" / "cua-explore"))
 from driver import CuaExecutor  # noqa: E402
 from oracles import ActionEvidence  # noqa: E402
 from process_activity import ProcessActivityProbe  # noqa: E402
+from stall_attribution import response_gap_findings  # noqa: E402
 
 
 def raw_snapshot() -> dict:
@@ -36,8 +37,8 @@ def raw_snapshot() -> dict:
 
 
 class DelayedSnapshotTransport:
-    def __init__(self) -> None:
-        self.delays = iter((0.005, 0.005, 0.35))
+    def __init__(self, slow: float = 0.35) -> None:
+        self.delays = iter((0.005, 0.005, slow))
 
     def call(self, tool, payload):
         if tool == "get_window_state":
@@ -89,9 +90,9 @@ class SequencedActivityProbe:
 
 
 class StallAttributionTests(unittest.TestCase):
-    def run_scripted(self, *cpu_ms: int):
+    def run_scripted(self, *cpu_ms: int, slow: float = 0.3):
         executor = CuaExecutor(
-            DelayedSnapshotTransport(),
+            DelayedSnapshotTransport(slow),
             pid=1234,
             window_id=7,
             session="stall-attribution",
@@ -102,25 +103,53 @@ class StallAttributionTests(unittest.TestCase):
 
     def test_cpu_the_snapshot_itself_costs_is_reported_apart_from_a_stall(self) -> None:
         # The app serves the accessibility walk, so a snapshot burns app CPU. The
-        # cheapest snapshot of the step cost 700 ms of it; the slow one 760 ms.
-        result = self.run_scripted(0, 700, 760)
+        # cheapest snapshot of the step cost 200 ms of it; the slow one 290 ms,
+        # which with the CPU already spent leaves 205 ms of the extra wall time
+        # idle - under the stall threshold, so the gap is the snapshot itself.
+        result = self.run_scripted(0, 200, 290)
 
         codes = {finding.code for finding in result.findings}
         self.assertNotIn("main-loop-stall", codes)
         cost = next(item for item in result.findings if item.code == "snapshot-cost")
         self.assertEqual(cost.severity, "info")
         self.assertEqual(cost.evidence["attribution"], "snapshot-cost")
-        self.assertEqual(cost.evidence["snapshot_cpu_ms"], 700)
-        self.assertEqual(cost.evidence["gap_samples"][0]["app_cpu_excess_ms"], 60)
+        self.assertEqual(cost.evidence["snapshot_cpu_ms"], 200)
+        self.assertEqual(cost.evidence["gap_samples"][0]["app_cpu_excess_ms"], 90)
+
+    def test_a_long_gap_the_snapshot_cpu_cannot_explain_is_not_snapshot_cost(self) -> None:
+        # Reviewed case: the snapshot's CPU matches, but about 0.4 s of wall time
+        # beyond the cheapest snapshot is neither CPU nor explained, so it stays
+        # a product suspicion (quiet host: a blocking round trip).
+        result = self.run_scripted(0, 200, 290, slow=0.6)
+
+        codes = {finding.code for finding in result.findings}
+        self.assertNotIn("snapshot-cost", codes)
+        stall = next(item for item in result.findings if item.code == "main-loop-stall")
+        self.assertEqual(stall.evidence["attribution"], "blocking-round-trip-suspected")
+
+    def test_a_six_second_gap_over_a_1_2_second_snapshot_is_not_snapshot_cost(self) -> None:
+        records = response_gap_findings(
+            sample_gaps_ms=[6000],
+            snapshot_ms=[1200, 6000],
+            response_gaps=[
+                {"gap_ms": 6000, "app_cpu_ms": 1100, "host_load_1m": 1.0, "host_cpu_count": 8}
+            ],
+            snapshot_cpu_ms=1000,
+        )
+
+        self.assertEqual([item["code"] for item in records], ["main-loop-stall"])
+        self.assertEqual(
+            records[0]["evidence"]["attribution"], "blocking-round-trip-suspected"
+        )
 
     def test_cpu_beyond_the_snapshot_cost_is_still_a_main_loop_stall(self) -> None:
         # The control arm: the same slow snapshot with 300 ms of CPU above the
         # cheapest one's.
-        result = self.run_scripted(0, 700, 1000)
+        result = self.run_scripted(0, 200, 500)
 
         stall = next(item for item in result.findings if item.code == "main-loop-stall")
         self.assertEqual(stall.evidence["attribution"], "app-process-cpu")
-        self.assertEqual(stall.evidence["snapshot_cpu_ms"], 700)
+        self.assertEqual(stall.evidence["snapshot_cpu_ms"], 200)
         self.assertEqual(stall.evidence["gap_samples"][0]["app_cpu_excess_ms"], 300)
         self.assertNotIn("snapshot-cost", {item.code for item in result.findings})
 

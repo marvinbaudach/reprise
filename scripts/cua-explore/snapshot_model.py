@@ -80,6 +80,10 @@ class Element:
     result: bool | None = None
     # Whether it is a source card the page lists; None under the same condition.
     source_card: bool | None = None
+    # The driver's own index and its parent's, so an ancestor can be walked to;
+    # None when the snapshot carries none.
+    element_index: int | None = None
+    parent_index: int | None = None
 
     @property
     def invocable_actions(self) -> tuple[str, ...]:

@@ -85,17 +85,21 @@ def response_gap_findings(
         sample["host_load_threshold"] = host_threshold
 
         cpu_ms = sample.get("app_cpu_ms")
+        busy = _is_number(cpu_ms) and cpu_ms >= app_threshold_ms
+        # Judge the CPU the gap spent beyond what the step's cheapest snapshot
+        # costs: the app serves the accessibility walk itself.
+        excess_cpu_ms = cpu_ms - (snapshot_cpu_ms or 0) if busy else 0
+        if busy:
+            sample["app_cpu_excess_ms"] = round(excess_cpu_ms)
         if not _is_number(cpu_ms):
             groups["app-cpu-measurement-unavailable"].append(sample)
-        elif cpu_ms >= app_threshold_ms:
-            # Judge the CPU the gap spent beyond what the step's cheapest
-            # snapshot costs; a gap that only matches it is the snapshot itself.
-            excess_ms = cpu_ms - (snapshot_cpu_ms or 0)
-            sample["app_cpu_excess_ms"] = round(excess_ms)
-            if excess_ms >= app_threshold_ms:
-                groups["app-process-cpu"].append(sample)
-            else:
-                groups["snapshot-cost"].append(sample)
+        elif busy and excess_cpu_ms >= app_threshold_ms:
+            groups["app-process-cpu"].append(sample)
+        elif busy and (gap_ms - baseline_ms) - excess_cpu_ms < STALL_EXCESS_MS:
+            # CPU accounts for the extra wall time as well, so the gap is the
+            # snapshot itself. Wall time that CPU does not explain falls through
+            # to the host and round-trip branches below.
+            groups["snapshot-cost"].append(sample)
         elif (
             _is_number(sample.get("host_load_1m"))
             and host_threshold is not None

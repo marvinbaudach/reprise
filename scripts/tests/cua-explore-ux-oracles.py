@@ -149,6 +149,28 @@ class UxOracleTests(unittest.TestCase):
 
         self.assertEqual(self.engine.inspect_snapshot(state), [])
 
+    def test_a_control_below_the_window_with_no_scroller_is_still_invisible(
+        self,
+    ) -> None:
+        # The control arm of the fold rule: a dialog's Save button or a bottom
+        # action bar pushed past the window bottom has no scroller around it.
+        page = element(1, "Dialog", role="group", x=0, y=0, w=1200, h=1000, parent_index=0)
+        save = element(2, "Save", x=100, y=900, parent_index=1)
+        state = snapshot([page, save])
+
+        findings = self.engine.inspect_snapshot(state)
+
+        self.assertEqual([item.code for item in findings], ["invisible-actionable"])
+
+    def test_a_control_below_the_window_inside_a_scroll_pane_is_scrolled_content(
+        self,
+    ) -> None:
+        pane = element(1, "List", role="scroll pane", x=0, y=0, w=1200, h=800, parent_index=0)
+        item = element(2, "Show more", x=100, y=900, parent_index=1)
+        state = snapshot([pane, item])
+
+        self.assertEqual(self.engine.inspect_snapshot(state), [])
+
     def test_a_control_right_of_the_window_is_still_invisible_when_nothing_scrolls_it(
         self,
     ) -> None:
@@ -166,10 +188,10 @@ class UxOracleTests(unittest.TestCase):
         # AT-SPI reports a list row's `selected` as null, so selecting it leaves
         # the state signature alone (#1503): nothing visible changed, which is not
         # evidence that nothing happened.
-        rows = [element(1, "Track A", role="row"), element(2, "Track B", role="row")]
+        rows = [element(1, "Track A", role="row", actions=[]), element(2, "Track B", role="row", actions=[])]
         before = snapshot(rows)
         after = snapshot(
-            [element(3, "Track A", role="row"), element(4, "Track B", role="row")],
+            [element(3, "Track A", role="row", actions=[]), element(4, "Track B", role="row", actions=[])],
             state_id="after",
         )
 
@@ -183,9 +205,9 @@ class UxOracleTests(unittest.TestCase):
         self.assertEqual(findings[0].severity, "info")
 
     def test_a_silent_row_click_does_not_owe_waiting_feedback_either(self) -> None:
-        rows = [element(1, "Track A", role="row")]
+        rows = [element(1, "Track A", role="row", actions=[])]
         before = snapshot(rows)
-        after = snapshot([element(2, "Track A", role="row")], state_id="after")
+        after = snapshot([element(2, "Track A", role="row", actions=[])], state_id="after")
 
         findings = self.engine.analyze(
             ActionEvidence.activate(
@@ -200,6 +222,35 @@ class UxOracleTests(unittest.TestCase):
         )
 
         self.assertEqual([item.code for item in findings], ["row-selection-unobservable"])
+
+    def test_a_row_that_offers_an_action_is_expected_to_react_to_a_click(self) -> None:
+        # Control arm: a row with an invocable action (it opens or navigates) that
+        # does nothing is not a selection the tree hides.
+        before = snapshot([element(1, "Open me", role="row")])
+        after = snapshot([element(2, "Open me", role="row")], state_id="after")
+
+        findings = self.engine.analyze(
+            ActionEvidence.activate("Open me", dispatch="px", effect="unverifiable"),
+            before,
+            after,
+        )
+
+        self.assertEqual([item.code for item in findings], ["click-no-visible-effect"])
+
+    def test_only_a_pointer_click_on_a_row_can_be_a_plain_selection(self) -> None:
+        # Control arm: the same silent row reached over the accessibility route.
+        before = snapshot([element(1, "Track A", role="row", actions=[])])
+        after = snapshot(
+            [element(2, "Track A", role="row", actions=[])], state_id="after"
+        )
+
+        findings = self.engine.analyze(
+            ActionEvidence.activate("Track A", dispatch="ax", effect="unverifiable"),
+            before,
+            after,
+        )
+
+        self.assertNotIn("row-selection-unobservable", {item.code for item in findings})
 
     def test_a_button_click_that_changes_nothing_is_still_reported(self) -> None:
         # The control arm: only a row's silence is unobservable.

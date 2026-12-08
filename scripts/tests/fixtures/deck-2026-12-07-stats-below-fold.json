@@ -1,5 +1,5 @@
 {
-  "_note": "Verbatim window, 'Show more top artists' and 'Show more top tracks' elements and popups of step-0187-hover-after.json from the 0.1.388 deck rerun (hover-affordance-sweep, seed 29, cua-driver 0.73). The window spans y 150-1150; 'Show more top tracks' sits at y=1160 on the My Stats page, below the fold of its scroller, and was reported as invisible-actionable on 25 consecutive steps. Both popups are the two the driver listed (the primary menu and the header toggle).",
+  "_note": "Verbatim window, 'Show more top artists', 'Show more top tracks' elements, their page group (the parent of both buttons) and the page's scroll bar, and the popups of step-0187-hover-after.json from the 0.1.388 deck rerun (hover-affordance-sweep, seed 29, cua-driver 0.73). The window spans y 150-1150; 'Show more top tracks' sits at y=1160 on the My Stats page, below the fold of its scroller, and was reported as invisible-actionable on 25 consecutive steps. Both popups are the two the driver listed (the primary menu and the header toggle).",
   "elements": [
     {
       "actions": [
@@ -44,6 +44,30 @@
       "screenshot_frame": {
         "h": 848,
         "w": 1356,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "navigation.pop"
+      ],
+      "depth": 10,
+      "element_index": 1,
+      "element_token": "s000001b2:1",
+      "enabled": true,
+      "frame": {
+        "h": 856,
+        "w": 1350,
+        "x": 240,
+        "y": 150
+      },
+      "geometry_trusted": false,
+      "parent_index": 0,
+      "role": "group",
+      "screenshot_frame": {
+        "h": 725,
+        "w": 1144,
         "x": 0,
         "y": 0
       }
@@ -97,6 +121,31 @@
         "x": 0,
         "y": 0
       }
+    },
+    {
+      "actions": [],
+      "depth": 20,
+      "description": "unlabelled scroll bar; 1st of 1 scroll bar in this window",
+      "element_index": 64,
+      "element_token": "s000001b2:64",
+      "enabled": true,
+      "frame": {
+        "h": 856.0,
+        "w": 11.0,
+        "x": 1819.0,
+        "y": 197.0
+      },
+      "geometry_trusted": true,
+      "parent_index": 1,
+      "role": "scroll bar",
+      "screenshot_frame": {
+        "h": 725,
+        "w": 9,
+        "x": 0,
+        "y": 0
+      },
+      "unlabelled": true,
+      "value": "0.0"
     }
   ],
   "popups": [

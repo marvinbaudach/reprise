@@ -47,23 +47,33 @@ class CompletionLog:
 
 
 class BatchCompletionWatch:
-    """Tracks whether a batch finished since the last action that was not a wait."""
+    """Tracks whether the batch the last activation started has finished.
+
+    Only an activation can start a batch, so a completion line that arrives
+    during any other step (an earlier save finishing while the deck scrolls) is
+    discarded rather than handed to a later, unrelated wait.
+    """
 
     def __init__(self, log: CompletionLog | None) -> None:
         self._log = log
+        self._armed = False
         self.done = False
 
     def begin(self, kind: str) -> bool:
         """Call before a step runs; True when a wait has nothing left to wait for."""
         if self._log is None:
             return False
-        if self._log.new_completions() and kind == "wait":
-            self.done = True
-        elif kind != "wait":
-            self.done = False
-        return self.done and kind == "wait"
+        completed = self._log.new_completions() > 0
+        if kind == "wait":
+            self.done = self.done or (completed and self._armed)
+            return self.done
+        self._armed = kind == "activate"
+        self.done = False
+        return False
 
     def end(self, kind: str) -> None:
-        """Call after a step; a batch that finished during it counts for the next wait."""
-        if self._log is not None and kind != "wait" and self._log.new_completions():
+        """Call after a step; a batch that finished during its trigger step counts."""
+        if self._log is None or kind == "wait":
+            return
+        if self._log.new_completions() and self._armed:
             self.done = True

@@ -153,6 +153,10 @@ def _popup_frames(popups: Any) -> tuple[Frame, ...]:
     return tuple(frames)
 
 
+def _index(value: Any) -> int | None:
+    return value if isinstance(value, int) and not isinstance(value, bool) else None
+
+
 def normalize_snapshot(
     raw: Mapping[str, Any], *, state_id: str, captured_ms: int
 ) -> Snapshot:
@@ -204,6 +208,8 @@ def normalize_snapshot(
                 selected=element_flag(raw_element, "selected"),
                 geometry_trusted=element_flag(raw_element, "geometry_trusted", True),
                 value="" if value_raw is None else str(value_raw),
+                element_index=_index(raw_element.get("element_index")),
+                parent_index=_index(raw_element.get("parent_index")),
                 result=(
                     None if page is None else raw_element.get("element_index") in page[0]
                 ),
@@ -403,12 +409,15 @@ class OracleEngine:
                     blocks_gate=True,
                 )
             ]
-        if any(
-            element.role == CANONICAL_ROW_ROLE and element.label == action.target_label
+        if action.dispatch == "px" and any(
+            element.role == CANONICAL_ROW_ROLE
+            and element.label == action.target_label
+            and not element.invocable_actions
             for element in before.elements
         ):
-            # AT-SPI reports a row's `selected` as null, and selecting a row is
-            # what a click on one does: the state signature cannot show it.
+            # AT-SPI reports a row's `selected` as null, and one pointer click on
+            # a row that offers no action can only select it: the state signature
+            # cannot show that. A row with an action is expected to react.
             return [
                 Finding(
                     "row-selection-unobservable",

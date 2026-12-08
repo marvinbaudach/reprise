@@ -669,21 +669,28 @@ live app.
 
 - `invisible-actionable` is reported once per element, not per step. A control is outside
   the window only when no window or popup (`popups`, matched by the element's centre) shows it
-  and it is not merely scrolled below the fold, that is under the window but within its
-  horizontal extent
+  and it is not merely scrolled below the fold: wholly under the window, within its
+  horizontal extent and inside a scroller (an ancestor that is a `scroll pane` or also holds a
+  `scroll bar`, never the window root), so a dialog's Save button pushed past the bottom is
+  still reported
   (`oracle_visibility.py`). A control to the side of every surface is still reported.
 - `misrouted-click` counts only controls that were on screen before the click.
-- `row-selection-unobservable` (`info`) replaces `click-no-visible-effect` for a click on a row:
-  AT-SPI reports a row's `selected` as null, so the state signature cannot show a selection.
+- `row-selection-unobservable` (`info`) replaces `click-no-visible-effect` for one pointer click
+  on a row that offers no action: AT-SPI reports a row's `selected` as null, so the state
+  signature cannot show a selection. A row with an action, or a click over the accessibility
+  route, keeps `click-no-visible-effect`.
   It also explains a silent wait, so no `missing-waiting-feedback` is added.
-- A wait that expects a status stops as soon as the app logs `tag-edit batch completed`
+- A wait that expects a status stops as soon as the app logs `tag-edit batch completed` during
+  the activation that precedes it or the waits after it (a line arriving during any other step is
+  discarded)
   (`completion_log.py`; the log is the app's `app-N.log`), draws no
   `missing-waiting-feedback`, and counts as the progress probe of the batch audit
   (`completion_logged` on the trace). The line is a contract with
   `tag_save_refresh.rs`; a test fails if the source stops emitting it.
 - `main-loop-stall` is attributed to app CPU only beyond what the step's cheapest snapshot
   cost: the app serves the accessibility walk, so a 1.1-1.4 s snapshot burns about that much
-  CPU itself. A gap that matches it is reported as `snapshot-cost` (`info`), and every stall
+  CPU itself. A gap whose extra wall time that CPU also accounts for (under the stall threshold left idle)
+  is reported as `snapshot-cost` (`info`); a long gap the CPU cannot explain stays a suspicion, and every stall
   record carries `snapshot_cpu_ms` and `app_cpu_excess_ms`.
 - One run is one oracle engine and one set of target notes across relaunches, so a name is
   reported once per run, not once per launch.

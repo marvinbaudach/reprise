@@ -176,17 +176,17 @@ class BatchCompletionTests(unittest.TestCase):
         with self.log.open("a", encoding="utf-8") as handle:
             handle.write(line)
 
-    def executor(self, snapshots, *, on_click=None):
+    def executor(self, snapshots, *, on_click=None, on_scroll=None):
         transport = TimingTransport(snapshots)
-        if on_click is not None:
-            call = transport.call
+        hooks = {"click": on_click, "scroll": on_scroll}
+        call = transport.call
 
-            def traced(tool, payload):
-                if tool == "click":
-                    on_click()
-                return call(tool, payload)
+        def traced(tool, payload):
+            if hooks.get(tool) is not None:
+                hooks[tool]()
+            return call(tool, payload)
 
-            transport.call = traced
+        transport.call = traced
         return CuaExecutor(
             transport,
             pid=os.getpid(),
@@ -236,6 +236,27 @@ class BatchCompletionTests(unittest.TestCase):
         # has logged nothing.
         executor = self.executor([raw_snapshot()] * 4)
         executor.execute_evidence(ActionEvidence.activate("Target"))
+
+        result, sleep = self.wait(executor, seconds=0.001)
+
+        self.assertFalse(result.evidence.operation_logged_complete)
+        self.assertIn(
+            "missing-waiting-feedback", {item.code for item in result.findings}
+        )
+        sleep.assert_called_once_with(0.001)
+
+    def test_a_completion_logged_during_an_unrelated_step_does_not_end_a_later_wait(
+        self,
+    ) -> None:
+        # An earlier save's line can arrive while the deck scrolls. Only a step
+        # that can start a batch - an activation - hands its completion to the
+        # waits that follow it.
+        executor = self.executor(
+            [raw_snapshot()] * 6,
+            on_scroll=lambda: self.logged(f"INFO {BATCH_COMPLETED_MARKER}\n"),
+        )
+        executor.execute_evidence(ActionEvidence.activate("Target"))
+        executor.execute(ScrollAction("state-1", "down", 1, "page"))
 
         result, sleep = self.wait(executor, seconds=0.001)
 
