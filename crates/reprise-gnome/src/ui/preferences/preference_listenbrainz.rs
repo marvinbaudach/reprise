@@ -428,7 +428,12 @@ fn submitted_count(conn: &Rc<Db>) -> usize {
 mod tests {
     use super::*;
 
+    /// The labels of the buttons a user can see: a hidden row, such as the
+    /// set-aside row before any listen is set aside, offers nothing.
     fn collect_button_labels(widget: &gtk4::Widget, labels: &mut Vec<String>) {
+        if !widget.is_visible() {
+            return;
+        }
         if let Some(button) = widget.downcast_ref::<gtk4::Button>() {
             if let Some(label) = button.label().filter(|label| !label.is_empty()) {
                 labels.push(label.to_string());
