@@ -253,13 +253,21 @@ pub(super) fn refresh_one_in(params: RefreshOneParams<'_, '_>) -> Result<(), Pip
     });
     abort_if_requested(abort)?;
 
-    // Before the write lock: this may fetch an image.
-    let image_url = adoptable_image_url(
+    // Before the write lock: this may fetch an image. The step is announced
+    // right before that fetch, so the label is true while the user waits; a
+    // refresh with nothing to fetch announces it at the lock below instead.
+    let mut announced = false;
+    let image = adoptable_image_url(
         conn,
         feed_fetcher,
         subscription.image_url.as_deref(),
         read.feed.image_url.as_deref(),
+        &mut || {
+            announced = true;
+            on_progress(SyncProgress::FetchingArtwork);
+        },
     );
+    abort_if_requested(abort)?;
 
     // Take the write lock before the active read. This makes removal from a
     // second connection wait or fail before the check instead of committing
@@ -273,7 +281,9 @@ pub(super) fn refresh_one_in(params: RefreshOneParams<'_, '_>) -> Result<(), Pip
     if !active {
         return Err(PipelineError::SubscriptionNotFound);
     }
-    on_progress(SyncProgress::FetchingArtwork);
+    if !announced {
+        on_progress(SyncProgress::FetchingArtwork);
+    }
     abort_if_requested(abort)?;
     if let Some(url) = read.resolved_channel_url.as_deref() {
         adopt_resolved_channel_url(&transaction, subscription.id, url)?;
@@ -323,14 +333,21 @@ pub(super) fn refresh_one_in(params: RefreshOneParams<'_, '_>) -> Result<(), Pip
         subscription.id,
         now,
         FetchSuccess {
-            etag: response.and_then(|value| value.etag.as_deref()),
-            last_modified: response.and_then(|value| value.last_modified.as_deref()),
+            // A refresh that declined the feed's image only because artwork
+            // loading is off must read the body again once it is on, so it
+            // keeps the validators it would be answered `304` with.
+            etag: response
+                .and_then(|value| value.etag.as_deref())
+                .filter(|_| !image.declined_while_gate_closed),
+            last_modified: response
+                .and_then(|value| value.last_modified.as_deref())
+                .filter(|_| !image.declined_while_gate_closed),
             title: match subscription.kind {
                 PodcastKind::Rss => read.feed.title.as_deref(),
                 PodcastKind::Youtube => crate::podcasts::youtube::subscription_title(&read.feed),
             },
             author: read.feed.author.as_deref(),
-            image_url,
+            image_url: image.url,
         },
     )?;
     abort_if_requested(abort)?;
@@ -383,11 +400,18 @@ fn adoptable_image_url<'a>(
     feed_fetcher: &dyn FeedFetcher,
     stored: Option<&str>,
     reported: Option<&'a str>,
-) -> Option<&'a str> {
+    before_fetch: &mut dyn FnMut(),
+) -> AdoptedImage<'a> {
     use crate::remote_image::{resolve, CacheScope, ImageOutcome};
-    let new = reported?;
+    let Some(new) = reported else {
+        return AdoptedImage::default();
+    };
+    let adopt = AdoptedImage {
+        url: Some(new),
+        declined_while_gate_closed: false,
+    };
     let Some(old) = stored.filter(|old| old.trim() != new.trim()) else {
-        return Some(new);
+        return adopt;
     };
     let scope = CacheScope::Persistent;
     let mut never = |_: &str| Err("cache-only lookup must not fetch".to_owned());
@@ -395,16 +419,33 @@ fn adoptable_image_url<'a>(
         resolve(Some(old), scope, false, &mut never),
         ImageOutcome::Cached(_)
     ) {
-        return Some(new);
+        return adopt;
     }
-    let allowed = crate::online_sources::network_allowed_in(conn, &crate::modules::ARTWORK_MODULE)
-        .unwrap_or(false);
+    let allowed =
+        crate::online_sources::network_allowed_or_off_in(conn, &crate::modules::ARTWORK_MODULE);
     match resolve(Some(new), scope, allowed, &mut |url| {
+        before_fetch();
         feed_fetcher.fetch_artwork(url)
     }) {
-        ImageOutcome::Cached(_) | ImageOutcome::Fetched(_) => Some(new),
-        ImageOutcome::NotAllowed | ImageOutcome::NoUrl | ImageOutcome::FetchFailed => None,
+        ImageOutcome::Cached(_) | ImageOutcome::Fetched(_) => adopt,
+        // Only a closed gate is worth re-reading the body for. A failed fetch
+        // keeps the validators, so a permanently unfetchable image is retried
+        // when the feed body changes, not on every refresh.
+        ImageOutcome::NotAllowed => AdoptedImage {
+            url: None,
+            declined_while_gate_closed: true,
+        },
+        ImageOutcome::NoUrl | ImageOutcome::FetchFailed => AdoptedImage::default(),
     }
+}
+
+/// What [`adoptable_image_url`] decided for a refresh.
+#[derive(Clone, Copy, Debug, Default)]
+struct AdoptedImage<'a> {
+    /// The URL to store, or `None` to keep the stored one.
+    url: Option<&'a str>,
+    /// The feed's new image was declined only because artwork loading is off.
+    declined_while_gate_closed: bool,
 }
 
 /// Records this subscription's refresh cost on the summary and logs it, so a
