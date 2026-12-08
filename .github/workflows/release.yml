@@ -482,7 +482,7 @@ jobs:
       # scripts/android-build.sh refuses any other.
       - name: Install the pinned Rust toolchain and Android targets
         run: |
-          cd android
+          cd android || exit 1
           rustup toolchain install
           rustc --version
 
