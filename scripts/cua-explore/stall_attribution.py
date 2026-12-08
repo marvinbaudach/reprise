@@ -15,11 +15,28 @@ APP_BUSY_MIN_CPU_SHARE = 0.10
 HOST_LOADED_PER_CPU = 1.0
 
 
+def baseline_snapshot_cpu_ms(
+    snapshot_ms: Sequence[int], activity: Sequence[Mapping[str, Any]]
+) -> int | None:
+    """The app CPU the step's cheapest snapshot cost, or None when unmeasured.
+
+    The app serves the accessibility walk itself, so a snapshot burns app CPU in
+    proportion to the tree it walks: on a real deck run a 1.1-1.4 s snapshot
+    measured 1.0-1.3 s of it. That is the harness's cost, and it is the same
+    sample whose duration is the gap baseline.
+    """
+    if not snapshot_ms or len(activity) != len(snapshot_ms):
+        return None
+    cpu_ms = activity[snapshot_ms.index(min(snapshot_ms))].get("app_cpu_ms")
+    return round(cpu_ms) if _is_number(cpu_ms) else None
+
+
 def response_gap_findings(
     *,
     sample_gaps_ms: Sequence[int],
     snapshot_ms: Sequence[int],
     response_gaps: Sequence[Mapping[str, Any]],
+    snapshot_cpu_ms: int | None = None,
 ) -> list[dict[str, Any]]:
     """Return finding records for every non-harness stall attribution."""
 
@@ -44,6 +61,7 @@ def response_gap_findings(
 
     groups: dict[str, list[dict[str, Any]]] = {
         "app-process-cpu": [],
+        "snapshot-cost": [],
         "loaded-host": [],
         "blocking-round-trip-suspected": [],
         "app-cpu-measurement-unavailable": [],
@@ -70,7 +88,14 @@ def response_gap_findings(
         if not _is_number(cpu_ms):
             groups["app-cpu-measurement-unavailable"].append(sample)
         elif cpu_ms >= app_threshold_ms:
-            groups["app-process-cpu"].append(sample)
+            # Judge the CPU the gap spent beyond what the step's cheapest
+            # snapshot costs; a gap that only matches it is the snapshot itself.
+            excess_ms = cpu_ms - (snapshot_cpu_ms or 0)
+            sample["app_cpu_excess_ms"] = round(excess_ms)
+            if excess_ms >= app_threshold_ms:
+                groups["app-process-cpu"].append(sample)
+            else:
+                groups["snapshot-cost"].append(sample)
         elif (
             _is_number(sample.get("host_load_1m"))
             and host_threshold is not None
@@ -82,6 +107,7 @@ def response_gap_findings(
 
     shared = {
         "baseline_ms": round(baseline_ms),
+        "snapshot_cpu_ms": snapshot_cpu_ms,
         "gaps_ms": list(sample_gaps_ms),
     }
     specifications = {
@@ -90,6 +116,12 @@ def response_gap_findings(
             "warning",
             0.8,
             "Observation sampling found long response gaps while the app process was computing.",
+        ),
+        "snapshot-cost": (
+            "snapshot-cost",
+            "info",
+            0.7,
+            "Long response gaps used no more app CPU than the step's cheapest snapshot; the harness's own accessibility walk is the cost, not a product finding.",
         ),
         "loaded-host": (
             "environment-load-hint",

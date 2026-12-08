@@ -554,12 +554,11 @@ What is still open:
   0.34.0 `Edit tags…` answers `element_bounds_unavailable` and the MPX fallback times out,
   so the plan clicks it by pixel. The other items of that menu are not exercised, and the
   pixel click has not been compared with the driver's own on 0.34.1.
-- Two oracles misfire on the Add filter popover, three times each per run. Both file their
-  finding as an error that blocks the gate (`blocks_gate: true`); the deck itself is advisory
-  (`automatic_gate` is always false) and the mission completes. `misrouted-click` reads the
-  facet name that appears after "Add filter" as a different click, and `invisible-actionable`
-  flags the rows of a scrolled popover list, which the tree reports below the window. Neither
-  is an app finding.
+- `misrouted-click` and `invisible-actionable` used to misfire on the Add filter popover
+  (#1503). Both are fixed in the oracle: a default selection or focus on a control that was
+  not on screen before the click is not a misroute, and an element below the fold of its
+  scroller, or inside a popup, is not outside the window. They are covered by recorded
+  snapshots, not by a rerun of the deck.
 - Ctrl+F did not close the search popover in any of the 2026-10-10 runs, although SEARCH-6
   says it toggles it. That was the app, not the injected key: a real X11 key did not close it
   either, because the window's `<Control>f` accelerator did not fire while the popover's entry
@@ -661,6 +660,37 @@ four attempts remain in the fault log.
 Each failure is counted in `summary.json → transport_faults` and reported once
 per run as `driver-transport-fault`. The point is the payload: one malformed
 frame killed a 20-minute run on 2026-08-10 and left nothing behind to diagnose.
+
+## Oracle noise the deck filters out (#1503)
+
+None of these changes what a run explores; each stops a harness artefact from reading as an
+app finding. All are proven against recorded snapshots or scripted evidence, none against a
+live app.
+
+- `invisible-actionable` is reported once per element, not per step. A control is outside
+  the window only when no window or popup (`popups`, matched by the element's centre) shows it
+  and it is not merely scrolled below the fold, that is under the window but within its
+  horizontal extent
+  (`oracle_visibility.py`). A control to the side of every surface is still reported.
+- `misrouted-click` counts only controls that were on screen before the click.
+- `row-selection-unobservable` (`info`) replaces `click-no-visible-effect` for a click on a row:
+  AT-SPI reports a row's `selected` as null, so the state signature cannot show a selection.
+  It also explains a silent wait, so no `missing-waiting-feedback` is added.
+- A wait that expects a status stops as soon as the app logs `tag-edit batch completed`
+  (`completion_log.py`; the log is the app's `app-N.log`), draws no
+  `missing-waiting-feedback`, and counts as the progress probe of the batch audit
+  (`completion_logged` on the trace). The line is a contract with
+  `tag_save_refresh.rs`; a test fails if the source stops emitting it.
+- `main-loop-stall` is attributed to app CPU only beyond what the step's cheapest snapshot
+  cost: the app serves the accessibility walk, so a 1.1-1.4 s snapshot burns about that much
+  CPU itself. A gap that matches it is reported as `snapshot-cost` (`info`), and every stall
+  record carries `snapshot_cpu_ms` and `app_cpu_excess_ms`.
+- One run is one oracle engine and one set of target notes across relaunches, so a name is
+  reported once per run, not once per launch.
+
+Still needing a live app: the stale-token retry that fires but meets a stale token again on a
+live tree, and the scroll sweep that counts 0 pages when the scroll lands after the settle
+window.
 
 ## Oracles that never fire
 

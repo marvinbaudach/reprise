@@ -248,6 +248,37 @@ class DeterministicTargetTests(unittest.TestCase):
         self.assertEqual(evidence["chosen"], chosen["frame"])
         self.assertLessEqual(len(evidence["alternatives"]), 8)
 
+    def test_a_relaunched_executor_does_not_repeat_the_runs_findings(self) -> None:
+        # The runner builds one executor per app launch. A name already reported
+        # in an earlier launch is still one finding for the run (#1503).
+        engine = OracleEngine()
+        notes: dict = {}
+        executors = [
+            CuaExecutor(
+                RecordedTransport(self.raw),
+                pid=1,
+                window_id=2,
+                session="relaunch",
+                settle_delays=(),
+                oracle_engine=engine,
+                ambiguity_notes=notes,
+            )
+            for _launch in range(2)
+        ]
+
+        codes = [
+            [
+                item.code
+                for item in executor.execute_evidence(
+                    ActionEvidence.activate("☆", expect_effect="idempotent")
+                ).findings
+            ]
+            for executor in executors
+        ]
+
+        self.assertEqual(codes[0].count("ambiguous-accessible-name"), 1)
+        self.assertEqual(codes[1].count("ambiguous-accessible-name"), 0)
+
     def test_null_actions_do_not_end_the_run(self) -> None:
         raw = load_fixture(AMBIGUOUS_CELLS)
         for item in raw["elements"]:

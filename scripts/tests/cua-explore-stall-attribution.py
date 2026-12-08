@@ -70,7 +70,60 @@ class ScriptedActivityProbe:
         return {"gap_ms": gap_ms, **next(self.samples)}
 
 
+class SequencedActivityProbe:
+    """Replays one CPU sample per get_window_state: before, after, settled."""
+
+    def __init__(self, *cpu_ms: int) -> None:
+        self.samples = iter(cpu_ms)
+
+    def start(self):
+        return None
+
+    def finish(self, started, *, gap_ms):
+        return {
+            "gap_ms": gap_ms,
+            "app_cpu_ms": next(self.samples),
+            "host_load_1m": 1.0,
+            "host_cpu_count": 8,
+        }
+
+
 class StallAttributionTests(unittest.TestCase):
+    def run_scripted(self, *cpu_ms: int):
+        executor = CuaExecutor(
+            DelayedSnapshotTransport(),
+            pid=1234,
+            window_id=7,
+            session="stall-attribution",
+            settle_delays=(0.0,),
+        )
+        executor.activity_probe = SequencedActivityProbe(*cpu_ms)
+        return executor.execute_evidence(ActionEvidence.connectivity("online"))
+
+    def test_cpu_the_snapshot_itself_costs_is_reported_apart_from_a_stall(self) -> None:
+        # The app serves the accessibility walk, so a snapshot burns app CPU. The
+        # cheapest snapshot of the step cost 700 ms of it; the slow one 760 ms.
+        result = self.run_scripted(0, 700, 760)
+
+        codes = {finding.code for finding in result.findings}
+        self.assertNotIn("main-loop-stall", codes)
+        cost = next(item for item in result.findings if item.code == "snapshot-cost")
+        self.assertEqual(cost.severity, "info")
+        self.assertEqual(cost.evidence["attribution"], "snapshot-cost")
+        self.assertEqual(cost.evidence["snapshot_cpu_ms"], 700)
+        self.assertEqual(cost.evidence["gap_samples"][0]["app_cpu_excess_ms"], 60)
+
+    def test_cpu_beyond_the_snapshot_cost_is_still_a_main_loop_stall(self) -> None:
+        # The control arm: the same slow snapshot with 300 ms of CPU above the
+        # cheapest one's.
+        result = self.run_scripted(0, 700, 1000)
+
+        stall = next(item for item in result.findings if item.code == "main-loop-stall")
+        self.assertEqual(stall.evidence["attribution"], "app-process-cpu")
+        self.assertEqual(stall.evidence["snapshot_cpu_ms"], 700)
+        self.assertEqual(stall.evidence["gap_samples"][0]["app_cpu_excess_ms"], 300)
+        self.assertNotIn("snapshot-cost", {item.code for item in result.findings})
+
     def run_gap(self, *, app_cpu_ms: int | None, host_load_1m: float):
         executor = CuaExecutor(
             DelayedSnapshotTransport(),

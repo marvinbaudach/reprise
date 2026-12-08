@@ -2,6 +2,7 @@
 """UX oracle and deterministic explorer tests for cua-explore."""
 
 import dataclasses
+import json
 import pathlib
 import sys
 import unittest
@@ -9,12 +10,14 @@ import unittest
 
 REPO_ROOT = pathlib.Path(__file__).resolve().parents[2]
 EXPLORE_ROOT = REPO_ROOT / "scripts" / "cua-explore"
+FIXTURES = REPO_ROOT / "scripts" / "tests" / "fixtures"
 sys.path.insert(0, str(EXPLORE_ROOT))
 
 from protocol import load_mission  # noqa: E402
 from oracles import ActionEvidence, Frame, OracleEngine  # noqa: E402
 from explorer import DeterministicExplorer  # noqa: E402
 from cua_explore_snapshots import element, snapshot  # noqa: E402
+from oracles import normalize_snapshot  # noqa: E402
 
 
 class UxOracleTests(unittest.TestCase):
@@ -59,7 +62,8 @@ class UxOracleTests(unittest.TestCase):
 
     def test_an_action_outside_window_and_popup_is_still_reported(self) -> None:
         state = dataclasses.replace(
-            snapshot([element(1, "Genre", x=300, y=1400)]),
+            # Beside the window, so it is not scrolled content below the fold.
+            snapshot([element(1, "Genre", x=1500, y=300)]),
             popups=(Frame(250, 850, 200, 200),),
         )
 
@@ -69,11 +73,11 @@ class UxOracleTests(unittest.TestCase):
         )
 
     def test_an_action_only_grazing_a_popup_edge_is_still_reported(self) -> None:
-        # Centre membership, not overlap: x 1190-1290 touches the popup at 1280-1480
-        # but its centre is outside it, and it is outside the window.
+        # Centre membership, not overlap: x 1250-1350 touches the popup at 1330-1530
+        # but its centre is outside it, and it is beside the window.
         state = dataclasses.replace(
-            snapshot([element(1, "Genre", x=1190, y=900, w=100)]),
-            popups=(Frame(1280, 850, 200, 200),),
+            snapshot([element(1, "Genre", x=1250, y=100, w=100)]),
+            popups=(Frame(1330, 50, 200, 200),),
         )
 
         self.assertEqual(
@@ -131,6 +135,84 @@ class UxOracleTests(unittest.TestCase):
         )
 
         self.assertIn("misrouted-click", {finding.code for finding in findings})
+
+    def test_a_control_scrolled_below_the_fold_is_not_invisible(self) -> None:
+        # Verbatim from the 0.1.388 deck (hover-affordance-sweep, seed 29): the
+        # window spans y 150-1150 and "Show more top tracks" sits at y=1160 inside
+        # the My Stats scroller. It was reported on 25 consecutive steps.
+        raw = json.loads(
+            (FIXTURES / "deck-2026-12-07-stats-below-fold.json").read_text(
+                encoding="utf-8"
+            )
+        )
+        state = normalize_snapshot(raw, state_id="s", captured_ms=0)
+
+        self.assertEqual(self.engine.inspect_snapshot(state), [])
+
+    def test_a_control_right_of_the_window_is_still_invisible_when_nothing_scrolls_it(
+        self,
+    ) -> None:
+        # The control arm of the fold rule: only a vertical overflow that stays
+        # within the window's own columns is scrolled content.
+        state = snapshot([element(1, "Hidden Save", x=1500, y=900)])
+
+        findings = self.engine.inspect_snapshot(state)
+
+        self.assertEqual([item.code for item in findings], ["invisible-actionable"])
+
+    def test_a_row_click_that_changes_nothing_visible_is_unobservable_not_dead(
+        self,
+    ) -> None:
+        # AT-SPI reports a list row's `selected` as null, so selecting it leaves
+        # the state signature alone (#1503): nothing visible changed, which is not
+        # evidence that nothing happened.
+        rows = [element(1, "Track A", role="row"), element(2, "Track B", role="row")]
+        before = snapshot(rows)
+        after = snapshot(
+            [element(3, "Track A", role="row"), element(4, "Track B", role="row")],
+            state_id="after",
+        )
+
+        findings = self.engine.analyze(
+            ActionEvidence.activate("Track B", dispatch="px", effect="unverifiable"),
+            before,
+            after,
+        )
+
+        self.assertEqual([item.code for item in findings], ["row-selection-unobservable"])
+        self.assertEqual(findings[0].severity, "info")
+
+    def test_a_silent_row_click_does_not_owe_waiting_feedback_either(self) -> None:
+        rows = [element(1, "Track A", role="row")]
+        before = snapshot(rows)
+        after = snapshot([element(2, "Track A", role="row")], state_id="after")
+
+        findings = self.engine.analyze(
+            ActionEvidence.activate(
+                "Track A",
+                dispatch="px",
+                effect="unverifiable",
+                first_change_ms=None,
+                observation_ms=5000,
+            ),
+            before,
+            after,
+        )
+
+        self.assertEqual([item.code for item in findings], ["row-selection-unobservable"])
+
+    def test_a_button_click_that_changes_nothing_is_still_reported(self) -> None:
+        # The control arm: only a row's silence is unobservable.
+        before = snapshot([element(1, "Refresh")])
+        after = snapshot([element(2, "Refresh")], state_id="after")
+
+        findings = self.engine.analyze(
+            ActionEvidence.activate("Refresh", dispatch="px", effect="unverifiable"),
+            before,
+            after,
+        )
+
+        self.assertEqual([item.code for item in findings], ["click-no-visible-effect"])
 
     def test_a_snapshot_without_screenshot_dimensions_is_judged_by_the_window(
         self,

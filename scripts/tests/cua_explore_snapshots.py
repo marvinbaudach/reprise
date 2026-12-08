@@ -27,8 +27,12 @@ def window_element(x=0, y=0, w=1200, h=800, **extra):
     }
 
 
-def snapshot(elements, *, state_id="state", width=1200, height=800, window=True):
+def snapshot(
+    elements, *, state_id="state", width=1200, height=800, window=True, popups=None
+):
     raw = {"structuredContent": {"elements": list(elements)}}
+    if popups is not None:
+        raw["structuredContent"]["popups"] = list(popups)
     if width is not None and height is not None:
         raw["screenshot_width"] = width
         raw["screenshot_height"] = height

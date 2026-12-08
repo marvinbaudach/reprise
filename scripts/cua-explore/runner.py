@@ -33,7 +33,8 @@ from protocol import (
     load_mission,
 )
 from report import RunReport
-from oracles import Finding
+from completion_log import CompletionLog
+from oracles import Finding, OracleEngine
 from search_results import result_elements
 from ui_vocabulary import BUSY_ROLES, BUSY_WORDS
 from workload_audit import (
@@ -336,8 +337,14 @@ def launch_executor(
     report: RunReport,
     hover_geometry: Any | None = None,
     geometry_measurements: list[dict[str, Any]] | None = None,
+    shared_state: Mapping[str, Any] | None = None,
 ) -> tuple[int, int, int, WindowGeometry, CuaExecutor]:
-    """Start one app generation, apply mission geometry, then build its executor."""
+    """Start one app generation, apply mission geometry, then build its executor.
+
+    `shared_state` carries what one run keeps however often the app is
+    relaunched: the oracle engine and target resolver notes that report a name
+    once, and the reader of the app's logs.
+    """
     pid, window_id, generation = lifecycle_action()
     window_setup = apply_window_size(
         transport,
@@ -375,6 +382,7 @@ def launch_executor(
         generation=generation,
         geometry_measurements=geometry_measurements,
         column_headers=workloads_click_column_headers(mission.workloads),
+        **(shared_state or {}),
     )
     return pid, window_id, generation, window_origin, executor
 
@@ -446,6 +454,11 @@ def run(args: argparse.Namespace) -> int:
         agent_context = contextlib.nullcontext(explorer)
 
     gateway = ActionGateway(mission)
+    shared_state = {
+        "oracle_engine": OracleEngine(),
+        "ambiguity_notes": {},
+        "completion_log": CompletionLog(lambda: lifecycle.log_paths[-1:]),
+    }
     finished = False
     incomplete_reason: str | None = None
     executor: Any = None
@@ -457,6 +470,7 @@ def run(args: argparse.Namespace) -> int:
             args=args,
             report=report,
             geometry_measurements=geometry_measurements,
+            shared_state=shared_state,
         )
         observation = executor.observe()
         hover_geometry = None
@@ -612,6 +626,7 @@ def run(args: argparse.Namespace) -> int:
                         report=report,
                         hover_geometry=hover_geometry,
                         geometry_measurements=geometry_measurements,
+                        shared_state=shared_state,
                     )
                     observation = executor.observe()
                     report.add_step(
@@ -663,6 +678,8 @@ def run(args: argparse.Namespace) -> int:
                     )
                 if any(_snapshot_has_busy_state(item) for item in result.settled):
                     trace = dataclasses.replace(trace, after_busy=True)
+                if result.evidence.operation_logged_complete:
+                    trace = dataclasses.replace(trace, completion_logged=True)
                 traces.append(
                     trace
                 )
