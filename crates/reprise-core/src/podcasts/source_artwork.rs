@@ -223,7 +223,7 @@ mod tests {
         );
     }
 
-    /// Maps each test host name to its own address, like DNS would.
+    /// Maps each test host name to its own address, like DNS would; an IP literal maps to itself.
     #[derive(Debug)]
     struct NamedResolver {
         hosts: Vec<(&'static str, SocketAddr)>,
@@ -237,6 +237,12 @@ mod tests {
             _timeout: ureq::unversioned::transport::NextTimeout,
         ) -> Result<ureq::unversioned::resolver::ResolvedSocketAddrs, ureq::Error> {
             let mut addresses = self.empty();
+            if let (Some(ip), Some(port)) = (
+                uri.host().and_then(|host| host.parse::<IpAddr>().ok()),
+                uri.port_u16(),
+            ) {
+                addresses.push(SocketAddr::new(ip, port));
+            }
             for (name, address) in &self.hosts {
                 if uri.host() == Some(name) {
                     addresses.push(*address);
@@ -251,7 +257,8 @@ mod tests {
 
     /// Serves canned responses by request path and counts the connections it accepted.
     fn serve(routes: Vec<(&'static str, String)>) -> (u16, Arc<AtomicUsize>) {
-        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        // Wildcard bind: a leaked hop to 127.0.0.2 must reach this listener to be counted.
+        let listener = std::net::TcpListener::bind("0.0.0.0:0").unwrap();
         let port = listener.local_addr().unwrap().port();
         let accepted = Arc::new(AtomicUsize::new(0));
         let counter = accepted.clone();
@@ -329,16 +336,39 @@ mod tests {
 
         let result = fetch_with_resolver(&url, resolver, only_server_address);
 
-        assert!(matches!(
-            result,
-            Err(PodcastError::Parse(message))
-                if message == "source artwork resolved to a non-public address"
-        ));
         assert_eq!(
             accepted.load(Ordering::SeqCst),
             1,
             "only the first hop connects"
         );
+        assert!(matches!(
+            result,
+            Err(PodcastError::Parse(message))
+                if message == "source artwork resolved to a non-public address"
+        ));
+    }
+
+    #[test]
+    fn source_artwork_refuses_a_redirect_to_an_ip_literal() {
+        let (port, accepted) = serve(vec![("/show.jpg", redirect("http://127.0.0.2:{port}/"))]);
+        let resolver = NamedResolver {
+            hosts: vec![("feed.example.test", ([127, 0, 0, 1], port).into())],
+        };
+        let url =
+            validate_remote_url(&format!("http://feed.example.test:{port}/show.jpg")).unwrap();
+
+        let result = fetch_with_resolver(&url, resolver, only_server_address);
+
+        assert_eq!(
+            accepted.load(Ordering::SeqCst),
+            1,
+            "only the first hop connects"
+        );
+        assert!(matches!(
+            result,
+            Err(PodcastError::Parse(message))
+                if message == "source artwork resolved to a non-public address"
+        ));
     }
 
     #[test]
