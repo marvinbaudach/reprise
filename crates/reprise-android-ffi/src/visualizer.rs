@@ -4,6 +4,7 @@
 //! whose module doc describes the record format the phone reads.
 
 mod adopted_shape_hold;
+mod analysis_worker;
 mod clock;
 mod diagnostics;
 mod frame;
@@ -20,6 +21,7 @@ use reprise_core::playback::{BassPressure, BassPressureDetector, SPECTRUM_BAND_C
 use reprise_core::visuals::{spectrum_frame_from_bands, VisualEngine};
 
 use adopted_shape_hold::{AdoptedShapeHold, HoldPhase, HoldVerdict, ReleaseReason};
+use analysis_worker::AnalysisWorker;
 pub(crate) use clock::MonotonicClock;
 use clock::SystemMonotonicClock;
 pub use diagnostics::AndroidVisualizerEvent;
@@ -159,14 +161,16 @@ enum PlaybackIntent {
 #[derive(uniffi::Object)]
 pub struct AndroidVisualEngine {
     state: Mutex<VisualState>,
-    live_audio: Mutex<Option<LiveAudioState>>,
+    live_audio: Arc<Mutex<Option<LiveAudioState>>>,
     // A shape [`AndroidVisualEngine::adopt_shape`] could not seed into a live
     // processor yet because none exists (the engine is fresh and no PCM has
     // arrived). Applied the moment `live_processor_for_stream` creates one.
     // Lock order: `live_audio`, then this, then `state` — the same "audio
     // before display" order the rest of this module already keeps.
     pending_shape_seed: Mutex<Option<[f32; SPECTRUM_BAND_COUNT]>>,
-    stream_generation: AtomicU64,
+    stream_generation: Arc<AtomicU64>,
+    // Runs the FFT off the display tick; see [`analysis_worker`].
+    analysis: AnalysisWorker,
     dropped_audio_frames: AtomicU64,
     first_pcm: FirstPcmProbe,
     clock: Arc<dyn MonotonicClock>,
@@ -419,6 +423,7 @@ impl AndroidVisualEngine {
             return false;
         };
         live_audio.buffer_pcm_i16(&bytes[..byte_count], frame_bytes, channel_count);
+        self.analysis.note_pcm_buffered();
 
         if self.current_stream_generation() != stream_generation {
             let current_generation = self.current_stream_generation();
@@ -523,8 +528,7 @@ impl AndroidVisualEngine {
     /// the stored frame that the adopted-shape grace held back, on the first
     /// tick after the grace expires.
     pub fn tick(&self) -> bool {
-        // Keep the same lock order as live PCM ingestion: audio before display.
-        let mut live_audio_slot = self.lock_live_audio();
+        // Never takes the `live_audio` lock: the worker analyzes under it.
         let mut state = self.lock();
         let stream_generation = self.current_stream_generation();
         let now = self.clock.now();
@@ -532,17 +536,16 @@ impl AndroidVisualEngine {
         state.last_visual_tick_at = now;
         reconcile_stream_generation(&mut state, stream_generation, now);
 
-        let live_frame = state.playing.then(|| {
-            live_audio_slot.as_mut().and_then(|live_audio| {
-                if live_audio.stream_generation != stream_generation {
-                    live_audio.reset();
-                    live_audio.stream_generation = stream_generation;
-                    return None;
-                }
-                live_audio.analyze_elapsed(elapsed)
-            })
-        });
-        let live_frame = live_frame.flatten();
+        // The frame shown is the latest the worker has finished; a tick that
+        // finds none holds the previous one. A paused tick shows none and
+        // forgets what the worker finished.
+        let live_frame = if state.playing {
+            self.analysis.submit(elapsed);
+            self.analysis.take_ready(stream_generation)
+        } else {
+            self.analysis.discard_ready();
+            None
+        };
         let mut ingested_live_frame = false;
         let analyzed_live_frame = if let Some(live_frame) = live_frame {
             state.stored_frame_grace.clear();
@@ -582,9 +585,11 @@ impl AndroidVisualEngine {
         {
             // A new stream that delivers no PCM never runs the window that
             // `evaluate` counts in samples, so the clock ends the hold.
-            let smoother_mean = live_audio_slot
-                .as_ref()
-                .map(|live_audio| diagnostics::mean(&live_audio.bands));
+            // Absent while the worker holds the slot: a diagnostic, not worth a wait.
+            let smoother_mean = self.try_lock_live_audio().and_then(|slot| {
+                slot.as_ref()
+                    .map(|live_audio| diagnostics::mean(&live_audio.bands))
+            });
             state.report_hold_release(ReleaseReason::NoSignalTimeout, now, smoother_mean);
             let playing = state.playing;
             let has_audio = state.has_audio(now);
@@ -647,6 +652,8 @@ impl Default for AndroidVisualEngine {
 impl AndroidVisualEngine {
     fn with_monotonic_clock(clock: Arc<dyn MonotonicClock>) -> Self {
         let now = clock.now();
+        let live_audio = Arc::new(Mutex::new(None));
+        let stream_generation = Arc::new(AtomicU64::new(0));
         Self {
             state: Mutex::new(VisualState {
                 engine: VisualEngine::new(),
@@ -666,9 +673,10 @@ impl AndroidVisualEngine {
                 playback_intent: PlaybackIntent::Unknown,
                 last_visual_tick_at: now,
             }),
-            live_audio: Mutex::new(None),
+            analysis: AnalysisWorker::new(Arc::clone(&live_audio), Arc::clone(&stream_generation)),
+            live_audio,
             pending_shape_seed: Mutex::new(None),
-            stream_generation: AtomicU64::new(0),
+            stream_generation,
             dropped_audio_frames: AtomicU64::new(0),
             first_pcm: FirstPcmProbe::default(),
             clock,
