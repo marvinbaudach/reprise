@@ -2,7 +2,7 @@
 slug: everything-sync-ledger
 worktree: /home/marvin/Projects/reprise-everything-sync-ledger
 branch: feature/everything-sync-ledger
-phase: refactored
+phase: shipped
 codex_session:
 created: 2026-12-07
 ---
