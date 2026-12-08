@@ -253,6 +253,14 @@ pub(super) fn refresh_one_in(params: RefreshOneParams<'_, '_>) -> Result<(), Pip
     });
     abort_if_requested(abort)?;
 
+    // Before the write lock: this may fetch an image.
+    let image_url = adoptable_image_url(
+        conn,
+        feed_fetcher,
+        subscription.image_url.as_deref(),
+        read.feed.image_url.as_deref(),
+    );
+
     // Take the write lock before the active read. This makes removal from a
     // second connection wait or fail before the check instead of committing
     // between this snapshot and the episode writes.
@@ -322,7 +330,7 @@ pub(super) fn refresh_one_in(params: RefreshOneParams<'_, '_>) -> Result<(), Pip
                 PodcastKind::Youtube => crate::podcasts::youtube::subscription_title(&read.feed),
             },
             author: read.feed.author.as_deref(),
-            image_url: read.feed.image_url.as_deref(),
+            image_url,
         },
     )?;
     abort_if_requested(abort)?;
@@ -357,6 +365,46 @@ pub(super) fn refresh_one_in(params: RefreshOneParams<'_, '_>) -> Result<(), Pip
         SubscriptionOutcome::Refreshed,
     );
     Ok(())
+}
+
+/// `#1514`: the image URL a refresh may store for a show.
+///
+/// The artwork cache is keyed by the whole URL. A feed that reports another
+/// URL than the stored one (another host, or a CDN token in the query) would
+/// turn the show header and every episode row that falls back to the show
+/// image into a cache miss, and with artwork loading off the placeholder
+/// stays for good, against the promise that switching a module off never
+/// hides a cached image. So while the stored URL's image is on disk, the new
+/// URL replaces it only once its own image is on disk too: fetched here when
+/// artwork loading is on, never when it is off. The cache itself is left
+/// alone, so no entry can ever answer for a URL it was not fetched from.
+fn adoptable_image_url<'a>(
+    conn: &Connection,
+    feed_fetcher: &dyn FeedFetcher,
+    stored: Option<&str>,
+    reported: Option<&'a str>,
+) -> Option<&'a str> {
+    use crate::remote_image::{resolve, CacheScope, ImageOutcome};
+    let new = reported?;
+    let Some(old) = stored.filter(|old| old.trim() != new.trim()) else {
+        return Some(new);
+    };
+    let scope = CacheScope::Persistent;
+    let mut never = |_: &str| Err("cache-only lookup must not fetch".to_owned());
+    if !matches!(
+        resolve(Some(old), scope, false, &mut never),
+        ImageOutcome::Cached(_)
+    ) {
+        return Some(new);
+    }
+    let allowed = crate::online_sources::network_allowed_in(conn, &crate::modules::ARTWORK_MODULE)
+        .unwrap_or(false);
+    match resolve(Some(new), scope, allowed, &mut |url| {
+        feed_fetcher.fetch_artwork(url)
+    }) {
+        ImageOutcome::Cached(_) | ImageOutcome::Fetched(_) => Some(new),
+        ImageOutcome::NotAllowed | ImageOutcome::NoUrl | ImageOutcome::FetchFailed => None,
+    }
 }
 
 /// Records this subscription's refresh cost on the summary and logs it, so a
