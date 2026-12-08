@@ -316,6 +316,31 @@ fn a_refresh_fetches_only_a_bounded_number_of_episode_images() {
     }
 }
 
+/// Episodes that share one image URL must not each request it again after it
+/// failed: that would spend the whole budget on a single dead URL.
+#[test]
+fn a_shared_episode_image_that_fails_is_requested_once_per_refresh() {
+    let shared_old = "https://cdn.test/1554/shared-old.png";
+    let shared_new = "https://cdn.test/1554/shared-new.png";
+    let db = conn();
+    allow_artwork(&db);
+    let seed: Vec<(String, &str)> = (0..EPISODE_ARTWORK_FETCHES_PER_REFRESH)
+        .map(|n| (format!("g{n}"), shared_old))
+        .collect();
+    let seed: Vec<(&str, &str)> = seed.iter().map(|(g, u)| (g.as_str(), *u)).collect();
+    let id = subscribed_with(&db, &seed);
+    cache_image(shared_old, &png(1));
+    let moved: Vec<(&str, &str)> = seed.iter().map(|(g, _)| (*g, shared_new)).collect();
+    let feed = EpisodeFeed::new(&moved).failing(shared_new);
+
+    refresh(&db, id, &feed);
+
+    assert_eq!(feed.fetched.borrow().as_slice(), [shared_new]);
+    for (guid, _) in &seed {
+        assert_eq!(episode_image(&db, id, guid).as_deref(), Some(shared_old));
+    }
+}
+
 /// While the gate is closed the new image is declined, and the validator that
 /// would answer the next refresh with `304` must not be saved with it.
 #[test]

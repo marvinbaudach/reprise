@@ -52,6 +52,10 @@ pub(super) fn plan_episode_artwork(
     let stored = stored_image_urls(conn, subscription_id)?;
     let mut plan = EpisodeArtwork::default();
     let mut fetches = 0;
+    // Episodes often share one image (the show's). A URL that was tried and
+    // did not end up cached would otherwise be requested again by each of
+    // them, spending the whole budget on one dead URL.
+    let mut attempted: HashSet<String> = HashSet::new();
     for episode in episodes {
         let (Some(old), Some(new)) = (stored.get(&episode.guid), episode.image_url.as_deref())
         else {
@@ -64,6 +68,9 @@ pub(super) fn plan_episode_artwork(
             return Err(PipelineError::SyncAborted);
         }
         let adopted = adoptable_image_url(conn, Some(old), Some(new), &mut |url| {
+            if !attempted.insert(url.to_owned()) {
+                return Err("this refresh already tried that episode image".to_owned());
+            }
             if fetches >= EPISODE_ARTWORK_FETCHES_PER_REFRESH {
                 return Err("the episode artwork budget of this refresh is spent".to_owned());
             }
