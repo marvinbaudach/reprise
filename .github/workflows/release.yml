@@ -478,13 +478,13 @@ jobs:
         run: scripts/resolve-gradle-plugins.sh
 
       # A different rustc builds a different `.so`, so the Rust toolchain is
-      # pinned like the NDK below: android/rust-version.txt names it, and
+      # pinned like the NDK below: android/rust-toolchain.toml names it, and
       # scripts/android-build.sh refuses any other.
       - name: Install the pinned Rust toolchain and Android targets
         run: |
-          rust_version=$(tr -d '[:space:]' < android/rust-version.txt)
-          rustup toolchain install "$rust_version" --profile minimal \
-            --target aarch64-linux-android,x86_64-linux-android
+          cd android
+          rustup toolchain install
+          rustc --version
 
       # Only a push writes caches: a pull request's entries are scoped to its own
       # ref, and nothing else can read them. The save sits right behind the
@@ -519,7 +519,7 @@ jobs:
       # The runner image's preinstalled NDK moves with the image, and a
       # different NDK builds a different `.so`. android/ndk-version.txt pins
       # one (the Rust toolchain above is pinned the same way by
-      # android/rust-version.txt); installing it is a no-op where it is
+      # android/rust-toolchain.toml); installing it is a no-op where it is
       # already there.
       - name: Install the pinned Android NDK
         run: |
