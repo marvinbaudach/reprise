@@ -32,12 +32,22 @@ test('motion, the in-flow film, and social previews survive the production build
   assert.doesNotMatch(html, /product-gallery-hint|Use arrow keys, drag, or scroll/);
   assert.equal((html.match(/loading="eager"/g) ?? []).length, 2);
   assert.match(html, /property="og:title"/);
-  assert.match(
-    html,
-    /property="og:image"\s+content="https:\/\/marvinbaudach\.github\.io\/reprise\/media\/showroom\/gnome-library\.webp"/,
-  );
+  const shareUrl = 'https://marvinbaudach.github.io/reprise/media/share/reprise-share.jpg';
+  assert.match(html, new RegExp(`property="og:image"\\s+content="${shareUrl}"`));
+  assert.match(html, new RegExp(`name="twitter:image"\\s+content="${shareUrl}"`));
+  assert.match(html, /property="og:image:type" content="image\/jpeg"/);
+  assert.match(html, /property="og:image:width" content="1200"/);
+  assert.match(html, /property="og:image:height" content="630"/);
+  assert.match(html, /property="og:image:alt"/);
+  assert.match(html, /name="twitter:title"/);
+  assert.match(html, /name="twitter:description"/);
   assert.match(html, /property="og:url" content="https:\/\/marvinbaudach\.github\.io\/reprise\/"/);
   assert.match(html, /name="twitter:card" content="summary_large_image"/);
+  assert.match(html, /rel="apple-touch-icon" href="\/reprise\/brand\/apple-touch-icon\.png"/);
+
+  const image = await readFile(join(showroomRoot, 'dist', 'media', 'share', 'reprise-share.jpg'));
+  assert.deepEqual([...image.subarray(0, 3)], [0xff, 0xd8, 0xff], 'the preview is a JPEG');
+  assert.ok(image.length < 300 * 1024, 'WhatsApp drops preview images over 300 KB');
 });
 
 test('the Pages workflow runs the same showroom contract suite as local development', async () => {
