@@ -35,7 +35,7 @@ mod run;
 #[path = "strings_delete_cue.rs"]
 mod strings_cue;
 
-use run::run_delete;
+use run::{open_for_removal, run_delete, RemovalOpenError};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum DeleteMode {
@@ -244,9 +244,7 @@ fn start_worker(
         return;
     };
     let receiver = match one_shot_task::spawn("reprise-delete-tracks", move || {
-        reprise_core::db::Db::open_migrated(Some(&db_path))
-            .map_err(|error| error.to_string())
-            .map(|db| run_delete(&db, &tracks, mode))
+        open_for_removal(&db_path).map(|db| run_delete(&db, &tracks, mode))
     }) {
         Ok(receiver) => receiver,
         Err(error) => {
@@ -272,11 +270,18 @@ fn start_worker(
                 worker_started.elapsed().as_millis(),
             ),
             Err(error) => {
-                tracing::warn!(%error, "removal worker could not open database");
-                show_toast(
-                    &shared,
-                    &strings::text(strings::DELETE_DATABASE_UNAVAILABLE),
-                );
+                match error {
+                    RemovalOpenError::SchemaTooNew { found } => tracing::warn!(
+                        kind = error.kind(),
+                        found,
+                        "removal worker could not open database"
+                    ),
+                    RemovalOpenError::Other => tracing::warn!(
+                        kind = error.kind(),
+                        "removal worker could not open database"
+                    ),
+                }
+                show_toast(&shared, &strings::text(error.toast()));
             }
         }
     });
