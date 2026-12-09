@@ -195,6 +195,20 @@ def _audit_filter(
     }
 
 
+def _rows_landed_late(trace: ActionTrace, later: Sequence[ActionTrace]) -> bool:
+    """True when the next observation starts from rows this scroll never showed.
+
+    A scroll's after-state is read after a short settle window, so rows that
+    land later leave `after_rows == before_rows`. The following trace's
+    `before_rows` is the first observation made after that, and nothing else
+    ran in between, so a difference there is the scroll arriving late.
+    """
+
+    if not trace.before_rows or not later or not later[0].before_rows:
+        return False
+    return later[0].before_rows != trace.before_rows
+
+
 def _audit_scroll(workload: Mapping[str, Any], traces: Sequence[ActionTrace]) -> dict[str, Any]:
     required = int(workload.get("pages", 1))
     directions = tuple(str(item) for item in workload.get("directions", []))
@@ -205,12 +219,16 @@ def _audit_scroll(workload: Mapping[str, Any], traces: Sequence[ActionTrace]) ->
         "scroll-jump",
         "scroll-lost-selection",
     }
-    for trace in traces:
+    for index, trace in enumerate(traces):
         action = trace.action
         if action.get("kind") != "scroll":
             continue
         direction = str(action.get("direction", ""))
-        moved = trace.state_changed and trace.before_rows != trace.after_rows
+        # A late landing leaves the scroll's own signature unchanged, so
+        # `state_changed` cannot gate it.
+        moved = (
+            trace.state_changed and trace.before_rows != trace.after_rows
+        ) or _rows_landed_late(trace, traces[index + 1 :])
         clean = not rejected_findings.intersection(trace.finding_codes)
         if (
             direction in totals

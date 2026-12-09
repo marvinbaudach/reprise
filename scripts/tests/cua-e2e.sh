@@ -29,6 +29,7 @@ for pattern in \
   'cua_common_stop_driver' \
   'XDG_DATA_HOME=' \
   'XDG_CACHE_HOME=' \
+  'XDG_STATE_HOME="$root_profile/state"' \
   'GDK_BACKEND=x11' \
   'WAYLAND_DISPLAY=' \
   'REPRISE_AUDIO_SINK=fakesink'

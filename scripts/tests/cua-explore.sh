@@ -98,7 +98,8 @@ for required in \
   'GDK_BACKEND=x11' \
   'WAYLAND_DISPLAY=' \
   'XDG_DATA_HOME=' \
-  'XDG_CACHE_HOME='; do
+  'XDG_CACHE_HOME=' \
+  'XDG_STATE_HOME="$root_profile/state"'; do
   if ! rg --quiet --fixed-strings "$required" "$runner" scripts/cua-common/session.sh; then
     echo "exploratory runner is missing isolation contract: $required" >&2
     exit 1

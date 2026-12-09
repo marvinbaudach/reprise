@@ -437,6 +437,72 @@ class WorkloadEvidenceAdversarialTests(unittest.TestCase):
 
         self.assertFalse(audit_action_workload(0, workload, [trace])["complete"])
 
+    def scroll_sweep_complete(self, traces: list[ActionTrace]) -> bool:
+        workload = {"kind": "scroll-sweep", "directions": ["down"], "pages": 1}
+        return audit_action_workload(0, workload, traces)["complete"]
+
+    def test_scroll_whose_rows_land_after_the_settle_window_still_counts(self) -> None:
+        # The list moved, but only after the scroll's own after-state was read:
+        # the next observation starts from rows the scroll trace never saw.
+        page_one = (("Row 1", 100.0),)
+        page_two = (("Row 40", 100.0),)
+        traces = [
+            ActionTrace(
+                action={"kind": "scroll", "direction": "down", "by": "page"},
+                before_rows=page_one,
+                after_rows=page_one,
+                state_changed=False,
+            ),
+            ActionTrace(
+                action={"kind": "scroll", "direction": "down", "by": "page"},
+                before_rows=page_two,
+                after_rows=page_two,
+                state_changed=True,
+            ),
+        ]
+
+        self.assertTrue(self.scroll_sweep_complete(traces))
+
+    def test_scroll_that_moved_nothing_counts_zero_even_with_a_later_trace(self) -> None:
+        rows = (("Row 1", 100.0),)
+        traces = [
+            ActionTrace(
+                action={"kind": "scroll", "direction": "down", "by": "page"},
+                before_rows=rows,
+                after_rows=rows,
+                state_changed=True,
+            ),
+            ActionTrace(
+                action={"kind": "scroll", "direction": "down", "by": "page"},
+                before_rows=rows,
+                after_rows=rows,
+                state_changed=True,
+            ),
+        ]
+
+        self.assertFalse(self.scroll_sweep_complete(traces))
+
+    def test_late_landing_scroll_with_a_rejected_finding_still_counts_zero(self) -> None:
+        page_one = (("Row 1", 100.0),)
+        page_two = (("Row 40", 100.0),)
+        traces = [
+            ActionTrace(
+                action={"kind": "scroll", "direction": "down", "by": "page"},
+                before_rows=page_one,
+                after_rows=page_one,
+                finding_codes=("scroll-jump",),
+                state_changed=True,
+            ),
+            ActionTrace(
+                action={"kind": "activate", "target_label": "Songs"},
+                before_rows=page_two,
+                after_rows=page_two,
+                state_changed=True,
+            ),
+        ]
+
+        self.assertFalse(self.scroll_sweep_complete(traces))
+
     def test_offline_restart_rejects_lost_connectivity_status(self) -> None:
         mission = load_mission(EXPLORE_ROOT / "missions" / "offline-recovery.json")
         workload = mission.workloads[1]

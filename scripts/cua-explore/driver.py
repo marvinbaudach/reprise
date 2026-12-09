@@ -545,9 +545,15 @@ class CuaExecutor(MeasuredGeometry):
             target = self._target(fresh_raw, evidence.target_label)
         except DriverError:
             return response
-        return self.transport.call(
+        retried = self.transport.call(
             "click", self._click_payload(base, fresh_raw, target, evidence.dispatch)
         )
+        if response_dispatched(retried):
+            # The stale token was the only fault and the retry cured it.
+            forgive = getattr(self.transport, "forgive_recovered_fault", None)
+            if forgive is not None:
+                forgive()
+        return retried
 
     def _snapshot(self, stem: str) -> tuple[Mapping[str, Any], Snapshot]:
         self._state_counter += 1
