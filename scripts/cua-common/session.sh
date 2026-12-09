@@ -176,7 +176,7 @@ cua_common_exec_private() {
   shift 2
 
   mkdir -m 700 "$runtime_dir"
-  mkdir -p "$root_profile/data" "$root_profile/cache" "$root_profile/config"
+  mkdir -p "$root_profile/data" "$root_profile/cache" "$root_profile/config" "$root_profile/state"
   # There is no keyring in the private session, but the desktop portal still
   # asks for one. Without these stubs the bus waits out its activation timeout
   # (measured 25s on a developer host, 120s under the default
@@ -200,6 +200,7 @@ cua_common_exec_private() {
     XDG_DATA_HOME="$root_profile/data" \
     XDG_CACHE_HOME="$root_profile/cache" \
     XDG_CONFIG_HOME="$root_profile/config" \
+    XDG_STATE_HOME="$root_profile/state" \
     GDK_BACKEND=x11 \
     WAYLAND_DISPLAY= \
     GTK_A11Y=atspi \

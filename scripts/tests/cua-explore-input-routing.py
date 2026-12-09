@@ -339,6 +339,74 @@ class InputRoutingTests(unittest.TestCase):
             "driver-action-undelivered", {finding.code for finding in result.findings}
         )
 
+    def test_a_stale_token_the_retry_recovered_from_is_not_a_transport_fault(
+        self,
+    ) -> None:
+        fresh = json.loads(json.dumps(self.raw).replace("s00000004", "s00000009"))
+        transport, executor = self.stale_executor(
+            [
+                completed(json.dumps(self.raw)),
+                completed(self.STALE, returncode=1),
+                completed(json.dumps(fresh)),
+                completed(self.DELIVERED),
+                completed(json.dumps(fresh)),
+            ]
+        )
+
+        result = executor.execute_evidence(
+            ActionEvidence.activate("\u2606", dispatch="ax", expect_effect="required")
+        )
+
+        self.assertTrue(result.evidence.dispatched)
+        self.assertEqual(transport.transport_faults, 0)
+        self.assertNotIn(
+            "driver-transport-fault", {finding.code for finding in result.findings}
+        )
+
+    def test_a_stale_token_whose_retry_is_also_stale_is_still_a_transport_fault(
+        self,
+    ) -> None:
+        transport, executor = self.stale_executor(
+            [
+                completed(json.dumps(self.raw)),
+                completed(self.STALE, returncode=1),
+                completed(json.dumps(self.raw)),
+                completed(self.STALE, returncode=1),
+                completed(json.dumps(self.raw)),
+            ]
+        )
+
+        result = executor.execute_evidence(
+            ActionEvidence.activate("\u2606", dispatch="ax", expect_effect="required")
+        )
+
+        self.assertEqual(transport.transport_faults, 2)
+        self.assertIn(
+            "driver-transport-fault", {finding.code for finding in result.findings}
+        )
+
+    def test_a_stale_token_whose_label_vanished_is_still_a_transport_fault(
+        self,
+    ) -> None:
+        gone = json.loads(json.dumps(self.raw))
+        gone["elements"] = [
+            item for item in gone["elements"] if item.get("label") != "\u2606"
+        ]
+        transport, executor = self.stale_executor(
+            [
+                completed(json.dumps(self.raw)),
+                completed(self.STALE, returncode=1),
+                completed(json.dumps(gone)),
+                completed(json.dumps(gone)),
+            ]
+        )
+
+        executor.execute_evidence(
+            ActionEvidence.activate("\u2606", dispatch="ax", expect_effect="required")
+        )
+
+        self.assertEqual(transport.transport_faults, 1)
+
     def test_a_click_that_failed_after_aiming_is_judged_by_the_next_observation(
         self,
     ) -> None:

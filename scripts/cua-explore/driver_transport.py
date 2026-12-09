@@ -351,6 +351,15 @@ class CliTransport:
             response=response,
         )
 
+    def forgive_recovered_fault(self) -> None:
+        """Stop counting the fault whose retry just succeeded.
+
+        The payload stays retained as evidence; only the warning's count drops,
+        so a call the executor recovered from does not read as a failing driver.
+        """
+
+        self.transport_faults = max(0, self.transport_faults - 1)
+
     def take_findings(self) -> list[Finding]:
         if not self.transport_faults or self._fault_finding_emitted:
             return []
