@@ -341,15 +341,15 @@ internal fun NowPlayingSheet(
                             AndroidVisualizerChoice.COVER
                         },
                         report = { outcome ->
-                            outcome.onSuccess { visualizerVisible.value = showSpectrum }
-                                .onFailure { error ->
-                                    Log.e(
-                                        NOW_PLAYING_VISUALIZER_TAG,
-                                        "Could not save the visualizer choice",
-                                        error,
-                                    )
-                                }
-                            visualizerIntent.answered(showSpectrum)
+                            outcome.onFailure { error ->
+                                Log.e(
+                                    NOW_PLAYING_VISUALIZER_TAG,
+                                    "Could not save the visualizer choice",
+                                    error,
+                                )
+                            }
+                            visualizerIntent.answered(showSpectrum, outcome.isSuccess)
+                                ?.let { visualizerVisible.value = it }
                         },
                     )
                 },
