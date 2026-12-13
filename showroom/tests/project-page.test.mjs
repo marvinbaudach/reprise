@@ -178,7 +178,11 @@ test('show-24 the page speaks about the project, never about its author or its p
   const description =
     'A native music player for GNOME and Android, written in Rust: your library, lyrics, podcasts, YouTube channels, radio and phone sync. Free software, in beta.';
   assert.match(head, new RegExp(`name="description"\\s+content="${description}"`));
-  assert.match(head, new RegExp(`property="og:description"\\s+content="${description}"`));
+  // The messengers cut a preview description short, so the shared one is the brief version.
+  const shareDescription =
+    'Your library, podcasts, YouTube channels and radio, synced between desktop and phone. Free software, in beta.';
+  assert.match(head, new RegExp(`property="og:description"\\s+content="${shareDescription}"`));
+  assert.match(head, new RegExp(`name="twitter:description"\\s+content="${shareDescription}"`));
 });
 
 test("the film badge in the hero and on the poster is the encode's own whole-second length", async () => {
