@@ -11,7 +11,7 @@ license.workspace = true
 reprise-core = { path = "../reprise-core" }
 gstreamer = "0.25"
 gstreamer-app = "0.25"
-lofty = "0.25"
+lofty = "0.26"
 # Default features (`default-rt`, `proxy`, `service`, `object-manager`, `tracing`)
 # are kept: `default-rt` is zbus 6's own runtime, driven by the
 # thread that calls `zbus::block_on` and by a helper thread in between, not a
