@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="880" viewBox="0 0 1200 880" role="img" aria-labelledby="title description">
-  <title id="title">Reprise architecture: one Rust core, four interfaces</title>
-  <desc id="description">GNOME, Android through UniFFI, the command line, and the MCP server share reprise-core. The portable core owns library data, queries, queue, playlists, scanning, and settings. The Linux platform layer implements core contracts with GStreamer, MPRIS, MTP, and Trash. Architecture checks keep GTK, libadwaita, GStreamer, and zbus out of the core. This overview shows the principal boundaries, not every workspace crate.</desc>
+  <title id="title">Reprise architecture: one Rust core, three interfaces</title>
+  <desc id="description">GNOME, Android through UniFFI, and the command line share reprise-core. The portable core owns library data, queries, queue, playlists, scanning, and settings. The Linux platform layer implements core contracts with GStreamer, MPRIS, MTP, and Trash. Architecture checks keep GTK, libadwaita, GStreamer, and zbus out of the core. This overview shows the principal boundaries, not every workspace crate.</desc>
   <defs>
     <!-- Brand accents come from data/brand/palette.toml; neutrals mix its plate with black or white. -->
     <linearGradient id="core-tint" x1="0" y1="0" x2="1" y2="1">
@@ -40,40 +40,34 @@
   <text x="105" y="65" font-size="26" font-weight="650" letter-spacing="-0.4">Reprise</text>
   <text x="1144" y="62" text-anchor="end" class="label" fill-opacity="0.56">ARCHITECTURE</text>
 
-  <text x="56" y="137" font-size="46" font-weight="650" letter-spacing="-1.4">One core. Four ways in.</text>
-  <text x="56" y="179" class="body">Native clients and headless tools share the same domain rules.</text>
+  <text x="56" y="137" font-size="46" font-weight="650" letter-spacing="-1.4">One core. Three ways in.</text>
+  <text x="56" y="179" class="body">Native clients and the headless tool share the same domain rules.</text>
 
   <text x="56" y="219" class="label teal">NATIVE APPS</text>
-  <text x="612" y="219" class="label coral">HEADLESS TOOLS</text>
+  <text x="798" y="219" class="label coral">HEADLESS TOOL</text>
 
   <g id="interfaces">
-    <rect x="56" y="237" width="254" height="133" rx="12" class="panel"/>
-    <path d="M76 237H290" stroke="#4FDBD4" stroke-width="2"/>
+    <rect x="56" y="237" width="346" height="133" rx="12" class="panel"/>
+    <path d="M76 237H382" stroke="#4FDBD4" stroke-width="2"/>
     <text x="80" y="276" class="surface-name">GNOME</text>
     <text x="80" y="312" class="body">GTK4 · libadwaita</text>
     <text x="80" y="345" class="detail mono">reprise-gnome</text>
 
-    <rect x="334" y="237" width="254" height="133" rx="12" class="panel"/>
-    <path d="M354 237H568" stroke="#4FDBD4" stroke-width="2"/>
-    <text x="358" y="276" class="surface-name">Android</text>
-    <text x="358" y="312" class="body">Kotlin · Compose</text>
-    <text x="358" y="345" class="detail">via UniFFI</text>
+    <rect x="427" y="237" width="346" height="133" rx="12" class="panel"/>
+    <path d="M447 237H753" stroke="#4FDBD4" stroke-width="2"/>
+    <text x="451" y="276" class="surface-name">Android</text>
+    <text x="451" y="312" class="body">Kotlin · Compose</text>
+    <text x="451" y="345" class="detail">via UniFFI</text>
 
-    <rect x="612" y="237" width="254" height="133" rx="12" class="panel"/>
-    <path d="M632 237H846" stroke="#FF6F5E" stroke-width="2"/>
-    <text x="636" y="276" class="surface-name">CLI</text>
-    <text x="636" y="312" class="body">Command line</text>
-    <text x="636" y="345" class="detail mono">reprise-cli</text>
-
-    <rect x="890" y="237" width="254" height="133" rx="12" class="panel"/>
-    <path d="M910 237H1124" stroke="#FF6F5E" stroke-width="2"/>
-    <text x="914" y="276" class="surface-name">MCP</text>
-    <text x="914" y="312" class="body">Agent interface</text>
-    <text x="914" y="345" class="detail mono">reprise-mcp</text>
+    <rect x="798" y="237" width="346" height="133" rx="12" class="panel"/>
+    <path d="M818 237H1124" stroke="#FF6F5E" stroke-width="2"/>
+    <text x="822" y="276" class="surface-name">CLI</text>
+    <text x="822" y="312" class="body">Scripts · AI agents</text>
+    <text x="822" y="345" class="detail mono">reprise-cli</text>
   </g>
 
   <!-- Shared request/result flow; this is a boundary overview, not a call graph. -->
-  <path d="M183 370V389H1017V370M461 370V389M739 370V389" fill="none" stroke="#33363F" stroke-width="2"/>
+  <path d="M229 370V389H971V370M600 370V389" fill="none" stroke="#33363F" stroke-width="2"/>
   <path d="M582 389V429" fill="none" stroke="#4FDBD4" stroke-width="2" marker-end="url(#teal-arrow)"/>
   <path d="M618 434V394" fill="none" stroke="#FF6F5E" stroke-width="2" marker-end="url(#coral-arrow)"/>
   <text x="56" y="414" class="label teal" letter-spacing="1">COMMANDS + QUERIES</text>

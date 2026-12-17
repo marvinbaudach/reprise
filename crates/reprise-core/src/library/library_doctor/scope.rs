@@ -11,7 +11,7 @@ use super::{DoctorScopeRequest, DoctorTrackRef, DoctorViewSnapshot, FrozenScope}
 const PAGE_SIZE: i64 = 200;
 
 /// A track cut from a CUE sheet has no tags of its own (CUE-5): every Doctor
-/// proposal is a tag write, so no scope ever holds one. MCP shares this scope.
+/// proposal is a tag write, so no scope ever holds one.
 const WHOLE_FILE: &str = "segment_index = 0";
 
 pub(super) fn freeze_scope(

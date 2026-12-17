@@ -135,7 +135,6 @@ pub(super) const KEEP_FIELDS: &[&str] = &[
     "done",
     "doubtful",
     "downloaded",
-    "dropped",
     "duplicate_position",
     "duration_ms",
     "duration_us",
@@ -522,8 +521,6 @@ pub(super) const REDACT_FIELDS: &[&str] = &[
     // A column id string.
     "before_column",
     "browse",
-    // The text of an MCP playback bus error.
-    "bus_message",
     // A D-Bus name, a `String`.
     "bus_name",
     "cached_path",

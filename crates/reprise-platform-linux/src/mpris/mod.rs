@@ -129,7 +129,7 @@ use reprise_core::media_integration::{
 };
 
 /// Well-known bus name this app claims. Defined once in
-/// `reprise_runtime_protocol::mpris` so the CLI and MCP clients can learn the
+/// `reprise_runtime_protocol::mpris` so the CLI can learn the
 /// address without depending on this crate, and re-exported here because this
 /// is the server that claims it.
 pub use reprise_runtime_protocol::mpris::BUS_NAME;

@@ -6,7 +6,7 @@ exactly where the last session left off. **Read this fully before writing code.*
 ## What Reprise is
 
 A native **GTK4 / libadwaita** music player for GNOME (Rust; GPL-3.0-or-later throughout — see LICENSING.md) — a Rhythmbox
-successor. **Nine-crate** Cargo workspace:
+successor. **Eight-crate** Cargo workspace:
 
 - `crates/reprise-core` — pure, cross-platform engine (DB, queue, queries, scanner,
   playlists, M3U, settings, module registry, podcasts/YouTube/radio, concerts, releases,
@@ -26,15 +26,14 @@ successor. **Nine-crate** Cargo workspace:
 - `crates/reprise-android-ffi` — the UniFFI surface the Android app binds to. Meant to stay a
   thin adapter over `reprise-core`; it may depend only on `reprise-core` and `reprise-view`.
 - `crates/reprise-runtime-protocol` — the versioned command/snapshot contract, kept as the
-  shared DTO vocabulary for the direct-path D-Bus interfaces and for `reprise-mcp`.
-- `crates/reprise-cli` — headless CLI over core facades; `mpris` and `worker` are the two
+  shared DTO vocabulary for the direct-path D-Bus interfaces and their clients.
+- `crates/reprise-cli` — headless CLI over core facades, and the only headless surface for
+  scripts and agents (the MCP server was removed, `docs/adr/004-cli-replaces-mcp.md`); `mpris` and `worker` are the two
   sanctioned feature-gated exceptions to its core-only dependency rule.
-- `crates/reprise-mcp` — local stdio MCP server exposing read-only library resources and
-  capability-gated create tools to agents.
 - `crates/reprise-stems` — the removable ML stem-separation backend behind the experimental
   instrumental jobs.
 
-`scripts/check-architecture.sh` enforces the dependency direction for all nine through
+`scripts/check-architecture.sh` enforces the dependency direction for all eight through
 `scripts/check-crate-layers.sh`. One table in that script names every workspace crate with
 its allowed direct workspace edges, its banned dependency families and its panic policy. A
 workspace crate the table does not name fails the gate, and so does a row whose crate no
@@ -223,7 +222,7 @@ The staged GUI-A…GUI-D roadmap this section used to carry is done and has been
 feature work. Landed since: the tag editor with multi-select batch edit, the browse bar and
 editable column layout, first-run and session restore, album covers and the cover pipeline,
 podcasts, YouTube, radio, concerts, new releases, device sync, library doctor, my stats,
-lyrics, the visualizer, the experimental stem separation, the CLI and MCP surfaces, and the
+lyrics, the visualizer, the experimental stem separation, the CLI, and the
 Android app on the shared core. The headless runtime was built, never wired to a shipped
 surface, and shelved — `docs/adr/003-runtime-ownership.md` records the decision and the
 deletion of `reprise-runtime` and `reprise-runtime-client`.
@@ -264,7 +263,7 @@ over. A clean data model does not justify losing data in someone else's library.
 - Immutable data, small focused files, early returns, named constants. See existing modules.
 - **Never-crash lints.** Production code in `reprise-core`, `reprise-view`,
   `reprise-runtime-protocol`, `reprise-stems`, `reprise-android-ffi`, `reprise-platform-linux`,
-  `reprise-cli`, `reprise-mcp` and `reprise-gnome` — all nine crates, every one whose layer-table
+  `reprise-cli` and `reprise-gnome` — all eight crates, every one whose layer-table
   row says `deny` — may not call `unwrap`, `expect`, `panic!`, `todo!`, `unimplemented!` or
   `unreachable!`. Those six calls are all the lints remove: panics from `[]` indexing and slicing
   are out of scope (`clippy::indexing_slicing` is not in the set). Each lib and bin root carries the

@@ -192,8 +192,8 @@ pub fn parse_candidates(json: &str) -> Result<Vec<StationCandidate>, RadioError>
 }
 
 /// `SRC-5`: drop any search candidate that already matches a favorite
-/// station, by radio-browser UUID or by stream URL. Shared by the GNOME add
-/// dialog and the MCP discovery tool so both hide the same rows.
+/// station, by radio-browser UUID or by stream URL. Used by the GNOME
+/// add dialog; any further surface hides the same rows through it.
 #[must_use]
 pub fn filter_new_stations(
     candidates: Vec<StationCandidate>,

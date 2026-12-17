@@ -12,7 +12,7 @@
 //! both.
 //!
 //! Crates that link `reprise-core` as an ordinary dependency (the frontends,
-//! the CLI, the MCP server, the stems backend) get the same isolation by
+//! the CLI, the stems backend) get the same isolation by
 //! enabling `test-private-dirs` in their `[dev-dependencies]`.
 //!
 //! The root is an `Option` because the platform may have no data directory;

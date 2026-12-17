@@ -72,7 +72,7 @@ fn open_migrated_reports_an_error_for_an_unusable_path() {
     );
 }
 
-/// Stateless readers such as MCP open a fresh handle for every request. They
+/// Stateless readers open a fresh handle for every request. They
 /// must not rerun maintenance, but the handle still cannot admit an
 /// unprepared schema.
 #[test]

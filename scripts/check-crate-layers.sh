@@ -34,8 +34,8 @@ cd "$repo_root"
 # runtime, enters only through that feature, so its row bans `zruntime` instead
 # of `zbus`: the ban fails the moment the crate gains a connection or a runtime.
 # reprise-platform-linux links glib through GStreamer and zbus for MPRIS,
-# so neither is banned there. zbus reaches reprise-cli and reprise-mcp only with
-# their `mpris` feature, which is why their all-features build may carry it.
+# so neither is banned there. zbus reaches reprise-cli only with
+# its `mpris` feature, which is why its all-features build may carry it.
 # layer_table_begin
 layer_table='
 reprise-runtime-protocol | - | - | @gtk @glib zruntime | deny
@@ -44,7 +44,6 @@ reprise-view | reprise-core | reprise-core | @gtk @glib zbus | deny
 reprise-stems | reprise-core | reprise-core | @gtk @glib zbus | deny
 reprise-android-ffi | reprise-core reprise-view | reprise-core reprise-view | @gtk @glib zbus | deny
 reprise-cli | reprise-core | reprise-core reprise-runtime-protocol reprise-stems | default=@gtk @glib zbus all=@gtk @glib | deny
-reprise-mcp | reprise-core | reprise-core reprise-runtime-protocol | default=@gtk @glib zbus all=@gtk @glib | deny
 reprise-platform-linux | reprise-core reprise-runtime-protocol | reprise-core reprise-runtime-protocol | @gtk | deny
 reprise-gnome | reprise-core reprise-view reprise-platform-linux | reprise-core reprise-view reprise-platform-linux | - | deny
 '

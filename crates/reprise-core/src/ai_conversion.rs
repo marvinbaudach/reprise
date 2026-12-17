@@ -62,7 +62,7 @@ pub fn add_to_conversion(
 
 /// Adds several tracks (a multi-select drop) to the conversion playlist under
 /// one batch, deduping each. Ensures the playlist exists first. `auto_promote`
-/// carries the caller's save-intent (decision 15: the MCP/CLI batch path saves
+/// carries the caller's save-intent (decision 15: the CLI batch path saves
 /// by default, the GTK drop stages for a manual decision) onto every fresh job,
 /// where the completion path honors it.
 pub fn add_batch_to_conversion(

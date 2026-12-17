@@ -30,7 +30,7 @@ for prompt_contract in \
   'Do not create or restore `README.de.md`' \
   'Keep architecture goals narrow' \
   'thin native frontends' \
-  'MCP and CLI adapters' \
+  'a CLI adapter' \
   'Do not classify product features, experiments, packaging, or release' \
   'work as architecture goals' \
   'Use natural prose' \

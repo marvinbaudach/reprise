@@ -33,7 +33,7 @@ body:
       options:
         - GNOME desktop app
         - Android app
-        - Core, CLI, or MCP
+        - Core or CLI
         - Packaging or documentation
         - Multiple surfaces
     validations:

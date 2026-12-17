@@ -55,11 +55,6 @@ attribution, canonical in-library exclusion, and hide/restore behavior without
 contacting a live service. A provider failure may remove discovery suggestions
 but may never prevent a local mix based on available evidence.
 
-Future MCP adapters must repeat the validation matrix at their schema boundary:
-no free SQL or file paths, bounded pagination and ID counts, read/plan/create
-capabilities separated fail-closed, draft planning unable to mutate playback or
-the queue, and playlist creation idempotent and limited to an approved draft.
-
 ### Generated-metadata scalability baseline
 
 Run the release-profile scalability baseline with an explicit new output
@@ -140,10 +135,10 @@ Negative timing and memory deltas are improvements. Compare the same build and
 host conditions; these values are diagnostic evidence, not portable CI timing
 thresholds.
 
-## Cross-process tests (CLI and MCP)
+## Cross-process tests (CLI)
 
-The `reprise-cli` and `reprise-mcp` surfaces are separate processes over the
-same SQLite file, so their integration tests exercise the real binaries rather
+`reprise-cli` is a separate process over the
+same SQLite file, so its integration tests exercise the real binary rather
 than in-process calls. This is the display-free cross-process layer of the
 multi-frontend-core test strategy; it is deterministic and part of the default
 `cargo test --workspace` run.
@@ -151,12 +146,11 @@ multi-frontend-core test strategy; it is deterministic and part of the default
 ### CARGO_BIN_EXE against temporary databases
 
 Each integration test runs the built binary through Cargo's
-`CARGO_BIN_EXE_reprise-cli` / `CARGO_BIN_EXE_reprise-mcp` env var against a
-throwaway database in a `TempDir`. The CLI always receives `--db <temp>` and
-the MCP server is spawned with `--db <temp>`, so automation can never reach the
+`CARGO_BIN_EXE_reprise-cli` env var against a
+throwaway database in a `TempDir`. The CLI always receives `--db <temp>`, so automation can never reach the
 maintainer's real library at `~/.local/share/reprise/reprise.db`. Tests
 arrange and inspect that temp database through the same `reprise-core` facades
-the surfaces use; test-fixture SQL is explicitly permitted by
+the CLI uses; test-fixture SQL is explicitly permitted by
 `scripts/check-architecture.sh` (the no-SQL-outside-core gate covers productive
 `src/` only). A shared harness owns the temp dir (keeping the `-wal`/`-shm`
 siblings alive), exposes a core-opened connection for assertions, and reads the
@@ -165,7 +159,7 @@ proven to append exactly one change-log row.
 
 ### Busy-retry under a held foreign write transaction
 
-WAL allows many readers but one writer at a time, so the surfaces must wait out
+WAL allows many readers but one writer at a time, so the CLI must wait out
 a briefly held foreign write rather than fail busy. A test spawns a helper
 thread that opens its own connection, takes the single WAL writer slot with
 `BEGIN IMMEDIATE` plus a write, and holds it for a named interval while the real
@@ -174,23 +168,6 @@ facade retry plus SQLite's `busy_timeout` must let the contended command land
 with exit 0; a companion test runs four concurrent CLI processes and asserts
 all four succeed and log exactly one change-log row each. Timeouts are generous
 named constants so a genuine deadlock still fails the test instead of hanging.
-
-### MCP stdio JSON-RPC fixtures
-
-The MCP tests speak newline-delimited JSON-RPC over the spawned server's stdio —
-the same wire an agent client uses — and complete the real `initialize` /
-`notifications/initialized` handshake. A background thread drains stdout into a
-channel so every read has a generous timeout (long enough to absorb a full 5 s
-`busy_timeout`, short enough that a true hang fails), and stderr is collected
-separately to prove logging never contaminates stdout: every stdout line must
-parse as JSON, keeping the protocol stream pure. Canonical request/response
-frames live under `tests/fixtures/` and are replayed against the live server,
-so a bump of the pinned `rmcp` SDK or an accidental change to a tool's shape
-surfaces as a failing fixture rather than silent drift; the negotiated protocol
-revision is pinned as a fixture for the same reason. Capability keys
-(`agent.capability.*`) are set fail-closed through the core facade, and a leak
-matrix asserts responses never carry file paths, XDG markers, lyrics,
-credentials, or serial numbers (spec D19).
 
 ### Notifier polling-degradation caveat
 

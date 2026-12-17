@@ -17,8 +17,8 @@
 //! an async stream) keep the trait object-safe and free of any runtime type,
 //! so a synchronous worker on its own thread — the only host the plan builds
 //! (2.4/2) — drives it directly. Progress is **permille** (0..=1000) to match
-//! `ai_jobs.progress_permille`; the same number reaches the GTK bar, the CLI
-//! and MCP unchanged (plan 2.2). `cancel` is polled **between chunks**: a
+//! `ai_jobs.progress_permille`; the same number reaches the GTK bar and the CLI
+//! unchanged (plan 2.2). `cancel` is polled **between chunks**: a
 //! backend must check it at every chunk boundary and stop promptly with
 //! [`StemError::Cancelled`], leaving no complete output behind.
 
@@ -38,7 +38,7 @@ pub const PROGRESS_COMPLETE: ProgressPermille = 1000;
 /// The canonical `"<name>@<version>"` model id for the v1 instrumental
 /// pipeline — the single source of truth every frontend stamps so dedup
 /// (`ai_jobs.params_fingerprint`) and provenance (`REPRISE_AI_MODEL`) line up
-/// across the app, CLI and MCP instead of each hardcoding its own literal.
+/// across the app and CLI instead of each hardcoding its own literal.
 ///
 /// The shipped [`StemSeparationBackend`] MUST report a **matching**
 /// [`StemSeparationBackend::model_id`]: this const names the weights a caller
@@ -98,7 +98,7 @@ pub trait StemSeparationBackend {
 }
 
 /// A deterministic stand-in backend for tests across every crate (core,
-/// `reprise-cli` worker, `reprise-mcp`). It does no real DSP: it simulates a
+/// `reprise-cli` worker). It does no real DSP: it simulates a
 /// chunked run — reporting `steps` progress updates and polling `cancel`
 /// before each — then, on full completion, produces the output by copying the
 /// source through unchanged (a valid, readable audio file the promotion path

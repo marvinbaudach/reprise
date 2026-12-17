@@ -585,8 +585,7 @@ fn attach_candidates(
 }
 
 /// `POD-13`: turn a provider failure into the fixed, classified reason the
-/// download path (`pipeline::download_episode`) and the MCP path
-/// (`source_actions::podcast_source_error`) already use, instead of a raw
+/// download path (`pipeline::download_episode`) already uses, instead of a raw
 /// `PodcastError::to_string()` — yt-dlp's first stderr line in particular can
 /// echo a URL, a query token, a credential-like value or a local filesystem
 /// path, and none of that belongs in a dialog the user reads.
@@ -620,8 +619,7 @@ fn preview(
                 PodcastKind::Rss => {
                     // POD-13: classify rather than forward `PodcastError`'s
                     // `Display` text — the same classifier the download path
-                    // (`pipeline::download_episode`) and the MCP path
-                    // (`source_actions::podcast_source_error`) already use, so
+                    // (`pipeline::download_episode`) already uses, so
                     // this preview never becomes a second, drifting sanitiser.
                     let response = podcasts::http::get_feed(&task_url)
                         .map_err(|error| preview_error(&error))?;
@@ -646,7 +644,7 @@ fn preview(
                 PodcastKind::Youtube => {
                     // POD-13: yt-dlp's raw stderr line can carry a URL, a
                     // query token or a local path — classify it the same way
-                    // the download and MCP paths do rather than showing it.
+                    // the download path does rather than showing it.
                     let listing = super::metadata_ytdlp(ytdlp_path.as_deref(), youtube_browser)
                         .list(&task_url)
                         .map_err(|error| preview_error(&error))?;
