@@ -1,7 +1,6 @@
 //! Background-job snapshots and commands.
 //!
-//! The strict metadata allow-list from the MCP job surface carries over
-//! unchanged: opaque ids, state, progress and timestamps. Never a source
+//! The strict metadata allow-list is opaque ids, state, progress and timestamps. Never a source
 //! path, a render path or a staging location — not even for a failed job,
 //! where a path is exactly what one is tempted to include.
 

@@ -40,7 +40,7 @@ fn read_and_plan_on_an_empty_log_keeps_the_cursor_and_plans_nothing() {
 #[test]
 fn read_and_plan_surfaces_a_foreign_playlist_and_advances_the_cursor() {
     let conn = migrated();
-    playlists::create(&conn, "From MCP").unwrap();
+    playlists::create(&conn, "From CLI").unwrap();
     let newest = newest_change_id(&conn);
 
     // `None` excludes nothing, so the write reads as foreign.
@@ -136,10 +136,10 @@ fn external_playlist_reaches_the_connected_device_picker() {
     let before = runtime
         .picker_snapshot_fresh(crate::ui::device_sync::device_sync_smoke::DEVICE_ID)
         .unwrap();
-    assert!(before.rows.iter().all(|row| row.name != "From MCP"));
+    assert!(before.rows.iter().all(|row| row.name != "From CLI"));
 
     let second = Db::open_migrated(conn.path().as_deref()).unwrap();
-    playlists::create(&second, "From MCP").unwrap();
+    playlists::create(&second, "From CLI").unwrap();
     crate::ui::window::window_runtime_wiring::external_changes_wiring::refresh_device_sync(
         &runtime,
         &RefreshPlan {
@@ -153,7 +153,7 @@ fn external_playlist_reaches_the_connected_device_picker() {
     let after = runtime
         .picker_snapshot_fresh(crate::ui::device_sync::device_sync_smoke::DEVICE_ID)
         .unwrap();
-    assert!(after.rows.iter().any(|row| row.name == "From MCP"));
+    assert!(after.rows.iter().any(|row| row.name == "From CLI"));
 }
 
 /// UX EXT-1a: a playlist created through a second database connection appears

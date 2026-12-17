@@ -1,4 +1,4 @@
-//! One download executor shared by refresh, GTK, device sync, and MCP.
+//! One download executor shared by refresh, GTK, and device sync.
 
 use std::path::Path;
 

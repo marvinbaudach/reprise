@@ -1,8 +1,7 @@
 //! One in-flight download per episode, whatever asks for it.
 //!
 //! Three callers can start the same episode's download — the download button,
-//! the background fill-up, and playback — and MCP's `music_manage_episodes` is a
-//! fourth. Two concurrent runs write the same `downloads::partial_path`, so
+//! the background fill-up, and playback. Two concurrent runs write the same `downloads::partial_path`, so
 //! they corrupt each other's `.part` file.
 //!
 //! The guard lives here rather than in any one caller: a caller-side guard

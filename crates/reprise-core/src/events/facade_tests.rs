@@ -1,7 +1,7 @@
 //! T0.3 — every mutating core facade appends exactly one correct `change_log`
 //! row in the same transaction as its mutation. These tests drive the public
 //! facades and read back the change log through [`read_since`]; they are the
-//! contract the GTK/CLI/MCP consumers rely on to see foreign writes.
+//! contract the GTK/CLI consumers rely on to see foreign writes.
 
 use super::*;
 

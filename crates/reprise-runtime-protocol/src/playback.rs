@@ -1,8 +1,4 @@
 //! Playback snapshots and commands.
-//!
-//! Field names match what `reprise-mcp` already publishes, so Stage 3's move
-//! from the MPRIS-shaped read path to the runtime is a re-wiring, not a
-//! rename that breaks every agent at once.
 
 use serde::{Deserialize, Serialize};
 use zbus::{DeserializeDict, SerializeDict, Type};

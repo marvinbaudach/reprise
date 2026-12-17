@@ -59,15 +59,16 @@ lacks comparable functionality.
 
 ## Architecture
 
-![Reprise architecture: GNOME, Android, CLI, and MCP share a portable Rust core; Linux adapters implement its contracts and automated checks enforce the core boundary.](docs/assets/reprise-architecture.svg)
+![Reprise architecture: GNOME, Android, and the CLI share a portable Rust core; Linux adapters implement its contracts and automated checks enforce the core boundary.](docs/assets/reprise-architecture.svg)
 
 - `reprise-core` owns library rules, queries, scanning, playlists, settings, and
   platform contracts — never GTK, GStreamer, or D-Bus.
 - `reprise-platform-linux` implements GStreamer, MPRIS, MTP, and Trash.
 - `reprise-gnome` owns native GTK4/libadwaita presentation and interaction.
 
-Android reaches the shared core through a narrow UniFFI boundary; the CLI and
-MCP server expose dedicated headless interfaces.
+Android reaches the shared core through a narrow UniFFI boundary; `reprise-cli`
+is the one headless interface, for scripts and AI agents alike. It replaces the
+former MCP server ([ADR 004](docs/adr/004-cli-replaces-mcp.md)).
 `scripts/check-architecture.sh` enforces the dependency boundaries.
 
 ## Engineering contracts
@@ -100,7 +101,7 @@ meson install -C _build
 ```
 
 See [flatpak/README.md](flatpak/README.md) for Flatpak packaging. Build the
-optional MCP server separately with `cargo build --locked -p reprise-mcp`; add
+command-line tool with `cargo build --locked -p reprise-cli`; add
 `--features mpris` to include desktop playback controls.
 
 ## Verification

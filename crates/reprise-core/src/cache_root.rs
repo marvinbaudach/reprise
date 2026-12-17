@@ -11,7 +11,7 @@
 //! not set it.
 //!
 //! Crates that link `reprise-core` as an ordinary dependency (the frontends,
-//! the CLI, the MCP server, the stems backend and the Android binding) get the
+//! the CLI, the stems backend and the Android binding) get the
 //! same isolation by enabling the `test-private-dirs` feature in their
 //! `[dev-dependencies]`. The same feature isolates [`crate::data_root`], the
 //! counterpart for `~/.local/share/reprise`.

@@ -7,8 +7,8 @@
 //! *server*, but a client must not depend on that crate merely to learn an
 //! address — on Linux that would drag GStreamer into every surface that only
 //! wanted to send a command. So the address lives here, with the wire
-//! vocabulary, and `reprise-cli` and `reprise-mcp` reach it behind their
-//! `mpris` features.
+//! vocabulary, and `reprise-cli` reaches it behind its
+//! `mpris` feature.
 //!
 //! Deliberately kept in its own module rather than folded into
 //! [`crate::endpoint`]: that one names the Reprise runtime's own interface,

@@ -56,20 +56,20 @@ fi
 
 echo "== Multi-frontend core boundaries =="
 
-# The headless surfaces (reprise-cli, reprise-mcp) and the removable stem-
+# The headless surfaces (reprise-cli) and the removable stem-
 # separation backend (reprise-stems) build on the MIT engine only. These gates
 # make the multi-frontend-core dependency contract (docs/plans/multi-frontend-
 # core.md §2.5) mechanical:
-#   * among workspace crates, the DEFAULT builds of reprise-cli and reprise-mcp
-#     pull in reprise-core and nothing else. The CLI's `mpris` (zbus) and
+#   * among workspace crates, the DEFAULT build of reprise-cli
+#     pulls in reprise-core and nothing else. The CLI's `mpris` (zbus) and
 #     `worker` (reprise-stems) exceptions are feature-gated, so the default
 #     tree must stay core-only — exactly what the plan pins as the enforced
 #     probe;
 #   * reprise-stems depends only on reprise-core. GTK may enable its
 #     provisioning-only slice, while only the CLI worker enables native
-#     inference; the MCP server and engine never depend on the crate;
+#     inference; the engine never depends on the crate;
 #   * no GTK/libadwaita/GLib/GStreamer/zbus family crate links into the default
-#     dependency tree of any of the three.
+#     dependency tree of either.
 #
 # `-e normal` scopes every probe to what actually links into the shipped
 # binary (dev- and build-dependencies are irrelevant to the boundary), and
@@ -104,7 +104,7 @@ run_dependency_probe() {
   printf '%s\n' "$out"
 }
 
-for surface in reprise-cli reprise-mcp; do
+for surface in reprise-cli; do
   surface_tree=$(run_dependency_probe "$surface default build" \
     -p "$surface" -e normal --prefix none --target all) || exit 1
   stray_workspace_edge=$(printf '%s\n' "$surface_tree" \
@@ -168,7 +168,7 @@ if [[ -n "$stray_android_ffi_edge" ]]; then
   exit 1
 fi
 
-for surface in reprise-cli reprise-mcp reprise-stems; do
+for surface in reprise-cli reprise-stems; do
   surface_tree=$(run_dependency_probe "$surface default build" \
     -p "$surface" -e normal --target all) || exit 1
   if printf '%s\n' "$surface_tree" | rg --quiet "$banned_dependency_families"; then
@@ -177,9 +177,9 @@ for surface in reprise-cli reprise-mcp reprise-stems; do
   fi
 done
 
-# reprise-stems stays a removable, binary-host-only backend: neither the engine
-# nor the MCP server may pull it in under ANY feature set.
-for stems_non_host in reprise-core reprise-mcp; do
+# reprise-stems stays a removable, binary-host-only backend: the engine
+# may not pull it in under ANY feature set.
+for stems_non_host in reprise-core; do
   stems_host_tree=$(run_dependency_probe "$stems_non_host all features" \
     -p "$stems_non_host" --all-features -e normal --prefix none --target all) || exit 1
   if printf '%s\n' "$stems_host_tree" | rg --quiet '^reprise-stems '; then
@@ -430,13 +430,13 @@ done
 # facades too. They no longer name rusqlite at all: core's CoreError is what
 # the facades hand out, and busy/conflict classification happens in core —
 # they never assemble SQL. This is the "no SQL outside core" gate extended to
-# reprise-cli/reprise-mcp (plan §2.5). Uppercase statement keywords match real
+# reprise-cli (plan §2.5). Uppercase statement keywords match real
 # queries, not prose; test fixtures (under tests/) may still use SQL and
 # rusqlite directly to arrange and inspect their data.
 # `rg -U` (multiline) plus `\s+`/`[\s\S]` gaps catch keywords split across a
 # line break — e.g. `UPDATE` on one line and `foo SET …` on the next — which a
 # line-anchored pattern would miss.
-for headless_src in crates/reprise-cli/src crates/reprise-mcp/src; do
+for headless_src in crates/reprise-cli/src; do
   if rg --quiet -U '\b(SELECT|INSERT\s+INTO|UPDATE\b[\s\S]{0,200}?\bSET\b|DELETE\s+FROM|CREATE\s+TABLE|CREATE\s+INDEX|DROP\s+TABLE|ALTER\s+TABLE)\b' \
     "$headless_src" --glob '*.rs'; then
     echo "productive SQL is not allowed outside reprise-core: $headless_src" >&2
@@ -447,7 +447,7 @@ done
 # The headless surfaces never name rusqlite: reprise_core::CoreError is the error type the facades
 # hand out, and busy/conflict classification happens in core. `rusqlite` stays a dev-dependency only,
 # because the integration tests under tests/ arrange their fixtures in SQL.
-for surface in reprise-cli reprise-mcp; do
+for surface in reprise-cli; do
   direct_deps=$(run_dependency_probe "$surface direct dependencies" \
     -p "$surface" --all-features -e normal --depth 1 --prefix none --target all) || exit 1
   if printf '%s\n' "$direct_deps" | rg --quiet '^rusqlite '; then

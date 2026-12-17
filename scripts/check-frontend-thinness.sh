@@ -298,7 +298,6 @@ crates/reprise-gnome/src/ui/stats/stats_songs_card.rs:4
 crates/reprise-gnome/src/ui/stats/stats_view.rs:3
 crates/reprise-gnome/src/ui/table_selection/anchor.rs:3
 crates/reprise-gnome/src/ui/tag_edit/tag_editor.rs:1
-crates/reprise-mcp/tests/common/mod.rs:1
 ALLOWLIST
 )
 

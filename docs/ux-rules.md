@@ -74,7 +74,7 @@ human. Rationale for changes lives in the git history.
 
 **Every feature reaches every frontend.** A feature is not finished when
 its window works. If a caller without a window could sensibly use it, it
-is also exposed over MCP in the same change — not later, not "if someone
+is also reachable through `reprise-cli` in the same change — not later, not "if someone
 asks". The window is one frontend among several; `reprise-core` holds the
 feature and each frontend only presents it, so a feature that only the
 GTK app can reach is a sign that logic leaked into the window. Sensibly
@@ -82,7 +82,7 @@ means: it reads or changes something a caller can name and act on
 (library data, playback, playlists, queue, derived analysis). It does not
 mean pure presentation — an animation, a hover state or a panel's layout
 has nothing to expose. When a feature deliberately stops at the window,
-its plan says so and why; silence is not an exemption. The MCP surface
+its plan says so and why; silence is not an exemption. The CLI
 degrades honestly: a feature whose data has not been computed yet reports
 what is missing instead of returning an empty answer that reads like a
 result.
@@ -1346,7 +1346,7 @@ result.
   it left off. The executor itself is singular too, down to the function: the
   GTK worker has no download body of its own — both lanes call
   `reprise_core::podcasts::pipeline::download_episode`, the same function the
-  fill-up, playback, and MCP's `music_manage_episodes` call, so the episode
+  fill-up and playback call, so the episode
   lookup, `NET-1a` gate, `.part` handling, and progress emission cannot drift
   between a manual click and a preparation download.
 - **MTP-45** [active] [core] — The intended set for the playlists target is a
@@ -4110,10 +4110,7 @@ property is set and yet nothing happens.
   stored suggestion preference is neither changed nor written by this, and is
   shown again as it was once the switch opens. A change of the switch reaches
   the shown page without reopening it, unless a Doctor job is running; that
-  job's end reads the switch again. The MCP `music_scan_tags` result carries
-  `remote_overridden: true` when a remote pass was requested, by `remote: true`
-  or by the stored preference, and the switch kept the scan local or cut the
-  pass short; the field is absent otherwise.*
+  job's end reads the switch again.*
 - **NET-2** [replaced by NET-2a] [core] — Updates protect demonstrable prior use:
   existing downloaded covers or portraits activate their module, existing
   library databases keep Online Lyrics, and a previously active
@@ -6203,8 +6200,7 @@ means deterministic and high-confidence, never „without review".
   Selection scan from "Unify spellings" can still lose its tracks between the
   click and the freeze; that run ends and visibly says the tracks are gone
   instead of falling back to a whole-library scan nobody asked for.
-  `ScopeFallbackRequired` remains a Core outcome reported to its caller, and
-  the agent surface still turns every non-`Completed` outcome into an error.
+  `ScopeFallbackRequired` remains a Core outcome reported to its caller.
   The clause "An invalid or emptied invocation context visibly falls back to
   Whole Library" is void; every caller now treats `ScopeFallbackRequired` as a
   terminal, user-visible outcome.* *Tests:*
@@ -6329,8 +6325,7 @@ means deterministic and high-confidence, never „without review".
   when it reduces specificity under DOC-1f or is below 50%. This condition
   exists exactly once in the code; a second copy is a defect.
   `DoctorProposal.preselected` remains the tier marker for the quiet write and
-  is never set for remote proposals. An explicit user action — `All`, or a
-  selection through the agent adapter — may select any reviewable row because
+  is never set for remote proposals. An explicit user action — `All` — may select any reviewable row because
   it is not initial selection. *Tests:*
   `doc_4c_remote_is_never_preselected`,
   `doc_4c_a_specificity_reducing_proposal_is_capped_and_never_preselected`,
@@ -6570,8 +6565,8 @@ means deterministic and high-confidence, never „without review".
   moment the scan completes, before the summary is presented, and is reported
   as done; nothing is written while the scan is still running. There is no
   surface that lists the applied set — it is represented by two counted lines
-  and an Undo. The tier is computed by one function used by the core, the GTK
-  surface and the agent adapter alike; a second copy of the condition is a
+  and an Undo. The tier is computed by one function used by the core and the GTK
+  surface alike; a second copy of the condition is a
   defect. *Tests:*
   `doc_8b_auto_applied_tier_is_local_preselected_plus_every_recording_mbid`,
   `doc_8b_stale_rows_are_never_auto_applied`,
@@ -6776,15 +6771,14 @@ means deterministic and high-confidence, never „without review".
 - **DOC-10b** [active] [core] — **One tag-write slot, enforced in the
   database.** A tag-write job of any kind may only be created while no other
   job is prepared or running; the check and the insert share one transaction.
-  The refusal is caller-visible on both surfaces — a toast in the app, a
-  retryable tool error for an agent — and never an internal error. A job left
+  The refusal is caller-visible — a toast in the app — and never an internal
+  error. A job left
   behind by a crashed process is finalized by the existing recovery path and
   holds no slot. *Tests:*
   `doc_10b_a_second_tag_write_job_is_refused_while_one_is_prepared_or_running`,
   `doc_10b_a_finalized_interrupted_job_does_not_hold_the_lock`,
   `doc_10b_tag_editor_and_doctor_share_one_lock`,
-  `doc_10b_gui_sees_the_same_refusal_while_an_mcp_job_runs`,
-  `doc_10b_mcp_refuses_while_a_gui_job_holds_the_lock`.
+  `doc_10b_gui_sees_the_same_refusal_while_a_foreign_job_runs`.
 
 - **DOC-10c** [active] [core] — **An upgrade never inherits a decision.** A
   scan stored under the previous rules is not reinterpreted and nothing from
@@ -6793,7 +6787,7 @@ means deterministic and high-confidence, never „without review".
   applied before the upgrade stays revertible. *Test:*
   `doc_10c_upgrade_clears_the_stored_scan_pointer_and_keeps_the_cleanup_revertible`.
 
-- **DOC-11a** [active] [core] — **The agent adapter finds and reports; it
+- **DOC-11a** [replaced by nothing — the MCP server it governed was removed (ADR 004); the ID stays as a signpost per the append-only contract] [core] — **The agent adapter finds and reports; it
   writes only when asked.** `music_scan_tags` is read-only by default: the
   automatic application of unambiguous changes happens only with an explicit
   `apply_safe`. Every mutation — `apply_safe`, and every
@@ -7004,7 +6998,7 @@ means deterministic and high-confidence, never „without review".
   own name pattern and nothing else. Covers for release groups without a
   local album remain cache-only.
 
-## AA. External changes (live refresh from CLI/MCP)
+## AA. External changes (live refresh from the CLI)
 
 <!-- Section letter: A–Z are already assigned on main (T duplicated);
      the next free mark beyond Z is AA. The letter placement was
@@ -7014,7 +7008,7 @@ means deterministic and high-confidence, never „without review".
      which later extends it with the instrumental/filter rules
      (track 2). -->
 
-A second process (CLI, MCP; further surfaces in the future) writes into
+A second process (the CLI; further surfaces in the future) writes into
 the same database over the same core path. The running app makes such
 external changes visible — without a restart, as a **background event**
 and thus per P-1/P-4/MOT-2: quiet, without stealing layout, without its
@@ -7063,13 +7057,13 @@ external write.
      the instrumental versions of the multi-frontend-core plan (section
      2.4/3.2, decisions 11/13–19). All progress numbers come
      exclusively from the `ai_jobs` rows/events — the same numbers as
-     CLI/MCP (plan 2.2). -->
+     CLI (plan 2.2). -->
 
 An instrumental version is an **explicitly commissioned, permanent
 title, clearly marked as AI-manipulated** (CONTEXT.md), not a transient
 playback effect. The GTK frontend no longer commissions one — the
 conversion surface and the "Experimental features" toggle that gated it
-are gone; the CLI and MCP frontends still create instrumentals. What
+are gone; the CLI still creates instrumentals. What
 remains here is how the GTK frontend *marks* and *filters* the results:
 the AI badge (INST-10) and "Hide AI music" (FIL-7), both always
 available. The player plays only finished files.
@@ -7148,8 +7142,8 @@ available. The player plays only finished files.
   toggle is off**. The toggle is a persisted setting; its state alone
   decides visibility. (Decision 11) The surface the gate protected was
   removed; the two survivors it still covered — the AI badge (INST-10)
-  and "Hide AI music" (FIL-7) — mark and filter tracks the CLI/MCP
-  frontends produce and are worth showing unconditionally, so the
+  and "Hide AI music" (FIL-7) — mark and filter tracks the CLI
+  produces and are worth showing unconditionally, so the
   toggle and its Experimental preferences page were removed with it.
 - **INST-12** [replaced by nothing — the instrumental surface was removed from the GTK frontend; the ID stays as a signpost per the append-only contract] — Model provisioning: behind the toggle
   lies the first-use download flow for the ML runtime weights via the
@@ -8107,12 +8101,11 @@ listening statistics.
   listed set, the number of downloaded episodes and their total size on disk
   (e.g. "10 of 487 · 3 downloaded · 1.2 GB") — and stays correct after "Load
   more", when showing or hiding Shorts, and after a download completes or is
-  deleted. **Addendum (block H, MCP parity):** the window, the Shorts filter
+  deleted. **Addendum (block H):** the window, the Shorts filter
   and this header total are pure projections in
   `reprise_core::podcasts::channel_window` (`visible_window`,
   `available_count`, `channel_download_summary`); GTK (`YoutubeChannelState`)
-  and the MCP tool `music_get_channel_detail` call the same function instead of
-  computing separately.
+  calls them instead of computing separately.
 - **POD-12** [replaced by MTP-54] — Downloaded episodes from RSS **and**
   YouTube subscriptions explicitly selected per stable device identity are
   eligible for Android sync on equal terms — the selection is decided per
@@ -8754,7 +8747,7 @@ derives for a synced CUE file on the device (CUE-15).
   <!-- REVIEW: rule proposal -->
 - **CUE-13** [active] [core] — The Library Doctor never checks a track cut from a
   CUE sheet, whatever its scope (whole library, current view, queue or
-  selection) and through MCP alike: every proposal it makes is a tag write, and
+  selection): every proposal it makes is a tag write, and
   such a track has no tags of its own (CUE-5). A scope that holds only CUE
   tracks falls back like an empty one.
   <!-- REVIEW: rule proposal -->

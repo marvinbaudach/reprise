@@ -371,9 +371,7 @@ fn net_3d_background_attempts_stop_after_the_shared_cap() {
     assert_eq!(stopped.attempted, 0);
 }
 
-/// Block H (MCP parity): `download_episode` is the function
-/// `music_manage_episodes`'s `download` action calls directly, outside a
-/// refresh pass. It must actually perform the download (not just report a
+/// `download_episode` is also called directly, outside a refresh pass. It must actually perform the download (not just report a
 /// state) and it must be idempotent — calling it again on an episode that
 /// already has a file must not hit the network a second time.
 #[test]

@@ -211,7 +211,7 @@ fn row_cell_construction_never_uses_eager_tooltip_text() {
 
 // UX INST-10: the AI badge renders for AI-manipulated tracks and never on a
 // plain one. The provenance flag is the only input — no gate sits in front
-// of it, so a track the CLI/MCP frontends produced is always marked.
+// of it, so a track the CLI produced is always marked.
 #[test]
 fn inst_10_ai_badge_shows_only_for_ai_tracks() {
     assert!(ai_badge_visible(true), "an AI track shows the badge");

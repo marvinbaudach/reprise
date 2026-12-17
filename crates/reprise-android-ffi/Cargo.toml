@@ -27,7 +27,7 @@ thiserror = "2"
 # reason has to leave a trail somewhere; this is that somewhere.
 tracing = "0.1"
 # ...and the trail needs a sink, or `tracing` drops every one of those events.
-# Same crate and same features the desktop (`reprise-gnome`), the MCP server
+# Same crate and same features the desktop (`reprise-gnome`)
 # and `reprise-platform-linux` already install their subscribers with, so the
 # `REPRISE_LOG` filter syntax is one thing across every frontend.
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }

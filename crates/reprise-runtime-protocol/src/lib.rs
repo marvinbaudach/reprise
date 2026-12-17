@@ -1,12 +1,12 @@
 //! The versioned command and snapshot contract between the Reprise runtime
-//! and its clients (GTK, MCP, CLI, later frontends).
+//! and its clients (GTK, CLI, later frontends).
 //!
 //! ## Why this crate exists
 //!
 //! The device-sync surface used to be a sixteen-field positional tuple —
 //! `(String, bool, String, u64, u64, u64, …)` — declared **twice**: once in
 //! `reprise-platform-linux` as the D-Bus interface's return type, once in
-//! `reprise-mcp` as the client's decode type. Seven of those fields were
+//! the client's decode type. Seven of those fields were
 //! `u64` and two were `String`, so swapping a pair on one side and not the
 //! other compiles, passes the signature check, and silently reports the
 //! wrong numbers. Nested tuples made it worse: `DeviceSyncChangesRow` was

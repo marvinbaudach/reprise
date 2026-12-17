@@ -18,7 +18,7 @@ It records communication and visual decisions, not product behavior.
 - Publish the showroom and developer README in English only. Product translation
   belongs in the gettext catalogs rather than in a second documentation surface.
 - Keep future architecture goals to thin native frontends that reuse the
-  portable core and MCP or CLI adapters over the same tested application
+  portable core and a CLI adapter over the same tested application
   layer. Describe them in natural prose. Product features, experiments,
   packaging, and release work belong in their own context rather than under an
   architecture heading.
@@ -112,7 +112,7 @@ state before publishing changing counts or branch status.
 - Do not claim installed GTK startup, realized row/provider counts, or CUA
   scroll latency until the private display benchmark completes on a capable
   host.
-- Do not describe macOS, Windows, mobile, MCP, AI music generation, or visual
+- Do not describe macOS, Windows, mobile, AI music generation, or visual
   effects as shipped. They are roadmap directions and must remain visibly
   labelled as planned.
 - Do not publish a test count, source-line count, or active-rule count from

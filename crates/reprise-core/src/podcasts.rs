@@ -164,8 +164,7 @@ impl PodcastError {
     /// or, for yt-dlp specifically, a local download path
     /// (`ytdlp::finalize_download`'s messages embed `Path::display()`).
     /// This is the single classifier for a podcast provider failure —
-    /// `source_actions::podcast_source_error` (MCP) and
-    /// `pipeline::download_episode` (the download executor) both call this
+    /// the add dialog and `pipeline::download_episode` both call this
     /// rather than keeping their own copy that could drift from it.
     #[must_use]
     pub fn classify(&self) -> &'static str {

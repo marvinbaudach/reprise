@@ -48,7 +48,7 @@ pub(in crate::ui) fn refresh_online_sources(
 }
 
 /// Wires the external-changes live refresh (multi-frontend-core package C):
-/// mutations written to the same database by another process (CLI/MCP) reach
+/// mutations written to the same database by another process (CLI) reach
 /// the running app through the change log and `events::Notifier`. The app's own
 /// writes are filtered by its process writer token — it already refreshes
 /// itself — so only foreign writes drive a coarse, silent refresh of the

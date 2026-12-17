@@ -546,7 +546,7 @@ fn worker_result_is_terminal(result: &PodcastsWorkerResult) -> bool {
 
 /// `POD-7`: the worker's only download executor is
 /// `reprise_core::podcasts::pipeline::download_episode` — the same body the
-/// fill-up and MCP's `music_manage_episodes` already call. There is no second
+/// fill-up already calls. There is no second
 /// episode lookup, `NET-1a` check, `.part` handling, or progress emission
 /// here; this just wires up the fetchers and forwards progress/terminal states
 /// onto the response channel.
