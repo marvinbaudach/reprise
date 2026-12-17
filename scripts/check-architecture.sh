@@ -104,19 +104,18 @@ run_dependency_probe() {
   printf '%s\n' "$out"
 }
 
-for surface in reprise-cli; do
-  surface_tree=$(run_dependency_probe "$surface default build" \
-    -p "$surface" -e normal --prefix none --target all) || exit 1
-  stray_workspace_edge=$(printf '%s\n' "$surface_tree" \
-    | rg '^reprise-[a-z-]+ ' \
-    | rg -v "^(reprise-core|$surface) " \
-    | sort -u || true)
-  if [[ -n "$stray_workspace_edge" ]]; then
-    echo "$surface default build may depend on reprise-core only; found:" >&2
-    echo "$stray_workspace_edge" >&2
-    exit 1
-  fi
-done
+surface=reprise-cli
+surface_tree=$(run_dependency_probe "$surface default build" \
+  -p "$surface" -e normal --prefix none --target all) || exit 1
+stray_workspace_edge=$(printf '%s\n' "$surface_tree" \
+  | rg '^reprise-[a-z-]+ ' \
+  | rg -v "^(reprise-core|$surface) " \
+  | sort -u || true)
+if [[ -n "$stray_workspace_edge" ]]; then
+  echo "$surface default build may depend on reprise-core only; found:" >&2
+  echo "$stray_workspace_edge" >&2
+  exit 1
+fi
 
 # The shared presentation layer is consumed by GTK, by a Compose app on
 # Android and by a Tauri app on the desktop (multi-surface spec §1). A
@@ -179,14 +178,13 @@ done
 
 # reprise-stems stays a removable, binary-host-only backend: the engine
 # may not pull it in under ANY feature set.
-for stems_non_host in reprise-core; do
-  stems_host_tree=$(run_dependency_probe "$stems_non_host all features" \
-    -p "$stems_non_host" --all-features -e normal --prefix none --target all) || exit 1
-  if printf '%s\n' "$stems_host_tree" | rg --quiet '^reprise-stems '; then
-    echo "$stems_non_host must never depend on reprise-stems (binary-host-only, removable backend)" >&2
-    exit 1
-  fi
-done
+stems_non_host=reprise-core
+stems_host_tree=$(run_dependency_probe "$stems_non_host all features" \
+  -p "$stems_non_host" --all-features -e normal --prefix none --target all) || exit 1
+if printf '%s\n' "$stems_host_tree" | rg --quiet '^reprise-stems '; then
+  echo "$stems_non_host must never depend on reprise-stems (binary-host-only, removable backend)" >&2
+  exit 1
+fi
 
 # reprise-stems itself links only the engine.
 stems_tree=$(run_dependency_probe "reprise-stems all features" \
@@ -436,30 +434,28 @@ done
 # `rg -U` (multiline) plus `\s+`/`[\s\S]` gaps catch keywords split across a
 # line break — e.g. `UPDATE` on one line and `foo SET …` on the next — which a
 # line-anchored pattern would miss.
-for headless_src in crates/reprise-cli/src; do
-  if rg --quiet -U '\b(SELECT|INSERT\s+INTO|UPDATE\b[\s\S]{0,200}?\bSET\b|DELETE\s+FROM|CREATE\s+TABLE|CREATE\s+INDEX|DROP\s+TABLE|ALTER\s+TABLE)\b' \
-    "$headless_src" --glob '*.rs'; then
-    echo "productive SQL is not allowed outside reprise-core: $headless_src" >&2
-    exit 1
-  fi
-done
+headless_src=crates/reprise-cli/src
+if rg --quiet -U '\b(SELECT|INSERT\s+INTO|UPDATE\b[\s\S]{0,200}?\bSET\b|DELETE\s+FROM|CREATE\s+TABLE|CREATE\s+INDEX|DROP\s+TABLE|ALTER\s+TABLE)\b' \
+  "$headless_src" --glob '*.rs'; then
+  echo "productive SQL is not allowed outside reprise-core: $headless_src" >&2
+  exit 1
+fi
 
 # The headless surfaces never name rusqlite: reprise_core::CoreError is the error type the facades
 # hand out, and busy/conflict classification happens in core. `rusqlite` stays a dev-dependency only,
 # because the integration tests under tests/ arrange their fixtures in SQL.
-for surface in reprise-cli; do
-  direct_deps=$(run_dependency_probe "$surface direct dependencies" \
-    -p "$surface" --all-features -e normal --depth 1 --prefix none --target all) || exit 1
-  if printf '%s\n' "$direct_deps" | rg --quiet '^rusqlite '; then
-    echo "$surface must not depend on rusqlite; return reprise_core::CoreError from the core facade instead" >&2
-    exit 1
-  fi
-  if rg --quiet -w 'rusqlite' "crates/$surface/src" --glob '*.rs'; then
-    echo "$surface sources must not name rusqlite; the core facades return CoreError" >&2
-    rg -n -w 'rusqlite' "crates/$surface/src" --glob '*.rs' >&2
-    exit 1
-  fi
-done
+surface=reprise-cli
+direct_deps=$(run_dependency_probe "$surface direct dependencies" \
+  -p "$surface" --all-features -e normal --depth 1 --prefix none --target all) || exit 1
+if printf '%s\n' "$direct_deps" | rg --quiet '^rusqlite '; then
+  echo "$surface must not depend on rusqlite; return reprise_core::CoreError from the core facade instead" >&2
+  exit 1
+fi
+if rg --quiet -w 'rusqlite' "crates/$surface/src" --glob '*.rs'; then
+  echo "$surface sources must not name rusqlite; the core facades return CoreError" >&2
+  rg -n -w 'rusqlite' "crates/$surface/src" --glob '*.rs' >&2
+  exit 1
+fi
 
 if rg --quiet 'db::migrate\(&conn\)\.ok' \
   crates/reprise-gnome/src/ui/playback/now_playing_wiring.rs \
