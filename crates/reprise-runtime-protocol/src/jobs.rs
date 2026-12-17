@@ -1,7 +1,7 @@
 //! Background-job snapshots and commands.
 //!
-//! The strict metadata allow-list is opaque ids, state, progress and timestamps. Never a source
-//! path, a render path or a staging location — not even for a failed job,
+//! Only allow-listed metadata crosses the bus: opaque ids, state, progress
+//! and timestamps. Never a source path, a render path or a staging location — not even for a failed job,
 //! where a path is exactly what one is tempted to include.
 
 use serde::{Deserialize, Serialize};

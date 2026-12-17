@@ -14,8 +14,7 @@ use crate::podcasts::{
 };
 
 /// Downloads one specific episode by id, synchronously. This is the same
-/// executor the background fill-up, `music_manage_episodes`'s `download`
-/// action, and (`MTP-44`/`POD-7`) the GTK worker's manual and device-sync
+/// executor the background fill-up and (`MTP-44`/`POD-7`) the GTK worker's manual and device-sync
 /// preparation downloads all drive, instead of maintaining paths that could
 /// drift from each other. Idempotent: an episode that already has a downloaded
 /// file is reported `Downloaded` immediately without a second network round

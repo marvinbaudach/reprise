@@ -17,7 +17,7 @@
 //! an async stream) keep the trait object-safe and free of any runtime type,
 //! so a synchronous worker on its own thread — the only host the plan builds
 //! (2.4/2) — drives it directly. Progress is **permille** (0..=1000) to match
-//! `ai_jobs.progress_permille`; the same number reaches the GTK bar, and the CLI
+//! `ai_jobs.progress_permille`; the same number reaches the GTK bar and the CLI
 //! unchanged (plan 2.2). `cancel` is polled **between chunks**: a
 //! backend must check it at every chunk boundary and stop promptly with
 //! [`StemError::Cancelled`], leaving no complete output behind.

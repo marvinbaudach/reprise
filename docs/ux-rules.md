@@ -75,7 +75,8 @@ human. Rationale for changes lives in the git history.
 **Every feature reaches every frontend.** A feature is not finished when
 its window works. If a caller without a window could sensibly use it, it
 is also reachable through `reprise-cli` in the same change — not later, not "if someone
-asks". The window is one frontend among several; `reprise-core` holds the
+asks". The gaps left by the removed MCP server are the one accepted
+exception; ADR 004 lists them. The window is one frontend among several; `reprise-core` holds the
 feature and each frontend only presents it, so a feature that only the
 GTK app can reach is a sign that logic leaked into the window. Sensibly
 means: it reads or changes something a caller can name and act on
@@ -6519,7 +6520,7 @@ means deterministic and high-confidence, never „without review".
   starts covers the whole library; the clause "Scope is not persistent" is
   void. Selection survives without a selector: "Unify spellings" in My Stats
   scans exactly that group's tracks and goes straight to the running screen,
-  never through Start. `music_scan_tags` keeps all three scopes per DOC-2a.*
+  never through Start.*
 
 - **DOC-8a** [active] [gtk] — **The menu holds the verb, the sidebar holds
   the noun.** The global ⋮ menu is the only way to start a scan. While a

@@ -371,8 +371,8 @@ fn net_3d_background_attempts_stop_after_the_shared_cap() {
     assert_eq!(stopped.attempted, 0);
 }
 
-/// `download_episode` is also called directly, outside a refresh pass. It must actually perform the download (not just report a
-/// state) and it must be idempotent — calling it again on an episode that
+/// `download_episode` is also called directly, outside a refresh pass.
+/// It must actually perform the download (not just report a state) and it must be idempotent — calling it again on an episode that
 /// already has a file must not hit the network a second time.
 #[test]
 fn download_episode_downloads_a_specific_episode_by_id_and_persists_its_size() {

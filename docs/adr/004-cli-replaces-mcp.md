@@ -25,9 +25,11 @@ interfaces and `reprise-runtime-protocol` stay.
 - The `rmcp` dependency and the JSON-RPC fixtures are gone.
 - The CLI does not yet cover everything the MCP server did. Without a headless
   path for now: Library Doctor scans and tag fixes, device sync, the play queue,
-  targeted play, volume, seek, shuffle and repeat, managing podcasts, YouTube
-  channels and radio stations, appending tracks to an existing playlist, artist
-  and album search, and reading new releases and cached sources.
+  targeted play, explicit play, pause and stop (the CLI only toggles), volume,
+  seek, shuffle and repeat, finding and managing podcasts, YouTube channels and
+  radio stations, downloading episodes, reading channel details, the global
+  online-sources switch, appending tracks to an existing playlist, artist and
+  album search, and reading new releases and cached sources.
   Each one returns as a CLI command when it is needed.
 - The `agent.capability.*` settings have no reader any more. Existing rows stay
   in the database untouched.
