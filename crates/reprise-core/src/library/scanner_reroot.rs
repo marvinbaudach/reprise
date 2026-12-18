@@ -8,7 +8,8 @@ use std::path::Path;
 
 use crate::library::source::LibrarySource;
 
-use super::{move_detect, PreviousRoot, ScanError};
+use super::{move_detect, vanish, PreviousRoot, ScanError};
+use crate::models::MissingReason;
 
 /// An old row (or CUE segment set) that a new file could take over.
 struct OldFile {
@@ -128,4 +129,33 @@ fn load_old_files(
             });
     }
     Ok(old_files)
+}
+
+/// Marks every row still under the previous root missing, as `unknown`.
+///
+/// Called only after a clean walk of the new tree, when every file that could
+/// adopt a row already has. What remains under the previous root found no
+/// partner: its document URIs point into a tree this install can no longer
+/// read, and the new root's reconcile never looks at them. They are marked
+/// rather than deleted because they carry ratings, play counts and playlist
+/// entries, and `unknown` is never auto-cleaned; a later scan that finds the
+/// file takes the row over again.
+///
+/// Membership is [`vanish::guard_evidence_under_root`]'s: a `LIKE` prefilter
+/// plus the component-wise `starts_with`, so `/music2` is not under `/music`.
+/// Rows already missing or removed keep their state.
+pub(super) fn mark_unreached_previous_rows(
+    tx: &rusqlite::Transaction<'_>,
+    previous_root: &Path,
+    now: i64,
+) -> Result<usize, ScanError> {
+    let mut statement = tx.prepare(
+        "UPDATE tracks SET missing_since = ?2, missing_reason = ?3 \
+         WHERE id = ?1 AND removed_at IS NULL AND missing_since IS NULL",
+    )?;
+    let mut marked = 0;
+    for (id, _, _) in vanish::guard_evidence_under_root(tx, previous_root)? {
+        marked += statement.execute(rusqlite::params![id, now, MissingReason::Unknown.as_str()])?;
+    }
+    Ok(marked)
 }

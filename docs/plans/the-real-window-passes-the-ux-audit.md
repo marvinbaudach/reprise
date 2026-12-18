@@ -11,14 +11,14 @@ merge_order: a,b
 # The real window passes the UX audit
 
 Follow-up round of `every-view-passes-the-ux-audit` (A #949, B #950, C #967,
-fix-forward #968; all on `origin/dev` = `592260c003`). Mother plan, frozen at the end of the plan phase (2026-09-15). Strand files:
+fix-forward #968; all on `origin/dev` = `768db1d366`). Mother plan, frozen at the end of the plan phase (2026-09-15). Strand files:
 `the-real-window-passes-the-ux-audit-a.md` (the real window) and `-b.md` (the
 leftovers). Each strand carries this file unchanged.
 
 ## Source and goal
 
 The post-merge tour of 2026-09-15 (Xvfb + openbox, real-library snapshot,
-dev `1f47d431a9` against control `4a0b3a49eb`) found three defects that every
+dev `d9737bf211` against control `0359570889`) found three defects that every
 rule-named test misses because the tests build a *fixture* while the defect
 lives in the *production assembly*:
 

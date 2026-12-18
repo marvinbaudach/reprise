@@ -40,7 +40,7 @@ fn read_and_plan_on_an_empty_log_keeps_the_cursor_and_plans_nothing() {
 #[test]
 fn read_and_plan_surfaces_a_foreign_playlist_and_advances_the_cursor() {
     let conn = migrated();
-    playlists::create(&conn, "From MCP").unwrap();
+    playlists::create(&conn, "From CLI").unwrap();
     let newest = newest_change_id(&conn);
 
     // `None` excludes nothing, so the write reads as foreign.
@@ -53,6 +53,7 @@ fn read_and_plan_surfaces_a_foreign_playlist_and_advances_the_cursor() {
             sidebar: true,
             track_list: true,
             conversion: false,
+            online_sources: false,
         }
     );
 }
@@ -87,6 +88,38 @@ fn read_and_plan_ignores_a_foreign_settings_only_change() {
 }
 
 #[test]
+fn net_1a_a_foreign_online_sources_switch_write_plans_an_online_module_refresh() {
+    // The fixture starts with the switch on; turning it off is the change.
+    let conn = migrated();
+    reprise_core::online_sources::set_enabled(&conn, false).unwrap();
+
+    let (_, plan) = read_and_plan(&conn, 0, None);
+
+    assert_eq!(
+        plan,
+        RefreshPlan {
+            online_sources: true,
+            ..RefreshPlan::default()
+        },
+        "the switch is the one foreign setting the running runtimes must apply"
+    );
+}
+
+#[test]
+fn net_1a_the_apps_own_online_sources_switch_write_plans_nothing() {
+    // The fixture starts with the switch on; turning it off is the change.
+    let conn = migrated();
+    reprise_core::online_sources::set_enabled(&conn, false).unwrap();
+
+    let (_, plan) = read_and_plan(&conn, 0, Some(writer_token()));
+
+    assert!(
+        plan.is_empty(),
+        "the in-app toggle already refreshes the runtimes itself"
+    );
+}
+
+#[test]
 fn external_playlist_reaches_the_connected_device_picker() {
     let device_root = tempfile::tempdir().unwrap();
     let conn = Rc::new(crate::test_db::open_fresh().unwrap());
@@ -103,23 +136,24 @@ fn external_playlist_reaches_the_connected_device_picker() {
     let before = runtime
         .picker_snapshot_fresh(crate::ui::device_sync::device_sync_smoke::DEVICE_ID)
         .unwrap();
-    assert!(before.rows.iter().all(|row| row.name != "From MCP"));
+    assert!(before.rows.iter().all(|row| row.name != "From CLI"));
 
     let second = Db::open_migrated(conn.path().as_deref()).unwrap();
-    playlists::create(&second, "From MCP").unwrap();
+    playlists::create(&second, "From CLI").unwrap();
     crate::ui::window::window_runtime_wiring::external_changes_wiring::refresh_device_sync(
         &runtime,
         &RefreshPlan {
             sidebar: true,
             track_list: true,
             conversion: false,
+            online_sources: false,
         },
     );
 
     let after = runtime
         .picker_snapshot_fresh(crate::ui::device_sync::device_sync_smoke::DEVICE_ID)
         .unwrap();
-    assert!(after.rows.iter().any(|row| row.name == "From MCP"));
+    assert!(after.rows.iter().any(|row| row.name == "From CLI"));
 }
 
 /// UX EXT-1a: a playlist created through a second database connection appears

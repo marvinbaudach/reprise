@@ -54,7 +54,7 @@ pub use crate::artist_news_pipeline::{
 };
 #[cfg(test)]
 pub(crate) use crate::artist_news_pipeline::{
-    refresh_with, refresh_with_progress_at, RefreshHooks,
+    refresh_while_allowed_at, refresh_with, refresh_with_progress_at, RefreshHooks,
 };
 
 pub(crate) use crate::artist_news_parsing::parse_partial_date;

@@ -21,7 +21,7 @@ Two hardening measures adapted from PhotoCraft (github.com/storytold/photocraft)
    workspace edges and its banned dependency families. The gate fails on a crate the
    table does not name, and on a row whose crate no longer exists.
 
-The work starts from `origin/dev` at `ad74ee08c9`.
+The work starts from `origin/dev` at `946dc49934`.
 
 ## Decisions (settled in the grill, 2026-10-10)
 
@@ -115,7 +115,7 @@ The 74 core hits by category:
     `device_sync/device_case.rs:89,99`, `library_doctor/review.rs:581` and
     `tag_edit_write_pipeline.rs:183`
 
-The line numbers are from `origin/dev` at `ad74ee08c9`. Re-measure; do not trust them
+The line numbers are from `origin/dev` at `946dc49934`. Re-measure; do not trust them
 blindly.
 
 ## Tasks

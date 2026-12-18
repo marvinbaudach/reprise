@@ -75,6 +75,9 @@ const COPYING_TITLE: &str = N_!("Copying · {done} of {total}");
 const WRITING_ANALYSIS_TITLE: &str = N_!("Writing analysis · {done} of {total}");
 const WRITING_LYRICS_TITLE: &str = N_!("Writing lyrics · {done} of {total}");
 const WRITING_PLAYLISTS_TITLE: &str = N_!("Writing playlists · {done} of {total}");
+const FIRST_SYNC_FOREIGN_MUSIC: &str = N_!(
+    "This phone already holds {size} of music outside the Reprise folder. Those files stay untouched. After the sync, the Reprise app on the phone shows only the music from this computer."
+);
 const WRITING_TRACK_METADATA_TITLE: &str = N_!("Writing track metadata · {done} of {total}");
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -195,6 +198,22 @@ pub fn device_last_sync_copy(
         ));
     }
     copy
+}
+
+/// `MTP-74`: the notice before a first sync. It applies while this desktop has
+/// recorded no file for the device (so the phone was never synced from here)
+/// and the device holds music outside the Reprise folder. Once a sync has
+/// recorded files, or when nothing foreign is there, there is nothing to say.
+pub fn first_sync_foreign_music_notice(
+    recorded_file_count: usize,
+    other_music_bytes: u64,
+) -> Option<Message> {
+    (recorded_file_count == 0 && other_music_bytes > 0).then(|| {
+        message_with_args(
+            FIRST_SYNC_FOREIGN_MUSIC,
+            vec![("size", format_bytes(other_music_bytes))],
+        )
+    })
 }
 
 pub fn change_summary(changes: &SyncChangeSummary) -> Vec<Message> {
@@ -411,6 +430,28 @@ mod tests {
     use reprise_core::device_sync::{PlannedSyncPhase, SyncStep};
 
     use super::*;
+
+    #[test]
+    fn first_sync_notice_names_the_foreign_music_before_the_first_sync() {
+        assert_eq!(
+            first_sync_foreign_music_notice(0, 3 * 1_024 * 1_024),
+            Some(Message {
+                id: FIRST_SYNC_FOREIGN_MUSIC,
+                plural: None,
+                args: vec![("size", "3.0 MiB".into())],
+            })
+        );
+    }
+
+    #[test]
+    fn first_sync_notice_is_gone_once_a_sync_recorded_files() {
+        assert_eq!(first_sync_foreign_music_notice(1, 3 * 1_024 * 1_024), None);
+    }
+
+    #[test]
+    fn first_sync_notice_is_hidden_without_foreign_music() {
+        assert_eq!(first_sync_foreign_music_notice(0, 0), None);
+    }
 
     #[test]
     fn transfer_progress_exposes_named_fields_and_an_unrendered_message() {

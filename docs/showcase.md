@@ -18,7 +18,7 @@ It records communication and visual decisions, not product behavior.
 - Publish the showroom and developer README in English only. Product translation
   belongs in the gettext catalogs rather than in a second documentation surface.
 - Keep future architecture goals to thin native frontends that reuse the
-  portable core and MCP or CLI adapters over the same tested application
+  portable core and a CLI adapter over the same tested application
   layer. Describe them in natural prose. Product features, experiments,
   packaging, and release work belong in their own context rather than under an
   architecture heading.
@@ -103,7 +103,7 @@ state before publishing changing counts or branch status.
 | Identity-preserving library maintenance | Move detection first checks device/inode, then an exact tag/duration/file-size fingerprint for copy-and-delete moves. Only one valid candidate is accepted; ambiguity deliberately degrades to no match. Relinking leaves ratings, play counts, added dates, and history columns untouched. | `crates/reprise-core/src/library/scanner_move.rs` |
 | Stable queue semantics | Queue operations preserve the current track by stable identity while repeat, shuffle, reorder, and removal change ordering around it. Playback transition selection remains behind the backend contract. | `crates/reprise-core/src/queue.rs`, `crates/reprise-core/src/playback.rs` |
 | Race-resistant GTK virtualization | Per-cell and per-worker generation tokens reject late cover, portrait, reveal, lyrics-scroll, scrobble-status, and progress updates after a recycled widget or visible identity changes. | `crates/reprise-gnome/src/ui/track_list/track_list_columns.rs`, `crates/reprise-gnome/src/ui/library_views/album_card_state.rs`, `crates/reprise-gnome/src/ui/scrobbling/scrobble_runtime.rs` |
-| Optional online integrations | Artist news, ListenBrainz, and Last.fm have stable module IDs and persisted opt-in flags; ListenBrainz and Last.fm default off. MPRIS is described by the registry but deliberately excluded from the user-toggle list. | `crates/reprise-core/src/modules.rs` |
+| Optional online integrations | Artist news and ListenBrainz have stable module IDs and persisted opt-in flags; ListenBrainz defaults off. MPRIS is described by the registry but deliberately excluded from the user-toggle list. | `crates/reprise-core/src/modules.rs` |
 | Executable architecture | The architecture gate proves core dependency purity, keeps Rust files below 800 lines, constrains UI composition roots, rejects direct frontend GStreamer/blocking HTTP/productive SQL, and restricts new unsafe code. | `scripts/check-architecture.sh` |
 | Executable product rules | Active UX rules require a rule-named Rust or CUA test; manual rules must be mapped into the release checklist, and tests cannot target replaced or unknown rule IDs. | `docs/ux-rules.md`, `scripts/check-ux-traceability.sh` |
 
@@ -112,7 +112,7 @@ state before publishing changing counts or branch status.
 - Do not claim installed GTK startup, realized row/provider counts, or CUA
   scroll latency until the private display benchmark completes on a capable
   host.
-- Do not describe macOS, Windows, mobile, MCP, AI music generation, or visual
+- Do not describe macOS, Windows, mobile, AI music generation, or visual
   effects as shipped. They are roadmap directions and must remain visibly
   labelled as planned.
 - Do not publish a test count, source-line count, or active-rule count from

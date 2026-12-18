@@ -28,8 +28,8 @@ cd "$repo_root"
 read -r -d '' contracts <<'TABLE' || true
 reprise-listens-back.rpl|crates/reprise-core/src/device_sync/listen_report.rs,crates/reprise-core/src/device_sync/mirror_tests.rs,crates/reprise-platform-linux/src/device_sync_tests.rs,android/app/src/main/java/io/github/marvinbaudach/reprise/ListenReportWriter.kt
 reprise-listens-back-ack.rpl|crates/reprise-core/src/device_sync/listen_report.rs,crates/reprise-core/src/device_sync/mirror_tests.rs,android/app/src/main/java/io/github/marvinbaudach/reprise/ListenReportWriter.kt
-org.mpris.MediaPlayer2.reprise|crates/reprise-runtime-protocol/src/mpris.rs,crates/reprise-mcp/tests/playback_roundtrip.rs,crates/reprise-cli/tests/playback.rs
-/org/mpris/MediaPlayer2|crates/reprise-runtime-protocol/src/mpris.rs,crates/reprise-mcp/tests/playback_roundtrip.rs
+org.mpris.MediaPlayer2.reprise|crates/reprise-runtime-protocol/src/mpris.rs,crates/reprise-cli/tests/playback.rs
+/org/mpris/MediaPlayer2|crates/reprise-runtime-protocol/src/mpris.rs
 TABLE
 
 python3 - "$contracts" <<'PY'

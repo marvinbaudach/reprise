@@ -603,7 +603,7 @@ fn doc_10b_tag_editor_and_doctor_share_one_lock() {
 }
 
 #[test]
-fn doc_10b_gui_sees_the_same_refusal_while_an_mcp_job_runs() {
+fn doc_10b_gui_sees_the_same_refusal_while_a_foreign_job_runs() {
     let dir = tempfile::tempdir().unwrap();
     let path = fixture(dir.path(), "foreign-lock.flac", " Artist ");
     let db = crate::db::Db::open_in_memory().unwrap();

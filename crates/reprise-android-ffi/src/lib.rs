@@ -18,9 +18,7 @@
 )]
 
 use reprise_core::db::Db;
-use reprise_core::library::scanner::{
-    scan_folder_with_writer_previous_root_and_progress, ScanOutcome,
-};
+use reprise_core::library::scanner::{scan_folder_following_mirror, ScanOutcome};
 use reprise_core::library::settings;
 use reprise_core::queries;
 use source::{BridgedSource, SafSource};
@@ -49,6 +47,9 @@ mod listen_export_recorder;
 mod log_capture;
 mod logging;
 mod media_browse;
+mod mirror_candidates;
+#[cfg(test)]
+mod mirror_scan_tests;
 mod mobile_sync;
 mod online_sources;
 mod play_journal;
@@ -249,10 +250,12 @@ impl MusicLibrary {
     ) -> Result<ScanSummary, LibraryError> {
         let (tree_uri, source) = self.configured_tree()?;
         let previous_root = self.previous_root(&tree_uri)?;
-        let outcome = scan_folder_with_writer_previous_root_and_progress(
+        let candidates = mirror_candidates::mirror_candidates(&tree_uri.to_string_lossy());
+        let outcome = scan_folder_following_mirror(
             source.as_ref(),
             &*self.writer,
             &tree_uri,
+            &candidates,
             previous_root.as_ref(),
             |event| {
                 progress.on_progress(event.into());

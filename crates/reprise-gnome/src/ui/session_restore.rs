@@ -409,16 +409,10 @@ mod tests {
             reprise_core::scrobbling::ScrobbleProvider::ListenBrainz,
             "ListenBrainz",
         );
-        let lastfm = ScrobbleRuntime::new(
-            test_root.join("lastfm.db"),
-            reprise_core::scrobbling::ScrobbleProvider::LastFm,
-            "Last.fm",
-        );
         PlayerController::new(
             conn,
             crate::ui::cover_download_worker::setup_for_test(),
             listenbrainz,
-            lastfm,
             PlayerControllerBackends {
                 playback: Box::new(TestPlayback),
                 playback_events,

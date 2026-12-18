@@ -12,7 +12,7 @@ Fixes **#982** — Niagara Launcher's media control shows Reprise's track but
 its play/pause/next/previous buttons do nothing. Input: the device run of
 2026-09-18 recorded on the issue (Pixel 10 Pro XL, GrapheneOS / Android 17,
 Reprise 0.1.145 = `dev` after #980/#983) and the media3 1.11.1 sources.
-Base: `origin/dev` (`3403a6e2cb`). Single strand; the cause was measured in
+Base: `origin/dev` (`fe4888560f`). Single strand; the cause was measured in
 the plan phase, so the tasks are concrete.
 
 ## The defect

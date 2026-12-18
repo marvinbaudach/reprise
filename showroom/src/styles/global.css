@@ -16,6 +16,9 @@
 }
 
 html {
+  /* The lightbox locks page scroll; without a kept gutter the page would shift
+     by a scrollbar's width under a picture flying to or from its tile. */
+  scrollbar-gutter: stable;
   -webkit-text-size-adjust: 100%;
   scroll-behavior: smooth;
 }

@@ -133,8 +133,7 @@ fn a_refresh_persists_the_duration_without_any_resolve() {
 /// feed, which is a different path and is stripped by
 /// `youtube::subscription_title`. So when yt-dlp omits `channel`/`uploader`,
 /// falling back to its title is right; falling through to `None` made a freshly
-/// added channel take its own URL as a name (caught by the MCP
-/// `adds_and_imports_a_youtube_channel_through_ytdlp` test).
+/// added channel take its own URL as a name.
 /// The reported bug, at the projection: a channel picture used to be dropped
 /// here (`image_url: None` was a constant), so `podcast_subscriptions.image_url`
 /// could never hold anything but what the add dialog had persisted.

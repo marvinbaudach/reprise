@@ -9,7 +9,6 @@ import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModelProvider
 import org.junit.After
@@ -96,7 +95,7 @@ class MobileHeaderRowTest {
 
     @Test
     fun summaryAndActionsShareOneRowWhileActionsStayPutWhenTheSummaryChanges() {
-        compose.onNodeWithText("450 titles").assertIsDisplayed()
+        compose.awaitText("450 titles")
         val row = compose.onNodeWithTag("library-summary-row").getUnclippedBoundsInRoot()
         val titlesSummary = compose.onNodeWithTag("library-summary-text").getUnclippedBoundsInRoot()
         val titlesSearch = compose.onNodeWithTag("library-summary-search")
@@ -114,7 +113,7 @@ class MobileHeaderRowTest {
 
         compose.onNodeWithTag("library-destination-ARTISTS").performClick()
         compose.onNodeWithTag("library-page-ARTISTS").assertIsDisplayed()
-        compose.onNodeWithText("450 artists").assertIsDisplayed()
+        compose.awaitText("450 artists")
 
         val artistsSearch = compose.onNodeWithTag("library-summary-search")
             .getUnclippedBoundsInRoot()
@@ -125,9 +124,11 @@ class MobileHeaderRowTest {
         assertEquals(titlesOverflow.left, artistsOverflow.left)
         assertEquals(titlesOverflow.right, artistsOverflow.right)
 
-        compose.onNodeWithTag("library-artists-list").performScrollToIndex(198)
+        compose.scrollLibraryListTo("library-artists-list", 198)
         compose.onNodeWithText("Artist 199").performClick()
-        compose.onNodeWithText("1 album • 199 tracks").assertIsDisplayed()
+        // The artist's tracks are read off the main thread, so the click returns
+        // before the detail summary has been drawn.
+        compose.awaitText("1 album • 199 tracks")
 
         val artistDetailRow = compose.onNodeWithTag("library-summary-row")
             .getUnclippedBoundsInRoot()

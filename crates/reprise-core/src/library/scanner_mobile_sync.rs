@@ -4,7 +4,7 @@
 //! the root metadata list. Per-track analysis sidecars remain unopened until
 //! playback asks for one.
 
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 use std::io::Read;
 use std::path::{Path, PathBuf};
 
@@ -20,6 +20,8 @@ pub(super) struct MobileSyncDiscovery {
     metadata_list: Option<PathBuf>,
     tracks_by_device_path: HashMap<String, String>,
     analysis_sidecars_by_device_path: HashMap<String, PathBuf>,
+    /// The `.m3u8` files of the walk root, by file name.
+    playlist_files: BTreeMap<String, PathBuf>,
 }
 
 impl MobileSyncDiscovery {
@@ -40,6 +42,8 @@ impl MobileSyncDiscovery {
             && crate::device_sync::track_metadata_list::is_list_path(&relative)
         {
             self.metadata_list = Some(entry.path.clone());
+        } else if super::mirror::playlists::is_playlist_file(&relative) {
+            self.playlist_files.insert(device_path, entry.path.clone());
         } else if crate::device_sync::analysis_sidecar::is_sidecar_path(&relative) {
             self.analysis_sidecars_by_device_path
                 .insert(device_path, entry.path.clone());
@@ -47,6 +51,19 @@ impl MobileSyncDiscovery {
             self.tracks_by_device_path
                 .insert(device_path, entry.path.to_string_lossy().into_owned());
         }
+    }
+
+    /// The device path to track path map of the walk, for resolving playlist
+    /// entries.
+    pub(super) fn track_paths(&self) -> &HashMap<String, String> {
+        &self.tracks_by_device_path
+    }
+
+    pub(super) fn read_playlists(
+        &self,
+        source: &dyn LibrarySource,
+    ) -> super::mirror::playlists::MirrorPlaylists {
+        super::mirror::playlists::MirrorPlaylists::read_all(source, &self.playlist_files)
     }
 
     pub(super) fn register_analysis_sidecars(

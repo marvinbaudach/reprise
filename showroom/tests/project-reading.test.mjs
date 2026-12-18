@@ -61,8 +61,13 @@ test('reading never depends on entrances or count-up effects', async () => {
  * Raised to 540 on 2026-12-05 when the Radio, Library Doctor and Layout controls
  * tiles came back: three more titles and one-sentence summaries took the copy
  * to 528 words.
+ *
+ * Raised to 550 on 2026-12-05 when the seek bar left its fold: its one-line
+ * caption, which the page drew only after the track had loaded, is now part of
+ * the prerendered section, 21 words. The bar's explanation stays inside a
+ * `<details>` and does not count.
  */
-const VISIBLE_PROSE_BUDGET = 540;
+const VISIBLE_PROSE_BUDGET = 550;
 const PARAGRAPH_WORD_LIMIT = 30;
 
 function visibleText(html) {

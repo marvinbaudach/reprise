@@ -49,7 +49,8 @@ interactive spectral example in the design details, honouring reduced motion.
 The 91.9-second trailer (shown as 1:31) uses a central play button, duration badge, seek bar,
 elapsed/total time, mute/volume, fullscreen and replay. Playback only follows an
 explicit action, never loops, and rests on the end card. Before the first play
-the poster shows only the play button and the duration badge. From then on,
+the poster shows only the play button and the duration badge. The poster waits as a compact preview, centred at
+at most 44rem; the first play widens it to the full frame. From then on,
 controls reveal on pointer activity, touch or keyboard focus, and paused
 controls stay visible. Native controls are the fallback before enhancement. Preserve the existing source ladder
 and no-download-before-play behaviour. Explain loading and playback errors.
@@ -116,7 +117,7 @@ content visibility. Browser tests use an isolated Chromium profile and local med
 ## Progress
 
 - Read the workflow, active ownership, existing design and current dev history.
-- Base: c19ae351c6; isolated branch `feature/showcase-calm-player`.
+- Base: d7bbde9a0a; isolated branch `feature/showcase-calm-player`.
 - No repository lock or coordination board exists in this checkout. Scope is
   `showroom/` only; no other strand's files are edited.
 - Existing handover notes describe old film withdrawals; current dev mounts the
@@ -322,3 +323,29 @@ source, so changes to the native shape require an explicit website decision.
 Showroom lint, TypeScript, all 101 tests and the complete browser suite passed.
 The enlarged result was visually compared with the original Android screenshot.
 Native sources remain unchanged; their preceding full gate evidence still applies.
+
+## Desktop hero — Copper Hours capture (2026-12-06)
+
+The desktop hero is now a 2560 × 1440 capture of the fictional demo library
+playing Copper Hours by Dahlia Reyes: the full sidebar with every module enabled
+and the Visualizer tab in the right panel. The phone beside it plays the same
+song. The `gnome-visualizer` WebP ladder contains 800, 1200, 1600, 2400 and
+2560 pixel widths.
+
+The desktop song scene described above stays, re-aligned to this capture: the
+coordinates in `desktop-scene.css` name the new pixel rects, and the three
+`desktop-cover*` derivatives are made from the Copper Hours cover. The hero phone
+moves beside the sidebar so it no longer covers it on the flatter 16:9 frame.
+
+## Desktop hero — double scaling (2026-12-06)
+
+The Copper Hours capture above was shot at scaling 1, so the 2560 px frame held a
+2560 px wide window: on the page the type was tiny, the sidebar and the Now
+Playing panel were narrow strips and the title column was mostly empty. It is
+re-shot at double scaling with a 1760 × 990 logical window and reduced to the
+same 2560 × 1440 frame. Type and controls are about 1.45 times larger, every
+column through Rating is in view, and the sidebar still shows every module.
+
+The song scene's rects are re-measured on the new frame, and the hero phone
+moves to `left: 15%`, right of the wider sidebar. The ladder widths and the
+cover derivatives are unchanged.

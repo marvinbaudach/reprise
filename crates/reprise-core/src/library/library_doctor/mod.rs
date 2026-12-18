@@ -6,6 +6,7 @@ mod local_rules;
 mod preferences;
 mod presentation;
 mod remote;
+mod remote_merge;
 mod review;
 mod scan;
 mod scope;

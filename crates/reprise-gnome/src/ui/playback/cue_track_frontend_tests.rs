@@ -213,18 +213,17 @@ fn play_22_a_cue_track_is_scrobble_eligible_by_its_own_length() {
     tick(controller, TRACK_LENGTH_MS / 2 + 10_000, TRACK_LENGTH_MS);
     let enough = controller.max_position_ms.get();
 
-    for provider in [ScrobbleProvider::ListenBrainz, ScrobbleProvider::LastFm] {
-        assert!(!scrobbling::should_scrobble_for(
-            provider,
-            short,
-            summary.duration_ms
-        ));
-        assert!(scrobbling::should_scrobble_for(
-            provider,
-            enough,
-            summary.duration_ms
-        ));
-    }
+    let provider = ScrobbleProvider::ListenBrainz;
+    assert!(!scrobbling::should_scrobble_for(
+        provider,
+        short,
+        summary.duration_ms
+    ));
+    assert!(scrobbling::should_scrobble_for(
+        provider,
+        enough,
+        summary.duration_ms
+    ));
 }
 
 #[test]

@@ -45,6 +45,34 @@ fn search_2c_the_chrome_wiring_does_not_outlive_its_window() {
     );
 }
 
+/// UX ACC-2: the lens and the entry it opens are two controls, so they must
+/// not share one accessible name (issue #1502).
+#[test]
+#[ignore = "requires a display; run via xvfb-run"]
+fn acc_2_the_search_lens_and_the_search_entry_have_different_accessible_names() {
+    use crate::ui::test_accessible_label::accessible_label_mismatch;
+
+    let _main_context = crate::ui::test_main_context::lock_main_context();
+    gtk4::init().unwrap();
+
+    let window = adw::ApplicationWindow::builder().build();
+    let header = super::super::window_header::build();
+    let content = test_content();
+    let chrome = build(&header.header, &content, &header.search_entry, &window);
+
+    let entry_name = strings::text(strings::SEARCH_PLACEHOLDER);
+    let lens_name = strings::text(strings::SEARCH_TOGGLE_LABEL);
+    assert_ne!(entry_name, lens_name);
+    assert_eq!(
+        accessible_label_mismatch(&header.search_entry, &entry_name),
+        None
+    );
+    assert_eq!(
+        accessible_label_mismatch(&chrome.search_toggle, &lens_name),
+        None
+    );
+}
+
 #[test]
 #[ignore = "requires a display; run via xvfb-run"]
 fn doc_7c_the_doctor_uses_the_shared_window_chrome() {

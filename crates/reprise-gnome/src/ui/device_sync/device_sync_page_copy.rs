@@ -132,6 +132,15 @@ pub(super) fn warning_summary(warnings: &[SyncPageWarning]) -> Vec<String> {
         .collect()
 }
 
+/// `MTP-74`: the notice text, or `None` when the page shows no notice.
+pub(super) fn first_sync_notice(device: &DeviceView) -> Option<String> {
+    projection::first_sync_foreign_music_notice(
+        device.managed_track_count,
+        device.storage.other_music_bytes,
+    )
+    .map(|message| render(&message))
+}
+
 pub(super) fn eject_sensitive(device: &DeviceView) -> bool {
     projection::eject_sensitive(device.page.controls, device.connected, &device.sync_phase)
 }

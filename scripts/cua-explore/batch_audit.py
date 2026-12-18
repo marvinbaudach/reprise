@@ -134,6 +134,7 @@ def audit_batch(
         and trace.action.get("expect_status") is True
         and (
             trace.after_busy
+            or trace.completion_logged
             or "missing-waiting-feedback" in trace.finding_codes
         )
         for index, trace in enumerate(traces)

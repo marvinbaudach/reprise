@@ -63,7 +63,7 @@ export const DESKTOP_FEATURES: readonly Feature[] = [
   feature(
     'gnome-library-doctor',
     'Library Doctor',
-    'Fixes stray spaces and casing in your tags, asks about the spellings it cannot decide, and can undo it all in one step.',
+    'Fixes your tags from local checks and MusicBrainz, preselects what it is sure of, and can undo it all in one step.',
   ),
   feature(
     'gnome-device-sync',
@@ -87,7 +87,7 @@ export const PHONE_FEATURES: readonly Feature[] = [
     'android-visualizer',
     'Song visualizer',
     'An audio-reactive visualizer above the track title, with the spectral seek bar and transport below.',
-    'The Now Playing screen in Reprise on Android: a colourful spectrum visualizer in place of the cover, the title Harbour Clock by Pelmore & Haig, a spectral seek bar and the transport buttons',
+    'The Now Playing screen in Reprise on Android: a colourful spectrum visualizer in place of the cover, the title Copper Hours by Dahlia Reyes, a spectral seek bar and the transport buttons',
   ),
   feature(
     'android-cover',

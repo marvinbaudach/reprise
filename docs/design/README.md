@@ -1,42 +1,42 @@
-# Die Design-Vorlage des Showrooms
+# The Showroom design template
 
-`reprise-showroom.design.html` ist der Entwurf „Reprise Showroom" aus dem
-Claude-Design-Projekt `476e3050-d03c-4e6b-b376-448b2c137b03`, ausgepackt aus
-dem Browser-Export vom 18.08.2026 (`__bundler/template`). 1666 Zeilen, alles
-inline: Stile, Markup, Skript.
+`reprise-showroom.design.html` is the "Reprise Showroom" design from the
+Claude Design project `476e3050-d03c-4e6b-b376-448b2c137b03`, unpacked from
+the browser export of 2026-08-18 (`__bundler/template`). 1666 lines, everything
+inline: styles, markup, script.
 
-Sie liegt hier, damit sie **ohne MCP** lesbar ist — auch aus dem Codex-Sandkasten.
-Sie ist Vorlage, nicht Quelltext: die Seite wird als React-Komponenten unter
-`showroom/src/` gebaut, nicht als Kopie des Monolithen.
+It lives here so it can be read **without MCP**, including from the Codex
+sandbox. It is a template, not source: the page is built as React components
+under `showroom/src/`, not as a copy of the monolith.
 
-## Wie man sie liest
+## How to read it
 
-| Zeilen | Inhalt |
+| Lines | Content |
 |---|---|
-| 1–93 | Kopf, Schriften (Archivo, Martian Mono), Grundstile |
-| 94–102 | alle `@keyframes` |
-| 106–139 | Wurzel, Grund, Öl-Licht, Grain, Fortschritt, Kopfzeile |
-| 140–190 | **Hero** samt Seek-Streifen |
-| 191–209 | Tempo-Band |
+| 1–93 | Head, fonts (Archivo, Martian Mono), base styles |
+| 94–102 | all `@keyframes` |
+| 106–139 | Root, background, oil light, grain, progress, header |
+| 140–190 | **Hero** with the seek strip |
+| 191–209 | Tempo band |
 | 210–316 | CH.01 |
 | 317–434 | CH.02 |
-| 435–599 | CH.03: Seek-Sektion und Mosaik |
+| 435–599 | CH.03: seek section and mosaic |
 | 600–644 | CH.04 |
-| 645–701 | CH.05 samt Verfügbarkeit |
-| 702–725 | Fußzeile |
+| 645–701 | CH.05 with availability |
+| 702–725 | Footer |
 | 729–748 | Lightbox |
-| 750–1666 | das Skript: Lebenszyklus, Reveal, Zähler, Grund, Tilt, Lightbox, Seek, Viz |
+| 750–1666 | the script: lifecycle, reveal, counters, background, tilt, lightbox, seek, viz |
 
-Die Zeilenangaben gelten für **diese** getrackte Fassung. Wird sie ersetzt,
-gelten sie neu — dann diese Tabelle mit nachziehen.
+The line numbers apply to **this** tracked version. If it is replaced, they
+apply anew, so update this table along with it.
 
-## Die Verweise auf Betriebsmittel
+## The asset references
 
-Der Entwurf adressiert Bilder und Schriften über UUIDs. Die elf Aufnahmen sind
-dieselben, die der Showroom schon ausliefert — zugeordnet über den `alt`-Text
-und die Dateigröße:
+The design addresses images and fonts by UUID. The eleven screenshots are the
+same ones the Showroom already ships, matched by their `alt` text and file
+size:
 
-| UUID im Entwurf | Datei unter `showroom/public/` |
+| UUID in the design | File under `showroom/public/` |
 |---|---|
 | `79f0c057-…` | `media/showroom/gnome-library.webp` |
 | `0e7fb6f1-…` | `media/showroom/android-visualizer.webp` |
@@ -52,94 +52,93 @@ und die Dateigröße:
 | `8dc5a95b-…` | `brand/reprise-mark.svg` |
 | `faa2dd42-…` | `brand/favicon.svg` |
 
-Die Schriften kommen im Showroom über Google Fonts (`index.html`), nicht als
-eingebettete `woff2`. Das Skript-Betriebsmittel `9f3257c1-…` ist die Laufzeit
-des Design-Werkzeugs und gehört **nicht** in den Showroom.
+In the Showroom the fonts come from Google Fonts (`index.html`), not as embedded
+`woff2`. The script asset `9f3257c1-…` is the runtime of the design tool and
+does **not** belong in the Showroom.
 
-## Wenn sich der Entwurf ändert
+## When the design changes
 
-Neu exportieren (Browser → HTML), dann:
+Export again (browser → HTML), then:
 
 ```
 node -e 'const fs=require("fs");fs.writeFileSync("out.html",JSON.parse(fs.readFileSync("template.json","utf8")))'
 ```
 
-wobei `template.json` die Zeile des `<script type="__bundler/template">` ist.
-Danach diese Datei ersetzen und den Unterschied ansehen — sie ist getrackt,
-`git diff` zeigt, was der Entwurf verändert hat.
+where `template.json` is the line of the `<script type="__bundler/template">`.
+Then replace this file and look at the difference: it is tracked, so `git diff`
+shows what the design changed.
 
 ---
 
-# Der Entwurf: Fortschritt beim Laden von Online-Inhalten (Android)
+# The design: progress when loading online content (Android)
 
-`android-download-progress.design.html` ist die Leinwand „Download Fortschritt"
-aus dem Claude-Design-Projekt `532864f3-da4a-415d-9c4c-4b8513785766`, gezogen am
-25.08.2026 über die Design-MCP (`DesignSync get_file`). Die Laufzeit-Verweise
-(`support.js`, `_ds/…/_ds_bundle.js`, `styles.css`) sind beim Ablegen entfernt
-worden — sie gehören zum Design-Werkzeug, nicht zum Entwurf. Übrig bleibt
-reines Markup mit Inline-Stilen, das ohne MCP lesbar ist, auch aus dem
-Codex-Sandkasten.
+`android-download-progress.design.html` is the "Download Fortschritt" canvas
+from the Claude Design project `532864f3-da4a-415d-9c4c-4b8513785766`, pulled on
+2026-08-25 through the design MCP (`DesignSync get_file`). The runtime
+references (`support.js`, `_ds/…/_ds_bundle.js`, `styles.css`) were removed when
+it was filed. They belong to the design tool, not to the design. What remains
+is plain markup with inline styles, readable without MCP, including from the
+Codex sandbox.
 
-## Wie man sie liest
+## How to read it
 
-Zwei Abschnitte, der zweite ist der ältere.
+Two sections; the second is the older one.
 
-| Abschnitt | Inhalt |
+| Section | Content |
 |---|---|
-| Runde 2 (oben) | **verbindlich** — Variante 1c in allen vier Zuständen |
-| Runde 1 (unten) | die drei zur Wahl gestellten Varianten `1a`, `1b`, `1c` |
+| Round 2 (top) | **binding** — variant 1c in all four states |
+| Round 1 (bottom) | the three variants offered for the choice: `1a`, `1b`, `1c` |
 
-Gewählt wurde **1c „Leiste mit Balken"**; `1a` (Aktivitäts-Chip) und `1b`
-(zweite Kopfzeile) sind verworfen und stehen nur noch als Vergleich da. Wo sich
-Runde 1 und Runde 2 unterscheiden, gilt Runde 2.
+**1c "Leiste mit Balken"** (bar strip) was chosen; `1a` ("Aktivitäts-Chip",
+activity chip) and `1b` (second header) are rejected and remain only as a
+comparison. Where round 1 and round 2 differ, round 2 applies.
 
-Die vier Zustände in Runde 2, jeweils als Handy-Rahmen von 300 px Breite:
+The four states in round 2, each as a phone frame 300 px wide:
 
-| Reihenfolge | Zustand | Beschriftung | Zähler | Balken |
+| Order | State | Label | Counter | Bar |
 |---|---|---|---|---|
-| 1 | Anzahl noch unbekannt | `Preparing artist photos` | keiner | unbestimmt |
-| 2 | Laufend | `Downloading artist photos` | `128 / 412` | 31 % türkis |
-| 3 | Abgeschlossen | `Artist photos complete` | `412 / 412` | 100 % türkis |
-| 4 | Mit Fehlschlägen | `Artist photos complete` | `397 / 412` | 96 % türkis, Rest lila, dritte Zeile `15 without a photo` |
+| 1 | Count still unknown | `Preparing artist photos` | none | indeterminate |
+| 2 | Running | `Downloading artist photos` | `128 / 412` | 31 % teal |
+| 3 | Complete | `Artist photos complete` | `412 / 412` | 100 % teal |
+| 4 | With failures | `Artist photos complete` | `397 / 412` | 96 % teal, remainder purple, third line `15 without a photo` |
 
-## Die Zahlen des Entwurfs
+## The design's numbers
 
-Der Rahmen ist eine Handy-Attrappe im Maßstab 300 px — die Werte **innerhalb**
-der Karte sind als dp zu lesen, die Rahmenwerte (Radius 26, Breite 300) nicht.
+The frame is a phone mock-up at 300 px scale: the values **inside** the card
+are to be read as dp, the frame values (radius 26, width 300) are not.
 
-| Ding | Wert im Entwurf |
+| Item | Value in the design |
 |---|---|
-| Karte, Außenabstand | `margin: 0 12px 8px` |
-| Karte, Radius | `10px` |
-| Karte, Fläche | `#272d38` (eine Stufe heller als der Screen-Grund `#22252e`) |
-| Karte, Rahmen | `1px solid #333b48` |
-| Karte, Innenabstand | `11px 12px` |
-| Kopfzeile, Abstand zum Balken | `gap: 8px` |
-| Beschriftung | `12px`, `#d3dae4` |
-| Zähler | `12px`, `#5bd6b4` |
-| Schließen `×` | `13px`, `#8f96a3` |
-| Balken | Höhe `4px`, Radius `999px` |
-| Balken, Spur | `#333b48` (= Rahmenfarbe) |
-| Balken, Füllung | `#5bd6b4` |
-| Balken, Fehlschlag-Rest | `#9184d9` (dieselbe Farbe wie die Favoriten-Herzen `♥` in den Listenzeilen) |
-| Dritte Zeile | `11px`, `#8f96a3` |
+| Card, outer margin | `margin: 0 12px 8px` |
+| Card, radius | `10px` |
+| Card, surface | `#272d38` (one step lighter than the screen background `#22252e`) |
+| Card, border | `1px solid #333b48` |
+| Card, inner padding | `11px 12px` |
+| Header row, distance to the bar | `gap: 8px` |
+| Label | `12px`, `#d3dae4` |
+| Counter | `12px`, `#5bd6b4` |
+| Close `×` | `13px`, `#8f96a3` |
+| Bar | height `4px`, radius `999px` |
+| Bar, track | `#333b48` (= border colour) |
+| Bar, fill | `#5bd6b4` |
+| Bar, failure remainder | `#9184d9` (the same colour as the favourite hearts `♥` in the list rows) |
+| Third line | `11px`, `#8f96a3` |
 
-Auf „Online sources" (Runde 1, `1c`, rechter Rahmen) sitzt dieselbe Karte
-unterhalb des Toggles und oberhalb des Erklärungstexts, dort ohne
-Außenabstand (der Screen hat schon `padding: 0 16px`) und mit `padding: 12px`,
-`gap: 9px`.
+On "Online sources" (round 1, `1c`, right frame) the same card sits below the
+toggle and above the explanatory text, there without an outer margin (the
+screen already has `padding: 0 16px`) and with `padding: 12px`, `gap: 9px`.
 
-Die Farbwerte sind **Beschreibung, nicht Vorgabe**: sie benennen, welches
-vorhandene Theme-Token gemeint ist. Neue Farbwerte kommen nicht ins Theme.
+The colour values are **description, not specification**: they name which
+existing theme token is meant. New colour values do not go into the theme.
 
-## Wenn sich der Entwurf ändert
+## When the design changes
 
-Neu ziehen statt neu tippen:
+Pull again instead of retyping:
 
 ```
 DesignSync get_file --project 532864f3-da4a-415d-9c4c-4b8513785766 \
   --path "Download Fortschritt.dc.html"
 ```
 
-Danach diese Datei ersetzen, die Laufzeit-Verweise im `<head>`/`<helmet>`
-wieder entfernen und `git diff` ansehen.
+Then replace this file, remove the runtime references in the `<head>`/`<helmet>`
+again, and look at `git diff`.

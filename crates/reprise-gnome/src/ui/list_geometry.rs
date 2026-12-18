@@ -552,6 +552,7 @@ impl ListGeometry {
     ) -> bool {
         self.remember_if_settled(db, cache, adjustment.upper(), n_rows, n_sections);
         let (content, source, header_source) = self.content_height(db, cache, n_rows, n_sections);
+        let content = content.at_least(adjustment.lower() + adjustment.page_size());
         if n_sections > 0 {
             crate::ui::scroll_probe::probe_preseed_source(&format!("{header_source:?}"));
         }

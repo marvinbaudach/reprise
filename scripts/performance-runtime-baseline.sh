@@ -316,9 +316,16 @@ run_private_session() {
   trap private_session_cleanup EXIT
   RUNTIME_APP_PID=""
 
-  /usr/lib/at-spi-bus-launcher --launch-immediately --a11y=1 --screen-reader=1 \
+  # at-spi2-core 2.62 aborts on --a11y=1 and --screen-reader=1 (exit 134), so
+  # the status is set on the bus after the launcher is up.
+  /usr/lib/at-spi-bus-launcher --launch-immediately \
     >"$RUNTIME_OUTPUT_DIR/at-spi.log" 2>&1 &
   ATSPI_PID=$!
+  sleep 0.3
+  gdbus call --session --dest org.a11y.Bus --object-path /org/a11y/bus \
+    --method org.freedesktop.DBus.Properties.Set \
+    org.a11y.Status IsEnabled '<true>' \
+    >>"$RUNTIME_OUTPUT_DIR/at-spi.log" 2>&1
   /usr/lib/at-spi2-registryd >"$RUNTIME_OUTPUT_DIR/at-spi-registryd.log" 2>&1 &
   ATSPI_REGISTRYD_PID=$!
   sleep 0.3

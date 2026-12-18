@@ -387,7 +387,6 @@ jobs:
       - name: Build the Flatpak repository
         env:
           REPRISE_LASTFM_API_KEY: ${{ secrets.REPRISE_LASTFM_API_KEY }}
-          REPRISE_LASTFM_SHARED_SECRET: ${{ secrets.REPRISE_LASTFM_SHARED_SECRET }}
           REPRISE_ACOUSTID_CLIENT_KEY: ${{ secrets.REPRISE_ACOUSTID_CLIENT_KEY }}
           REPRISE_TICKETMASTER_APIKEY: ${{ secrets.REPRISE_TICKETMASTER_APIKEY }}
         run: |
@@ -478,8 +477,14 @@ jobs:
       - name: Resolve the Gradle plugins
         run: scripts/resolve-gradle-plugins.sh
 
-      - name: Add Android Rust targets
-        run: rustup target add aarch64-linux-android x86_64-linux-android
+      # A different rustc builds a different `.so`, so the Rust toolchain is
+      # pinned like the NDK below: android/rust-toolchain.toml names it, and
+      # scripts/android-build.sh refuses any other.
+      - name: Install the pinned Rust toolchain and Android targets
+        run: |
+          cd android || exit 1
+          rustup toolchain install
+          rustc --version
 
       # Only a push writes caches: a pull request's entries are scoped to its own
       # ref, and nothing else can read them. The save sits right behind the
@@ -511,10 +516,21 @@ jobs:
             ~/.cargo/git
           key: release-android-cargo-${{ hashFiles('Cargo.lock') }}
 
+      # The runner image's preinstalled NDK moves with the image, and a
+      # different NDK builds a different `.so`. android/ndk-version.txt pins
+      # one (the Rust toolchain above is pinned the same way by
+      # android/rust-toolchain.toml); installing it is a no-op where it is
+      # already there.
+      - name: Install the pinned Android NDK
+        run: |
+          printf 'y\n' | "${ANDROID_HOME:?}/cmdline-tools/latest/bin/sdkmanager" \
+            --install "ndk;$(tr -d '[:space:]' < android/ndk-version.txt)"
+
       - name: Build both native ABIs and generate bindings
         run: |
           export ANDROID_HOME="${ANDROID_SDK_ROOT:-${ANDROID_HOME:?}}"
-          export ANDROID_NDK_HOME="${ANDROID_NDK_LATEST_HOME:?}"
+          ndk_version=$(tr -d '[:space:]' < android/ndk-version.txt)
+          export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/$ndk_version"
           ANDROID_TARGET=aarch64-linux-android ANDROID_ABI=arm64-v8a ANDROID_API=26 scripts/android-build.sh
           ANDROID_TARGET=x86_64-linux-android ANDROID_ABI=x86_64 ANDROID_API=26 scripts/android-build.sh
 
@@ -559,6 +575,13 @@ jobs:
         env:
           REPRISE_REQUIRE_RELEASE_SIGNING: ${{ steps.signing.outputs.require }}
         run: android/gradlew -p android --no-daemon :app:assembleRelease
+
+      # Google Play takes only bundles. Same upload key and the same signing
+      # requirement as the APK; pull requests keep the debug fallback.
+      - name: Bundle the minified release AAB
+        env:
+          REPRISE_REQUIRE_RELEASE_SIGNING: ${{ steps.signing.outputs.require }}
+        run: android/gradlew -p android --no-daemon :app:bundleRelease
 
       - name: Verify signature, certificate, and versions
         id: package
@@ -633,6 +656,67 @@ jobs:
           printf 'Built %s (%s bytes), versionCode %s.\n' \
             "$apk" "$(stat -c %s "$apk")" "$gradle_code" >> "$GITHUB_STEP_SUMMARY"
 
+      # apksigner does not read bundles, so jarsigner checks the signature and
+      # keytool reads the signer certificate, which is then compared with the
+      # upload key exactly as the APK's is.
+      - name: Verify the bundle signature and name it
+        id: bundle
+        env:
+          PRODUCTION_SIGNING: ${{ steps.signing.outputs.production }}
+          ANDROID_VERSION: ${{ steps.package.outputs.version }}
+        run: |
+          set -euo pipefail
+          source_aab=android/app/build/outputs/bundle/release/app-release.aab
+          [[ -s $source_aab ]]
+
+          # Without -strict: a self-signed upload key draws warnings that
+          # -strict would turn into a failure. An unsigned bundle exits 0 with
+          # "jar is unsigned", so the verdict is the literal line, not the status.
+          verdict=$(jarsigner -verify -verbose -certs "$source_aab")
+          grep -q '^jar verified\.' <<< "$verdict" || {
+            echo "jarsigner did not verify $source_aab" >&2
+            tail -20 <<< "$verdict" >&2
+            exit 1
+          }
+
+          certificate=$(keytool -printcert -jarfile "$source_aab")
+          printf '%s\n' "$certificate"
+
+          if [[ $PRODUCTION_SIGNING == true ]]; then
+            fingerprint_file=android/signing/upload-key-sha256.txt
+            expected=$(grep -E '^[0-9A-Fa-f]{2}(:[0-9A-Fa-f]{2}){31}$' "$fingerprint_file" || true)
+            if [[ -z $expected ]]; then
+              echo "android/signing/upload-key-sha256.txt still contains its placeholder; " \
+                "add the upload certificate SHA-256" >&2
+              exit 1
+            fi
+            mapfile -t actual < <(
+              sed -n 's/^[[:space:]]*SHA256:[[:space:]]*//p' <<< "$certificate" |
+                tr -d ':' | tr 'A-F' 'a-f' | sort -u
+            )
+            if (( ${#actual[@]} == 0 )); then
+              echo "Could not read any certificate SHA-256 from keytool output" >&2
+              exit 1
+            fi
+            if (( ${#actual[@]} > 1 )); then
+              echo "AAB carries more than one signer certificate: ${actual[*]}" >&2
+              exit 1
+            fi
+            expected=${expected//:/}
+            if [[ ${actual[0]} != "${expected,,}" ]]; then
+              echo "AAB certificate SHA-256 does not match android/signing/upload-key-sha256.txt" >&2
+              echo "  expected ${expected,,}" >&2
+              echo "  actual   ${actual[0]}" >&2
+              exit 1
+            fi
+          fi
+
+          aab="Reprise-Android-$ANDROID_VERSION.aab"
+          cp "$source_aab" "$aab"
+          sha256sum "$aab" > "$aab.sha256"
+          echo "aab=$aab" >> "$GITHUB_OUTPUT"
+          printf 'Built %s (%s bytes).\n' "$aab" "$(stat -c %s "$aab")" >> "$GITHUB_STEP_SUMMARY"
+
       - name: Upload universal APK
         uses: actions/upload-artifact@v7
         with:
@@ -640,8 +724,20 @@ jobs:
           path: |
             ${{ steps.package.outputs.apk }}
             ${{ steps.package.outputs.apk }}.sha256
+            ${{ steps.bundle.outputs.aab }}
+            ${{ steps.bundle.outputs.aab }}.sha256
           if-no-files-found: error
           retention-days: 14
+
+      # The release build is minified, so a heap profile or stack trace taken on
+      # a released APK names obfuscated classes. This mapping turns them back.
+      - name: Upload R8 mapping
+        uses: actions/upload-artifact@v7
+        with:
+          name: reprise-apk-mapping-${{ steps.package.outputs.version }}
+          path: android/app/build/outputs/mapping/release/mapping.txt
+          if-no-files-found: error
+          retention-days: 90
 
       - name: Remove decoded upload keystore
         if: always()
@@ -756,7 +852,8 @@ jobs:
             --target "$GITHUB_SHA" \
             --title "Reprise $DESKTOP_VERSION" \
             --notes-file release-notes.md \
-            dist/*.flatpak dist/*.flatpak.sha256 dist/*.apk dist/*.apk.sha256
+            dist/*.flatpak dist/*.flatpak.sha256 dist/*.apk dist/*.apk.sha256 \
+            dist/*.aab dist/*.aab.sha256
 
       - name: Verify every draft asset is present and non-empty
         run: |
@@ -767,7 +864,9 @@ jobs:
             "Reprise-$DESKTOP_VERSION.flatpak" \
             "Reprise-$DESKTOP_VERSION.flatpak.sha256" \
             "Reprise-Android-$ANDROID_VERSION.apk" \
-            "Reprise-Android-$ANDROID_VERSION.apk.sha256"
+            "Reprise-Android-$ANDROID_VERSION.apk.sha256" \
+            "Reprise-Android-$ANDROID_VERSION.aab" \
+            "Reprise-Android-$ANDROID_VERSION.aab.sha256"
           do
             size=$(jq -r --arg name "$asset" '.assets[] | select(.name == $name) | .size' <<< "$release")
             [[ $size =~ ^[1-9][0-9]*$ ]] || {
@@ -782,6 +881,72 @@ jobs:
       - name: Remove stale draft and any draft-created tag
         if: failure()
         run: gh release delete "$TAG" --yes --cleanup-tag || true
+
+  # F-Droid's `Binaries:` substitutes only the version, and the release tag is the
+  # desktop version, so the APK also gets a release of its own, tagged with the
+  # Android version. A release that moved only the desktop version leaves it be.
+  android-release:
+    name: Publish the Android release for F-Droid
+    needs: [gate, publish]
+    if: needs.publish.result == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ needs.gate.outputs.tag }}
+      ANDROID_VERSION: ${{ needs.gate.outputs.android_version }}
+    steps:
+      - name: Download universal APK
+        uses: actions/download-artifact@v8
+        with:
+          name: reprise-apk-${{ needs.gate.outputs.android_version }}
+          path: dist
+
+      - name: Create the Android release unless its tag exists
+        id: create
+        run: |
+          set -euo pipefail
+          # Only an explicit 404 means "absent". Any other answer, or none, fails the
+          # step: guessing "absent" would let the cleanup delete a published release.
+          # gh reports a 404 on stderr as well; the status line on stdout is what counts.
+          response=$(gh api --include "repos/$GITHUB_REPOSITORY/git/ref/tags/android-v$ANDROID_VERSION" || true)
+          status=$(sed -n '1s|^HTTP/[0-9.]* \([0-9][0-9][0-9]\).*|\1|p' <<< "$response")
+          case "$status" in
+            200)
+              echo "android-v$ANDROID_VERSION already exists; the Android version did not move in $TAG." \
+                >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+              ;;
+            404) ;;
+            *)
+              echo "Could not tell whether android-v$ANDROID_VERSION exists (HTTP status '${status:-none}')" >&2
+              exit 1
+              ;;
+          esac
+          notes="Android app $ANDROID_VERSION, published with the desktop release $TAG."
+          notes+=" This release exists so F-Droid can fetch the signed APK; see $TAG for the changelog."
+          # Marks that this run found the tag absent and is creating it.
+          echo "attempted=true" >> "$GITHUB_OUTPUT"
+          gh release create "android-v$ANDROID_VERSION" \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" \
+            --latest=false \
+            --title "Reprise Android $ANDROID_VERSION" \
+            --notes "$notes" \
+            "dist/Reprise-Android-$ANDROID_VERSION.apk" \
+            "dist/Reprise-Android-$ANDROID_VERSION.apk.sha256"
+
+      - name: Remove a half-created Android release
+        if: failure() && steps.create.outputs.attempted == 'true'
+        run: |
+          # Delete only a release this run created: it targets this run's commit.
+          target=$(gh release view "android-v$ANDROID_VERSION" --repo "$GITHUB_REPOSITORY" \
+            --json targetCommitish --jq .targetCommitish || true)
+          if [[ $target == "$GITHUB_SHA" ]]; then
+            gh release delete "android-v$ANDROID_VERSION" --repo "$GITHUB_REPOSITORY" --yes --cleanup-tag || true
+          fi
 
   flatpak-remote:
     name: Publish signed Flatpak repository

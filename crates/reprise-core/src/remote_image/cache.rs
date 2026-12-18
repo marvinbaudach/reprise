@@ -174,6 +174,15 @@ mod tests {
     }
 
     #[test]
+    fn key_covers_the_query_string() {
+        // A CDN token in the query is a different key, hence a cache miss.
+        assert_ne!(
+            key_for("https://x.test/a.jpg?token=1"),
+            key_for("https://x.test/a.jpg?token=2")
+        );
+    }
+
+    #[test]
     fn key_normalizes_whitespace() {
         assert_eq!(
             key_for("https://x.test/a.jpg"),

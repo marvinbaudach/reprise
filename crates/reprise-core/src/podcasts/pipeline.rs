@@ -26,6 +26,9 @@ pub use load_more::load_more_youtube;
 mod sync;
 pub use sync::{sync_subscription, SyncAbort, SyncError, SyncProgress};
 
+#[path = "pipeline_episode_artwork.rs"]
+mod episode_artwork;
+
 const OFFICIAL_YOUTUBE_LIMIT: usize = 15;
 
 pub trait FeedFetcher {
@@ -39,6 +42,14 @@ pub trait FeedFetcher {
         super::http::get_feed_conditional(url, etag, last_modified)
     }
     fn download(&self, url: &str, destination: &Path) -> Result<(), PodcastError>;
+    /// Fetches the bytes of a show's artwork, for a refresh that has to see the
+    /// image a feed moved to before it lets go of the one it has cached.
+    /// Fetchers that do not reach the network (every test double) answer with
+    /// an error by default, so a refresh keeps the stored URL instead of going
+    /// online behind their back; only [`HttpFeedFetcher`] fetches.
+    fn fetch_artwork(&self, _url: &str) -> Result<Vec<u8>, String> {
+        Err("this fetcher does not fetch artwork".to_owned())
+    }
 
     fn download_with_progress(
         &self,
@@ -102,6 +113,10 @@ impl FeedFetcher for HttpFeedFetcher {
 
     fn download(&self, url: &str, destination: &Path) -> Result<(), PodcastError> {
         super::http::download(url, destination)
+    }
+
+    fn fetch_artwork(&self, url: &str) -> Result<Vec<u8>, String> {
+        super::source_artwork::fetch(url).map_err(|error| error.to_string())
     }
 
     fn download_with_progress(
@@ -532,6 +547,10 @@ mod youtube_window_tests;
 mod youtube_gate_tests;
 
 #[cfg(test)]
+#[path = "pipeline_load_more_artwork_tests.rs"]
+mod load_more_artwork_tests;
+
+#[cfg(test)]
 #[path = "pipeline_refresh_tests.rs"]
 mod tests;
 
@@ -550,6 +569,14 @@ mod refresh_policy_tests;
 #[cfg(test)]
 #[path = "pipeline_sync_tests.rs"]
 mod sync_tests;
+
+#[cfg(test)]
+#[path = "pipeline_artwork_tests.rs"]
+mod artwork_tests;
+
+#[cfg(test)]
+#[path = "pipeline_episode_artwork_tests.rs"]
+mod episode_artwork_tests;
 
 #[cfg(test)]
 #[path = "pipeline_tag_tests.rs"]

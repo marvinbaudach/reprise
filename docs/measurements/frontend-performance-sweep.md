@@ -19,13 +19,13 @@ longer fires) the row says so in its own words.
 
 | Finding | What | Before | After | Delta | Commit | Date | Method |
 |---|---|---|---|---|---|---|---|
-| A1 | Recompositions of the visible playing row over 20 position ticks | 21 | 1 | −95.2 % | `c8589bcc2f` | 2026-08-24 | `LibraryPositionRecompositionTest` counts compositions through `LibraryPerformanceObserver` while 20 position snapshots are published; mutation-probed in both directions |
-| A3 | Artwork cache hits when a screen of 11 list rows is scrolled away and back | see below | 11 hits, 0 misses | every row retained | `c8589bcc2f` | 2026-08-24 | `ArtworkCacheTest.every_original_screen_row_hits_when_scrolling_back`; the before-value is derived from the pre-change capacity, not replayed — see below |
-| B1 | View constructors running before first paint | 5 (≈216 ms, **debug build**) | 0 | −216 ms of pre-paint work | `347703242a` | 2026-08-24 | `docs/measurements/content-stack-startup.md` — five cold runs, env-gated tracing spans |
-| B2 | Decodes for 15 tracks sharing one album cover | 0 hits, 15 misses, 15 textures | 14 hits, 1 miss, 1 texture | 14 decodes avoided | `347703242a` | 2026-08-24 | `docs/measurements/gnome-cover-cache.md` — hit/miss counters over a deterministic access trace |
-| B2 | Decodes scrolling a 500-row list down and back, 40-row viewport | 36 097 hits, 783 misses | 36 136 hits, 744 misses | 39 repeat decodes avoided, −5.0 % misses | `347703242a` | 2026-08-24 | the same trace file, LRU against the former FIFO |
-| B3 | `items_changed` for a one-row refresh of a 100-row list | 1 removal of 100 + 100 appends | 1 range: `(1, 1, 1)` | selection and scroll offset survive | `347703242a` | 2026-08-24 | `docs/measurements/gnome-list-deltas.md` — 100-row views under the isolated display harness |
-| C1 | Layout events during pointer parallax | 41 | 0 | −100 %; style + layout −17.6 % | `32610bfc48` | 2026-08-24 | Chrome DevTools performance trace over a pointer sweep — **see the provenance note below** |
+| A1 | Recompositions of the visible playing row over 20 position ticks | 21 | 1 | −95.2 % | `dc93b1c67e` | 2026-08-24 | `LibraryPositionRecompositionTest` counts compositions through `LibraryPerformanceObserver` while 20 position snapshots are published; mutation-probed in both directions |
+| A3 | Artwork cache hits when a screen of 11 list rows is scrolled away and back | see below | 11 hits, 0 misses | every row retained | `dc93b1c67e` | 2026-08-24 | `ArtworkCacheTest.every_original_screen_row_hits_when_scrolling_back`; the before-value is derived from the pre-change capacity, not replayed — see below |
+| B1 | View constructors running before first paint | 5 (≈216 ms, **debug build**) | 0 | −216 ms of pre-paint work | `cb45311358` | 2026-08-24 | `docs/measurements/content-stack-startup.md` — five cold runs, env-gated tracing spans |
+| B2 | Decodes for 15 tracks sharing one album cover | 0 hits, 15 misses, 15 textures | 14 hits, 1 miss, 1 texture | 14 decodes avoided | `cb45311358` | 2026-08-24 | `docs/measurements/gnome-cover-cache.md` — hit/miss counters over a deterministic access trace |
+| B2 | Decodes scrolling a 500-row list down and back, 40-row viewport | 36 097 hits, 783 misses | 36 136 hits, 744 misses | 39 repeat decodes avoided, −5.0 % misses | `cb45311358` | 2026-08-24 | the same trace file, LRU against the former FIFO |
+| B3 | `items_changed` for a one-row refresh of a 100-row list | 1 removal of 100 + 100 appends | 1 range: `(1, 1, 1)` | selection and scroll offset survive | `cb45311358` | 2026-08-24 | `docs/measurements/gnome-list-deltas.md` — 100-row views under the isolated display harness |
+| C1 | Layout events during pointer parallax | 41 | 0 | −100 %; style + layout −17.6 % | `67a3b5ab01` | 2026-08-24 | Chrome DevTools performance trace over a pointer sweep — **see the provenance note below** |
 
 ## What is behind each number
 

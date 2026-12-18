@@ -22,8 +22,8 @@ Two strands: **A** (delete finish) and **B** (tag save). Strand files:
 
 ## 0. What was measured (2026-09-06, real library, 1944 rows, artist sort)
 
-Control = dev before the mother plan (`1aa6afe819`); fix = merged dev
-(`623d852186`). Headless harness in `~/.local/share/reprise-measure-20260906/`
+Control = dev before the mother plan (`16f44a8291`); fix = merged dev
+(`c4513659e2`). Headless harness in `~/.local/share/reprise-measure-20260906/`
 (`measure.sh`, `parse.py`, `aggregate.py`); it reproduces the desktop baseline
 within 3 ms, so its numbers stand in for the desktop.
 
@@ -123,7 +123,7 @@ reload; anything on Android; the track list's `BrowseBar` (own draft, §6).
   harness — it lives outside the worktree and needs Xvfb, the DB snapshot and
   a release build.
 - **R-control.** The control for every measurement in this plan is the mother
-  plan's measured fix arm (`623d852186`, table in §0). No new control arm.
+  plan's measured fix arm (`c4513659e2`, table in §0). No new control arm.
 - **R-guard.** `nav_10b_deleting_the_running_track_keeps_the_follow_to_the_next_one`
   runs after every commit of strand A; the queue display tests and the gapless
   tests stay green.

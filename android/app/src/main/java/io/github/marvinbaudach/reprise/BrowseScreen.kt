@@ -591,6 +591,7 @@ internal fun BrowseScreen(
                         openSettings = ::openSettings,
                         surfaceState = surfaceState,
                     )
+                    MirrorOutOfReachHint(folderUri = state.folderUri, chooseFolder = chooseFolder)
                     CompositionLocalProvider(LocalLibraryStatusTopInset provides statusTopInset) {
                     Box(modifier = Modifier.weight(1f)) {
                         HorizontalPager(

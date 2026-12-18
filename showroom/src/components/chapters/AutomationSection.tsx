@@ -1,4 +1,4 @@
-import { CLI_COMMANDS, MCP_CAPABILITIES } from '../../data/headless';
+import { CLI_COMMANDS } from '../../data/headless';
 import './AutomationSection.css';
 
 export function AutomationSection() {
@@ -15,13 +15,12 @@ export function AutomationSection() {
             The same library, ready for automation.
           </h2>
           <p className="chapter-four__intro" data-reveal>
-            Scripts reach it through a CLI and AI agents through an MCP server. Reads are safe, and
-            every write is opt-in.
+            Scripts and AI agents reach it through one command-line tool.
           </p>
         </div>
 
         <details className="evidence-details">
-          <summary>CLI commands and MCP permissions</summary>
+          <summary>CLI commands</summary>
           <div className="headless-grid">
             <figure className="headless-card headless-card--terminal" data-reveal>
               <figcaption className="terminal-card__caption">
@@ -45,36 +44,6 @@ export function AutomationSection() {
               <p className="headless-card__note terminal-card__note">
                 <code>--json</code> for machines, <code>--db</code> for a scratch library, and no
                 playlist deletion without <code>--yes</code>.
-              </p>
-            </figure>
-
-            <figure className="headless-card headless-card--mcp" data-reveal>
-              <figcaption className="mcp-card__caption">
-                <span>reprise-mcp</span>
-                <span>read is safe, writes are opt-in</span>
-              </figcaption>
-              <ul className="capability-list">
-                {MCP_CAPABILITIES.map((capability) => {
-                  const state = capability.enabled ? 'on' : 'off';
-                  return (
-                    <li className="capability" key={capability.id}>
-                      <span className="capability__id">{capability.id}</span>
-                      <span className="capability__description">{capability.description}</span>
-                      <span className={`capability__state capability__state--${state}`}>
-                        {state}
-                      </span>
-                    </li>
-                  );
-                })}
-              </ul>
-              <p className="headless-card__note mcp-card__note">
-                Seven capability flags, read live: a revocation applies on the next call. No
-                response carries a file path, a credential or a stored source URL.
-              </p>
-              <p className="mcp-card__link">
-                <a href="https://github.com/marvinbaudach/reprise/blob/main/crates/reprise-mcp/README.md">
-                  the tool contract ↗
-                </a>
               </p>
             </figure>
           </div>

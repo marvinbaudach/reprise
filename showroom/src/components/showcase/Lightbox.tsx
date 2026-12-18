@@ -1,6 +1,7 @@
 import {
   type CSSProperties,
   type MouseEvent as ReactMouseEvent,
+  useCallback,
   useEffect,
   useLayoutEffect,
   useRef,
@@ -16,7 +17,7 @@ import {
 import { VisualizerPlate } from '../../visualizer/VisualizerPlate';
 import { DesktopScene } from './DesktopScene';
 import { LightboxIcon } from './LightboxIcon';
-import { flyFromTile } from './lightboxFlight';
+import { flyFromTile, flyToTile } from './lightboxFlight';
 import { PhoneAtmosphere } from './PhoneAtmosphere';
 import './lightbox.css';
 
@@ -76,9 +77,30 @@ export function Lightbox({
   const frameZoom = zoom && zoom.index === activeIndex ? zoom : null;
   const activeZoom = frameZoom?.zoomed ? frameZoom : null;
   const swapping = activeIndex !== shownIndex;
+  const closing = useRef(false);
+
+  // Every way out — Escape, the cross, the ground — sends the picture back to
+  // its tile first; without a tile to land on the dialog closes at once.
+  const requestClose = useCallback(() => {
+    if (closing.current) return;
+    closing.current = true;
+    const picture = pictureRef.current;
+    const dialog = dialogRef.current;
+    if (!picture || !dialog || !flyToTile(picture, openedFrom.current, onClose)) {
+      onClose();
+      return;
+    }
+    dialog.dataset.closing = '';
+    // Nothing in a dialog on its way out answers any more: a zoom click or an
+    // arrow press would change the picture in mid-flight.
+    dialog.inert = true;
+  }, [onClose]);
 
   useEffect(() => {
     if (activeIndex === shownIndex) return undefined;
+    // The picture on its way in belongs to another tile, so there is none left
+    // to fly back to.
+    openedFrom.current = null;
     const incoming = captures[activeIndex];
     if (!incoming) {
       setShownIndex(activeIndex);
@@ -144,9 +166,10 @@ export function Lightbox({
     closeRef.current?.focus();
 
     const handleKeyDown = (event: KeyboardEvent) => {
+      if (closing.current) return;
       if (event.key === 'Escape') {
         event.preventDefault();
-        onClose();
+        requestClose();
         return;
       }
       if (event.key === 'ArrowRight') {
@@ -189,7 +212,7 @@ export function Lightbox({
       // Only reachable again once the page is no longer inert.
       if (returnFocus) returnFocus.focus();
     };
-  }, [onClose, onNext, onPrevious, returnFocus]);
+  }, [requestClose, onNext, onPrevious, returnFocus]);
 
   if (!capture) return null;
 
@@ -241,7 +264,7 @@ export function Lightbox({
           <button type="button" onClick={onNext} aria-label="Next screenshot">
             <LightboxIcon name="next" />
           </button>
-          <button ref={closeRef} type="button" onClick={onClose} aria-label="Close">
+          <button ref={closeRef} type="button" onClick={requestClose} aria-label="Close">
             <LightboxIcon name="close" />
           </button>
         </div>
@@ -253,7 +276,7 @@ export function Lightbox({
           aria-label="Close lightbox"
           // A mouse shortcut, not a tab stop: the header already carries Close.
           tabIndex={-1}
-          onClick={onClose}
+          onClick={requestClose}
         />
         <button
           ref={pictureRef}

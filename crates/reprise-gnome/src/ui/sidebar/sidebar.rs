@@ -542,8 +542,7 @@ pub(in crate::ui) fn remember_issue_focus_entry(listbox: &gtk4::ListBox, row: &g
 ///
 /// - `Some(source)`: select that source's row (if found) and let the normal
 ///   notify path run — used for the initial build (`Sidebar::new`, `on_
-///   select` not wired yet, so this is a no-op notify) and after creating a
-///   playlist (switch straight to it).
+///   select` not wired yet, so this is a no-op notify).
 /// - `None`: silently re-select whatever `shared.current_source` already
 ///   was, suppressing `on_select` — a routine counts refresh must never
 ///   change what's on screen or trigger a redundant reload. If that source's

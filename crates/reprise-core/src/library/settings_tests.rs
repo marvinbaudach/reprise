@@ -21,6 +21,20 @@ fn set_then_get_round_trips() {
 }
 
 #[test]
+fn delete_setting_removes_only_that_row_and_tolerates_a_missing_one() {
+    let conn = migrated_conn();
+    set_setting(&conn, "retired.key", "1").unwrap();
+    set_setting(&conn, "kept.key", "2").unwrap();
+    delete_setting(&conn, "retired.key").unwrap();
+    delete_setting(&conn, "retired.key").unwrap();
+    assert_eq!(get_setting(&conn, "retired.key").unwrap(), None);
+    assert_eq!(
+        get_setting(&conn, "kept.key").unwrap(),
+        Some("2".to_string())
+    );
+}
+
+#[test]
 fn set_setting_overwrites_a_previous_value() {
     let conn = migrated_conn();
     set_setting(&conn, LIBRARY_ROOT_KEY, "/first").unwrap();

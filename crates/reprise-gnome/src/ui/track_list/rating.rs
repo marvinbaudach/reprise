@@ -315,6 +315,29 @@ impl RatingWidget {
         self.refresh();
     }
 
+    /// Names the five star buttons after the row's track, so the same star on
+    /// two rows is two different accessible names (ACC-2). `None` — a row with
+    /// no track, or a recycled cell being unbound — restores the plain
+    /// "Rate N stars" name. The tooltip stays the short name either way: the
+    /// row is already visible beside the pointer.
+    pub(in crate::ui) fn set_track_title(&self, title: Option<&str>) {
+        // Clone the buttons out first: no `RefCell` borrow may span a GTK call.
+        let buttons: Vec<gtk4::Button> = self
+            .imp()
+            .stars
+            .borrow()
+            .iter()
+            .map(|(button, _)| button.clone())
+            .collect();
+        for (button, star) in buttons.iter().zip(1..=STAR_COUNT) {
+            let name = match title {
+                Some(title) => strings::rate_track_n_stars(title, star),
+                None => strings::rate_n_stars(star),
+            };
+            button.update_property(&[gtk4::accessible::Property::Label(&name)]);
+        }
+    }
+
     /// Remembers which track owns this recycled cell and reports whether its
     /// per-cell marker registries need replacing.
     pub(in crate::ui) fn set_bound_track(&self, track_id: Option<i64>) -> bool {
@@ -562,6 +585,111 @@ mod tests {
         let distinct = names.iter().collect::<std::collections::HashSet<_>>();
 
         assert_eq!(distinct.len(), STAR_COUNT as usize);
+    }
+
+    #[test]
+    fn acc_2_rating_star_names_carry_the_track_title() {
+        let alpha = (1..=STAR_COUNT)
+            .map(|star| strings::rate_track_n_stars("Alpha", star))
+            .collect::<Vec<_>>();
+        let beta = (1..=STAR_COUNT)
+            .map(|star| strings::rate_track_n_stars("Beta", star))
+            .collect::<Vec<_>>();
+        let distinct = alpha
+            .iter()
+            .chain(&beta)
+            .collect::<std::collections::HashSet<_>>();
+
+        assert_eq!(distinct.len(), 2 * STAR_COUNT as usize);
+        assert!(alpha.iter().all(|name| name.contains("Alpha")));
+        assert_eq!(
+            strings::rate_track_n_stars("  ", 3),
+            strings::rate_n_stars(3),
+            "a blank title falls back to the plain name instead of a double space"
+        );
+        assert_eq!(
+            strings::rate_track_n_stars("{count}", 2),
+            "Rate {count}: 2 stars",
+            "a title that looks like a placeholder is shown as typed"
+        );
+    }
+
+    fn star_label_mismatches(
+        widget: &RatingWidget,
+        expected: impl Fn(i32) -> String,
+    ) -> Vec<String> {
+        let buttons: Vec<gtk4::Button> = widget
+            .imp()
+            .stars
+            .borrow()
+            .iter()
+            .map(|(button, _)| button.clone())
+            .collect();
+        buttons
+            .iter()
+            .zip(1..=STAR_COUNT)
+            .filter_map(|(button, star)| {
+                crate::ui::test_accessible_label::accessible_label_mismatch(button, &expected(star))
+                    .map(|actual| {
+                        format!(
+                            "star {star}: expected {:?}, GTK holds {actual:?}",
+                            expected(star)
+                        )
+                    })
+            })
+            .collect()
+    }
+
+    #[test]
+    #[ignore = "requires a display; run via xvfb-run"]
+    fn acc_2_rating_stars_of_two_rows_have_different_accessible_names() {
+        let _main_context = crate::ui::test_main_context::lock_main_context();
+        gtk4::init().unwrap();
+
+        let first = RatingWidget::new();
+        let second = RatingWidget::new();
+        first.set_track_title(Some("Alpha"));
+        second.set_track_title(Some("Beta"));
+
+        assert_eq!(
+            star_label_mismatches(&first, |star| strings::rate_track_n_stars("Alpha", star)),
+            Vec::<String>::new()
+        );
+        assert_eq!(
+            star_label_mismatches(&second, |star| strings::rate_track_n_stars("Beta", star)),
+            Vec::<String>::new()
+        );
+
+        // A recycled cell rebound to another track, or to none, never keeps
+        // the previous row's title.
+        first.set_track_title(Some("Gamma"));
+        assert_eq!(
+            star_label_mismatches(&first, |star| strings::rate_track_n_stars("Gamma", star)),
+            Vec::<String>::new()
+        );
+        first.set_track_title(None);
+        assert_eq!(
+            star_label_mismatches(&first, strings::rate_n_stars),
+            Vec::<String>::new()
+        );
+    }
+
+    #[test]
+    fn acc_2_rating_column_names_the_stars_on_bind_and_clears_them_on_unbind() {
+        let source = include_str!("rating_column.rs");
+
+        assert_eq!(
+            source
+                .matches("set_track_title(Some(&track.title))")
+                .count(),
+            1,
+            "bind names the stars after the row's track"
+        );
+        assert_eq!(
+            source.matches("set_track_title(None)").count(),
+            2,
+            "a row without a track and an unbound cell drop the previous title"
+        );
     }
 
     #[test]

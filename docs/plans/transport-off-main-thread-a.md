@@ -10,7 +10,7 @@ created: 2026-11-11
 
 Strand A of `docs/plans/transport-off-main-thread.md` (closes #1327). Read the
 mother plan first for the decisions and the cut. Follow-up of #1323 (fixed by
-#1329). Line numbers are from `origin/dev` at `003ae49fd3`.
+#1329). Line numbers are from `origin/dev` at `013515707f`.
 
 ## Problem
 

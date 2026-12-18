@@ -4,7 +4,7 @@ use std::rc::Rc;
 
 use reprise_core::updates::{Feed, FeedRefresh};
 
-use super::{fetch_from_database, FeedProgress, NewReleasesPopover};
+use super::{fetch_from_database, news_fetch_allowed, FeedProgress, NewReleasesPopover, NewsFetch};
 use crate::ui::concerts::{ConcertsProgress, ConcertsRequest};
 use crate::ui::one_shot_task;
 
@@ -35,6 +35,47 @@ impl FetchPlan {
     }
 }
 
+/// How one feed's fetch ended. `failed` is what the run and the footer report;
+/// `completed` is whether the feed really went to the end. They differ for a
+/// fetch the online-sources switch stopped (`NET-1a`): that is no failure, but
+/// it must not count as the first full fetch either.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) struct FeedEnd {
+    pub failed: bool,
+    pub completed: bool,
+}
+
+impl FeedEnd {
+    pub(super) const FAILED: Self = Self {
+        failed: true,
+        completed: false,
+    };
+    const GATE_STOPPED: Self = Self {
+        failed: false,
+        completed: false,
+    };
+
+    fn ran(failed: bool) -> Self {
+        Self {
+            failed,
+            completed: !failed,
+        }
+    }
+
+    pub(super) fn for_news(
+        result: &Result<NewsFetch, reprise_core::artist_news::NewsError>,
+    ) -> Self {
+        match result {
+            Ok(fetch @ NewsFetch::Ran(report)) => Self {
+                failed: report.failed > 0,
+                completed: fetch.completed(),
+            },
+            Ok(NewsFetch::GateClosed) => Self::GATE_STOPPED,
+            Err(_) => Self::FAILED,
+        }
+    }
+}
+
 impl NewReleasesPopover {
     pub(super) fn start_fetch(self: &Rc<Self>, trigger: FetchTrigger) {
         if self.fetching.get() {
@@ -42,17 +83,12 @@ impl NewReleasesPopover {
         }
         let plan = FetchPlan::for_trigger(trigger);
         self.progress.replace(FeedProgress::default());
-        let news_enabled = reprise_core::modules::is_enabled(
-            &self.conn,
-            &reprise_core::modules::NEW_RELEASES_MODULE,
-        )
-        .unwrap_or(false);
+        let news_enabled = news_fetch_allowed(&self.conn);
         let concerts_enabled = plan.include_concerts
-            && reprise_core::modules::is_enabled(
+            && reprise_core::online_sources::network_allowed_or_off(
                 &self.conn,
                 &reprise_core::modules::CONCERTS_MODULE,
             )
-            .unwrap_or(false)
             && reprise_core::concerts::config::credentials(&self.conn)
                 .is_ok_and(|credentials| !credentials.is_empty());
         let mut feeds = Vec::new();
@@ -94,7 +130,7 @@ impl NewReleasesPopover {
             fetch_from_database(&database_path, force, publish)
         });
         let Ok((progress, receiver)) = result else {
-            self.finish_feed(Feed::NewReleases, true);
+            self.finish_feed(Feed::NewReleases, FeedEnd::FAILED);
             return;
         };
         let weak = Rc::downgrade(self);
@@ -112,19 +148,20 @@ impl NewReleasesPopover {
         });
         let weak = Rc::downgrade(self);
         gtk4::glib::spawn_future_local(async move {
-            let failed = match receiver.recv().await {
-                Ok(Ok(report)) => report.failed > 0,
-                Ok(Err(error)) => {
-                    tracing::warn!(%error, "could not refresh New Releases");
-                    true
+            let end = match receiver.recv().await {
+                Ok(result) => {
+                    if let Err(error) = &result {
+                        tracing::warn!(%error, "could not refresh New Releases");
+                    }
+                    FeedEnd::for_news(&result)
                 }
                 Err(error) => {
                     tracing::warn!(%error, "New Releases worker closed without a result");
-                    true
+                    FeedEnd::FAILED
                 }
             };
             if let Some(state) = weak.upgrade() {
-                state.finish_feed(Feed::NewReleases, failed);
+                state.finish_feed(Feed::NewReleases, end);
             }
         });
     }
@@ -142,7 +179,7 @@ impl NewReleasesPopover {
             },
             progress_sender,
         ) {
-            self.finish_feed(Feed::Concerts, true);
+            self.finish_feed(Feed::Concerts, FeedEnd::FAILED);
             return;
         }
         let weak = Rc::downgrade(self);
@@ -175,13 +212,13 @@ impl NewReleasesPopover {
                 }
             };
             if let Some(state) = weak.upgrade() {
-                state.finish_feed(Feed::Concerts, failed);
+                state.finish_feed(Feed::Concerts, FeedEnd::ran(failed));
             }
         });
     }
 
-    fn finish_feed(self: &Rc<Self>, feed: Feed, failed: bool) {
-        if matches!(feed, Feed::NewReleases) && !failed {
+    fn finish_feed(self: &Rc<Self>, feed: Feed, end: FeedEnd) {
+        if matches!(feed, Feed::NewReleases) && end.completed {
             let result = {
                 let conn = &self.conn;
                 reprise_core::library::settings::set_new_releases_fetch_completed(conn, true)
@@ -192,10 +229,10 @@ impl NewReleasesPopover {
         }
         let (complete, news_failed) = {
             let mut run = self.run.borrow_mut();
-            run.finish(feed, failed);
+            run.finish(feed, end.failed);
             (run.is_complete(), run.has_failed(Feed::NewReleases))
         };
-        if !failed {
+        if end.completed {
             match feed {
                 Feed::NewReleases => self.news_loaded_this_visit.set(true),
                 Feed::Concerts => self.concerts_loaded_this_visit.set(true),
@@ -210,3 +247,7 @@ impl NewReleasesPopover {
         self.show_content();
     }
 }
+
+#[cfg(test)]
+#[path = "popover_gate_tests.rs"]
+mod gate_tests;

@@ -16,6 +16,8 @@ export interface ProductCapture {
   /** Carries the live visualizer plate wherever the capture is shown. */
   readonly visualizer?: boolean;
   readonly desktopScene?: boolean;
+  /** Lays a slowly drifting fog in the cover's colours around the artwork. */
+  readonly coverFog?: boolean;
 }
 
 function capture(
@@ -42,11 +44,12 @@ export const HERO_CAPTURES: readonly [ProductCapture, ProductCapture] = [
     id: 'gnome-library',
     title: 'Music library',
     platform: 'GNOME',
-    description: 'The music library with a looping song visualization and rotating cover glow.',
-    alt: 'Reprise on GNOME playing Harbour Clock by Pelmore & Haig, with cover glow and a neon song visualization',
+    description:
+      'The music library with every module in the sidebar and a looping song visualization.',
+    alt: 'Reprise on GNOME playing Copper Hours by Dahlia Reyes, with the full sidebar, the music library and a song visualization beside it',
     filename: 'gnome-visualizer.webp',
-    width: 2000,
-    height: 1760,
+    width: 2560,
+    height: 1440,
     sizes: '(max-width: 900px) 90vw, 43vw',
     desktopScene: true,
   }),
@@ -70,7 +73,7 @@ export const GALLERY_CAPTURES: readonly ProductCapture[] = [
     title: 'Library',
     platform: 'GNOME',
     description: 'The sortable music library with playlists, smart playlists and the player bar.',
-    alt: 'The Reprise Music view listing 121 tracks by artist and album, with playlists and smart playlists in the sidebar, an empty queue panel beside the cover of the current song and the player bar below',
+    alt: 'The Reprise Music view listing 53 tracks, with cover thumbnails and columns for title, artist, album, year, length and rating, playlists and smart playlists in the sidebar, the playing cover on the right with the queue below it, and the player bar playing Copper Hours by Dahlia Reyes',
     filename: 'gnome-library.webp',
     width: 2400,
     height: 1350,
@@ -81,7 +84,7 @@ export const GALLERY_CAPTURES: readonly ProductCapture[] = [
     title: 'Podcasts',
     platform: 'GNOME',
     description: 'Shows, episodes, progress and downloads without leaving the library shell.',
-    alt: 'The Reprise Podcasts view with grouped shows and episode download actions',
+    alt: 'The Reprise Podcasts view with three shows, two of them opened to list their episodes with a download button each, the Now Playing cover and its queue on the right, and the player bar playing Copper Hours',
     filename: 'gnome-podcasts.webp',
     width: 2400,
     height: 1350,
@@ -92,7 +95,7 @@ export const GALLERY_CAPTURES: readonly ProductCapture[] = [
     title: 'YouTube',
     platform: 'GNOME',
     description: 'Subscribed channels become queueable audio sources with honest source identity.',
-    alt: 'The Reprise YouTube view with channels and playable videos grouped in the library',
+    alt: 'The Reprise YouTube view with one channel opened to list its videos, each with a thumbnail, date, length, New badge and download button, beside the Now Playing cover and its queue, with the player bar playing Copper Hours',
     filename: 'gnome-youtube.webp',
     width: 2400,
     height: 1350,
@@ -103,7 +106,7 @@ export const GALLERY_CAPTURES: readonly ProductCapture[] = [
     title: 'Radio',
     platform: 'GNOME',
     description: 'Saved radio stations with genre, bitrate and country, next to the music library.',
-    alt: 'The Reprise Radio view listing eight saved stations with their genre, bitrate and country, and an Add station button below the list',
+    alt: 'The Reprise Radio view listing eight saved stations with their genre, bitrate and country, an Add station button below the list, and the Now Playing cover and queue on the right',
     filename: 'gnome-radio.webp',
     width: 2400,
     height: 1350,
@@ -114,7 +117,7 @@ export const GALLERY_CAPTURES: readonly ProductCapture[] = [
     title: 'Listening statistics',
     platform: 'GNOME',
     description: 'Portrait-led rankings turn local listening history into a private yearly report.',
-    alt: 'The Reprise My Stats page with artist portraits rankings and listening totals',
+    alt: 'The Reprise My Stats page for 2026 so far, with 30 hours of listening over 589 plays and 12 artists, a ranking of five artists ordered by listening time, the most played songs below, and the Now Playing queue on the right',
     filename: 'gnome-listening-stats.webp',
     width: 2400,
     height: 1350,
@@ -126,7 +129,7 @@ export const GALLERY_CAPTURES: readonly ProductCapture[] = [
     platform: 'GNOME',
     description:
       'Unambiguous tag fixes are applied and undoable, and unclear spellings are left to you.',
-    alt: 'The Reprise Library Doctor summary for 121 checked tracks: 15 fixes already applied with an Undo button, and a note about 3 spelling conflicts with no clear winner',
+    alt: 'The Reprise Library Doctor with 9 fixes ready across 2 albums, each year correction preselected with its MusicBrainz source and an Apply 9 fixes button, beside the Now Playing cover and its queue',
     filename: 'gnome-library-doctor.webp',
     width: 2400,
     height: 1350,
@@ -137,7 +140,7 @@ export const GALLERY_CAPTURES: readonly ProductCapture[] = [
     title: 'Device sync',
     platform: 'GNOME',
     description: 'Capacity, playlists, transfer profile and deviations live in one explicit run.',
-    alt: 'The Reprise device page showing a connected Android phone and playlist sync controls',
+    alt: 'The Reprise device page for a connected Pixel 11 Pro, with its storage bar, three of six playlists chosen for sync, the Opus transfer profile and a Sync now button, beside the Now Playing cover and its queue',
     filename: 'gnome-device-sync.webp',
     width: 2400,
     height: 1350,
@@ -148,7 +151,7 @@ export const GALLERY_CAPTURES: readonly ProductCapture[] = [
     title: 'Layout controls',
     platform: 'GNOME',
     description: 'The player bar position and the window regions can be moved or hidden.',
-    alt: 'The Reprise Preferences dialog on its Layout page, with a diagram of the window regions, the player bar position choice and switches for the navigation sidebar and filter bar, over the dimmed music library',
+    alt: 'The Reprise Preferences dialog on its Layout page, with a diagram of the navigation, filter bar, details and player bar regions, the player bar position choice and switches for the navigation sidebar, filter bar and details sidebar, over the dimmed music library with the Now Playing queue',
     filename: 'gnome-layout-controls.webp',
     width: 2400,
     height: 1350,
@@ -177,6 +180,7 @@ export const GALLERY_CAPTURES: readonly ProductCapture[] = [
     width: 1080,
     height: 2404,
     sizes: FEATURE_SIZES.phone,
+    coverFog: true,
   }),
 ] as const;
 
@@ -197,7 +201,7 @@ export const PHONE_CAPTURE_WIDTHS = [360, 540, 810, 1080] as const;
 
 /**
  * The steps below the capture's own width, then the capture itself. A capture
- * narrower than the top step (the 2000 px hero window) is never upscaled: it
+ * narrower than the top step is never upscaled: it
  * tops its own ladder instead.
  */
 export function captureWidths(capture: ProductCapture): readonly number[] {

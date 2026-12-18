@@ -25,7 +25,7 @@ frontends and Flathub readiness in AGENTS.md have no live branch any more (check
 2026-10-04: no `list-geometry*`, `multi-surface*`, `flathub*` branch exists). They do not
 block `settings.rs`, `docs/ux-rules.md` or `scripts/`.
 
-## Facts this plan builds on (measured 2026-10-04 against origin/dev 1384703cce)
+## Facts this plan builds on (measured 2026-10-04 against origin/dev 42dc39e00d)
 
 - Schema is v87 (`db.rs:29`); migrations are `migrate_vNN(conn)` fns with a
   `user_version` guard, registered at the end of `migrate_with_cache_dirs` (`db.rs:~723`).

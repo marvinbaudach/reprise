@@ -34,7 +34,7 @@ use rusqlite::Connection;
 /// * `progress_permille` lives in the row (not the change log): the worker
 ///   rewrites it at a rate the caller throttles (plan 2.2), while the change
 ///   log only gets lifecycle transitions.
-/// * `auto_promote` persists the save-intent (decision 15: MCP/CLI
+/// * `auto_promote` persists the save-intent (decision 15: CLI
 ///   create-instrumental saves by default) so the worker that later completes
 ///   the render knows to promote it without the enqueuer still being around. It
 ///   is deliberately **absent** from the dedup index — the intent does not

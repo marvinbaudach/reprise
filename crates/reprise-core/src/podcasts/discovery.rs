@@ -1,8 +1,7 @@
 //! Pure search-result projection shared by every surface that lets a user
-//! discover a new podcast or YouTube channel — the GNOME add dialog and the
-//! MCP discovery tool alike. Keeping this in `reprise-core` means both
-//! surfaces filter "already subscribed" results by the exact same identity
-//! rules; a copy in only one crate would let the two silently drift apart.
+//! discover a new podcast or YouTube channel — today the
+//! GNOME add dialog. Keeping this in `reprise-core` means all surfaces filter "already subscribed" results by the exact same identity
+//! rules; a copy per crate would let them silently drift apart.
 
 use crate::db::Db;
 

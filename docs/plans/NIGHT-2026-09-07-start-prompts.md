@@ -11,7 +11,7 @@ The work orders live on the unpushed branch `chore/cleanup-2026-09-07`, so the
 paths below are absolute and read straight off disk. Do not `cd` into that
 worktree to work — it is a library, not a workshop.
 
-Base for every package: `origin/dev` @ `fe89dc51ad`.
+Base for every package: `origin/dev` @ `ac6e4c7f3e`.
 
 ---
 

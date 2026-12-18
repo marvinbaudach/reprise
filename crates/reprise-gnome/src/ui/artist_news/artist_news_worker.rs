@@ -76,6 +76,12 @@ impl EnabledSubscribers {
     }
 }
 
+/// Release-cover cells have no database handle; they read the runtime's
+/// answer from this mirror (`NET-1a`).
+fn publish_release_cover_gate(enabled: bool) {
+    crate::ui::updates::release_cover_gate::set_network_allowed(enabled);
+}
+
 pub(in crate::ui) struct ArtistNewsRuntime {
     pub enabled: Rc<Cell<bool>>,
     subscribers: EnabledSubscribers,
@@ -83,13 +89,13 @@ pub(in crate::ui) struct ArtistNewsRuntime {
 
 impl ArtistNewsRuntime {
     pub(in crate::ui) fn setup(conn: &Db) -> Rc<Self> {
+        let enabled = reprise_core::online_sources::network_allowed_or_off(
+            conn,
+            &reprise_core::modules::NEW_RELEASES_MODULE,
+        );
+        publish_release_cover_gate(enabled);
         Rc::new(Self {
-            enabled: Rc::new(Cell::new(
-                reprise_core::online_sources::network_allowed_or_off(
-                    conn,
-                    &reprise_core::modules::NEW_RELEASES_MODULE,
-                ),
-            )),
+            enabled: Rc::new(Cell::new(enabled)),
             subscribers: EnabledSubscribers::default(),
         })
     }
@@ -114,6 +120,7 @@ impl ArtistNewsRuntime {
             conn,
             &reprise_core::modules::NEW_RELEASES_MODULE,
         );
+        publish_release_cover_gate(enabled);
         if self.enabled.replace(enabled) != enabled {
             self.subscribers.notify(enabled);
         }
@@ -178,6 +185,29 @@ mod tests {
         reprise_core::online_sources::set_enabled(&conn, true).unwrap();
         runtime.recompute_enabled(&conn);
         assert!(runtime.enabled.get());
+    }
+
+    #[test]
+    fn net_1a_release_cover_fetch_follows_the_runtime_gate() {
+        use crate::ui::updates::release_cover_gate::network_allowed;
+        let conn = migrated_conn();
+        reprise_core::online_sources::set_enabled(&conn, false).unwrap();
+        let runtime = ArtistNewsRuntime::setup(&conn);
+        runtime.set_enabled(&conn, true).unwrap();
+        assert!(
+            !network_allowed(),
+            "the module alone must not let a cover cell reach the network"
+        );
+
+        reprise_core::online_sources::set_enabled(&conn, true).unwrap();
+        runtime.recompute_enabled(&conn);
+        assert!(network_allowed());
+
+        runtime.set_enabled(&conn, false).unwrap();
+        assert!(
+            !network_allowed(),
+            "an open gate must not override a module that is off"
+        );
     }
 
     #[test]

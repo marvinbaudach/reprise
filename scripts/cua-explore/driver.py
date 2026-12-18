@@ -32,16 +32,19 @@ from click_routing import (
 from driver_geometry import MeasuredGeometry
 from driver_transport import (
     RAW_INPUT_DELIVERY_MODE,
+    STALE_ELEMENT_TOKEN_CODE,
     CliTransport,
     DriverError,
     Transport,
     response_dispatched,
 )
+from completion_log import BatchCompletionWatch, CompletionLog
 from hover_preflight import hover_preflight  # noqa: F401  (re-exported)
 from oracles import ActionEvidence, Finding, OracleEngine, Snapshot, normalize_snapshot
 from protocol import ContractError, SCHEMA_VERSION
 from pointer_dispatch import desktop_pointer_payload
 from process_activity import ProcessActivityProbe
+from stall_attribution import baseline_snapshot_cpu_ms
 from ui_vocabulary import (
     ACTIONABLE_ROLES,
     canonical_role,
@@ -118,6 +121,8 @@ class CuaExecutor(MeasuredGeometry):
         generation: int | None = None,
         geometry_measurements: list[dict[str, Any]] | None = None,
         column_headers: bool = False,
+        ambiguity_notes: dict[tuple[str, str], dict[str, Any]] | None = None,
+        completion_log: CompletionLog | None = None,
     ) -> None:
         self.transport = transport
         self.pid = pid
@@ -144,8 +149,11 @@ class CuaExecutor(MeasuredGeometry):
         self.geometry_failures: list[str] = []
         self.geometry_calibration: Any | None = None
         self.geometry_resolution: Any | None = None
-        self._ambiguity_notes: dict[tuple[str, str], dict[str, Any]] = {}
+        # Shared by every launch of a run: a name is one finding per run.
+        self._ambiguity_notes = ambiguity_notes if ambiguity_notes is not None else {}
         self._pending_findings: list[Finding] = []
+        self._batch_watch = BatchCompletionWatch(completion_log)
+        self._operation_complete = False
         self._hover_cursor_disabled = False
         self._state_counter = 0
         self._step_counter = 0
@@ -211,7 +219,7 @@ class CuaExecutor(MeasuredGeometry):
         self._hover_cursor_disabled = True
 
     def execute_hover(self, action: HoverAction) -> StepResult:
-        from hover_geometry import element_center, park_point
+        from hover_geometry import element_center, park_point, snapshot_frame_scale
         from hover_oracle import HOVER_SETTLE_MS, analyze_hover
 
         if self.hover_geometry is None:
@@ -236,6 +244,9 @@ class CuaExecutor(MeasuredGeometry):
         finally:
             self._move_pointer(park)
         elapsed_ms = round((time.monotonic() - started) * 1000)
+        # The retained PNGs are the driver's screenshots, shrunk on 0.73 for a
+        # large window; the comparison rectangle has to be in the same pixels.
+        frame_scale = snapshot_frame_scale(before_raw)
         evidence = ActionEvidence(
             kind="hover",
             target_label=action.target_label,
@@ -253,6 +264,7 @@ class CuaExecutor(MeasuredGeometry):
                 origin=self.hover_geometry,
                 exclude_cursor=self.exclude_cursor,
                 screenshots_available=before.screenshot_available and after.screenshot_available,
+                frame_scale=frame_scale,
             )
         else:
             hover_findings = analyze_hover(
@@ -262,6 +274,7 @@ class CuaExecutor(MeasuredGeometry):
                 origin=self.hover_geometry,
                 exclude_cursor=self.exclude_cursor,
                 screenshots_available=before.screenshot_available and after.screenshot_available,
+                frame_scale=frame_scale,
             )
         findings.extend(hover_findings)
         result = StepResult(before, after, (after,), response, evidence, tuple(findings))
@@ -281,6 +294,7 @@ class CuaExecutor(MeasuredGeometry):
         self, accepted: AcceptedAction | None, evidence: ActionEvidence
     ) -> StepResult:
         self._step_counter += 1
+        self._operation_complete = self._batch_watch.begin(evidence.kind)
         before_raw, before = self._snapshot(f"step-{self._step_counter:04}-before")
         started = time.monotonic()
         # From here on every snapshot round-trip is harness cost inside the
@@ -363,6 +377,7 @@ class CuaExecutor(MeasuredGeometry):
         completed_evidence = dataclasses.replace(
             evidence,
             dispatched=dispatched,
+            operation_logged_complete=self._operation_complete,
             effect=str(effect) if effect is not None else None,
             ax_probe_changed=ax_probe_changed,
             elapsed_ms=action_elapsed_ms,
@@ -374,7 +389,11 @@ class CuaExecutor(MeasuredGeometry):
             snapshot_ms=tuple(self._snapshot_durations_ms),
             snapshot_ms_before_first_change=snapshot_ms_before_first_change,
             response_gaps=tuple(self._snapshot_activity[-len(sample_gaps):]) if sample_gaps else (),
+            snapshot_cpu_ms=baseline_snapshot_cpu_ms(
+                self._snapshot_durations_ms, self._snapshot_activity
+            ),
         )
+        self._batch_watch.end(evidence.kind)
         findings = list(self.oracle_engine.analyze(completed_evidence, before, after, settled=tuple(settled)))
         findings.extend(self._take_harness_findings())
         result = StepResult(before, after, tuple(settled), response, completed_evidence, tuple(findings))
@@ -411,10 +430,7 @@ class CuaExecutor(MeasuredGeometry):
         if accepted is None:
             return self._dispatch_evidence(evidence, before_raw, base)
         if isinstance(accepted, ActivateAction):
-            target = self._target(before_raw, evidence.target_label)
-            return self.transport.call(
-                "click", self._click_payload(base, before_raw, target, evidence.dispatch)
-            )
+            return self._click_label(base, before_raw, evidence)
         if isinstance(accepted, TypeAction):
             try:
                 text = self.fixture_tokens[accepted.fixture_token]
@@ -423,7 +439,7 @@ class CuaExecutor(MeasuredGeometry):
             target = self._target(before_raw, accepted.target_label)
             if accepted.dispatch == "ax" and not is_entry(str(target.get("role"))):
                 # AT-SPI EditableText only exists on an entry. Aimed at anything
-                # else (the "Search all fields" toggle that reveals the search
+                # else (the "Show search" toggle that reveals the search
                 # box) the driver falls back to key events and calls
                 # Component.GrabFocus, which GTK4 does not implement. Focus the
                 # target with a click, as a user does, and type into the
@@ -470,7 +486,9 @@ class CuaExecutor(MeasuredGeometry):
         if isinstance(accepted, ConnectivityAction):
             return self.transport.set_connectivity(accepted.connectivity)
         if isinstance(accepted, WaitAction):
-            time.sleep(accepted.duration_ms / 1000)
+            # An operation the app logged as finished leaves nothing to wait for.
+            if not (accepted.expect_status and self._operation_complete):
+                time.sleep(accepted.duration_ms / 1000)
             return {"effect": "confirmed", "verified": True}
         if isinstance(accepted, FinishAction):
             return {"effect": "confirmed", "verified": True}
@@ -485,10 +503,7 @@ class CuaExecutor(MeasuredGeometry):
         base: Mapping[str, Any],
     ) -> Mapping[str, Any]:
         if evidence.kind == "activate":
-            target = self._target(before_raw, evidence.target_label)
-            return self.transport.call(
-                "click", self._click_payload(base, before_raw, target, evidence.dispatch)
-            )
+            return self._click_label(base, before_raw, evidence)
         if evidence.kind == "scroll":
             payload = {
                 **base,
@@ -503,6 +518,42 @@ class CuaExecutor(MeasuredGeometry):
         if evidence.kind == "set-connectivity" and evidence.connectivity_state:
             return self.transport.set_connectivity(evidence.connectivity_state)
         raise DriverError(f"unsupported direct evidence action: {evidence.kind}")
+
+    def _click_label(
+        self,
+        base: Mapping[str, Any],
+        before_raw: Mapping[str, Any],
+        evidence: ActionEvidence,
+    ) -> Mapping[str, Any]:
+        """Click the evidence's target, once more if its token went stale.
+
+        A stale token means the click never ran (`effect: none`), so a second
+        attempt cannot double-click. The token belongs to the snapshot that
+        produced it, so the retry resolves the label again in a fresh one. A
+        label that no longer resolves leaves the undelivered answer standing,
+        which is booked as a harness note instead of ending the run.
+        """
+
+        target = self._target(before_raw, evidence.target_label)
+        response = self.transport.call(
+            "click", self._click_payload(base, before_raw, target, evidence.dispatch)
+        )
+        if response.get("code") != STALE_ELEMENT_TOKEN_CODE:
+            return response
+        fresh_raw, _fresh = self._snapshot(f"step-{self._step_counter:04}-retry")
+        try:
+            target = self._target(fresh_raw, evidence.target_label)
+        except DriverError:
+            return response
+        retried = self.transport.call(
+            "click", self._click_payload(base, fresh_raw, target, evidence.dispatch)
+        )
+        if response_dispatched(retried):
+            # The stale token was the only fault and the retry cured it.
+            forgive = getattr(self.transport, "forgive_recovered_fault", None)
+            if forgive is not None:
+                forgive()
+        return retried
 
     def _snapshot(self, stem: str) -> tuple[Mapping[str, Any], Snapshot]:
         self._state_counter += 1
@@ -537,7 +588,7 @@ class CuaExecutor(MeasuredGeometry):
         return {
             "schema_version": SCHEMA_VERSION,
             "state_id": state.state_id,
-            "state_signature": state.raw_signature,
+            "state_signature": state.content_signature,
             "window": {"width": state.width, "height": state.height},
             "degraded": state.degraded,
             "geometry_trusted": state.geometry_trusted,

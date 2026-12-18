@@ -190,7 +190,14 @@ pub(crate) fn network_allowed_in(
 /// read as consent. The module names itself in the warning, so the message
 /// can no longer drift from the module it describes.
 pub fn network_allowed_or_off(db: &crate::db::Db, module: &ModuleDescriptor) -> bool {
-    let conn = db.conn();
+    network_allowed_or_off_in(db.conn(), module)
+}
+
+/// [`network_allowed_or_off`] for code that already holds the connection.
+pub(crate) fn network_allowed_or_off_in(
+    conn: &rusqlite::Connection,
+    module: &ModuleDescriptor,
+) -> bool {
     network_allowed_in(conn, module).unwrap_or_else(|error| {
         tracing::warn!(
             %error,
@@ -207,6 +214,27 @@ mod tests {
 
     fn migrated_db() -> Db {
         Db::open_in_memory().unwrap()
+    }
+
+    #[test]
+    fn an_unreadable_gate_counts_as_off_for_a_caller_holding_the_connection() {
+        let db = migrated_db();
+        set_enabled(&db, true).unwrap();
+        modules::set_enabled(&db, &modules::ARTWORK_MODULE, true).unwrap();
+        assert!(network_allowed_or_off_in(
+            db.conn(),
+            &modules::ARTWORK_MODULE
+        ));
+
+        db.conn()
+            .execute_batch("ALTER TABLE settings RENAME TO settings_unreadable")
+            .unwrap();
+
+        assert!(network_allowed_in(db.conn(), &modules::ARTWORK_MODULE).is_err());
+        assert!(!network_allowed_or_off_in(
+            db.conn(),
+            &modules::ARTWORK_MODULE
+        ));
     }
 
     #[test]

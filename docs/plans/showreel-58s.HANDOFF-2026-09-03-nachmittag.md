@@ -126,7 +126,7 @@ is a claim about one lucky window rather than about the shot.
 - The Now Playing square is left on the **cover**, which is what a repeat of
   `take nowplaying` needs.
 - Device lock released. Wake lock `showreel-recut` is still held — release it.
-- Nightly `6802670776` is built and installed as `~/.local/bin/reprise`.
+- Nightly `73133b157f` is built and installed as `~/.local/bin/reprise`.
 
 ## What is left
 

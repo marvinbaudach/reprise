@@ -106,7 +106,6 @@ mod tests {
             (&modules::ARTWORK_MODULE, true),
             (&modules::ONLINE_LYRICS_MODULE, false),
             (&modules::LISTENBRAINZ_MODULE, false),
-            (&modules::LASTFM_MODULE, false),
         ];
         for (module, expected_enabled) in expected {
             assert_eq!(

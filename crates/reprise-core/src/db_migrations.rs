@@ -108,6 +108,9 @@ const MIGRATIONS: &[Migration] = &[
     migration!(90, crate::db_cue_segments::migrate_v90),
     migration!(91, crate::db_cue_wave3::migrate_v91),
     migration!(92, crate::db_podcast_last_success::migrate_v92),
+    migration!(93, crate::db_mobile_sync::migrate_v93),
+    migration!(94, crate::db_scrobble_quarantine::migrate_v94),
+    migration!(95, crate::db_device_playlist_sources::migrate_v95),
 ];
 
 pub const SUPPORTED_SCHEMA_VERSION: i64 = MIGRATIONS[MIGRATIONS.len() - 1].version;

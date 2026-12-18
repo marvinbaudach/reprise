@@ -85,7 +85,7 @@ not justified by the target audience. Product translations continue to live in t
 catalogs.
 
 Keep architecture goals narrow. They describe thin native frontends for additional platforms that
-reuse the portable core, plus MCP and CLI adapters over the same tested application layer.
+reuse the portable core, plus a CLI adapter over the same tested application layer.
 Use natural prose for these goals. Do not classify product features, experiments, packaging, or release
 work as architecture goals; mention such work in its own product or delivery context only when it is
 material and supported by committed evidence.

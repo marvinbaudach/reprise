@@ -48,8 +48,10 @@ pub(in crate::ui) fn build(
         ))
         .css_classes(["flat", "reprise-panel-toggle"])
         .build();
+    // The entry it opens is named SEARCH_PLACEHOLDER; the lens must not
+    // share that name (ACC-2).
     search_toggle.update_property(&[gtk4::accessible::Property::Label(&strings::text(
-        strings::SEARCH_PLACEHOLDER,
+        strings::SEARCH_TOGGLE_LABEL,
     ))]);
     header.pack_end(&search_toggle);
 

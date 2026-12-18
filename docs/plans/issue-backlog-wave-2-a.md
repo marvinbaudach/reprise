@@ -8,7 +8,7 @@ created: 2026-08-22
 ---
 # Wave 2, strand A — #475: one geometry model on the adoption path too
 
-Base `origin/dev` = `ada027270a` (after wave 1). Sweep task 13.
+Base `origin/dev` = `6bb8f68d2e` (after wave 1). Sweep task 13.
 
 Owns, and writes only:
 
@@ -28,7 +28,7 @@ which runs at the same time.
 
 #475 asks to "replace the parallel section geometry fields with the shared typed
 layout model **without changing scroll-adoption behavior**". Measured 2026-08-22
-against `ada027270a`, that is impossible in the literal form, for two reasons.
+against `6bb8f68d2e`, that is impossible in the literal form, for two reasons.
 
 **1. `ListLayout` cannot express what the adoption path computes.**
 `ScrollAdoptionGeometry::matches` (`reload_anchor_scroll.rs:86-117`) derives the
@@ -150,7 +150,7 @@ may exist outside this strand's files.
 
 ## Result
 
-Implemented on 2026-08-22 against the planned `ada027270a` base.
+Implemented on 2026-08-22 against the planned `6bb8f68d2e` base.
 
 ### Implementation
 
@@ -299,7 +299,7 @@ displayless equivalence table.
 - The clean-tree merge-readiness wrapper could not fetch because the managed
   host rejects the permissions on
   `/etc/ssh/ssh_config.d/20-systemd-ssh-proxy.conf`. A live read confirmed
-  `origin/dev` remained `ada027270a`, was an ancestor of `HEAD`, and the
+  `origin/dev` remained `6bb8f68d2e`, was an ancestor of `HEAD`, and the
   worktree was clean. The documented `--no-fetch` rerun passed branch-diff
   validation and then stopped on unchanged
   `scripts/cua-e2e/responsive_window.sh:72` (`SC2154`). Individual gates were

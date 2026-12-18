@@ -390,3 +390,90 @@ fn a_last_step_failure_keeps_each_successful_playlists_verified_timestamp() {
             .all(|playlist| playlist.last_synced_at.is_some()));
     });
 }
+
+fn save_selection(conn: &Rc<Db>, selection: DeviceSelection) {
+    let mut settings =
+        reprise_core::device_sync::settings::load_or_create_settings(conn, "a", "Phone a").unwrap();
+    settings.selection = selection;
+    save_settings(conn, &settings).unwrap();
+}
+
+#[test]
+fn syncing_everything_to_a_remembered_device_records_its_playlist() {
+    run(async {
+        let (_temp, conn) = fixture();
+        save_selection(&conn, DeviceSelection::EntireLibrary);
+        let backend = Rc::new(FakeBackend::new(vec![descriptor("a", true)], 1));
+        let runtime = DeviceSyncRuntime::with_backend(&conn, backend.clone());
+        settle().await;
+
+        runtime.sync_now("a").unwrap();
+        settle().await;
+
+        let sync_error = runtime.devices()[0].sync_error.clone();
+        assert!(sync_error.is_none(), "{sync_error:?}");
+        let playlists =
+            reprise_core::device_sync::settings::load_device_playlists(&conn, "a").unwrap();
+        assert_eq!(playlists.len(), 1);
+        assert_eq!(
+            playlists[0].source,
+            reprise_core::device_sync::EVERYTHING_SOURCE
+        );
+        assert!(playlists[0].device_path.ends_with("Everything.m3u8"));
+        assert!(playlists[0].last_synced_at.is_some());
+        assert_eq!(backend.state.playlists.borrow().len(), 1);
+    });
+}
+
+#[test]
+fn deselecting_everything_deletes_its_playlist_file_and_forgets_its_row() {
+    run(async {
+        let (_temp, conn) = fixture();
+        crate::test_db::connection(&conn)
+            .execute_batch(
+                "INSERT INTO playlists (id, name, position) VALUES (10, 'Road', 0);
+                 INSERT INTO playlist_tracks (playlist_id, track_id, position) VALUES (10, 1, 0);",
+            )
+            .unwrap();
+        save_selection(&conn, DeviceSelection::EntireLibrary);
+        let backend = Rc::new(FakeBackend::new(vec![descriptor("a", true)], 1));
+        let runtime = DeviceSyncRuntime::with_backend(&conn, backend.clone());
+        settle().await;
+        runtime.sync_now("a").unwrap();
+        settle().await;
+        let first_error = runtime.devices()[0].sync_error.clone();
+        assert!(first_error.is_none(), "{first_error:?}");
+        let recorded =
+            reprise_core::device_sync::settings::load_device_playlists(&conn, "a").unwrap();
+        assert!(recorded
+            .iter()
+            .any(|playlist| playlist.source == reprise_core::device_sync::EVERYTHING_SOURCE));
+
+        // The runtime plans from the settings it holds, so the change goes through it.
+        let mut settings =
+            reprise_core::device_sync::settings::load_or_create_settings(&conn, "a", "Phone a")
+                .unwrap();
+        settings.selection = DeviceSelection::Sources(vec![SelectionSource::Playlist(10)]);
+        runtime.update_settings(settings).unwrap();
+        settle().await;
+        runtime.sync_now("a").unwrap();
+        settle().await;
+
+        let sync_error = runtime.devices()[0].sync_error.clone();
+        assert!(sync_error.is_none(), "{sync_error:?}");
+        let playlists =
+            reprise_core::device_sync::settings::load_device_playlists(&conn, "a").unwrap();
+        assert!(playlists
+            .iter()
+            .all(|playlist| playlist.source != reprise_core::device_sync::EVERYTHING_SOURCE));
+        assert!(playlists
+            .iter()
+            .any(|playlist| playlist.source == SelectionSource::Playlist(10)));
+        assert!(backend
+            .state
+            .deleted
+            .borrow()
+            .iter()
+            .any(|path| path.ends_with("Everything.m3u8")));
+    });
+}

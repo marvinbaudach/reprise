@@ -1,0 +1,183 @@
+{
+  "_note": "Verbatim window, 'Show more top artists', 'Show more top tracks' elements, their page group (the parent of both buttons) and the page's scroll bar, and the popups of step-0187-hover-after.json from the 0.1.388 deck rerun (hover-affordance-sweep, seed 29, cua-driver 0.73). The window spans y 150-1150; 'Show more top tracks' sits at y=1160 on the My Stats page, below the fold of its scroller, and was reported as invisible-actionable on 25 consecutive steps. Both popups are the two the driver listed (the primary menu and the header toggle).",
+  "elements": [
+    {
+      "actions": [
+        "win.open-primary-menu",
+        "win.copy-diagnostics",
+        "win.about",
+        "win.library-doctor-findings",
+        "win.toggle-play-pause",
+        "win.import-playlist",
+        "win.nav-forward",
+        "win.jump-to-now-playing",
+        "win.close",
+        "window.close",
+        "win.library-doctor",
+        "win.focus-search",
+        "win.keyboard-shortcuts",
+        "win.preferences",
+        "win.clear-all-filters",
+        "window.minimize",
+        "win.show-folded-columns",
+        "window.toggle-maximized",
+        "win.stop-playback",
+        "default.activate",
+        "win.quick-open",
+        "win.toggle-minimal-view",
+        "win.nav-back",
+        "win.help"
+      ],
+      "depth": 0,
+      "element_index": 0,
+      "element_token": "s000001b2:0",
+      "enabled": true,
+      "frame": {
+        "h": 1000.0,
+        "w": 1600.0,
+        "x": 240.0,
+        "y": 150.0
+      },
+      "geometry_trusted": true,
+      "label": "Reprise",
+      "role": "window",
+      "screenshot_frame": {
+        "h": 848,
+        "w": 1356,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "navigation.pop"
+      ],
+      "depth": 10,
+      "element_index": 1,
+      "element_token": "s000001b2:1",
+      "enabled": true,
+      "frame": {
+        "h": 856,
+        "w": 1350,
+        "x": 240,
+        "y": 150
+      },
+      "geometry_trusted": false,
+      "parent_index": 0,
+      "role": "group",
+      "screenshot_frame": {
+        "h": 725,
+        "w": 1144,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "click"
+      ],
+      "depth": 28,
+      "element_index": 15,
+      "element_token": "s000001b2:15",
+      "enabled": true,
+      "frame": {
+        "h": 34.0,
+        "w": 191.0,
+        "x": 619.0,
+        "y": 734.0
+      },
+      "geometry_trusted": true,
+      "label": "Show more top artists",
+      "parent_index": 1,
+      "role": "button",
+      "screenshot_frame": {
+        "h": 29,
+        "w": 162,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "click"
+      ],
+      "depth": 28,
+      "element_index": 58,
+      "element_token": "s000001b2:58",
+      "enabled": true,
+      "frame": {
+        "h": 34.0,
+        "w": 190.0,
+        "x": 619.0,
+        "y": 1160.0
+      },
+      "geometry_trusted": true,
+      "label": "Show more top tracks",
+      "parent_index": 1,
+      "role": "button",
+      "screenshot_frame": {
+        "h": 29,
+        "w": 161,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [],
+      "depth": 20,
+      "description": "unlabelled scroll bar; 1st of 1 scroll bar in this window",
+      "element_index": 64,
+      "element_token": "s000001b2:64",
+      "enabled": true,
+      "frame": {
+        "h": 856.0,
+        "w": 11.0,
+        "x": 1819.0,
+        "y": 197.0
+      },
+      "geometry_trusted": true,
+      "parent_index": 1,
+      "role": "scroll bar",
+      "screenshot_frame": {
+        "h": 725,
+        "w": 9,
+        "x": 0,
+        "y": 0
+      },
+      "unlabelled": true,
+      "value": "0.0"
+    }
+  ],
+  "popups": [
+    {
+      "bounds": {
+        "height": 460,
+        "width": 239,
+        "x": 1495,
+        "y": 195
+      },
+      "pid": 3609704,
+      "title": "reprise",
+      "window_id": 4194465
+    },
+    {
+      "bounds": {
+        "height": 32,
+        "width": 126,
+        "x": 276,
+        "y": 199
+      },
+      "pid": 3609704,
+      "title": "reprise",
+      "window_id": 4202738
+    }
+  ],
+  "screenshot_height": 848,
+  "screenshot_width": 1356,
+  "window_bounds": {
+    "height": 1000,
+    "width": 1600,
+    "x": 240,
+    "y": 150
+  }
+}

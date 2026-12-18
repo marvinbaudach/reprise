@@ -239,7 +239,6 @@ pub struct PlayerController {
     /// already passed the 50% mark. Reset to 0 whenever a new track starts.
     pub(in crate::ui) max_position_ms: Cell<i64>,
     pub(in crate::ui) listenbrainz: Rc<ScrobbleRuntime>,
-    pub(in crate::ui) lastfm: Rc<ScrobbleRuntime>,
     pub(in crate::ui) scrobble_session: RefCell<ScrobbleSession>,
     /// The playback queue (Stage 2 Task 3/4): track order, shuffle, and
     /// repeat mode. `play_from_view` seeds it; `TrackFinished`/the

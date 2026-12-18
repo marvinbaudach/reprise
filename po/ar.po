@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Reprise 0.1.0\n"
 "Report-Msgid-Bugs-To: Marvin Baudach\n"
-"POT-Creation-Date: 2026-12-04 22:46+0100\n"
+"POT-Creation-Date: 2026-12-09 17:52+0100\n"
 "PO-Revision-Date: 2026-07-20 11:38+0200\n"
 "Last-Translator: Reprise contributors\n"
 "Language-Team: Arabic\n"
@@ -367,14 +367,18 @@ msgid "Could not open the library database for removal"
 msgstr ""
 
 #: crates/reprise-gnome/src/ui/strings.rs:245
-msgid "Could not start the removal worker"
+msgid "Reprise was updated. Restart it to remove tracks."
 msgstr ""
 
 #: crates/reprise-gnome/src/ui/strings.rs:246
+msgid "Could not start the removal worker"
+msgstr ""
+
+#: crates/reprise-gnome/src/ui/strings.rs:247
 msgid "Track is no longer in the library"
 msgstr ""
 
-#: crates/reprise-gnome/src/ui/strings.rs:251
+#: crates/reprise-gnome/src/ui/strings.rs:252
 #, rust-format
 msgid ""
 "Remove {count} track from the library? Its rating, playlist entries, and "
@@ -391,7 +395,7 @@ msgstr[3] ""
 msgstr[4] ""
 msgstr[5] ""
 
-#: crates/reprise-gnome/src/ui/strings.rs:261
+#: crates/reprise-gnome/src/ui/strings.rs:262
 #, rust-format
 msgid "Move {count} music file to Trash and remove the library entry?"
 msgid_plural ""
@@ -399,135 +403,139 @@ msgid_plural ""
 msgstr[0] ""
 msgstr[1] ""
 
-#: crates/reprise-gnome/src/ui/strings.rs:277
+#: crates/reprise-gnome/src/ui/strings.rs:278
 #, rust-format
 msgid "{removed} track moved to Trash"
 msgid_plural "{removed} tracks moved to Trash"
 msgstr[0] ""
 msgstr[1] ""
 
-#: crates/reprise-gnome/src/ui/strings.rs:283
+#: crates/reprise-gnome/src/ui/strings.rs:284
 #, rust-format
 msgid "{removed} track removed"
 msgid_plural "{removed} tracks removed"
 msgstr[0] ""
 msgstr[1] ""
 
-#: crates/reprise-gnome/src/ui/strings.rs:289
+#: crates/reprise-gnome/src/ui/strings.rs:290
 #, rust-format
 msgid "{removed} track moved to Trash; {failed} failed"
 msgid_plural "{removed} tracks moved to Trash; {failed} failed"
 msgstr[0] ""
 msgstr[1] ""
 
-#: crates/reprise-gnome/src/ui/strings.rs:295
+#: crates/reprise-gnome/src/ui/strings.rs:296
 #, rust-format
 msgid "{removed} track removed; {failed} failed"
 msgid_plural "{removed} tracks removed; {failed} failed"
 msgstr[0] ""
 msgstr[1] ""
 
-#: crates/reprise-gnome/src/ui/strings.rs:318
+#: crates/reprise-gnome/src/ui/strings.rs:319
 #, rust-format
 msgid "Updated {updated} track"
 msgid_plural "Updated {updated} tracks"
 msgstr[0] ""
 msgstr[1] ""
 
-#: crates/reprise-gnome/src/ui/strings.rs:325
+#: crates/reprise-gnome/src/ui/strings.rs:326
 #, rust-format
 msgid "Updated {updated} track; {failed} failed"
 msgid_plural "Updated {updated} tracks; {failed} failed"
 msgstr[0] ""
 msgstr[1] ""
 
-#: crates/reprise-gnome/src/ui/strings.rs:332
+#: crates/reprise-gnome/src/ui/strings.rs:333
 msgid "Search all fields"
 msgstr "ابحث في كل الحقول"
 
-#: crates/reprise-gnome/src/ui/strings.rs:333
+#: crates/reprise-gnome/src/ui/strings.rs:337
+msgid "Show search"
+msgstr ""
+
+#: crates/reprise-gnome/src/ui/strings.rs:338
 msgid "Scan folder…"
 msgstr "فحص مجلد…"
 
-#: crates/reprise-gnome/src/ui/strings.rs:334
+#: crates/reprise-gnome/src/ui/strings.rs:339
 msgid "No music yet"
 msgstr "لا توجد موسيقى بعد"
 
-#: crates/reprise-gnome/src/ui/strings.rs:335
+#: crates/reprise-gnome/src/ui/strings.rs:340
 msgid "Scan a folder to build your library"
 msgstr "افحص مجلدًا لبناء مكتبتك"
 
-#: crates/reprise-gnome/src/ui/strings.rs:336
+#: crates/reprise-gnome/src/ui/strings.rs:341
 #: crates/reprise-gnome/src/ui/strings_app_shell.rs:21
 msgid "No results"
 msgstr "لا نتائج"
 
-#: crates/reprise-gnome/src/ui/strings.rs:337
+#: crates/reprise-gnome/src/ui/strings.rs:342
 msgid "Try a different search"
 msgstr "جرِّب بحثًا مختلفًا"
 
-#: crates/reprise-gnome/src/ui/strings.rs:343
+#: crates/reprise-gnome/src/ui/strings.rs:348
 msgid "Nothing matches these filters"
 msgstr ""
 
-#: crates/reprise-gnome/src/ui/strings.rs:344
+#: crates/reprise-gnome/src/ui/strings.rs:349
 #: crates/reprise-gnome/src/ui/strings_podcasts.rs:38
 msgid "Clear filters"
 msgstr ""
 
-#: crates/reprise-gnome/src/ui/strings.rs:350
+#: crates/reprise-gnome/src/ui/strings.rs:355
 msgid "Nothing here"
 msgstr "لا شيء هنا"
 
-#: crates/reprise-gnome/src/ui/strings.rs:351
+#: crates/reprise-gnome/src/ui/strings.rs:356
 msgid "This view has no tracks right now"
 msgstr "لا يحتوي هذا العرض على مقاطع الآن"
 
-#: crates/reprise-gnome/src/ui/strings.rs:354
+#: crates/reprise-gnome/src/ui/strings.rs:359
 msgid "Scanning library"
 msgstr "جارٍ فحص المكتبة"
 
-#: crates/reprise-gnome/src/ui/strings.rs:364
+#: crates/reprise-gnome/src/ui/strings.rs:369
 msgid "Select Music Folder"
 msgstr "حدد مجلد الموسيقى"
 
-#: crates/reprise-gnome/src/ui/strings.rs:365
+#: crates/reprise-gnome/src/ui/strings.rs:370
 #: crates/reprise-gnome/src/ui/strings_tooltips.rs:41
 msgid "Scanning…"
 msgstr "يتفحص..."
 
-#: crates/reprise-gnome/src/ui/strings.rs:366
+#: crates/reprise-gnome/src/ui/strings.rs:371
 msgid "Finding music files…"
 msgstr "جارٍ العثور على ملفات الموسيقى…"
 
-#: crates/reprise-gnome/src/ui/strings.rs:372
+#: crates/reprise-gnome/src/ui/strings.rs:377
 #, rust-format
 msgid "{processed} of {total} files scanned"
 msgstr ""
 
-#: crates/reprise-gnome/src/ui/strings.rs:378
+#: crates/reprise-gnome/src/ui/strings.rs:383
 msgid "Scan failed: "
 msgstr "فشل الفحص: "
 
-#: crates/reprise-gnome/src/ui/strings.rs:379
+#: crates/reprise-gnome/src/ui/strings.rs:384
 msgid "covers & lyrics…"
 msgstr "الأغلفة وكلمات الأغاني…"
 
-#: crates/reprise-gnome/src/ui/strings.rs:386
+#: crates/reprise-gnome/src/ui/strings.rs:391
 #: crates/reprise-gnome/src/ui/strings_tag_edit.rs:165
 msgid "Title"
 msgstr "العنوان"
 
-#: crates/reprise-gnome/src/ui/strings.rs:387
+#: crates/reprise-gnome/src/ui/strings.rs:392
 msgid "Cover"
 msgstr "الغلاف"
 
-#: crates/reprise-gnome/src/ui/strings.rs:388
+#: crates/reprise-gnome/src/ui/strings.rs:393
 #: crates/reprise-gnome/src/ui/strings_releases.rs:14
 msgid "Status"
 msgstr "الحالة"
 
-#: crates/reprise-gnome/src/ui/strings.rs:389
+#: crates/reprise-gnome/src/ui/strings.rs:394
 #: crates/reprise-gnome/src/ui/strings_app_shell.rs:27
 #: crates/reprise-gnome/src/ui/strings_concerts.rs:13
 #: crates/reprise-gnome/src/ui/strings_releases.rs:12
@@ -536,7 +544,7 @@ msgstr "الحالة"
 msgid "Artist"
 msgstr "الفنان"
 
-#: crates/reprise-gnome/src/ui/strings.rs:390
+#: crates/reprise-gnome/src/ui/strings.rs:395
 #: crates/reprise-gnome/src/ui/strings_app_shell.rs:25
 #: crates/reprise-gnome/src/ui/strings_releases.rs:22
 #: crates/reprise-gnome/src/ui/strings_tag_edit.rs:167
@@ -544,13 +552,13 @@ msgstr "الفنان"
 msgid "Album"
 msgstr "الألبوم"
 
-#: crates/reprise-gnome/src/ui/strings.rs:391
+#: crates/reprise-gnome/src/ui/strings.rs:396
 #: crates/reprise-gnome/src/ui/strings_app_shell.rs:23
 #: crates/reprise-gnome/src/ui/strings_library_doctor.rs:108
 msgid "Track"
 msgstr "المقطع"
 
-#: crates/reprise-gnome/src/ui/strings.rs:392
+#: crates/reprise-gnome/src/ui/strings.rs:397
 #: crates/reprise-gnome/src/ui/strings_library_doctor.rs:113
 #: crates/reprise-gnome/src/ui/strings_radio.rs:13
 #: crates/reprise-gnome/src/ui/strings_radio.rs:20
@@ -559,132 +567,144 @@ msgstr "المقطع"
 msgid "Genre"
 msgstr "النوع"
 
-#: crates/reprise-gnome/src/ui/strings.rs:393
+#: crates/reprise-gnome/src/ui/strings.rs:398
 #: crates/reprise-gnome/src/ui/strings_library_doctor.rs:112
 #: crates/reprise-gnome/src/ui/strings_tag_edit.rs:169
 #: crates/reprise-view/src/strings/browse.rs:15
 msgid "Year"
 msgstr "السنة"
 
-#: crates/reprise-gnome/src/ui/strings.rs:394
+#: crates/reprise-gnome/src/ui/strings.rs:399
 #: crates/reprise-gnome/src/ui/strings_sources.rs:12
 msgid "Added"
 msgstr ""
 
-#: crates/reprise-gnome/src/ui/strings.rs:395
+#: crates/reprise-gnome/src/ui/strings.rs:400
 msgid "Length"
 msgstr "الطول"
 
-#: crates/reprise-gnome/src/ui/strings.rs:396
+#: crates/reprise-gnome/src/ui/strings.rs:401
 msgid "Plays"
 msgstr "مرات التشغيل"
 
-#: crates/reprise-gnome/src/ui/strings.rs:397
+#: crates/reprise-gnome/src/ui/strings.rs:402
 msgid "Sort by"
 msgstr ""
 
-#: crates/reprise-gnome/src/ui/strings.rs:398
+#: crates/reprise-gnome/src/ui/strings.rs:403
 msgid "Direction"
 msgstr ""
 
-#: crates/reprise-gnome/src/ui/strings.rs:399
+#: crates/reprise-gnome/src/ui/strings.rs:404
 msgid "Ascending"
 msgstr ""
 
-#: crates/reprise-gnome/src/ui/strings.rs:400
+#: crates/reprise-gnome/src/ui/strings.rs:405
 msgid "Descending"
 msgstr ""
 
-#: crates/reprise-gnome/src/ui/strings.rs:401
+#: crates/reprise-gnome/src/ui/strings.rs:406
 msgid "Playlist order"
 msgstr "ترتيب قائمة التشغيل"
 
-#: crates/reprise-gnome/src/ui/strings.rs:407
+#: crates/reprise-gnome/src/ui/strings.rs:412
 msgid "Playback position"
 msgstr "موضع التشغيل"
 
-#: crates/reprise-gnome/src/ui/strings.rs:408
+#: crates/reprise-gnome/src/ui/strings.rs:413
 msgid "Volume"
 msgstr "شدَّة الصوت"
 
-#: crates/reprise-gnome/src/ui/strings.rs:409
+#: crates/reprise-gnome/src/ui/strings.rs:414
 msgid "Shuffle"
 msgstr "اخلط"
 
-#: crates/reprise-gnome/src/ui/strings.rs:410
+#: crates/reprise-gnome/src/ui/strings.rs:415
 msgid "Previous"
 msgstr "السابق"
 
-#: crates/reprise-gnome/src/ui/strings.rs:411
+#: crates/reprise-gnome/src/ui/strings.rs:416
 msgid "Next"
 msgstr "التالي"
 
-#: crates/reprise-gnome/src/ui/strings.rs:412
+#: crates/reprise-gnome/src/ui/strings.rs:417
 msgid "Repeat"
 msgstr "التكرار"
 
-#: crates/reprise-gnome/src/ui/strings.rs:417
+#: crates/reprise-gnome/src/ui/strings.rs:422
 #: crates/reprise-view/src/strings/browse.rs:16
 msgid "Rating"
 msgstr "التقييم"
 
-#: crates/reprise-gnome/src/ui/strings.rs:425
+#: crates/reprise-gnome/src/ui/strings.rs:430
 #, rust-format
 msgid "Rate {count} star"
 msgid_plural "Rate {count} stars"
 msgstr[0] ""
 msgstr[1] ""
 
-#: crates/reprise-gnome/src/ui/strings.rs:442
+#: crates/reprise-gnome/src/ui/strings.rs:450
+#, rust-format
+msgid "Rate {title}: {count} star"
+msgid_plural "Rate {title}: {count} stars"
+msgstr[0] ""
+msgstr[1] ""
+msgstr[2] ""
+msgstr[3] ""
+msgstr[4] ""
+msgstr[5] ""
+
+#: crates/reprise-gnome/src/ui/strings.rs:467
 #, rust-format
 msgid "File not found — marked as missing: {title}"
 msgstr ""
 
-#: crates/reprise-gnome/src/ui/strings.rs:452
+#: crates/reprise-gnome/src/ui/strings.rs:477
 #, rust-format
 msgid "Could not play {title} — skipping"
 msgstr ""
 
-#: crates/reprise-gnome/src/ui/strings.rs:461
+#: crates/reprise-gnome/src/ui/strings.rs:486
 msgid "Playback stopped — too many unplayable tracks"
 msgstr ""
 
-#: crates/reprise-gnome/src/ui/strings.rs:472
+#: crates/reprise-gnome/src/ui/strings.rs:497
 #, rust-format
 msgid "Could not save rating for {title}"
 msgstr ""
 
-#: crates/reprise-gnome/src/ui/strings.rs:485
+#: crates/reprise-gnome/src/ui/strings.rs:510
 msgid "Rescan library"
 msgstr ""
 
-#: crates/reprise-gnome/src/ui/strings.rs:491
+#: crates/reprise-gnome/src/ui/strings.rs:516
 msgid "No library folder to rescan yet — use “Scan folder…” first"
 msgstr ""
 
-#: crates/reprise-gnome/src/ui/strings.rs:499
+#: crates/reprise-gnome/src/ui/strings.rs:524
 msgid "A scan is already running"
 msgstr ""
 
-#: crates/reprise-gnome/src/ui/strings.rs:507
+#: crates/reprise-gnome/src/ui/strings.rs:532
 #, rust-format
 msgid "{count} track removed from library"
 msgid_plural "{count} tracks removed from library"
 msgstr[0] ""
 msgstr[1] ""
 
-#: crates/reprise-gnome/src/ui/strings.rs:517
+#: crates/reprise-gnome/src/ui/strings.rs:542
 msgid "Could not remove tracks from library"
 msgstr ""
 
-#: crates/reprise-gnome/src/ui/strings.rs:528
+#: crates/reprise-gnome/src/ui/strings.rs:553
 #: crates/reprise-gnome/src/ui/strings_podcasts.rs:88
 #: crates/reprise-gnome/src/ui/strings_radio.rs:62
+#: crates/reprise-gnome/src/ui/strings_scrobbling.rs:35
 #: crates/reprise-view/src/strings/scan.rs:7
 msgid "Retry"
 msgstr "أعِد المحاولة"
 
-#: crates/reprise-gnome/src/ui/strings.rs:531
+#: crates/reprise-gnome/src/ui/strings.rs:556
 #: crates/reprise-gnome/src/ui/strings_news.rs:20
 #: crates/reprise-gnome/src/ui/strings_online_sources.rs:40
 #: crates/reprise-gnome/src/ui/strings_sources.rs:19
@@ -692,53 +712,53 @@ msgstr "أعِد المحاولة"
 msgid "Dismiss"
 msgstr "ارفض"
 
-#: crates/reprise-gnome/src/ui/strings.rs:537
+#: crates/reprise-gnome/src/ui/strings.rs:562
 msgid "Could not retry — see the log for details"
 msgstr ""
 
-#: crates/reprise-gnome/src/ui/strings.rs:545
+#: crates/reprise-gnome/src/ui/strings.rs:570
 #, rust-format
 msgid "{count} track added to queue"
 msgid_plural "{count} tracks added to queue"
 msgstr[0] ""
 msgstr[1] ""
 
-#: crates/reprise-gnome/src/ui/strings.rs:552
+#: crates/reprise-gnome/src/ui/strings.rs:577
 msgid "Move up"
 msgstr ""
 
-#: crates/reprise-gnome/src/ui/strings.rs:553
+#: crates/reprise-gnome/src/ui/strings.rs:578
 msgid "Move down"
 msgstr "تحريك لأسفل"
 
-#: crates/reprise-gnome/src/ui/strings.rs:562
+#: crates/reprise-gnome/src/ui/strings.rs:587
 #, rust-format
 msgid "{count} track added to {playlist}"
 msgid_plural "{count} tracks added to {playlist}"
 msgstr[0] ""
 msgstr[1] ""
 
-#: crates/reprise-gnome/src/ui/strings.rs:574
+#: crates/reprise-gnome/src/ui/strings.rs:599
 #, rust-format
 msgid "{count} track removed from playlist"
 msgid_plural "{count} tracks removed from playlist"
 msgstr[0] ""
 msgstr[1] ""
 
-#: crates/reprise-gnome/src/ui/strings.rs:584
+#: crates/reprise-gnome/src/ui/strings.rs:609
 #, rust-format
 msgid "Could not add tracks to “{name}”"
 msgstr ""
 
-#: crates/reprise-gnome/src/ui/strings.rs:590
+#: crates/reprise-gnome/src/ui/strings.rs:615
 msgid "Could not remove tracks from playlist"
 msgstr ""
 
-#: crates/reprise-gnome/src/ui/strings.rs:599
+#: crates/reprise-gnome/src/ui/strings.rs:624
 msgid "Could not remove — reload the playlist and try again"
 msgstr ""
 
-#: crates/reprise-gnome/src/ui/strings.rs:612
+#: crates/reprise-gnome/src/ui/strings.rs:637
 #: crates/reprise-gnome/src/ui/strings_app_shell.rs:88
 #: crates/reprise-gnome/src/ui/strings_library_doctor.rs:158
 #: crates/reprise-gnome/src/ui/strings_rhythmbox.rs:140
@@ -750,108 +770,108 @@ msgid_plural "{count} tracks"
 msgstr[0] ""
 msgstr[1] ""
 
-#: crates/reprise-gnome/src/ui/strings.rs:628
+#: crates/reprise-gnome/src/ui/strings.rs:653
 msgid "Could not reorder playlist"
 msgstr ""
 
-#: crates/reprise-gnome/src/ui/strings.rs:635
+#: crates/reprise-gnome/src/ui/strings.rs:660
 msgid "Import playlist…"
 msgstr ""
 
-#: crates/reprise-gnome/src/ui/strings.rs:636
+#: crates/reprise-gnome/src/ui/strings.rs:661
 msgid "Export playlist…"
 msgstr ""
 
-#: crates/reprise-gnome/src/ui/strings.rs:637
+#: crates/reprise-gnome/src/ui/strings.rs:662
 msgid "Delete playlist…"
 msgstr ""
 
-#: crates/reprise-gnome/src/ui/strings.rs:638
+#: crates/reprise-gnome/src/ui/strings.rs:663
 msgid "Delete Playlist"
 msgstr ""
 
-#: crates/reprise-gnome/src/ui/strings.rs:640
+#: crates/reprise-gnome/src/ui/strings.rs:665
 msgid "The playlist will be deleted. Its tracks will remain in your library."
 msgstr ""
 
-#: crates/reprise-gnome/src/ui/strings.rs:642
+#: crates/reprise-gnome/src/ui/strings.rs:667
 #, rust-format
 msgid "Delete “{name}”?"
 msgstr ""
 
-#: crates/reprise-gnome/src/ui/strings.rs:645
+#: crates/reprise-gnome/src/ui/strings.rs:670
 #, rust-format
 msgid "Deleted playlist “{name}”"
 msgstr ""
 
-#: crates/reprise-gnome/src/ui/strings.rs:648
+#: crates/reprise-gnome/src/ui/strings.rs:673
 #, rust-format
 msgid "Could not delete playlist “{name}”"
 msgstr ""
 
-#: crates/reprise-gnome/src/ui/strings.rs:650
+#: crates/reprise-gnome/src/ui/strings.rs:675
 msgid "Import Playlist"
 msgstr ""
 
-#: crates/reprise-gnome/src/ui/strings.rs:651
+#: crates/reprise-gnome/src/ui/strings.rs:676
 msgid "Export Playlist"
 msgstr ""
 
-#: crates/reprise-gnome/src/ui/strings.rs:654
+#: crates/reprise-gnome/src/ui/strings.rs:679
 msgid "M3U Playlists"
 msgstr ""
 
-#: crates/reprise-gnome/src/ui/strings.rs:661
+#: crates/reprise-gnome/src/ui/strings.rs:686
 #, rust-format
 msgid "Imported {name}: {matched} of {total} tracks matched"
 msgstr ""
 
-#: crates/reprise-gnome/src/ui/strings.rs:676
+#: crates/reprise-gnome/src/ui/strings.rs:701
 #, rust-format
 msgid "Imported {name}: 0 of {total} tracks matched — nothing added"
 msgstr ""
 
-#: crates/reprise-gnome/src/ui/strings.rs:684
+#: crates/reprise-gnome/src/ui/strings.rs:709
 msgid "Could not import playlist"
 msgstr ""
 
-#: crates/reprise-gnome/src/ui/strings.rs:690
+#: crates/reprise-gnome/src/ui/strings.rs:715
 #, rust-format
 msgid "One opened audio file is not in the library"
 msgid_plural "{count} opened audio files are not in the library"
 msgstr[0] ""
 msgstr[1] ""
 
-#: crates/reprise-gnome/src/ui/strings.rs:700
+#: crates/reprise-gnome/src/ui/strings.rs:725
 #, rust-format
 msgid "One opened file is not supported"
 msgid_plural "{count} opened files are not supported"
 msgstr[0] ""
 msgstr[1] ""
 
-#: crates/reprise-gnome/src/ui/strings.rs:708
+#: crates/reprise-gnome/src/ui/strings.rs:733
 msgid "Playback is unavailable"
 msgstr ""
 
-#: crates/reprise-gnome/src/ui/strings.rs:713
+#: crates/reprise-gnome/src/ui/strings.rs:738
 #, rust-format
 msgid "Exported {name}"
 msgstr ""
 
-#: crates/reprise-gnome/src/ui/strings.rs:718
+#: crates/reprise-gnome/src/ui/strings.rs:743
 #, rust-format
 msgid "Could not export “{name}”"
 msgstr ""
 
-#: crates/reprise-gnome/src/ui/strings.rs:722
+#: crates/reprise-gnome/src/ui/strings.rs:747
 msgid "LGPL 2.1 or later"
 msgstr ""
 
-#: crates/reprise-gnome/src/ui/strings.rs:723
+#: crates/reprise-gnome/src/ui/strings.rs:748
 msgid "MIT"
 msgstr ""
 
-#: crates/reprise-gnome/src/ui/strings.rs:724
+#: crates/reprise-gnome/src/ui/strings.rs:749
 msgid "Public Domain"
 msgstr ""
 
@@ -4666,221 +4686,121 @@ msgstr ""
 msgid "Scrobble completed listens to ListenBrainz (network; off by default)"
 msgstr ""
 
-#: crates/reprise-gnome/src/ui/strings_scrobbling.rs:14
-msgid "Scrobble completed listens to Last.fm (network; off by default)"
-msgstr ""
-
-#: crates/reprise-gnome/src/ui/strings_scrobbling.rs:15
+#: crates/reprise-gnome/src/ui/strings_scrobbling.rs:13
 msgid "Scrobbling"
 msgstr ""
 
-#: crates/reprise-gnome/src/ui/strings_scrobbling.rs:16
+#: crates/reprise-gnome/src/ui/strings_scrobbling.rs:14
 msgid "Open Scrobbling Settings"
 msgstr ""
 
-#: crates/reprise-gnome/src/ui/strings_scrobbling.rs:17
-msgid "Connect ListenBrainz, Last.fm, or both"
+#: crates/reprise-gnome/src/ui/strings_scrobbling.rs:15
+msgid "Connect ListenBrainz"
 msgstr ""
 
-#: crates/reprise-gnome/src/ui/strings_scrobbling.rs:18
+#: crates/reprise-gnome/src/ui/strings_scrobbling.rs:16
 msgid "ListenBrainz enabled"
 msgstr ""
 
-#: crates/reprise-gnome/src/ui/strings_scrobbling.rs:19
-msgid "Last.fm enabled"
-msgstr ""
-
-#: crates/reprise-gnome/src/ui/strings_scrobbling.rs:20
-msgid "ListenBrainz and Last.fm enabled"
-msgstr ""
-
-#: crates/reprise-gnome/src/ui/strings_scrobbling.rs:21
+#: crates/reprise-gnome/src/ui/strings_scrobbling.rs:17
 msgid "Local Features"
 msgstr ""
 
-#: crates/reprise-gnome/src/ui/strings_scrobbling.rs:22
+#: crates/reprise-gnome/src/ui/strings_scrobbling.rs:18
 msgid "Online Content"
 msgstr ""
 
-#: crates/reprise-gnome/src/ui/strings_scrobbling.rs:23
+#: crates/reprise-gnome/src/ui/strings_scrobbling.rs:19
 msgid "Connected Services"
 msgstr ""
 
-#: crates/reprise-gnome/src/ui/strings_scrobbling.rs:24
+#: crates/reprise-gnome/src/ui/strings_scrobbling.rs:20
 msgid "ListenBrainz"
 msgstr ""
 
-#: crates/reprise-gnome/src/ui/strings_scrobbling.rs:25
+#: crates/reprise-gnome/src/ui/strings_scrobbling.rs:21
 msgid "ListenBrainz Account"
 msgstr ""
 
-#: crates/reprise-gnome/src/ui/strings_scrobbling.rs:26
+#: crates/reprise-gnome/src/ui/strings_scrobbling.rs:22
 #: crates/reprise-gnome/src/ui/device_sync/device_sync_strings.rs:225
 msgid "Not connected"
 msgstr "غير متصل"
 
-#: crates/reprise-gnome/src/ui/strings_scrobbling.rs:27
+#: crates/reprise-gnome/src/ui/strings_scrobbling.rs:23
 msgid "Connecting…"
 msgstr "يتّصل…"
 
-#: crates/reprise-gnome/src/ui/strings_scrobbling.rs:28
+#: crates/reprise-gnome/src/ui/strings_scrobbling.rs:24
 msgid "Token rejected"
 msgstr ""
 
-#: crates/reprise-gnome/src/ui/strings_scrobbling.rs:29
+#: crates/reprise-gnome/src/ui/strings_scrobbling.rs:25
 msgid "Connection error"
 msgstr ""
 
-#: crates/reprise-gnome/src/ui/strings_scrobbling.rs:30
+#: crates/reprise-gnome/src/ui/strings_scrobbling.rs:26
 msgid "Offline"
 msgstr "لا تعمل"
 
-#: crates/reprise-gnome/src/ui/strings_scrobbling.rs:32
+#: crates/reprise-gnome/src/ui/strings_scrobbling.rs:28
 msgid ""
 "Enter a user token from your ListenBrainz profile. The token is stored in "
 "the system keyring."
 msgstr ""
 
-#: crates/reprise-gnome/src/ui/strings_scrobbling.rs:34
+#: crates/reprise-gnome/src/ui/strings_scrobbling.rs:30
 msgid "User token"
 msgstr ""
 
-#: crates/reprise-gnome/src/ui/strings_scrobbling.rs:35
+#: crates/reprise-gnome/src/ui/strings_scrobbling.rs:31
 msgid "Connect"
 msgstr "اتصل"
 
-#: crates/reprise-gnome/src/ui/strings_scrobbling.rs:37
+#: crates/reprise-gnome/src/ui/strings_scrobbling.rs:33
 msgid "Requires your ListenBrainz user token"
 msgstr ""
 
-#: crates/reprise-gnome/src/ui/strings_scrobbling.rs:38
+#: crates/reprise-gnome/src/ui/strings_scrobbling.rs:34
 msgid "Disconnect"
 msgstr "قطع الإتصال"
 
-#: crates/reprise-gnome/src/ui/strings_scrobbling.rs:40
+#: crates/reprise-gnome/src/ui/strings_scrobbling.rs:36
+msgid "Retry Set-Aside Listens"
+msgstr ""
+
+#: crates/reprise-gnome/src/ui/strings_scrobbling.rs:38
 msgid "Could not access the system keyring. The token was not stored."
 msgstr ""
 
-#: crates/reprise-gnome/src/ui/strings_scrobbling.rs:42
-msgid "Could not validate the ListenBrainz token. Try again later."
-msgstr ""
-
-#: crates/reprise-gnome/src/ui/strings_scrobbling.rs:44
+#: crates/reprise-gnome/src/ui/strings_scrobbling.rs:40
 msgid "Could not remove the ListenBrainz token from the system keyring."
 msgstr ""
 
-#: crates/reprise-gnome/src/ui/strings_scrobbling.rs:45
-msgid "Last.fm"
-msgstr "Last.fm"
-
-#: crates/reprise-gnome/src/ui/strings_scrobbling.rs:46
-msgid "Last.fm Account"
-msgstr ""
-
-#: crates/reprise-gnome/src/ui/strings_scrobbling.rs:48
-msgid ""
-"Enter credentials for a Last.fm desktop API application. They and the "
-"resulting session are stored only in the system keyring."
-msgstr ""
-
-#: crates/reprise-gnome/src/ui/strings_scrobbling.rs:50
-msgid "API key"
-msgstr ""
-
-#: crates/reprise-gnome/src/ui/strings_scrobbling.rs:51
-msgid "Shared secret"
-msgstr ""
-
-#: crates/reprise-gnome/src/ui/strings_scrobbling.rs:52
-msgid "Authorize Reprise in Your Browser"
-msgstr ""
-
-#: crates/reprise-gnome/src/ui/strings_scrobbling.rs:54
-msgid "After approving access on Last.fm, return here and continue."
-msgstr ""
-
-#: crates/reprise-gnome/src/ui/strings_scrobbling.rs:55
-msgid "Continue"
-msgstr "تابع"
-
-#: crates/reprise-gnome/src/ui/strings_scrobbling.rs:56
-msgid "Credentials or authorization rejected"
-msgstr ""
-
-#: crates/reprise-gnome/src/ui/strings_scrobbling.rs:58
-msgid ""
-"Could not access the system keyring. Last.fm credentials were not stored."
-msgstr ""
-
-#: crates/reprise-gnome/src/ui/strings_scrobbling.rs:59
-msgid "Could not connect to Last.fm. Try again later."
-msgstr ""
-
-#: crates/reprise-gnome/src/ui/strings_scrobbling.rs:61
-msgid "Could not remove Last.fm credentials from the system keyring."
-msgstr ""
-
-#: crates/reprise-gnome/src/ui/strings_scrobbling.rs:62
-msgid "Open Browser"
-msgstr ""
-
-#: crates/reprise-gnome/src/ui/strings_scrobbling.rs:64
-msgid "Requires API key and shared secret"
-msgstr ""
-
-#: crates/reprise-gnome/src/ui/strings_scrobbling.rs:65
-msgid "Sign in with Last.fm"
-msgstr ""
-
-#: crates/reprise-gnome/src/ui/strings_scrobbling.rs:66
-msgid "Sign in with your Last.fm account. No API key needed."
-msgstr ""
-
-#: crates/reprise-gnome/src/ui/strings_scrobbling.rs:67
-msgid "Advanced setup"
-msgstr ""
-
-#: crates/reprise-gnome/src/ui/strings_scrobbling.rs:69
-msgid "Use credentials from your own Last.fm API application"
-msgstr ""
-
-#: crates/reprise-gnome/src/ui/strings_scrobbling.rs:70
-msgid "Last.fm application"
-msgstr ""
-
-#: crates/reprise-gnome/src/ui/strings_scrobbling.rs:72
-msgid ""
-"This build carries no Last.fm application key. Register one at https://"
-"www.last.fm/api/account/create."
-msgstr ""
-
-#: crates/reprise-gnome/src/ui/strings_scrobbling.rs:74
-msgid "Test connection"
-msgstr ""
-
-#: crates/reprise-gnome/src/ui/strings_scrobbling.rs:75
-msgid "Test failed — try again later."
-msgstr ""
-
-#: crates/reprise-gnome/src/ui/strings_scrobbling.rs:79
-#, rust-format
-msgid "Connected as {user_name} ✓"
-msgstr ""
-
-#: crates/reprise-gnome/src/ui/strings_scrobbling.rs:85
-#: crates/reprise-gnome/src/ui/strings_scrobbling.rs:89
+#: crates/reprise-gnome/src/ui/strings_scrobbling.rs:42
 #, rust-format
 msgid "Connected as {user_name}"
 msgstr ""
 
-#: crates/reprise-gnome/src/ui/strings_scrobbling.rs:98
+#: crates/reprise-gnome/src/ui/strings_scrobbling.rs:49
+#, rust-format
+msgid "{n} listen set aside"
+msgid_plural "{n} listens set aside"
+msgstr[0] ""
+msgstr[1] ""
+msgstr[2] ""
+msgstr[3] ""
+msgstr[4] ""
+msgstr[5] ""
+
+#: crates/reprise-gnome/src/ui/strings_scrobbling.rs:62
 #, rust-format
 msgid "{n} submitted"
 msgid_plural "{n} submitted"
 msgstr[0] ""
 msgstr[1] ""
 
-#: crates/reprise-gnome/src/ui/strings_scrobbling.rs:108
+#: crates/reprise-gnome/src/ui/strings_scrobbling.rs:72
 #, rust-format
 msgid "{n} queued"
 msgid_plural "{n} queued"
@@ -6687,7 +6607,15 @@ msgstr ""
 msgid "Writing playlists · {done} of {total}"
 msgstr ""
 
-#: crates/reprise-view/src/device_sync.rs:78
+#: crates/reprise-view/src/device_sync.rs:79
+#, rust-format
+msgid ""
+"This phone already holds {size} of music outside the Reprise folder. Those "
+"files stay untouched. After the sync, the Reprise app on the phone shows "
+"only the music from this computer."
+msgstr ""
+
+#: crates/reprise-view/src/device_sync.rs:81
 #, rust-format
 msgid "Writing track metadata · {done} of {total}"
 msgstr ""

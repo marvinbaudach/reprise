@@ -52,12 +52,24 @@ android {
         version = release(37) { minorApiLevel = 1 }
     }
 
+    // F-Droid and IzzyOnDroid reject the encrypted dependency blob Gradle adds to the APK signing block.
+    // The bundle keeps its copy: Play reads it for the SDK index.
+    dependenciesInfo {
+        includeInApk = false
+    }
+
+    // The same pin scripts/android-build.sh and the release workflow use.
+    ndkVersion = rootProject.file("ndk-version.txt").let { pin ->
+        check(pin.exists()) { "android/ndk-version.txt is missing: it pins the NDK every Android build uses" }
+        pin.readText().trim()
+    }
+
     defaultConfig {
         applicationId = "io.github.marvinbaudach.reprise"
         minSdk = 26
         targetSdk = 37
-        versionCode = 307
-        versionName = "0.1.307"
+        versionCode = 337
+        versionName = "0.1.337"
         buildConfigField("String", "REPRISE_CORE_VERSION", "\"${workspacePackageValue("version")}\"")
         buildConfigField("String", "REPRISE_CORE_LICENSE", "\"${workspacePackageValue("license")}\"")
         buildConfigField("String", "REPRISE_MOBILE_LICENSE", "\"GPL-3.0-or-later\"")
@@ -91,9 +103,12 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
             )
-            signingConfig = signingConfigs.getByName(
-                if (hasReleaseSigningConfig) "releaseUpload" else "debug",
-            )
+            // fdroidserver strips a release signing config by deleting every line that matches
+            // `^[\t ]*signingConfig\s*[= ]\s*[^ ]*$`: no space may follow the `=`, or the line
+            // survives and the F-Droid build is signed with the debug key. So the choice is made
+            // on its own line, under a name that does not match, and the assignment is a bare call.
+            val signingConfigName = if (hasReleaseSigningConfig) "releaseUpload" else "debug"
+            signingConfig = signingConfigs.getByName(signingConfigName)
         }
     }
 
@@ -126,7 +141,7 @@ android {
 }
 
 dependencies {
-    implementation(platform("androidx.compose:compose-bom:2026.11.01"))
+    implementation(platform("androidx.compose:compose-bom:2026.12.00"))
     // Navigation is not part of the Compose BOM. 2.9.8 is the newest stable
     // Navigation release compatible with the BOM's stable Compose 1.11 line.
     implementation("androidx.navigation:navigation-compose:2.10.2")
@@ -153,7 +168,7 @@ dependencies {
     // under com/sun/jna/<os>-<arch>/. The plain jar carries that layout, so the
     // test classpath gets one it can actually load.
     testImplementation("net.java.dev.jna:jna:5.19.1")
-    testImplementation(platform("androidx.compose:compose-bom:2026.11.01"))
+    testImplementation(platform("androidx.compose:compose-bom:2026.12.00"))
     testImplementation("androidx.compose.ui:ui-test-junit4")
     testImplementation("androidx.media3:media3-test-utils-robolectric:1.11.1")
     testImplementation("org.robolectric:robolectric:4.18.1")

@@ -162,6 +162,12 @@ mod stored_frame_hold_tests;
 #[path = "visualizer_frame_tests.rs"]
 mod frame_tests;
 
+#[path = "visualizer_diagnostics_tests.rs"]
+mod diagnostics_tests;
+
+#[path = "visualizer_analysis_tests.rs"]
+mod analysis_tests;
+
 #[derive(Default)]
 struct FakeMonotonicClock {
     now_nanos: AtomicU64,

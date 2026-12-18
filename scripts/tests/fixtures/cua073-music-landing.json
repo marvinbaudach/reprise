@@ -1,0 +1,8249 @@
+{
+  "_note": "Prefer `elements` — `tree_markdown` will continue to work but new fields will only be added to the structured side. Use `max_elements` / `max_depth` to bound the AT-SPI walk on apps with very large trees.",
+  "_source": "cua-driver 0.73.1, first-time-exploration seed 11, step-0002-before.json (Music landing view, 1600x1000 window, frame_scale 0.8475)",
+  "app_name": "reprise",
+  "bounds_complete": true,
+  "capture_id": "capture_b569a5793482452fa587e5babf3c7b6a_0000000000000008",
+  "coordinate_frame": "window",
+  "element_count": 273,
+  "elements": [
+    {
+      "actions": [
+        "win.open-primary-menu",
+        "win.copy-diagnostics",
+        "win.about",
+        "win.library-doctor-findings",
+        "win.toggle-play-pause",
+        "win.import-playlist",
+        "win.nav-forward",
+        "win.jump-to-now-playing",
+        "win.close",
+        "window.close",
+        "win.library-doctor",
+        "win.edit-column-layout",
+        "win.focus-search",
+        "win.keyboard-shortcuts",
+        "win.preferences",
+        "win.clear-all-filters",
+        "window.minimize",
+        "win.show-folded-columns",
+        "window.toggle-maximized",
+        "win.stop-playback",
+        "default.activate",
+        "win.quick-open",
+        "win.toggle-minimal-view",
+        "win.nav-back",
+        "win.help"
+      ],
+      "depth": 0,
+      "element_index": 0,
+      "element_token": "s00000009:0",
+      "enabled": true,
+      "frame": {
+        "h": 1000.0,
+        "w": 1600.0,
+        "x": 240.0,
+        "y": 150.0
+      },
+      "geometry_trusted": true,
+      "label": "Reprise",
+      "role": "window",
+      "screenshot_frame": {
+        "h": 848,
+        "w": 1356,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "navigation.pop"
+      ],
+      "depth": 10,
+      "element_index": 1,
+      "element_token": "s00000009:1",
+      "enabled": true,
+      "frame": {
+        "h": 856,
+        "w": 1350,
+        "x": 240,
+        "y": 150
+      },
+      "geometry_trusted": false,
+      "parent_index": 0,
+      "role": "group",
+      "screenshot_frame": {
+        "h": 725,
+        "w": 1144,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [],
+      "depth": 23,
+      "element_index": 2,
+      "element_token": "s00000009:2",
+      "enabled": true,
+      "frame": {
+        "h": 38.0,
+        "w": 100.0,
+        "x": 492.0,
+        "y": 203.0
+      },
+      "geometry_trusted": true,
+      "label": "Add filter",
+      "parent_index": 1,
+      "role": "button",
+      "screenshot_frame": {
+        "h": 32,
+        "w": 85,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "click"
+      ],
+      "depth": 24,
+      "element_index": 3,
+      "element_token": "s00000009:3",
+      "enabled": true,
+      "frame": {
+        "h": 38.0,
+        "w": 100.0,
+        "x": 492.0,
+        "y": 203.0
+      },
+      "geometry_trusted": true,
+      "label": "Add filter",
+      "parent_index": 2,
+      "role": "toggle button",
+      "screenshot_frame": {
+        "h": 32,
+        "w": 85,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "tracklist.move-to-top",
+        "tracklist.move-down",
+        "tracklist.add-to-queue",
+        "tracklist.new-playlist",
+        "tracklist.remove-selected-from-library",
+        "tracklist.play-next",
+        "tracklist.edit-tags",
+        "tracklist.remove-from-queue",
+        "tracklist.move-up",
+        "tracklist.remove-from-library",
+        "tracklist.play",
+        "tracklist.trash-selected-tracks",
+        "tracklist.show-in-missing-files",
+        "tracklist.go-to-album",
+        "tracklist.remove-from-playlist",
+        "tracklist.show-in-files",
+        "tracklist.go-to-artist"
+      ],
+      "depth": 25,
+      "element_index": 4,
+      "element_token": "s00000009:4",
+      "enabled": true,
+      "frame": {
+        "h": 794,
+        "w": 1350,
+        "x": 240,
+        "y": 150
+      },
+      "geometry_trusted": false,
+      "parent_index": 1,
+      "role": "tree grid",
+      "screenshot_frame": {
+        "h": 673,
+        "w": 1144,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "listitem.scroll-to"
+      ],
+      "depth": 26,
+      "element_index": 5,
+      "element_token": "s00000009:5",
+      "enabled": true,
+      "frame": {
+        "h": 31.0,
+        "w": 1350.0,
+        "x": 480.0,
+        "y": 259.0
+      },
+      "geometry_trusted": true,
+      "label": "Title Artist Album Year Length Rating",
+      "parent_index": 4,
+      "role": "row",
+      "screenshot_frame": {
+        "h": 26,
+        "w": 1144,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "list.unselect-all",
+        "list.select-all"
+      ],
+      "depth": 26,
+      "element_index": 6,
+      "element_token": "s00000009:6",
+      "enabled": true,
+      "frame": {
+        "h": 763.0,
+        "w": 1350.0,
+        "x": 480.0,
+        "y": 290.0
+      },
+      "geometry_trusted": true,
+      "parent_index": 4,
+      "role": "list",
+      "screenshot_frame": {
+        "h": 647,
+        "w": 1144,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "listitem.scroll-to"
+      ],
+      "depth": 27,
+      "element_index": 7,
+      "element_token": "s00000009:7",
+      "enabled": true,
+      "frame": {
+        "h": 45.0,
+        "w": 1350.0,
+        "x": 480.0,
+        "y": 245.0
+      },
+      "geometry_trusted": true,
+      "label": "Go to album Fixture Album 56 Writable Batch 0057 Fixture Artist 24 Fixture Album 56 1991 0:01 Rate 1 star Rate 2 stars Rate 3 stars Rate 4 stars Rate 5 stars",
+      "parent_index": 6,
+      "role": "row",
+      "screenshot_frame": {
+        "h": 38,
+        "w": 1144,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "listitem.scroll-to"
+      ],
+      "depth": 28,
+      "element_index": 8,
+      "element_token": "s00000009:8",
+      "enabled": true,
+      "frame": {
+        "h": 45.0,
+        "w": 40.0,
+        "x": 480.0,
+        "y": 245.0
+      },
+      "geometry_trusted": true,
+      "label": "Go to album Fixture Album 56",
+      "parent_index": 7,
+      "role": "grid cell",
+      "screenshot_frame": {
+        "h": 38,
+        "w": 34,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "listitem.scroll-to"
+      ],
+      "depth": 28,
+      "element_index": 9,
+      "element_token": "s00000009:9",
+      "enabled": true,
+      "frame": {
+        "h": 45.0,
+        "w": 472.0,
+        "x": 520.0,
+        "y": 245.0
+      },
+      "geometry_trusted": true,
+      "label": "Writable Batch 0057",
+      "parent_index": 7,
+      "role": "grid cell",
+      "screenshot_frame": {
+        "h": 38,
+        "w": 400,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "listitem.scroll-to"
+      ],
+      "depth": 28,
+      "element_index": 10,
+      "element_token": "s00000009:10",
+      "enabled": true,
+      "frame": {
+        "h": 45.0,
+        "w": 260.0,
+        "x": 992.0,
+        "y": 245.0
+      },
+      "geometry_trusted": true,
+      "label": "Fixture Artist 24",
+      "parent_index": 7,
+      "role": "grid cell",
+      "screenshot_frame": {
+        "h": 38,
+        "w": 220,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "listitem.scroll-to"
+      ],
+      "depth": 28,
+      "element_index": 11,
+      "element_token": "s00000009:11",
+      "enabled": true,
+      "frame": {
+        "h": 45.0,
+        "w": 300.0,
+        "x": 1252.0,
+        "y": 245.0
+      },
+      "geometry_trusted": true,
+      "label": "Fixture Album 56",
+      "parent_index": 7,
+      "role": "grid cell",
+      "screenshot_frame": {
+        "h": 38,
+        "w": 254,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "listitem.scroll-to"
+      ],
+      "depth": 28,
+      "element_index": 12,
+      "element_token": "s00000009:12",
+      "enabled": true,
+      "frame": {
+        "h": 45.0,
+        "w": 90.0,
+        "x": 1552.0,
+        "y": 245.0
+      },
+      "geometry_trusted": true,
+      "label": "1991",
+      "parent_index": 7,
+      "role": "grid cell",
+      "screenshot_frame": {
+        "h": 38,
+        "w": 76,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "listitem.scroll-to"
+      ],
+      "depth": 28,
+      "element_index": 13,
+      "element_token": "s00000009:13",
+      "enabled": true,
+      "frame": {
+        "h": 45.0,
+        "w": 100.0,
+        "x": 1642.0,
+        "y": 245.0
+      },
+      "geometry_trusted": true,
+      "label": "0:01",
+      "parent_index": 7,
+      "role": "grid cell",
+      "screenshot_frame": {
+        "h": 38,
+        "w": 85,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "listitem.scroll-to"
+      ],
+      "depth": 28,
+      "element_index": 14,
+      "element_token": "s00000009:14",
+      "enabled": true,
+      "frame": {
+        "h": 45.0,
+        "w": 88.0,
+        "x": 1742.0,
+        "y": 245.0
+      },
+      "geometry_trusted": true,
+      "label": "Rate 1 star Rate 2 stars Rate 3 stars Rate 4 stars Rate 5 stars",
+      "parent_index": 7,
+      "role": "grid cell",
+      "screenshot_frame": {
+        "h": 38,
+        "w": 75,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "click"
+      ],
+      "depth": 31,
+      "element_index": 15,
+      "element_token": "s00000009:15",
+      "enabled": true,
+      "frame": {
+        "h": 24.0,
+        "w": 16.0,
+        "x": 1742.0,
+        "y": 247.0
+      },
+      "geometry_trusted": true,
+      "label": "Rate 1 star",
+      "parent_index": 14,
+      "role": "button",
+      "screenshot_frame": {
+        "h": 20,
+        "w": 14,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "click"
+      ],
+      "depth": 31,
+      "element_index": 16,
+      "element_token": "s00000009:16",
+      "enabled": true,
+      "frame": {
+        "h": 24.0,
+        "w": 16.0,
+        "x": 1758.0,
+        "y": 247.0
+      },
+      "geometry_trusted": true,
+      "label": "Rate 2 stars",
+      "parent_index": 14,
+      "role": "button",
+      "screenshot_frame": {
+        "h": 20,
+        "w": 14,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "click"
+      ],
+      "depth": 31,
+      "element_index": 17,
+      "element_token": "s00000009:17",
+      "enabled": true,
+      "frame": {
+        "h": 24.0,
+        "w": 16.0,
+        "x": 1774.0,
+        "y": 247.0
+      },
+      "geometry_trusted": true,
+      "label": "Rate 3 stars",
+      "parent_index": 14,
+      "role": "button",
+      "screenshot_frame": {
+        "h": 20,
+        "w": 14,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "click"
+      ],
+      "depth": 31,
+      "element_index": 18,
+      "element_token": "s00000009:18",
+      "enabled": true,
+      "frame": {
+        "h": 24.0,
+        "w": 16.0,
+        "x": 1790.0,
+        "y": 247.0
+      },
+      "geometry_trusted": true,
+      "label": "Rate 4 stars",
+      "parent_index": 14,
+      "role": "button",
+      "screenshot_frame": {
+        "h": 20,
+        "w": 14,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "click"
+      ],
+      "depth": 31,
+      "element_index": 19,
+      "element_token": "s00000009:19",
+      "enabled": true,
+      "frame": {
+        "h": 24.0,
+        "w": 16.0,
+        "x": 1806.0,
+        "y": 247.0
+      },
+      "geometry_trusted": true,
+      "label": "Rate 5 stars",
+      "parent_index": 14,
+      "role": "button",
+      "screenshot_frame": {
+        "h": 20,
+        "w": 14,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "listitem.scroll-to"
+      ],
+      "depth": 27,
+      "element_index": 20,
+      "element_token": "s00000009:20",
+      "enabled": true,
+      "frame": {
+        "h": 45.0,
+        "w": 1350.0,
+        "x": 480.0,
+        "y": 290.0
+      },
+      "geometry_trusted": true,
+      "label": "Go to album Fixture Album 24 Writable Batch 0025 Fixture Artist 24 Fixture Album 24 2004 0:01 —",
+      "parent_index": 6,
+      "role": "row",
+      "screenshot_frame": {
+        "h": 38,
+        "w": 1144,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "listitem.scroll-to"
+      ],
+      "depth": 28,
+      "element_index": 21,
+      "element_token": "s00000009:21",
+      "enabled": true,
+      "frame": {
+        "h": 45.0,
+        "w": 40.0,
+        "x": 480.0,
+        "y": 290.0
+      },
+      "geometry_trusted": true,
+      "label": "Go to album Fixture Album 24",
+      "parent_index": 20,
+      "role": "grid cell",
+      "screenshot_frame": {
+        "h": 38,
+        "w": 34,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "listitem.scroll-to"
+      ],
+      "depth": 28,
+      "element_index": 22,
+      "element_token": "s00000009:22",
+      "enabled": true,
+      "frame": {
+        "h": 45.0,
+        "w": 472.0,
+        "x": 520.0,
+        "y": 290.0
+      },
+      "geometry_trusted": true,
+      "label": "Writable Batch 0025",
+      "parent_index": 20,
+      "role": "grid cell",
+      "screenshot_frame": {
+        "h": 38,
+        "w": 400,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "listitem.scroll-to"
+      ],
+      "depth": 28,
+      "element_index": 23,
+      "element_token": "s00000009:23",
+      "enabled": true,
+      "frame": {
+        "h": 45.0,
+        "w": 260.0,
+        "x": 992.0,
+        "y": 290.0
+      },
+      "geometry_trusted": true,
+      "label": "Fixture Artist 24",
+      "parent_index": 20,
+      "role": "grid cell",
+      "screenshot_frame": {
+        "h": 38,
+        "w": 220,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "listitem.scroll-to"
+      ],
+      "depth": 28,
+      "element_index": 24,
+      "element_token": "s00000009:24",
+      "enabled": true,
+      "frame": {
+        "h": 45.0,
+        "w": 300.0,
+        "x": 1252.0,
+        "y": 290.0
+      },
+      "geometry_trusted": true,
+      "label": "Fixture Album 24",
+      "parent_index": 20,
+      "role": "grid cell",
+      "screenshot_frame": {
+        "h": 38,
+        "w": 254,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "listitem.scroll-to"
+      ],
+      "depth": 28,
+      "element_index": 25,
+      "element_token": "s00000009:25",
+      "enabled": true,
+      "frame": {
+        "h": 45.0,
+        "w": 90.0,
+        "x": 1552.0,
+        "y": 290.0
+      },
+      "geometry_trusted": true,
+      "label": "2004",
+      "parent_index": 20,
+      "role": "grid cell",
+      "screenshot_frame": {
+        "h": 38,
+        "w": 76,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "listitem.scroll-to"
+      ],
+      "depth": 28,
+      "element_index": 26,
+      "element_token": "s00000009:26",
+      "enabled": true,
+      "frame": {
+        "h": 45.0,
+        "w": 100.0,
+        "x": 1642.0,
+        "y": 290.0
+      },
+      "geometry_trusted": true,
+      "label": "0:01",
+      "parent_index": 20,
+      "role": "grid cell",
+      "screenshot_frame": {
+        "h": 38,
+        "w": 85,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "listitem.scroll-to"
+      ],
+      "depth": 28,
+      "element_index": 27,
+      "element_token": "s00000009:27",
+      "enabled": true,
+      "frame": {
+        "h": 45.0,
+        "w": 88.0,
+        "x": 1742.0,
+        "y": 290.0
+      },
+      "geometry_trusted": true,
+      "label": "—",
+      "parent_index": 20,
+      "role": "grid cell",
+      "screenshot_frame": {
+        "h": 38,
+        "w": 75,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "listitem.scroll-to"
+      ],
+      "depth": 27,
+      "element_index": 28,
+      "element_token": "s00000009:28",
+      "enabled": true,
+      "frame": {
+        "h": 45.0,
+        "w": 1350.0,
+        "x": 480.0,
+        "y": 335.0
+      },
+      "geometry_trusted": true,
+      "label": "Go to album Fixture Album 56 Writable Batch 0121 Fixture Artist 24 Fixture Album 56 2010 0:01 —",
+      "parent_index": 6,
+      "role": "row",
+      "screenshot_frame": {
+        "h": 38,
+        "w": 1144,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "listitem.scroll-to"
+      ],
+      "depth": 28,
+      "element_index": 29,
+      "element_token": "s00000009:29",
+      "enabled": true,
+      "frame": {
+        "h": 45.0,
+        "w": 40.0,
+        "x": 480.0,
+        "y": 335.0
+      },
+      "geometry_trusted": true,
+      "label": "Go to album Fixture Album 56",
+      "parent_index": 28,
+      "role": "grid cell",
+      "screenshot_frame": {
+        "h": 38,
+        "w": 34,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "listitem.scroll-to"
+      ],
+      "depth": 28,
+      "element_index": 30,
+      "element_token": "s00000009:30",
+      "enabled": true,
+      "frame": {
+        "h": 45.0,
+        "w": 472.0,
+        "x": 520.0,
+        "y": 335.0
+      },
+      "geometry_trusted": true,
+      "label": "Writable Batch 0121",
+      "parent_index": 28,
+      "role": "grid cell",
+      "screenshot_frame": {
+        "h": 38,
+        "w": 400,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "listitem.scroll-to"
+      ],
+      "depth": 28,
+      "element_index": 31,
+      "element_token": "s00000009:31",
+      "enabled": true,
+      "frame": {
+        "h": 45.0,
+        "w": 260.0,
+        "x": 992.0,
+        "y": 335.0
+      },
+      "geometry_trusted": true,
+      "label": "Fixture Artist 24",
+      "parent_index": 28,
+      "role": "grid cell",
+      "screenshot_frame": {
+        "h": 38,
+        "w": 220,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "listitem.scroll-to"
+      ],
+      "depth": 28,
+      "element_index": 32,
+      "element_token": "s00000009:32",
+      "enabled": true,
+      "frame": {
+        "h": 45.0,
+        "w": 300.0,
+        "x": 1252.0,
+        "y": 335.0
+      },
+      "geometry_trusted": true,
+      "label": "Fixture Album 56",
+      "parent_index": 28,
+      "role": "grid cell",
+      "screenshot_frame": {
+        "h": 38,
+        "w": 254,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "listitem.scroll-to"
+      ],
+      "depth": 28,
+      "element_index": 33,
+      "element_token": "s00000009:33",
+      "enabled": true,
+      "frame": {
+        "h": 45.0,
+        "w": 90.0,
+        "x": 1552.0,
+        "y": 335.0
+      },
+      "geometry_trusted": true,
+      "label": "2010",
+      "parent_index": 28,
+      "role": "grid cell",
+      "screenshot_frame": {
+        "h": 38,
+        "w": 76,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "listitem.scroll-to"
+      ],
+      "depth": 28,
+      "element_index": 34,
+      "element_token": "s00000009:34",
+      "enabled": true,
+      "frame": {
+        "h": 45.0,
+        "w": 100.0,
+        "x": 1642.0,
+        "y": 335.0
+      },
+      "geometry_trusted": true,
+      "label": "0:01",
+      "parent_index": 28,
+      "role": "grid cell",
+      "screenshot_frame": {
+        "h": 38,
+        "w": 85,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "listitem.scroll-to"
+      ],
+      "depth": 28,
+      "element_index": 35,
+      "element_token": "s00000009:35",
+      "enabled": true,
+      "frame": {
+        "h": 45.0,
+        "w": 88.0,
+        "x": 1742.0,
+        "y": 335.0
+      },
+      "geometry_trusted": true,
+      "label": "—",
+      "parent_index": 28,
+      "role": "grid cell",
+      "screenshot_frame": {
+        "h": 38,
+        "w": 75,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "listitem.scroll-to"
+      ],
+      "depth": 27,
+      "element_index": 36,
+      "element_token": "s00000009:36",
+      "enabled": true,
+      "frame": {
+        "h": 45.0,
+        "w": 1350.0,
+        "x": 480.0,
+        "y": 380.0
+      },
+      "geometry_trusted": true,
+      "label": "Go to album Fixture Album 24 Writable Batch 0089 Fixture Artist 24 Fixture Album 24 2023 0:01 Rate 1 star Rate 2 stars Rate 3 stars Rate 4 stars Rate 5 stars",
+      "parent_index": 6,
+      "role": "row",
+      "screenshot_frame": {
+        "h": 38,
+        "w": 1144,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "listitem.scroll-to"
+      ],
+      "depth": 28,
+      "element_index": 37,
+      "element_token": "s00000009:37",
+      "enabled": true,
+      "frame": {
+        "h": 45.0,
+        "w": 40.0,
+        "x": 480.0,
+        "y": 380.0
+      },
+      "geometry_trusted": true,
+      "label": "Go to album Fixture Album 24",
+      "parent_index": 36,
+      "role": "grid cell",
+      "screenshot_frame": {
+        "h": 38,
+        "w": 34,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "listitem.scroll-to"
+      ],
+      "depth": 28,
+      "element_index": 38,
+      "element_token": "s00000009:38",
+      "enabled": true,
+      "frame": {
+        "h": 45.0,
+        "w": 472.0,
+        "x": 520.0,
+        "y": 380.0
+      },
+      "geometry_trusted": true,
+      "label": "Writable Batch 0089",
+      "parent_index": 36,
+      "role": "grid cell",
+      "screenshot_frame": {
+        "h": 38,
+        "w": 400,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "listitem.scroll-to"
+      ],
+      "depth": 28,
+      "element_index": 39,
+      "element_token": "s00000009:39",
+      "enabled": true,
+      "frame": {
+        "h": 45.0,
+        "w": 260.0,
+        "x": 992.0,
+        "y": 380.0
+      },
+      "geometry_trusted": true,
+      "label": "Fixture Artist 24",
+      "parent_index": 36,
+      "role": "grid cell",
+      "screenshot_frame": {
+        "h": 38,
+        "w": 220,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "listitem.scroll-to"
+      ],
+      "depth": 28,
+      "element_index": 40,
+      "element_token": "s00000009:40",
+      "enabled": true,
+      "frame": {
+        "h": 45.0,
+        "w": 300.0,
+        "x": 1252.0,
+        "y": 380.0
+      },
+      "geometry_trusted": true,
+      "label": "Fixture Album 24",
+      "parent_index": 36,
+      "role": "grid cell",
+      "screenshot_frame": {
+        "h": 38,
+        "w": 254,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "listitem.scroll-to"
+      ],
+      "depth": 28,
+      "element_index": 41,
+      "element_token": "s00000009:41",
+      "enabled": true,
+      "frame": {
+        "h": 45.0,
+        "w": 90.0,
+        "x": 1552.0,
+        "y": 380.0
+      },
+      "geometry_trusted": true,
+      "label": "2023",
+      "parent_index": 36,
+      "role": "grid cell",
+      "screenshot_frame": {
+        "h": 38,
+        "w": 76,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "listitem.scroll-to"
+      ],
+      "depth": 28,
+      "element_index": 42,
+      "element_token": "s00000009:42",
+      "enabled": true,
+      "frame": {
+        "h": 45.0,
+        "w": 100.0,
+        "x": 1642.0,
+        "y": 380.0
+      },
+      "geometry_trusted": true,
+      "label": "0:01",
+      "parent_index": 36,
+      "role": "grid cell",
+      "screenshot_frame": {
+        "h": 38,
+        "w": 85,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "listitem.scroll-to"
+      ],
+      "depth": 28,
+      "element_index": 43,
+      "element_token": "s00000009:43",
+      "enabled": true,
+      "frame": {
+        "h": 45.0,
+        "w": 88.0,
+        "x": 1742.0,
+        "y": 380.0
+      },
+      "geometry_trusted": true,
+      "label": "Rate 1 star Rate 2 stars Rate 3 stars Rate 4 stars Rate 5 stars",
+      "parent_index": 36,
+      "role": "grid cell",
+      "screenshot_frame": {
+        "h": 38,
+        "w": 75,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "click"
+      ],
+      "depth": 31,
+      "element_index": 44,
+      "element_token": "s00000009:44",
+      "enabled": true,
+      "frame": {
+        "h": 24.0,
+        "w": 16.0,
+        "x": 1742.0,
+        "y": 382.0
+      },
+      "geometry_trusted": true,
+      "label": "Rate 1 star",
+      "parent_index": 43,
+      "role": "button",
+      "screenshot_frame": {
+        "h": 20,
+        "w": 14,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "click"
+      ],
+      "depth": 31,
+      "element_index": 45,
+      "element_token": "s00000009:45",
+      "enabled": true,
+      "frame": {
+        "h": 24.0,
+        "w": 16.0,
+        "x": 1758.0,
+        "y": 382.0
+      },
+      "geometry_trusted": true,
+      "label": "Rate 2 stars",
+      "parent_index": 43,
+      "role": "button",
+      "screenshot_frame": {
+        "h": 20,
+        "w": 14,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "click"
+      ],
+      "depth": 31,
+      "element_index": 46,
+      "element_token": "s00000009:46",
+      "enabled": true,
+      "frame": {
+        "h": 24.0,
+        "w": 16.0,
+        "x": 1774.0,
+        "y": 382.0
+      },
+      "geometry_trusted": true,
+      "label": "Rate 3 stars",
+      "parent_index": 43,
+      "role": "button",
+      "screenshot_frame": {
+        "h": 20,
+        "w": 14,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "click"
+      ],
+      "depth": 31,
+      "element_index": 47,
+      "element_token": "s00000009:47",
+      "enabled": true,
+      "frame": {
+        "h": 24.0,
+        "w": 16.0,
+        "x": 1790.0,
+        "y": 382.0
+      },
+      "geometry_trusted": true,
+      "label": "Rate 4 stars",
+      "parent_index": 43,
+      "role": "button",
+      "screenshot_frame": {
+        "h": 20,
+        "w": 14,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "click"
+      ],
+      "depth": 31,
+      "element_index": 48,
+      "element_token": "s00000009:48",
+      "enabled": true,
+      "frame": {
+        "h": 24.0,
+        "w": 16.0,
+        "x": 1806.0,
+        "y": 382.0
+      },
+      "geometry_trusted": true,
+      "label": "Rate 5 stars",
+      "parent_index": 43,
+      "role": "button",
+      "screenshot_frame": {
+        "h": 20,
+        "w": 14,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "listitem.scroll-to"
+      ],
+      "depth": 27,
+      "element_index": 49,
+      "element_token": "s00000009:49",
+      "enabled": true,
+      "frame": {
+        "h": 45.0,
+        "w": 1350.0,
+        "x": 480.0,
+        "y": 425.0
+      },
+      "geometry_trusted": true,
+      "label": "Go to album Fixture Album 57 Writable Batch 0058 Fixture Artist 25 Fixture Album 57 1992 0:01 Rate 1 star Rate 2 stars Rate 3 stars Rate 4 stars Rate 5 stars",
+      "parent_index": 6,
+      "role": "row",
+      "screenshot_frame": {
+        "h": 38,
+        "w": 1144,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "listitem.scroll-to"
+      ],
+      "depth": 28,
+      "element_index": 50,
+      "element_token": "s00000009:50",
+      "enabled": true,
+      "frame": {
+        "h": 45.0,
+        "w": 40.0,
+        "x": 480.0,
+        "y": 425.0
+      },
+      "geometry_trusted": true,
+      "label": "Go to album Fixture Album 57",
+      "parent_index": 49,
+      "role": "grid cell",
+      "screenshot_frame": {
+        "h": 38,
+        "w": 34,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "listitem.scroll-to"
+      ],
+      "depth": 28,
+      "element_index": 51,
+      "element_token": "s00000009:51",
+      "enabled": true,
+      "frame": {
+        "h": 45.0,
+        "w": 472.0,
+        "x": 520.0,
+        "y": 425.0
+      },
+      "geometry_trusted": true,
+      "label": "Writable Batch 0058",
+      "parent_index": 49,
+      "role": "grid cell",
+      "screenshot_frame": {
+        "h": 38,
+        "w": 400,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "listitem.scroll-to"
+      ],
+      "depth": 28,
+      "element_index": 52,
+      "element_token": "s00000009:52",
+      "enabled": true,
+      "frame": {
+        "h": 45.0,
+        "w": 260.0,
+        "x": 992.0,
+        "y": 425.0
+      },
+      "geometry_trusted": true,
+      "label": "Fixture Artist 25",
+      "parent_index": 49,
+      "role": "grid cell",
+      "screenshot_frame": {
+        "h": 38,
+        "w": 220,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "listitem.scroll-to"
+      ],
+      "depth": 28,
+      "element_index": 53,
+      "element_token": "s00000009:53",
+      "enabled": true,
+      "frame": {
+        "h": 45.0,
+        "w": 300.0,
+        "x": 1252.0,
+        "y": 425.0
+      },
+      "geometry_trusted": true,
+      "label": "Fixture Album 57",
+      "parent_index": 49,
+      "role": "grid cell",
+      "screenshot_frame": {
+        "h": 38,
+        "w": 254,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "listitem.scroll-to"
+      ],
+      "depth": 28,
+      "element_index": 54,
+      "element_token": "s00000009:54",
+      "enabled": true,
+      "frame": {
+        "h": 45.0,
+        "w": 90.0,
+        "x": 1552.0,
+        "y": 425.0
+      },
+      "geometry_trusted": true,
+      "label": "1992",
+      "parent_index": 49,
+      "role": "grid cell",
+      "screenshot_frame": {
+        "h": 38,
+        "w": 76,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "listitem.scroll-to"
+      ],
+      "depth": 28,
+      "element_index": 55,
+      "element_token": "s00000009:55",
+      "enabled": true,
+      "frame": {
+        "h": 45.0,
+        "w": 100.0,
+        "x": 1642.0,
+        "y": 425.0
+      },
+      "geometry_trusted": true,
+      "label": "0:01",
+      "parent_index": 49,
+      "role": "grid cell",
+      "screenshot_frame": {
+        "h": 38,
+        "w": 85,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "listitem.scroll-to"
+      ],
+      "depth": 28,
+      "element_index": 56,
+      "element_token": "s00000009:56",
+      "enabled": true,
+      "frame": {
+        "h": 45.0,
+        "w": 88.0,
+        "x": 1742.0,
+        "y": 425.0
+      },
+      "geometry_trusted": true,
+      "label": "Rate 1 star Rate 2 stars Rate 3 stars Rate 4 stars Rate 5 stars",
+      "parent_index": 49,
+      "role": "grid cell",
+      "screenshot_frame": {
+        "h": 38,
+        "w": 75,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "click"
+      ],
+      "depth": 31,
+      "element_index": 57,
+      "element_token": "s00000009:57",
+      "enabled": true,
+      "frame": {
+        "h": 24.0,
+        "w": 16.0,
+        "x": 1742.0,
+        "y": 427.0
+      },
+      "geometry_trusted": true,
+      "label": "Rate 1 star",
+      "parent_index": 56,
+      "role": "button",
+      "screenshot_frame": {
+        "h": 20,
+        "w": 14,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "click"
+      ],
+      "depth": 31,
+      "element_index": 58,
+      "element_token": "s00000009:58",
+      "enabled": true,
+      "frame": {
+        "h": 24.0,
+        "w": 16.0,
+        "x": 1758.0,
+        "y": 427.0
+      },
+      "geometry_trusted": true,
+      "label": "Rate 2 stars",
+      "parent_index": 56,
+      "role": "button",
+      "screenshot_frame": {
+        "h": 20,
+        "w": 14,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "click"
+      ],
+      "depth": 31,
+      "element_index": 59,
+      "element_token": "s00000009:59",
+      "enabled": true,
+      "frame": {
+        "h": 24.0,
+        "w": 16.0,
+        "x": 1774.0,
+        "y": 427.0
+      },
+      "geometry_trusted": true,
+      "label": "Rate 3 stars",
+      "parent_index": 56,
+      "role": "button",
+      "screenshot_frame": {
+        "h": 20,
+        "w": 14,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "click"
+      ],
+      "depth": 31,
+      "element_index": 60,
+      "element_token": "s00000009:60",
+      "enabled": true,
+      "frame": {
+        "h": 24.0,
+        "w": 16.0,
+        "x": 1790.0,
+        "y": 427.0
+      },
+      "geometry_trusted": true,
+      "label": "Rate 4 stars",
+      "parent_index": 56,
+      "role": "button",
+      "screenshot_frame": {
+        "h": 20,
+        "w": 14,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "click"
+      ],
+      "depth": 31,
+      "element_index": 61,
+      "element_token": "s00000009:61",
+      "enabled": true,
+      "frame": {
+        "h": 24.0,
+        "w": 16.0,
+        "x": 1806.0,
+        "y": 427.0
+      },
+      "geometry_trusted": true,
+      "label": "Rate 5 stars",
+      "parent_index": 56,
+      "role": "button",
+      "screenshot_frame": {
+        "h": 20,
+        "w": 14,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "listitem.scroll-to"
+      ],
+      "depth": 27,
+      "element_index": 62,
+      "element_token": "s00000009:62",
+      "enabled": true,
+      "frame": {
+        "h": 45.0,
+        "w": 1350.0,
+        "x": 480.0,
+        "y": 470.0
+      },
+      "geometry_trusted": true,
+      "label": "Go to album Fixture Album 25 Writable Batch 0026 Fixture Artist 25 Fixture Album 25 2005 0:01 Rate 1 star Rate 2 stars Rate 3 stars Rate 4 stars Rate 5 stars",
+      "parent_index": 6,
+      "role": "row",
+      "screenshot_frame": {
+        "h": 38,
+        "w": 1144,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "listitem.scroll-to"
+      ],
+      "depth": 28,
+      "element_index": 63,
+      "element_token": "s00000009:63",
+      "enabled": true,
+      "frame": {
+        "h": 45.0,
+        "w": 40.0,
+        "x": 480.0,
+        "y": 470.0
+      },
+      "geometry_trusted": true,
+      "label": "Go to album Fixture Album 25",
+      "parent_index": 62,
+      "role": "grid cell",
+      "screenshot_frame": {
+        "h": 38,
+        "w": 34,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "listitem.scroll-to"
+      ],
+      "depth": 28,
+      "element_index": 64,
+      "element_token": "s00000009:64",
+      "enabled": true,
+      "frame": {
+        "h": 45.0,
+        "w": 472.0,
+        "x": 520.0,
+        "y": 470.0
+      },
+      "geometry_trusted": true,
+      "label": "Writable Batch 0026",
+      "parent_index": 62,
+      "role": "grid cell",
+      "screenshot_frame": {
+        "h": 38,
+        "w": 400,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "listitem.scroll-to"
+      ],
+      "depth": 28,
+      "element_index": 65,
+      "element_token": "s00000009:65",
+      "enabled": true,
+      "frame": {
+        "h": 45.0,
+        "w": 260.0,
+        "x": 992.0,
+        "y": 470.0
+      },
+      "geometry_trusted": true,
+      "label": "Fixture Artist 25",
+      "parent_index": 62,
+      "role": "grid cell",
+      "screenshot_frame": {
+        "h": 38,
+        "w": 220,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "listitem.scroll-to"
+      ],
+      "depth": 28,
+      "element_index": 66,
+      "element_token": "s00000009:66",
+      "enabled": true,
+      "frame": {
+        "h": 45.0,
+        "w": 300.0,
+        "x": 1252.0,
+        "y": 470.0
+      },
+      "geometry_trusted": true,
+      "label": "Fixture Album 25",
+      "parent_index": 62,
+      "role": "grid cell",
+      "screenshot_frame": {
+        "h": 38,
+        "w": 254,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "listitem.scroll-to"
+      ],
+      "depth": 28,
+      "element_index": 67,
+      "element_token": "s00000009:67",
+      "enabled": true,
+      "frame": {
+        "h": 45.0,
+        "w": 90.0,
+        "x": 1552.0,
+        "y": 470.0
+      },
+      "geometry_trusted": true,
+      "label": "2005",
+      "parent_index": 62,
+      "role": "grid cell",
+      "screenshot_frame": {
+        "h": 38,
+        "w": 76,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "listitem.scroll-to"
+      ],
+      "depth": 28,
+      "element_index": 68,
+      "element_token": "s00000009:68",
+      "enabled": true,
+      "frame": {
+        "h": 45.0,
+        "w": 100.0,
+        "x": 1642.0,
+        "y": 470.0
+      },
+      "geometry_trusted": true,
+      "label": "0:01",
+      "parent_index": 62,
+      "role": "grid cell",
+      "screenshot_frame": {
+        "h": 38,
+        "w": 85,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "listitem.scroll-to"
+      ],
+      "depth": 28,
+      "element_index": 69,
+      "element_token": "s00000009:69",
+      "enabled": true,
+      "frame": {
+        "h": 45.0,
+        "w": 88.0,
+        "x": 1742.0,
+        "y": 470.0
+      },
+      "geometry_trusted": true,
+      "label": "Rate 1 star Rate 2 stars Rate 3 stars Rate 4 stars Rate 5 stars",
+      "parent_index": 62,
+      "role": "grid cell",
+      "screenshot_frame": {
+        "h": 38,
+        "w": 75,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "click"
+      ],
+      "depth": 31,
+      "element_index": 70,
+      "element_token": "s00000009:70",
+      "enabled": true,
+      "frame": {
+        "h": 24.0,
+        "w": 16.0,
+        "x": 1742.0,
+        "y": 472.0
+      },
+      "geometry_trusted": true,
+      "label": "Rate 1 star",
+      "parent_index": 69,
+      "role": "button",
+      "screenshot_frame": {
+        "h": 20,
+        "w": 14,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "click"
+      ],
+      "depth": 31,
+      "element_index": 71,
+      "element_token": "s00000009:71",
+      "enabled": true,
+      "frame": {
+        "h": 24.0,
+        "w": 16.0,
+        "x": 1758.0,
+        "y": 472.0
+      },
+      "geometry_trusted": true,
+      "label": "Rate 2 stars",
+      "parent_index": 69,
+      "role": "button",
+      "screenshot_frame": {
+        "h": 20,
+        "w": 14,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "click"
+      ],
+      "depth": 31,
+      "element_index": 72,
+      "element_token": "s00000009:72",
+      "enabled": true,
+      "frame": {
+        "h": 24.0,
+        "w": 16.0,
+        "x": 1774.0,
+        "y": 472.0
+      },
+      "geometry_trusted": true,
+      "label": "Rate 3 stars",
+      "parent_index": 69,
+      "role": "button",
+      "screenshot_frame": {
+        "h": 20,
+        "w": 14,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "click"
+      ],
+      "depth": 31,
+      "element_index": 73,
+      "element_token": "s00000009:73",
+      "enabled": true,
+      "frame": {
+        "h": 24.0,
+        "w": 16.0,
+        "x": 1790.0,
+        "y": 472.0
+      },
+      "geometry_trusted": true,
+      "label": "Rate 4 stars",
+      "parent_index": 69,
+      "role": "button",
+      "screenshot_frame": {
+        "h": 20,
+        "w": 14,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "click"
+      ],
+      "depth": 31,
+      "element_index": 74,
+      "element_token": "s00000009:74",
+      "enabled": true,
+      "frame": {
+        "h": 24.0,
+        "w": 16.0,
+        "x": 1806.0,
+        "y": 472.0
+      },
+      "geometry_trusted": true,
+      "label": "Rate 5 stars",
+      "parent_index": 69,
+      "role": "button",
+      "screenshot_frame": {
+        "h": 20,
+        "w": 14,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "listitem.scroll-to"
+      ],
+      "depth": 27,
+      "element_index": 75,
+      "element_token": "s00000009:75",
+      "enabled": true,
+      "frame": {
+        "h": 45.0,
+        "w": 1350.0,
+        "x": 480.0,
+        "y": 515.0
+      },
+      "geometry_trusted": true,
+      "label": "Go to album Fixture Album 57 Writable Batch 0122 Fixture Artist 25 Fixture Album 57 2011 0:01 Rate 1 star Rate 2 stars Rate 3 stars Rate 4 stars Rate 5 stars",
+      "parent_index": 6,
+      "role": "row",
+      "screenshot_frame": {
+        "h": 38,
+        "w": 1144,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "listitem.scroll-to"
+      ],
+      "depth": 28,
+      "element_index": 76,
+      "element_token": "s00000009:76",
+      "enabled": true,
+      "frame": {
+        "h": 45.0,
+        "w": 40.0,
+        "x": 480.0,
+        "y": 515.0
+      },
+      "geometry_trusted": true,
+      "label": "Go to album Fixture Album 57",
+      "parent_index": 75,
+      "role": "grid cell",
+      "screenshot_frame": {
+        "h": 38,
+        "w": 34,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "listitem.scroll-to"
+      ],
+      "depth": 28,
+      "element_index": 77,
+      "element_token": "s00000009:77",
+      "enabled": true,
+      "frame": {
+        "h": 45.0,
+        "w": 472.0,
+        "x": 520.0,
+        "y": 515.0
+      },
+      "geometry_trusted": true,
+      "label": "Writable Batch 0122",
+      "parent_index": 75,
+      "role": "grid cell",
+      "screenshot_frame": {
+        "h": 38,
+        "w": 400,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "listitem.scroll-to"
+      ],
+      "depth": 28,
+      "element_index": 78,
+      "element_token": "s00000009:78",
+      "enabled": true,
+      "frame": {
+        "h": 45.0,
+        "w": 260.0,
+        "x": 992.0,
+        "y": 515.0
+      },
+      "geometry_trusted": true,
+      "label": "Fixture Artist 25",
+      "parent_index": 75,
+      "role": "grid cell",
+      "screenshot_frame": {
+        "h": 38,
+        "w": 220,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "listitem.scroll-to"
+      ],
+      "depth": 28,
+      "element_index": 79,
+      "element_token": "s00000009:79",
+      "enabled": true,
+      "frame": {
+        "h": 45.0,
+        "w": 300.0,
+        "x": 1252.0,
+        "y": 515.0
+      },
+      "geometry_trusted": true,
+      "label": "Fixture Album 57",
+      "parent_index": 75,
+      "role": "grid cell",
+      "screenshot_frame": {
+        "h": 38,
+        "w": 254,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "listitem.scroll-to"
+      ],
+      "depth": 28,
+      "element_index": 80,
+      "element_token": "s00000009:80",
+      "enabled": true,
+      "frame": {
+        "h": 45.0,
+        "w": 90.0,
+        "x": 1552.0,
+        "y": 515.0
+      },
+      "geometry_trusted": true,
+      "label": "2011",
+      "parent_index": 75,
+      "role": "grid cell",
+      "screenshot_frame": {
+        "h": 38,
+        "w": 76,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "listitem.scroll-to"
+      ],
+      "depth": 28,
+      "element_index": 81,
+      "element_token": "s00000009:81",
+      "enabled": true,
+      "frame": {
+        "h": 45.0,
+        "w": 100.0,
+        "x": 1642.0,
+        "y": 515.0
+      },
+      "geometry_trusted": true,
+      "label": "0:01",
+      "parent_index": 75,
+      "role": "grid cell",
+      "screenshot_frame": {
+        "h": 38,
+        "w": 85,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "listitem.scroll-to"
+      ],
+      "depth": 28,
+      "element_index": 82,
+      "element_token": "s00000009:82",
+      "enabled": true,
+      "frame": {
+        "h": 45.0,
+        "w": 88.0,
+        "x": 1742.0,
+        "y": 515.0
+      },
+      "geometry_trusted": true,
+      "label": "Rate 1 star Rate 2 stars Rate 3 stars Rate 4 stars Rate 5 stars",
+      "parent_index": 75,
+      "role": "grid cell",
+      "screenshot_frame": {
+        "h": 38,
+        "w": 75,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "click"
+      ],
+      "depth": 31,
+      "element_index": 83,
+      "element_token": "s00000009:83",
+      "enabled": true,
+      "frame": {
+        "h": 24.0,
+        "w": 16.0,
+        "x": 1742.0,
+        "y": 517.0
+      },
+      "geometry_trusted": true,
+      "label": "Rate 1 star",
+      "parent_index": 82,
+      "role": "button",
+      "screenshot_frame": {
+        "h": 20,
+        "w": 14,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "click"
+      ],
+      "depth": 31,
+      "element_index": 84,
+      "element_token": "s00000009:84",
+      "enabled": true,
+      "frame": {
+        "h": 24.0,
+        "w": 16.0,
+        "x": 1758.0,
+        "y": 517.0
+      },
+      "geometry_trusted": true,
+      "label": "Rate 2 stars",
+      "parent_index": 82,
+      "role": "button",
+      "screenshot_frame": {
+        "h": 20,
+        "w": 14,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "click"
+      ],
+      "depth": 31,
+      "element_index": 85,
+      "element_token": "s00000009:85",
+      "enabled": true,
+      "frame": {
+        "h": 24.0,
+        "w": 16.0,
+        "x": 1774.0,
+        "y": 517.0
+      },
+      "geometry_trusted": true,
+      "label": "Rate 3 stars",
+      "parent_index": 82,
+      "role": "button",
+      "screenshot_frame": {
+        "h": 20,
+        "w": 14,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "click"
+      ],
+      "depth": 31,
+      "element_index": 86,
+      "element_token": "s00000009:86",
+      "enabled": true,
+      "frame": {
+        "h": 24.0,
+        "w": 16.0,
+        "x": 1790.0,
+        "y": 517.0
+      },
+      "geometry_trusted": true,
+      "label": "Rate 4 stars",
+      "parent_index": 82,
+      "role": "button",
+      "screenshot_frame": {
+        "h": 20,
+        "w": 14,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "click"
+      ],
+      "depth": 31,
+      "element_index": 87,
+      "element_token": "s00000009:87",
+      "enabled": true,
+      "frame": {
+        "h": 24.0,
+        "w": 16.0,
+        "x": 1806.0,
+        "y": 517.0
+      },
+      "geometry_trusted": true,
+      "label": "Rate 5 stars",
+      "parent_index": 82,
+      "role": "button",
+      "screenshot_frame": {
+        "h": 20,
+        "w": 14,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "listitem.scroll-to"
+      ],
+      "depth": 27,
+      "element_index": 88,
+      "element_token": "s00000009:88",
+      "enabled": true,
+      "frame": {
+        "h": 45.0,
+        "w": 1350.0,
+        "x": 480.0,
+        "y": 560.0
+      },
+      "geometry_trusted": true,
+      "label": "Go to album Fixture Album 25 Writable Batch 0090 Fixture Artist 25 Fixture Album 25 2024 0:01 Rate 1 star Rate 2 stars Rate 3 stars Rate 4 stars Rate 5 stars",
+      "parent_index": 6,
+      "role": "row",
+      "screenshot_frame": {
+        "h": 38,
+        "w": 1144,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "listitem.scroll-to"
+      ],
+      "depth": 28,
+      "element_index": 89,
+      "element_token": "s00000009:89",
+      "enabled": true,
+      "frame": {
+        "h": 45.0,
+        "w": 40.0,
+        "x": 480.0,
+        "y": 560.0
+      },
+      "geometry_trusted": true,
+      "label": "Go to album Fixture Album 25",
+      "parent_index": 88,
+      "role": "grid cell",
+      "screenshot_frame": {
+        "h": 38,
+        "w": 34,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "listitem.scroll-to"
+      ],
+      "depth": 28,
+      "element_index": 90,
+      "element_token": "s00000009:90",
+      "enabled": true,
+      "frame": {
+        "h": 45.0,
+        "w": 472.0,
+        "x": 520.0,
+        "y": 560.0
+      },
+      "geometry_trusted": true,
+      "label": "Writable Batch 0090",
+      "parent_index": 88,
+      "role": "grid cell",
+      "screenshot_frame": {
+        "h": 38,
+        "w": 400,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "listitem.scroll-to"
+      ],
+      "depth": 28,
+      "element_index": 91,
+      "element_token": "s00000009:91",
+      "enabled": true,
+      "frame": {
+        "h": 45.0,
+        "w": 260.0,
+        "x": 992.0,
+        "y": 560.0
+      },
+      "geometry_trusted": true,
+      "label": "Fixture Artist 25",
+      "parent_index": 88,
+      "role": "grid cell",
+      "screenshot_frame": {
+        "h": 38,
+        "w": 220,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "listitem.scroll-to"
+      ],
+      "depth": 28,
+      "element_index": 92,
+      "element_token": "s00000009:92",
+      "enabled": true,
+      "frame": {
+        "h": 45.0,
+        "w": 300.0,
+        "x": 1252.0,
+        "y": 560.0
+      },
+      "geometry_trusted": true,
+      "label": "Fixture Album 25",
+      "parent_index": 88,
+      "role": "grid cell",
+      "screenshot_frame": {
+        "h": 38,
+        "w": 254,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "listitem.scroll-to"
+      ],
+      "depth": 28,
+      "element_index": 93,
+      "element_token": "s00000009:93",
+      "enabled": true,
+      "frame": {
+        "h": 45.0,
+        "w": 90.0,
+        "x": 1552.0,
+        "y": 560.0
+      },
+      "geometry_trusted": true,
+      "label": "2024",
+      "parent_index": 88,
+      "role": "grid cell",
+      "screenshot_frame": {
+        "h": 38,
+        "w": 76,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "listitem.scroll-to"
+      ],
+      "depth": 28,
+      "element_index": 94,
+      "element_token": "s00000009:94",
+      "enabled": true,
+      "frame": {
+        "h": 45.0,
+        "w": 100.0,
+        "x": 1642.0,
+        "y": 560.0
+      },
+      "geometry_trusted": true,
+      "label": "0:01",
+      "parent_index": 88,
+      "role": "grid cell",
+      "screenshot_frame": {
+        "h": 38,
+        "w": 85,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "listitem.scroll-to"
+      ],
+      "depth": 28,
+      "element_index": 95,
+      "element_token": "s00000009:95",
+      "enabled": true,
+      "frame": {
+        "h": 45.0,
+        "w": 88.0,
+        "x": 1742.0,
+        "y": 560.0
+      },
+      "geometry_trusted": true,
+      "label": "Rate 1 star Rate 2 stars Rate 3 stars Rate 4 stars Rate 5 stars",
+      "parent_index": 88,
+      "role": "grid cell",
+      "screenshot_frame": {
+        "h": 38,
+        "w": 75,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "click"
+      ],
+      "depth": 31,
+      "element_index": 96,
+      "element_token": "s00000009:96",
+      "enabled": true,
+      "frame": {
+        "h": 24.0,
+        "w": 16.0,
+        "x": 1742.0,
+        "y": 562.0
+      },
+      "geometry_trusted": true,
+      "label": "Rate 1 star",
+      "parent_index": 95,
+      "role": "button",
+      "screenshot_frame": {
+        "h": 20,
+        "w": 14,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "click"
+      ],
+      "depth": 31,
+      "element_index": 97,
+      "element_token": "s00000009:97",
+      "enabled": true,
+      "frame": {
+        "h": 24.0,
+        "w": 16.0,
+        "x": 1758.0,
+        "y": 562.0
+      },
+      "geometry_trusted": true,
+      "label": "Rate 2 stars",
+      "parent_index": 95,
+      "role": "button",
+      "screenshot_frame": {
+        "h": 20,
+        "w": 14,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "click"
+      ],
+      "depth": 31,
+      "element_index": 98,
+      "element_token": "s00000009:98",
+      "enabled": true,
+      "frame": {
+        "h": 24.0,
+        "w": 16.0,
+        "x": 1774.0,
+        "y": 562.0
+      },
+      "geometry_trusted": true,
+      "label": "Rate 3 stars",
+      "parent_index": 95,
+      "role": "button",
+      "screenshot_frame": {
+        "h": 20,
+        "w": 14,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "click"
+      ],
+      "depth": 31,
+      "element_index": 99,
+      "element_token": "s00000009:99",
+      "enabled": true,
+      "frame": {
+        "h": 24.0,
+        "w": 16.0,
+        "x": 1790.0,
+        "y": 562.0
+      },
+      "geometry_trusted": true,
+      "label": "Rate 4 stars",
+      "parent_index": 95,
+      "role": "button",
+      "screenshot_frame": {
+        "h": 20,
+        "w": 14,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "click"
+      ],
+      "depth": 31,
+      "element_index": 100,
+      "element_token": "s00000009:100",
+      "enabled": true,
+      "frame": {
+        "h": 24.0,
+        "w": 16.0,
+        "x": 1806.0,
+        "y": 562.0
+      },
+      "geometry_trusted": true,
+      "label": "Rate 5 stars",
+      "parent_index": 95,
+      "role": "button",
+      "screenshot_frame": {
+        "h": 20,
+        "w": 14,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "listitem.scroll-to"
+      ],
+      "depth": 27,
+      "element_index": 101,
+      "element_token": "s00000009:101",
+      "enabled": true,
+      "frame": {
+        "h": 45.0,
+        "w": 1350.0,
+        "x": 480.0,
+        "y": 605.0
+      },
+      "geometry_trusted": true,
+      "label": "Go to album Fixture Album 26 Writable Batch 0091 Fixture Artist 26 Fixture Album 26 1980 0:01 —",
+      "parent_index": 6,
+      "role": "row",
+      "screenshot_frame": {
+        "h": 38,
+        "w": 1144,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "listitem.scroll-to"
+      ],
+      "depth": 28,
+      "element_index": 102,
+      "element_token": "s00000009:102",
+      "enabled": true,
+      "frame": {
+        "h": 45.0,
+        "w": 40.0,
+        "x": 480.0,
+        "y": 605.0
+      },
+      "geometry_trusted": true,
+      "label": "Go to album Fixture Album 26",
+      "parent_index": 101,
+      "role": "grid cell",
+      "screenshot_frame": {
+        "h": 38,
+        "w": 34,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "listitem.scroll-to"
+      ],
+      "depth": 28,
+      "element_index": 103,
+      "element_token": "s00000009:103",
+      "enabled": true,
+      "frame": {
+        "h": 45.0,
+        "w": 472.0,
+        "x": 520.0,
+        "y": 605.0
+      },
+      "geometry_trusted": true,
+      "label": "Writable Batch 0091",
+      "parent_index": 101,
+      "role": "grid cell",
+      "screenshot_frame": {
+        "h": 38,
+        "w": 400,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "listitem.scroll-to"
+      ],
+      "depth": 28,
+      "element_index": 104,
+      "element_token": "s00000009:104",
+      "enabled": true,
+      "frame": {
+        "h": 45.0,
+        "w": 260.0,
+        "x": 992.0,
+        "y": 605.0
+      },
+      "geometry_trusted": true,
+      "label": "Fixture Artist 26",
+      "parent_index": 101,
+      "role": "grid cell",
+      "screenshot_frame": {
+        "h": 38,
+        "w": 220,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "listitem.scroll-to"
+      ],
+      "depth": 28,
+      "element_index": 105,
+      "element_token": "s00000009:105",
+      "enabled": true,
+      "frame": {
+        "h": 45.0,
+        "w": 300.0,
+        "x": 1252.0,
+        "y": 605.0
+      },
+      "geometry_trusted": true,
+      "label": "Fixture Album 26",
+      "parent_index": 101,
+      "role": "grid cell",
+      "screenshot_frame": {
+        "h": 38,
+        "w": 254,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "listitem.scroll-to"
+      ],
+      "depth": 28,
+      "element_index": 106,
+      "element_token": "s00000009:106",
+      "enabled": true,
+      "frame": {
+        "h": 45.0,
+        "w": 90.0,
+        "x": 1552.0,
+        "y": 605.0
+      },
+      "geometry_trusted": true,
+      "label": "1980",
+      "parent_index": 101,
+      "role": "grid cell",
+      "screenshot_frame": {
+        "h": 38,
+        "w": 76,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "listitem.scroll-to"
+      ],
+      "depth": 28,
+      "element_index": 107,
+      "element_token": "s00000009:107",
+      "enabled": true,
+      "frame": {
+        "h": 45.0,
+        "w": 100.0,
+        "x": 1642.0,
+        "y": 605.0
+      },
+      "geometry_trusted": true,
+      "label": "0:01",
+      "parent_index": 101,
+      "role": "grid cell",
+      "screenshot_frame": {
+        "h": 38,
+        "w": 85,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "listitem.scroll-to"
+      ],
+      "depth": 28,
+      "element_index": 108,
+      "element_token": "s00000009:108",
+      "enabled": true,
+      "frame": {
+        "h": 45.0,
+        "w": 88.0,
+        "x": 1742.0,
+        "y": 605.0
+      },
+      "geometry_trusted": true,
+      "label": "—",
+      "parent_index": 101,
+      "role": "grid cell",
+      "screenshot_frame": {
+        "h": 38,
+        "w": 75,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "listitem.scroll-to"
+      ],
+      "depth": 27,
+      "element_index": 109,
+      "element_token": "s00000009:109",
+      "enabled": true,
+      "frame": {
+        "h": 45.0,
+        "w": 1350.0,
+        "x": 480.0,
+        "y": 650.0
+      },
+      "geometry_trusted": true,
+      "label": "Go to album Fixture Album 58 Writable Batch 0059 Fixture Artist 26 Fixture Album 58 1993 0:01 Rate 1 star Rate 2 stars Rate 3 stars Rate 4 stars Rate 5 stars",
+      "parent_index": 6,
+      "role": "row",
+      "screenshot_frame": {
+        "h": 38,
+        "w": 1144,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "listitem.scroll-to"
+      ],
+      "depth": 28,
+      "element_index": 110,
+      "element_token": "s00000009:110",
+      "enabled": true,
+      "frame": {
+        "h": 45.0,
+        "w": 40.0,
+        "x": 480.0,
+        "y": 650.0
+      },
+      "geometry_trusted": true,
+      "label": "Go to album Fixture Album 58",
+      "parent_index": 109,
+      "role": "grid cell",
+      "screenshot_frame": {
+        "h": 38,
+        "w": 34,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "listitem.scroll-to"
+      ],
+      "depth": 28,
+      "element_index": 111,
+      "element_token": "s00000009:111",
+      "enabled": true,
+      "frame": {
+        "h": 45.0,
+        "w": 472.0,
+        "x": 520.0,
+        "y": 650.0
+      },
+      "geometry_trusted": true,
+      "label": "Writable Batch 0059",
+      "parent_index": 109,
+      "role": "grid cell",
+      "screenshot_frame": {
+        "h": 38,
+        "w": 400,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "listitem.scroll-to"
+      ],
+      "depth": 28,
+      "element_index": 112,
+      "element_token": "s00000009:112",
+      "enabled": true,
+      "frame": {
+        "h": 45.0,
+        "w": 260.0,
+        "x": 992.0,
+        "y": 650.0
+      },
+      "geometry_trusted": true,
+      "label": "Fixture Artist 26",
+      "parent_index": 109,
+      "role": "grid cell",
+      "screenshot_frame": {
+        "h": 38,
+        "w": 220,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "listitem.scroll-to"
+      ],
+      "depth": 28,
+      "element_index": 113,
+      "element_token": "s00000009:113",
+      "enabled": true,
+      "frame": {
+        "h": 45.0,
+        "w": 300.0,
+        "x": 1252.0,
+        "y": 650.0
+      },
+      "geometry_trusted": true,
+      "label": "Fixture Album 58",
+      "parent_index": 109,
+      "role": "grid cell",
+      "screenshot_frame": {
+        "h": 38,
+        "w": 254,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "listitem.scroll-to"
+      ],
+      "depth": 28,
+      "element_index": 114,
+      "element_token": "s00000009:114",
+      "enabled": true,
+      "frame": {
+        "h": 45.0,
+        "w": 90.0,
+        "x": 1552.0,
+        "y": 650.0
+      },
+      "geometry_trusted": true,
+      "label": "1993",
+      "parent_index": 109,
+      "role": "grid cell",
+      "screenshot_frame": {
+        "h": 38,
+        "w": 76,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "listitem.scroll-to"
+      ],
+      "depth": 28,
+      "element_index": 115,
+      "element_token": "s00000009:115",
+      "enabled": true,
+      "frame": {
+        "h": 45.0,
+        "w": 100.0,
+        "x": 1642.0,
+        "y": 650.0
+      },
+      "geometry_trusted": true,
+      "label": "0:01",
+      "parent_index": 109,
+      "role": "grid cell",
+      "screenshot_frame": {
+        "h": 38,
+        "w": 85,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "listitem.scroll-to"
+      ],
+      "depth": 28,
+      "element_index": 116,
+      "element_token": "s00000009:116",
+      "enabled": true,
+      "frame": {
+        "h": 45.0,
+        "w": 88.0,
+        "x": 1742.0,
+        "y": 650.0
+      },
+      "geometry_trusted": true,
+      "label": "Rate 1 star Rate 2 stars Rate 3 stars Rate 4 stars Rate 5 stars",
+      "parent_index": 109,
+      "role": "grid cell",
+      "screenshot_frame": {
+        "h": 38,
+        "w": 75,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "click"
+      ],
+      "depth": 31,
+      "element_index": 117,
+      "element_token": "s00000009:117",
+      "enabled": true,
+      "frame": {
+        "h": 24.0,
+        "w": 16.0,
+        "x": 1742.0,
+        "y": 652.0
+      },
+      "geometry_trusted": true,
+      "label": "Rate 1 star",
+      "parent_index": 116,
+      "role": "button",
+      "screenshot_frame": {
+        "h": 20,
+        "w": 14,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "click"
+      ],
+      "depth": 31,
+      "element_index": 118,
+      "element_token": "s00000009:118",
+      "enabled": true,
+      "frame": {
+        "h": 24.0,
+        "w": 16.0,
+        "x": 1758.0,
+        "y": 652.0
+      },
+      "geometry_trusted": true,
+      "label": "Rate 2 stars",
+      "parent_index": 116,
+      "role": "button",
+      "screenshot_frame": {
+        "h": 20,
+        "w": 14,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "click"
+      ],
+      "depth": 31,
+      "element_index": 119,
+      "element_token": "s00000009:119",
+      "enabled": true,
+      "frame": {
+        "h": 24.0,
+        "w": 16.0,
+        "x": 1774.0,
+        "y": 652.0
+      },
+      "geometry_trusted": true,
+      "label": "Rate 3 stars",
+      "parent_index": 116,
+      "role": "button",
+      "screenshot_frame": {
+        "h": 20,
+        "w": 14,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "click"
+      ],
+      "depth": 31,
+      "element_index": 120,
+      "element_token": "s00000009:120",
+      "enabled": true,
+      "frame": {
+        "h": 24.0,
+        "w": 16.0,
+        "x": 1790.0,
+        "y": 652.0
+      },
+      "geometry_trusted": true,
+      "label": "Rate 4 stars",
+      "parent_index": 116,
+      "role": "button",
+      "screenshot_frame": {
+        "h": 20,
+        "w": 14,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "click"
+      ],
+      "depth": 31,
+      "element_index": 121,
+      "element_token": "s00000009:121",
+      "enabled": true,
+      "frame": {
+        "h": 24.0,
+        "w": 16.0,
+        "x": 1806.0,
+        "y": 652.0
+      },
+      "geometry_trusted": true,
+      "label": "Rate 5 stars",
+      "parent_index": 116,
+      "role": "button",
+      "screenshot_frame": {
+        "h": 20,
+        "w": 14,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "listitem.scroll-to"
+      ],
+      "depth": 27,
+      "element_index": 122,
+      "element_token": "s00000009:122",
+      "enabled": true,
+      "frame": {
+        "h": 45.0,
+        "w": 1350.0,
+        "x": 480.0,
+        "y": 695.0
+      },
+      "geometry_trusted": true,
+      "label": "Go to album Fixture Album 26 Writable Batch 0027 Fixture Artist 26 Fixture Album 26 2006 0:01 Rate 1 star Rate 2 stars Rate 3 stars Rate 4 stars Rate 5 stars",
+      "parent_index": 6,
+      "role": "row",
+      "screenshot_frame": {
+        "h": 38,
+        "w": 1144,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "listitem.scroll-to"
+      ],
+      "depth": 28,
+      "element_index": 123,
+      "element_token": "s00000009:123",
+      "enabled": true,
+      "frame": {
+        "h": 45.0,
+        "w": 40.0,
+        "x": 480.0,
+        "y": 695.0
+      },
+      "geometry_trusted": true,
+      "label": "Go to album Fixture Album 26",
+      "parent_index": 122,
+      "role": "grid cell",
+      "screenshot_frame": {
+        "h": 38,
+        "w": 34,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "listitem.scroll-to"
+      ],
+      "depth": 28,
+      "element_index": 124,
+      "element_token": "s00000009:124",
+      "enabled": true,
+      "frame": {
+        "h": 45.0,
+        "w": 472.0,
+        "x": 520.0,
+        "y": 695.0
+      },
+      "geometry_trusted": true,
+      "label": "Writable Batch 0027",
+      "parent_index": 122,
+      "role": "grid cell",
+      "screenshot_frame": {
+        "h": 38,
+        "w": 400,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "listitem.scroll-to"
+      ],
+      "depth": 28,
+      "element_index": 125,
+      "element_token": "s00000009:125",
+      "enabled": true,
+      "frame": {
+        "h": 45.0,
+        "w": 260.0,
+        "x": 992.0,
+        "y": 695.0
+      },
+      "geometry_trusted": true,
+      "label": "Fixture Artist 26",
+      "parent_index": 122,
+      "role": "grid cell",
+      "screenshot_frame": {
+        "h": 38,
+        "w": 220,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "listitem.scroll-to"
+      ],
+      "depth": 28,
+      "element_index": 126,
+      "element_token": "s00000009:126",
+      "enabled": true,
+      "frame": {
+        "h": 45.0,
+        "w": 300.0,
+        "x": 1252.0,
+        "y": 695.0
+      },
+      "geometry_trusted": true,
+      "label": "Fixture Album 26",
+      "parent_index": 122,
+      "role": "grid cell",
+      "screenshot_frame": {
+        "h": 38,
+        "w": 254,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "listitem.scroll-to"
+      ],
+      "depth": 28,
+      "element_index": 127,
+      "element_token": "s00000009:127",
+      "enabled": true,
+      "frame": {
+        "h": 45.0,
+        "w": 90.0,
+        "x": 1552.0,
+        "y": 695.0
+      },
+      "geometry_trusted": true,
+      "label": "2006",
+      "parent_index": 122,
+      "role": "grid cell",
+      "screenshot_frame": {
+        "h": 38,
+        "w": 76,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "listitem.scroll-to"
+      ],
+      "depth": 28,
+      "element_index": 128,
+      "element_token": "s00000009:128",
+      "enabled": true,
+      "frame": {
+        "h": 45.0,
+        "w": 100.0,
+        "x": 1642.0,
+        "y": 695.0
+      },
+      "geometry_trusted": true,
+      "label": "0:01",
+      "parent_index": 122,
+      "role": "grid cell",
+      "screenshot_frame": {
+        "h": 38,
+        "w": 85,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "listitem.scroll-to"
+      ],
+      "depth": 28,
+      "element_index": 129,
+      "element_token": "s00000009:129",
+      "enabled": true,
+      "frame": {
+        "h": 45.0,
+        "w": 88.0,
+        "x": 1742.0,
+        "y": 695.0
+      },
+      "geometry_trusted": true,
+      "label": "Rate 1 star Rate 2 stars Rate 3 stars Rate 4 stars Rate 5 stars",
+      "parent_index": 122,
+      "role": "grid cell",
+      "screenshot_frame": {
+        "h": 38,
+        "w": 75,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "click"
+      ],
+      "depth": 31,
+      "element_index": 130,
+      "element_token": "s00000009:130",
+      "enabled": true,
+      "frame": {
+        "h": 24.0,
+        "w": 16.0,
+        "x": 1742.0,
+        "y": 697.0
+      },
+      "geometry_trusted": true,
+      "label": "Rate 1 star",
+      "parent_index": 129,
+      "role": "button",
+      "screenshot_frame": {
+        "h": 20,
+        "w": 14,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "click"
+      ],
+      "depth": 31,
+      "element_index": 131,
+      "element_token": "s00000009:131",
+      "enabled": true,
+      "frame": {
+        "h": 24.0,
+        "w": 16.0,
+        "x": 1758.0,
+        "y": 697.0
+      },
+      "geometry_trusted": true,
+      "label": "Rate 2 stars",
+      "parent_index": 129,
+      "role": "button",
+      "screenshot_frame": {
+        "h": 20,
+        "w": 14,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "click"
+      ],
+      "depth": 31,
+      "element_index": 132,
+      "element_token": "s00000009:132",
+      "enabled": true,
+      "frame": {
+        "h": 24.0,
+        "w": 16.0,
+        "x": 1774.0,
+        "y": 697.0
+      },
+      "geometry_trusted": true,
+      "label": "Rate 3 stars",
+      "parent_index": 129,
+      "role": "button",
+      "screenshot_frame": {
+        "h": 20,
+        "w": 14,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "click"
+      ],
+      "depth": 31,
+      "element_index": 133,
+      "element_token": "s00000009:133",
+      "enabled": true,
+      "frame": {
+        "h": 24.0,
+        "w": 16.0,
+        "x": 1790.0,
+        "y": 697.0
+      },
+      "geometry_trusted": true,
+      "label": "Rate 4 stars",
+      "parent_index": 129,
+      "role": "button",
+      "screenshot_frame": {
+        "h": 20,
+        "w": 14,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "click"
+      ],
+      "depth": 31,
+      "element_index": 134,
+      "element_token": "s00000009:134",
+      "enabled": true,
+      "frame": {
+        "h": 24.0,
+        "w": 16.0,
+        "x": 1806.0,
+        "y": 697.0
+      },
+      "geometry_trusted": true,
+      "label": "Rate 5 stars",
+      "parent_index": 129,
+      "role": "button",
+      "screenshot_frame": {
+        "h": 20,
+        "w": 14,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "listitem.scroll-to"
+      ],
+      "depth": 27,
+      "element_index": 135,
+      "element_token": "s00000009:135",
+      "enabled": true,
+      "frame": {
+        "h": 45.0,
+        "w": 1350.0,
+        "x": 480.0,
+        "y": 740.0
+      },
+      "geometry_trusted": true,
+      "label": "Go to album Fixture Album 58 Writable Batch 0123 Fixture Artist 26 Fixture Album 58 2012 0:01 Rate 1 star Rate 2 stars Rate 3 stars Rate 4 stars Rate 5 stars",
+      "parent_index": 6,
+      "role": "row",
+      "screenshot_frame": {
+        "h": 38,
+        "w": 1144,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "listitem.scroll-to"
+      ],
+      "depth": 28,
+      "element_index": 136,
+      "element_token": "s00000009:136",
+      "enabled": true,
+      "frame": {
+        "h": 45.0,
+        "w": 40.0,
+        "x": 480.0,
+        "y": 740.0
+      },
+      "geometry_trusted": true,
+      "label": "Go to album Fixture Album 58",
+      "parent_index": 135,
+      "role": "grid cell",
+      "screenshot_frame": {
+        "h": 38,
+        "w": 34,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "listitem.scroll-to"
+      ],
+      "depth": 28,
+      "element_index": 137,
+      "element_token": "s00000009:137",
+      "enabled": true,
+      "frame": {
+        "h": 45.0,
+        "w": 472.0,
+        "x": 520.0,
+        "y": 740.0
+      },
+      "geometry_trusted": true,
+      "label": "Writable Batch 0123",
+      "parent_index": 135,
+      "role": "grid cell",
+      "screenshot_frame": {
+        "h": 38,
+        "w": 400,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "listitem.scroll-to"
+      ],
+      "depth": 28,
+      "element_index": 138,
+      "element_token": "s00000009:138",
+      "enabled": true,
+      "frame": {
+        "h": 45.0,
+        "w": 260.0,
+        "x": 992.0,
+        "y": 740.0
+      },
+      "geometry_trusted": true,
+      "label": "Fixture Artist 26",
+      "parent_index": 135,
+      "role": "grid cell",
+      "screenshot_frame": {
+        "h": 38,
+        "w": 220,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "listitem.scroll-to"
+      ],
+      "depth": 28,
+      "element_index": 139,
+      "element_token": "s00000009:139",
+      "enabled": true,
+      "frame": {
+        "h": 45.0,
+        "w": 300.0,
+        "x": 1252.0,
+        "y": 740.0
+      },
+      "geometry_trusted": true,
+      "label": "Fixture Album 58",
+      "parent_index": 135,
+      "role": "grid cell",
+      "screenshot_frame": {
+        "h": 38,
+        "w": 254,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "listitem.scroll-to"
+      ],
+      "depth": 28,
+      "element_index": 140,
+      "element_token": "s00000009:140",
+      "enabled": true,
+      "frame": {
+        "h": 45.0,
+        "w": 90.0,
+        "x": 1552.0,
+        "y": 740.0
+      },
+      "geometry_trusted": true,
+      "label": "2012",
+      "parent_index": 135,
+      "role": "grid cell",
+      "screenshot_frame": {
+        "h": 38,
+        "w": 76,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "listitem.scroll-to"
+      ],
+      "depth": 28,
+      "element_index": 141,
+      "element_token": "s00000009:141",
+      "enabled": true,
+      "frame": {
+        "h": 45.0,
+        "w": 100.0,
+        "x": 1642.0,
+        "y": 740.0
+      },
+      "geometry_trusted": true,
+      "label": "0:01",
+      "parent_index": 135,
+      "role": "grid cell",
+      "screenshot_frame": {
+        "h": 38,
+        "w": 85,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "listitem.scroll-to"
+      ],
+      "depth": 28,
+      "element_index": 142,
+      "element_token": "s00000009:142",
+      "enabled": true,
+      "frame": {
+        "h": 45.0,
+        "w": 88.0,
+        "x": 1742.0,
+        "y": 740.0
+      },
+      "geometry_trusted": true,
+      "label": "Rate 1 star Rate 2 stars Rate 3 stars Rate 4 stars Rate 5 stars",
+      "parent_index": 135,
+      "role": "grid cell",
+      "screenshot_frame": {
+        "h": 38,
+        "w": 75,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "click"
+      ],
+      "depth": 31,
+      "element_index": 143,
+      "element_token": "s00000009:143",
+      "enabled": true,
+      "frame": {
+        "h": 24.0,
+        "w": 16.0,
+        "x": 1742.0,
+        "y": 742.0
+      },
+      "geometry_trusted": true,
+      "label": "Rate 1 star",
+      "parent_index": 142,
+      "role": "button",
+      "screenshot_frame": {
+        "h": 20,
+        "w": 14,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "click"
+      ],
+      "depth": 31,
+      "element_index": 144,
+      "element_token": "s00000009:144",
+      "enabled": true,
+      "frame": {
+        "h": 24.0,
+        "w": 16.0,
+        "x": 1758.0,
+        "y": 742.0
+      },
+      "geometry_trusted": true,
+      "label": "Rate 2 stars",
+      "parent_index": 142,
+      "role": "button",
+      "screenshot_frame": {
+        "h": 20,
+        "w": 14,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "click"
+      ],
+      "depth": 31,
+      "element_index": 145,
+      "element_token": "s00000009:145",
+      "enabled": true,
+      "frame": {
+        "h": 24.0,
+        "w": 16.0,
+        "x": 1774.0,
+        "y": 742.0
+      },
+      "geometry_trusted": true,
+      "label": "Rate 3 stars",
+      "parent_index": 142,
+      "role": "button",
+      "screenshot_frame": {
+        "h": 20,
+        "w": 14,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "click"
+      ],
+      "depth": 31,
+      "element_index": 146,
+      "element_token": "s00000009:146",
+      "enabled": true,
+      "frame": {
+        "h": 24.0,
+        "w": 16.0,
+        "x": 1790.0,
+        "y": 742.0
+      },
+      "geometry_trusted": true,
+      "label": "Rate 4 stars",
+      "parent_index": 142,
+      "role": "button",
+      "screenshot_frame": {
+        "h": 20,
+        "w": 14,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "click"
+      ],
+      "depth": 31,
+      "element_index": 147,
+      "element_token": "s00000009:147",
+      "enabled": true,
+      "frame": {
+        "h": 24.0,
+        "w": 16.0,
+        "x": 1806.0,
+        "y": 742.0
+      },
+      "geometry_trusted": true,
+      "label": "Rate 5 stars",
+      "parent_index": 142,
+      "role": "button",
+      "screenshot_frame": {
+        "h": 20,
+        "w": 14,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "listitem.scroll-to"
+      ],
+      "depth": 27,
+      "element_index": 148,
+      "element_token": "s00000009:148",
+      "enabled": true,
+      "frame": {
+        "h": 45.0,
+        "w": 1350.0,
+        "x": 480.0,
+        "y": 785.0
+      },
+      "geometry_trusted": true,
+      "label": "Go to album Fixture Album 27 Writable Batch 0092 Fixture Artist 27 Fixture Album 27 1981 0:01 Rate 1 star Rate 2 stars Rate 3 stars Rate 4 stars Rate 5 stars",
+      "parent_index": 6,
+      "role": "row",
+      "screenshot_frame": {
+        "h": 38,
+        "w": 1144,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "listitem.scroll-to"
+      ],
+      "depth": 28,
+      "element_index": 149,
+      "element_token": "s00000009:149",
+      "enabled": true,
+      "frame": {
+        "h": 45.0,
+        "w": 40.0,
+        "x": 480.0,
+        "y": 785.0
+      },
+      "geometry_trusted": true,
+      "label": "Go to album Fixture Album 27",
+      "parent_index": 148,
+      "role": "grid cell",
+      "screenshot_frame": {
+        "h": 38,
+        "w": 34,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "listitem.scroll-to"
+      ],
+      "depth": 28,
+      "element_index": 150,
+      "element_token": "s00000009:150",
+      "enabled": true,
+      "frame": {
+        "h": 45.0,
+        "w": 472.0,
+        "x": 520.0,
+        "y": 785.0
+      },
+      "geometry_trusted": true,
+      "label": "Writable Batch 0092",
+      "parent_index": 148,
+      "role": "grid cell",
+      "screenshot_frame": {
+        "h": 38,
+        "w": 400,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "listitem.scroll-to"
+      ],
+      "depth": 28,
+      "element_index": 151,
+      "element_token": "s00000009:151",
+      "enabled": true,
+      "frame": {
+        "h": 45.0,
+        "w": 260.0,
+        "x": 992.0,
+        "y": 785.0
+      },
+      "geometry_trusted": true,
+      "label": "Fixture Artist 27",
+      "parent_index": 148,
+      "role": "grid cell",
+      "screenshot_frame": {
+        "h": 38,
+        "w": 220,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "listitem.scroll-to"
+      ],
+      "depth": 28,
+      "element_index": 152,
+      "element_token": "s00000009:152",
+      "enabled": true,
+      "frame": {
+        "h": 45.0,
+        "w": 300.0,
+        "x": 1252.0,
+        "y": 785.0
+      },
+      "geometry_trusted": true,
+      "label": "Fixture Album 27",
+      "parent_index": 148,
+      "role": "grid cell",
+      "screenshot_frame": {
+        "h": 38,
+        "w": 254,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "listitem.scroll-to"
+      ],
+      "depth": 28,
+      "element_index": 153,
+      "element_token": "s00000009:153",
+      "enabled": true,
+      "frame": {
+        "h": 45.0,
+        "w": 90.0,
+        "x": 1552.0,
+        "y": 785.0
+      },
+      "geometry_trusted": true,
+      "label": "1981",
+      "parent_index": 148,
+      "role": "grid cell",
+      "screenshot_frame": {
+        "h": 38,
+        "w": 76,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "listitem.scroll-to"
+      ],
+      "depth": 28,
+      "element_index": 154,
+      "element_token": "s00000009:154",
+      "enabled": true,
+      "frame": {
+        "h": 45.0,
+        "w": 100.0,
+        "x": 1642.0,
+        "y": 785.0
+      },
+      "geometry_trusted": true,
+      "label": "0:01",
+      "parent_index": 148,
+      "role": "grid cell",
+      "screenshot_frame": {
+        "h": 38,
+        "w": 85,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "listitem.scroll-to"
+      ],
+      "depth": 28,
+      "element_index": 155,
+      "element_token": "s00000009:155",
+      "enabled": true,
+      "frame": {
+        "h": 45.0,
+        "w": 88.0,
+        "x": 1742.0,
+        "y": 785.0
+      },
+      "geometry_trusted": true,
+      "label": "Rate 1 star Rate 2 stars Rate 3 stars Rate 4 stars Rate 5 stars",
+      "parent_index": 148,
+      "role": "grid cell",
+      "screenshot_frame": {
+        "h": 38,
+        "w": 75,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "click"
+      ],
+      "depth": 31,
+      "element_index": 156,
+      "element_token": "s00000009:156",
+      "enabled": true,
+      "frame": {
+        "h": 24.0,
+        "w": 16.0,
+        "x": 1742.0,
+        "y": 787.0
+      },
+      "geometry_trusted": true,
+      "label": "Rate 1 star",
+      "parent_index": 155,
+      "role": "button",
+      "screenshot_frame": {
+        "h": 20,
+        "w": 14,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "click"
+      ],
+      "depth": 31,
+      "element_index": 157,
+      "element_token": "s00000009:157",
+      "enabled": true,
+      "frame": {
+        "h": 24.0,
+        "w": 16.0,
+        "x": 1758.0,
+        "y": 787.0
+      },
+      "geometry_trusted": true,
+      "label": "Rate 2 stars",
+      "parent_index": 155,
+      "role": "button",
+      "screenshot_frame": {
+        "h": 20,
+        "w": 14,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "click"
+      ],
+      "depth": 31,
+      "element_index": 158,
+      "element_token": "s00000009:158",
+      "enabled": true,
+      "frame": {
+        "h": 24.0,
+        "w": 16.0,
+        "x": 1774.0,
+        "y": 787.0
+      },
+      "geometry_trusted": true,
+      "label": "Rate 3 stars",
+      "parent_index": 155,
+      "role": "button",
+      "screenshot_frame": {
+        "h": 20,
+        "w": 14,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "click"
+      ],
+      "depth": 31,
+      "element_index": 159,
+      "element_token": "s00000009:159",
+      "enabled": true,
+      "frame": {
+        "h": 24.0,
+        "w": 16.0,
+        "x": 1790.0,
+        "y": 787.0
+      },
+      "geometry_trusted": true,
+      "label": "Rate 4 stars",
+      "parent_index": 155,
+      "role": "button",
+      "screenshot_frame": {
+        "h": 20,
+        "w": 14,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "click"
+      ],
+      "depth": 31,
+      "element_index": 160,
+      "element_token": "s00000009:160",
+      "enabled": true,
+      "frame": {
+        "h": 24.0,
+        "w": 16.0,
+        "x": 1806.0,
+        "y": 787.0
+      },
+      "geometry_trusted": true,
+      "label": "Rate 5 stars",
+      "parent_index": 155,
+      "role": "button",
+      "screenshot_frame": {
+        "h": 20,
+        "w": 14,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "listitem.scroll-to"
+      ],
+      "depth": 27,
+      "element_index": 161,
+      "element_token": "s00000009:161",
+      "enabled": true,
+      "frame": {
+        "h": 45.0,
+        "w": 1350.0,
+        "x": 480.0,
+        "y": 830.0
+      },
+      "geometry_trusted": true,
+      "label": "Go to album Fixture Album 59 Writable Batch 0060 Fixture Artist 27 Fixture Album 59 1994 0:01 Rate 1 star Rate 2 stars Rate 3 stars Rate 4 stars Rate 5 stars",
+      "parent_index": 6,
+      "role": "row",
+      "screenshot_frame": {
+        "h": 38,
+        "w": 1144,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "listitem.scroll-to"
+      ],
+      "depth": 28,
+      "element_index": 162,
+      "element_token": "s00000009:162",
+      "enabled": true,
+      "frame": {
+        "h": 45.0,
+        "w": 40.0,
+        "x": 480.0,
+        "y": 830.0
+      },
+      "geometry_trusted": true,
+      "label": "Go to album Fixture Album 59",
+      "parent_index": 161,
+      "role": "grid cell",
+      "screenshot_frame": {
+        "h": 38,
+        "w": 34,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "listitem.scroll-to"
+      ],
+      "depth": 28,
+      "element_index": 163,
+      "element_token": "s00000009:163",
+      "enabled": true,
+      "frame": {
+        "h": 45.0,
+        "w": 472.0,
+        "x": 520.0,
+        "y": 830.0
+      },
+      "geometry_trusted": true,
+      "label": "Writable Batch 0060",
+      "parent_index": 161,
+      "role": "grid cell",
+      "screenshot_frame": {
+        "h": 38,
+        "w": 400,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "listitem.scroll-to"
+      ],
+      "depth": 28,
+      "element_index": 164,
+      "element_token": "s00000009:164",
+      "enabled": true,
+      "frame": {
+        "h": 45.0,
+        "w": 260.0,
+        "x": 992.0,
+        "y": 830.0
+      },
+      "geometry_trusted": true,
+      "label": "Fixture Artist 27",
+      "parent_index": 161,
+      "role": "grid cell",
+      "screenshot_frame": {
+        "h": 38,
+        "w": 220,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "listitem.scroll-to"
+      ],
+      "depth": 28,
+      "element_index": 165,
+      "element_token": "s00000009:165",
+      "enabled": true,
+      "frame": {
+        "h": 45.0,
+        "w": 300.0,
+        "x": 1252.0,
+        "y": 830.0
+      },
+      "geometry_trusted": true,
+      "label": "Fixture Album 59",
+      "parent_index": 161,
+      "role": "grid cell",
+      "screenshot_frame": {
+        "h": 38,
+        "w": 254,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "listitem.scroll-to"
+      ],
+      "depth": 28,
+      "element_index": 166,
+      "element_token": "s00000009:166",
+      "enabled": true,
+      "frame": {
+        "h": 45.0,
+        "w": 90.0,
+        "x": 1552.0,
+        "y": 830.0
+      },
+      "geometry_trusted": true,
+      "label": "1994",
+      "parent_index": 161,
+      "role": "grid cell",
+      "screenshot_frame": {
+        "h": 38,
+        "w": 76,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "listitem.scroll-to"
+      ],
+      "depth": 28,
+      "element_index": 167,
+      "element_token": "s00000009:167",
+      "enabled": true,
+      "frame": {
+        "h": 45.0,
+        "w": 100.0,
+        "x": 1642.0,
+        "y": 830.0
+      },
+      "geometry_trusted": true,
+      "label": "0:01",
+      "parent_index": 161,
+      "role": "grid cell",
+      "screenshot_frame": {
+        "h": 38,
+        "w": 85,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "listitem.scroll-to"
+      ],
+      "depth": 28,
+      "element_index": 168,
+      "element_token": "s00000009:168",
+      "enabled": true,
+      "frame": {
+        "h": 45.0,
+        "w": 88.0,
+        "x": 1742.0,
+        "y": 830.0
+      },
+      "geometry_trusted": true,
+      "label": "Rate 1 star Rate 2 stars Rate 3 stars Rate 4 stars Rate 5 stars",
+      "parent_index": 161,
+      "role": "grid cell",
+      "screenshot_frame": {
+        "h": 38,
+        "w": 75,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "click"
+      ],
+      "depth": 31,
+      "element_index": 169,
+      "element_token": "s00000009:169",
+      "enabled": true,
+      "frame": {
+        "h": 24.0,
+        "w": 16.0,
+        "x": 1742.0,
+        "y": 832.0
+      },
+      "geometry_trusted": true,
+      "label": "Rate 1 star",
+      "parent_index": 168,
+      "role": "button",
+      "screenshot_frame": {
+        "h": 20,
+        "w": 14,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "click"
+      ],
+      "depth": 31,
+      "element_index": 170,
+      "element_token": "s00000009:170",
+      "enabled": true,
+      "frame": {
+        "h": 24.0,
+        "w": 16.0,
+        "x": 1758.0,
+        "y": 832.0
+      },
+      "geometry_trusted": true,
+      "label": "Rate 2 stars",
+      "parent_index": 168,
+      "role": "button",
+      "screenshot_frame": {
+        "h": 20,
+        "w": 14,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "click"
+      ],
+      "depth": 31,
+      "element_index": 171,
+      "element_token": "s00000009:171",
+      "enabled": true,
+      "frame": {
+        "h": 24.0,
+        "w": 16.0,
+        "x": 1774.0,
+        "y": 832.0
+      },
+      "geometry_trusted": true,
+      "label": "Rate 3 stars",
+      "parent_index": 168,
+      "role": "button",
+      "screenshot_frame": {
+        "h": 20,
+        "w": 14,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "click"
+      ],
+      "depth": 31,
+      "element_index": 172,
+      "element_token": "s00000009:172",
+      "enabled": true,
+      "frame": {
+        "h": 24.0,
+        "w": 16.0,
+        "x": 1790.0,
+        "y": 832.0
+      },
+      "geometry_trusted": true,
+      "label": "Rate 4 stars",
+      "parent_index": 168,
+      "role": "button",
+      "screenshot_frame": {
+        "h": 20,
+        "w": 14,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "click"
+      ],
+      "depth": 31,
+      "element_index": 173,
+      "element_token": "s00000009:173",
+      "enabled": true,
+      "frame": {
+        "h": 24.0,
+        "w": 16.0,
+        "x": 1806.0,
+        "y": 832.0
+      },
+      "geometry_trusted": true,
+      "label": "Rate 5 stars",
+      "parent_index": 168,
+      "role": "button",
+      "screenshot_frame": {
+        "h": 20,
+        "w": 14,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "listitem.scroll-to"
+      ],
+      "depth": 27,
+      "element_index": 174,
+      "element_token": "s00000009:174",
+      "enabled": true,
+      "frame": {
+        "h": 45.0,
+        "w": 1350.0,
+        "x": 480.0,
+        "y": 875.0
+      },
+      "geometry_trusted": true,
+      "label": "Go to album Fixture Album 27 Writable Batch 0028 Fixture Artist 27 Fixture Album 27 2007 0:01 Rate 1 star Rate 2 stars Rate 3 stars Rate 4 stars Rate 5 stars",
+      "parent_index": 6,
+      "role": "row",
+      "screenshot_frame": {
+        "h": 38,
+        "w": 1144,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "listitem.scroll-to"
+      ],
+      "depth": 28,
+      "element_index": 175,
+      "element_token": "s00000009:175",
+      "enabled": true,
+      "frame": {
+        "h": 45.0,
+        "w": 40.0,
+        "x": 480.0,
+        "y": 875.0
+      },
+      "geometry_trusted": true,
+      "label": "Go to album Fixture Album 27",
+      "parent_index": 174,
+      "role": "grid cell",
+      "screenshot_frame": {
+        "h": 38,
+        "w": 34,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "listitem.scroll-to"
+      ],
+      "depth": 28,
+      "element_index": 176,
+      "element_token": "s00000009:176",
+      "enabled": true,
+      "frame": {
+        "h": 45.0,
+        "w": 472.0,
+        "x": 520.0,
+        "y": 875.0
+      },
+      "geometry_trusted": true,
+      "label": "Writable Batch 0028",
+      "parent_index": 174,
+      "role": "grid cell",
+      "screenshot_frame": {
+        "h": 38,
+        "w": 400,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "listitem.scroll-to"
+      ],
+      "depth": 28,
+      "element_index": 177,
+      "element_token": "s00000009:177",
+      "enabled": true,
+      "frame": {
+        "h": 45.0,
+        "w": 260.0,
+        "x": 992.0,
+        "y": 875.0
+      },
+      "geometry_trusted": true,
+      "label": "Fixture Artist 27",
+      "parent_index": 174,
+      "role": "grid cell",
+      "screenshot_frame": {
+        "h": 38,
+        "w": 220,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "listitem.scroll-to"
+      ],
+      "depth": 28,
+      "element_index": 178,
+      "element_token": "s00000009:178",
+      "enabled": true,
+      "frame": {
+        "h": 45.0,
+        "w": 300.0,
+        "x": 1252.0,
+        "y": 875.0
+      },
+      "geometry_trusted": true,
+      "label": "Fixture Album 27",
+      "parent_index": 174,
+      "role": "grid cell",
+      "screenshot_frame": {
+        "h": 38,
+        "w": 254,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "listitem.scroll-to"
+      ],
+      "depth": 28,
+      "element_index": 179,
+      "element_token": "s00000009:179",
+      "enabled": true,
+      "frame": {
+        "h": 45.0,
+        "w": 90.0,
+        "x": 1552.0,
+        "y": 875.0
+      },
+      "geometry_trusted": true,
+      "label": "2007",
+      "parent_index": 174,
+      "role": "grid cell",
+      "screenshot_frame": {
+        "h": 38,
+        "w": 76,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "listitem.scroll-to"
+      ],
+      "depth": 28,
+      "element_index": 180,
+      "element_token": "s00000009:180",
+      "enabled": true,
+      "frame": {
+        "h": 45.0,
+        "w": 100.0,
+        "x": 1642.0,
+        "y": 875.0
+      },
+      "geometry_trusted": true,
+      "label": "0:01",
+      "parent_index": 174,
+      "role": "grid cell",
+      "screenshot_frame": {
+        "h": 38,
+        "w": 85,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "listitem.scroll-to"
+      ],
+      "depth": 28,
+      "element_index": 181,
+      "element_token": "s00000009:181",
+      "enabled": true,
+      "frame": {
+        "h": 45.0,
+        "w": 88.0,
+        "x": 1742.0,
+        "y": 875.0
+      },
+      "geometry_trusted": true,
+      "label": "Rate 1 star Rate 2 stars Rate 3 stars Rate 4 stars Rate 5 stars",
+      "parent_index": 174,
+      "role": "grid cell",
+      "screenshot_frame": {
+        "h": 38,
+        "w": 75,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "click"
+      ],
+      "depth": 31,
+      "element_index": 182,
+      "element_token": "s00000009:182",
+      "enabled": true,
+      "frame": {
+        "h": 24.0,
+        "w": 16.0,
+        "x": 1742.0,
+        "y": 877.0
+      },
+      "geometry_trusted": true,
+      "label": "Rate 1 star",
+      "parent_index": 181,
+      "role": "button",
+      "screenshot_frame": {
+        "h": 20,
+        "w": 14,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "click"
+      ],
+      "depth": 31,
+      "element_index": 183,
+      "element_token": "s00000009:183",
+      "enabled": true,
+      "frame": {
+        "h": 24.0,
+        "w": 16.0,
+        "x": 1758.0,
+        "y": 877.0
+      },
+      "geometry_trusted": true,
+      "label": "Rate 2 stars",
+      "parent_index": 181,
+      "role": "button",
+      "screenshot_frame": {
+        "h": 20,
+        "w": 14,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "click"
+      ],
+      "depth": 31,
+      "element_index": 184,
+      "element_token": "s00000009:184",
+      "enabled": true,
+      "frame": {
+        "h": 24.0,
+        "w": 16.0,
+        "x": 1774.0,
+        "y": 877.0
+      },
+      "geometry_trusted": true,
+      "label": "Rate 3 stars",
+      "parent_index": 181,
+      "role": "button",
+      "screenshot_frame": {
+        "h": 20,
+        "w": 14,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "click"
+      ],
+      "depth": 31,
+      "element_index": 185,
+      "element_token": "s00000009:185",
+      "enabled": true,
+      "frame": {
+        "h": 24.0,
+        "w": 16.0,
+        "x": 1790.0,
+        "y": 877.0
+      },
+      "geometry_trusted": true,
+      "label": "Rate 4 stars",
+      "parent_index": 181,
+      "role": "button",
+      "screenshot_frame": {
+        "h": 20,
+        "w": 14,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "click"
+      ],
+      "depth": 31,
+      "element_index": 186,
+      "element_token": "s00000009:186",
+      "enabled": true,
+      "frame": {
+        "h": 24.0,
+        "w": 16.0,
+        "x": 1806.0,
+        "y": 877.0
+      },
+      "geometry_trusted": true,
+      "label": "Rate 5 stars",
+      "parent_index": 181,
+      "role": "button",
+      "screenshot_frame": {
+        "h": 20,
+        "w": 14,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "listitem.scroll-to"
+      ],
+      "depth": 27,
+      "element_index": 187,
+      "element_token": "s00000009:187",
+      "enabled": true,
+      "frame": {
+        "h": 45.0,
+        "w": 1350.0,
+        "x": 480.0,
+        "y": 920.0
+      },
+      "geometry_trusted": true,
+      "label": "Go to album Fixture Album 59 Writable Batch 0124 Fixture Artist 27 Fixture Album 59 2013 0:01 Rate 1 star Rate 2 stars Rate 3 stars Rate 4 stars Rate 5 stars",
+      "parent_index": 6,
+      "role": "row",
+      "screenshot_frame": {
+        "h": 38,
+        "w": 1144,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "listitem.scroll-to"
+      ],
+      "depth": 28,
+      "element_index": 188,
+      "element_token": "s00000009:188",
+      "enabled": true,
+      "frame": {
+        "h": 45.0,
+        "w": 40.0,
+        "x": 480.0,
+        "y": 920.0
+      },
+      "geometry_trusted": true,
+      "label": "Go to album Fixture Album 59",
+      "parent_index": 187,
+      "role": "grid cell",
+      "screenshot_frame": {
+        "h": 38,
+        "w": 34,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "listitem.scroll-to"
+      ],
+      "depth": 28,
+      "element_index": 189,
+      "element_token": "s00000009:189",
+      "enabled": true,
+      "frame": {
+        "h": 45.0,
+        "w": 472.0,
+        "x": 520.0,
+        "y": 920.0
+      },
+      "geometry_trusted": true,
+      "label": "Writable Batch 0124",
+      "parent_index": 187,
+      "role": "grid cell",
+      "screenshot_frame": {
+        "h": 38,
+        "w": 400,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "listitem.scroll-to"
+      ],
+      "depth": 28,
+      "element_index": 190,
+      "element_token": "s00000009:190",
+      "enabled": true,
+      "frame": {
+        "h": 45.0,
+        "w": 260.0,
+        "x": 992.0,
+        "y": 920.0
+      },
+      "geometry_trusted": true,
+      "label": "Fixture Artist 27",
+      "parent_index": 187,
+      "role": "grid cell",
+      "screenshot_frame": {
+        "h": 38,
+        "w": 220,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "listitem.scroll-to"
+      ],
+      "depth": 28,
+      "element_index": 191,
+      "element_token": "s00000009:191",
+      "enabled": true,
+      "frame": {
+        "h": 45.0,
+        "w": 300.0,
+        "x": 1252.0,
+        "y": 920.0
+      },
+      "geometry_trusted": true,
+      "label": "Fixture Album 59",
+      "parent_index": 187,
+      "role": "grid cell",
+      "screenshot_frame": {
+        "h": 38,
+        "w": 254,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "listitem.scroll-to"
+      ],
+      "depth": 28,
+      "element_index": 192,
+      "element_token": "s00000009:192",
+      "enabled": true,
+      "frame": {
+        "h": 45.0,
+        "w": 90.0,
+        "x": 1552.0,
+        "y": 920.0
+      },
+      "geometry_trusted": true,
+      "label": "2013",
+      "parent_index": 187,
+      "role": "grid cell",
+      "screenshot_frame": {
+        "h": 38,
+        "w": 76,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "listitem.scroll-to"
+      ],
+      "depth": 28,
+      "element_index": 193,
+      "element_token": "s00000009:193",
+      "enabled": true,
+      "frame": {
+        "h": 45.0,
+        "w": 100.0,
+        "x": 1642.0,
+        "y": 920.0
+      },
+      "geometry_trusted": true,
+      "label": "0:01",
+      "parent_index": 187,
+      "role": "grid cell",
+      "screenshot_frame": {
+        "h": 38,
+        "w": 85,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "listitem.scroll-to"
+      ],
+      "depth": 28,
+      "element_index": 194,
+      "element_token": "s00000009:194",
+      "enabled": true,
+      "frame": {
+        "h": 45.0,
+        "w": 88.0,
+        "x": 1742.0,
+        "y": 920.0
+      },
+      "geometry_trusted": true,
+      "label": "Rate 1 star Rate 2 stars Rate 3 stars Rate 4 stars Rate 5 stars",
+      "parent_index": 187,
+      "role": "grid cell",
+      "screenshot_frame": {
+        "h": 38,
+        "w": 75,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "click"
+      ],
+      "depth": 31,
+      "element_index": 195,
+      "element_token": "s00000009:195",
+      "enabled": true,
+      "frame": {
+        "h": 24.0,
+        "w": 16.0,
+        "x": 1742.0,
+        "y": 922.0
+      },
+      "geometry_trusted": true,
+      "label": "Rate 1 star",
+      "parent_index": 194,
+      "role": "button",
+      "screenshot_frame": {
+        "h": 20,
+        "w": 14,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "click"
+      ],
+      "depth": 31,
+      "element_index": 196,
+      "element_token": "s00000009:196",
+      "enabled": true,
+      "frame": {
+        "h": 24.0,
+        "w": 16.0,
+        "x": 1758.0,
+        "y": 922.0
+      },
+      "geometry_trusted": true,
+      "label": "Rate 2 stars",
+      "parent_index": 194,
+      "role": "button",
+      "screenshot_frame": {
+        "h": 20,
+        "w": 14,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "click"
+      ],
+      "depth": 31,
+      "element_index": 197,
+      "element_token": "s00000009:197",
+      "enabled": true,
+      "frame": {
+        "h": 24.0,
+        "w": 16.0,
+        "x": 1774.0,
+        "y": 922.0
+      },
+      "geometry_trusted": true,
+      "label": "Rate 3 stars",
+      "parent_index": 194,
+      "role": "button",
+      "screenshot_frame": {
+        "h": 20,
+        "w": 14,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "click"
+      ],
+      "depth": 31,
+      "element_index": 198,
+      "element_token": "s00000009:198",
+      "enabled": true,
+      "frame": {
+        "h": 24.0,
+        "w": 16.0,
+        "x": 1790.0,
+        "y": 922.0
+      },
+      "geometry_trusted": true,
+      "label": "Rate 4 stars",
+      "parent_index": 194,
+      "role": "button",
+      "screenshot_frame": {
+        "h": 20,
+        "w": 14,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "click"
+      ],
+      "depth": 31,
+      "element_index": 199,
+      "element_token": "s00000009:199",
+      "enabled": true,
+      "frame": {
+        "h": 24.0,
+        "w": 16.0,
+        "x": 1806.0,
+        "y": 922.0
+      },
+      "geometry_trusted": true,
+      "label": "Rate 5 stars",
+      "parent_index": 194,
+      "role": "button",
+      "screenshot_frame": {
+        "h": 20,
+        "w": 14,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "listitem.scroll-to"
+      ],
+      "depth": 27,
+      "element_index": 200,
+      "element_token": "s00000009:200",
+      "enabled": true,
+      "frame": {
+        "h": 45.0,
+        "w": 1350.0,
+        "x": 480.0,
+        "y": 965.0
+      },
+      "geometry_trusted": true,
+      "label": "Go to album Fixture Album 28 Writable Batch 0093 Fixture Artist 28 Fixture Album 28 1982 0:01 Rate 1 star Rate 2 stars Rate 3 stars Rate 4 stars Rate 5 stars",
+      "parent_index": 6,
+      "role": "row",
+      "screenshot_frame": {
+        "h": 38,
+        "w": 1144,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "listitem.scroll-to"
+      ],
+      "depth": 28,
+      "element_index": 201,
+      "element_token": "s00000009:201",
+      "enabled": true,
+      "frame": {
+        "h": 45.0,
+        "w": 40.0,
+        "x": 480.0,
+        "y": 965.0
+      },
+      "geometry_trusted": true,
+      "label": "Go to album Fixture Album 28",
+      "parent_index": 200,
+      "role": "grid cell",
+      "screenshot_frame": {
+        "h": 38,
+        "w": 34,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "listitem.scroll-to"
+      ],
+      "depth": 28,
+      "element_index": 202,
+      "element_token": "s00000009:202",
+      "enabled": true,
+      "frame": {
+        "h": 45.0,
+        "w": 472.0,
+        "x": 520.0,
+        "y": 965.0
+      },
+      "geometry_trusted": true,
+      "label": "Writable Batch 0093",
+      "parent_index": 200,
+      "role": "grid cell",
+      "screenshot_frame": {
+        "h": 38,
+        "w": 400,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "listitem.scroll-to"
+      ],
+      "depth": 28,
+      "element_index": 203,
+      "element_token": "s00000009:203",
+      "enabled": true,
+      "frame": {
+        "h": 45.0,
+        "w": 260.0,
+        "x": 992.0,
+        "y": 965.0
+      },
+      "geometry_trusted": true,
+      "label": "Fixture Artist 28",
+      "parent_index": 200,
+      "role": "grid cell",
+      "screenshot_frame": {
+        "h": 38,
+        "w": 220,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "listitem.scroll-to"
+      ],
+      "depth": 28,
+      "element_index": 204,
+      "element_token": "s00000009:204",
+      "enabled": true,
+      "frame": {
+        "h": 45.0,
+        "w": 300.0,
+        "x": 1252.0,
+        "y": 965.0
+      },
+      "geometry_trusted": true,
+      "label": "Fixture Album 28",
+      "parent_index": 200,
+      "role": "grid cell",
+      "screenshot_frame": {
+        "h": 38,
+        "w": 254,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "listitem.scroll-to"
+      ],
+      "depth": 28,
+      "element_index": 205,
+      "element_token": "s00000009:205",
+      "enabled": true,
+      "frame": {
+        "h": 45.0,
+        "w": 90.0,
+        "x": 1552.0,
+        "y": 965.0
+      },
+      "geometry_trusted": true,
+      "label": "1982",
+      "parent_index": 200,
+      "role": "grid cell",
+      "screenshot_frame": {
+        "h": 38,
+        "w": 76,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "listitem.scroll-to"
+      ],
+      "depth": 28,
+      "element_index": 206,
+      "element_token": "s00000009:206",
+      "enabled": true,
+      "frame": {
+        "h": 45.0,
+        "w": 100.0,
+        "x": 1642.0,
+        "y": 965.0
+      },
+      "geometry_trusted": true,
+      "label": "0:01",
+      "parent_index": 200,
+      "role": "grid cell",
+      "screenshot_frame": {
+        "h": 38,
+        "w": 85,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "listitem.scroll-to"
+      ],
+      "depth": 28,
+      "element_index": 207,
+      "element_token": "s00000009:207",
+      "enabled": true,
+      "frame": {
+        "h": 45.0,
+        "w": 88.0,
+        "x": 1742.0,
+        "y": 965.0
+      },
+      "geometry_trusted": true,
+      "label": "Rate 1 star Rate 2 stars Rate 3 stars Rate 4 stars Rate 5 stars",
+      "parent_index": 200,
+      "role": "grid cell",
+      "screenshot_frame": {
+        "h": 38,
+        "w": 75,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "click"
+      ],
+      "depth": 31,
+      "element_index": 208,
+      "element_token": "s00000009:208",
+      "enabled": true,
+      "frame": {
+        "h": 24.0,
+        "w": 16.0,
+        "x": 1742.0,
+        "y": 967.0
+      },
+      "geometry_trusted": true,
+      "label": "Rate 1 star",
+      "parent_index": 207,
+      "role": "button",
+      "screenshot_frame": {
+        "h": 20,
+        "w": 14,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "click"
+      ],
+      "depth": 31,
+      "element_index": 209,
+      "element_token": "s00000009:209",
+      "enabled": true,
+      "frame": {
+        "h": 24.0,
+        "w": 16.0,
+        "x": 1758.0,
+        "y": 967.0
+      },
+      "geometry_trusted": true,
+      "label": "Rate 2 stars",
+      "parent_index": 207,
+      "role": "button",
+      "screenshot_frame": {
+        "h": 20,
+        "w": 14,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "click"
+      ],
+      "depth": 31,
+      "element_index": 210,
+      "element_token": "s00000009:210",
+      "enabled": true,
+      "frame": {
+        "h": 24.0,
+        "w": 16.0,
+        "x": 1774.0,
+        "y": 967.0
+      },
+      "geometry_trusted": true,
+      "label": "Rate 3 stars",
+      "parent_index": 207,
+      "role": "button",
+      "screenshot_frame": {
+        "h": 20,
+        "w": 14,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "click"
+      ],
+      "depth": 31,
+      "element_index": 211,
+      "element_token": "s00000009:211",
+      "enabled": true,
+      "frame": {
+        "h": 24.0,
+        "w": 16.0,
+        "x": 1790.0,
+        "y": 967.0
+      },
+      "geometry_trusted": true,
+      "label": "Rate 4 stars",
+      "parent_index": 207,
+      "role": "button",
+      "screenshot_frame": {
+        "h": 20,
+        "w": 14,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "click"
+      ],
+      "depth": 31,
+      "element_index": 212,
+      "element_token": "s00000009:212",
+      "enabled": true,
+      "frame": {
+        "h": 24.0,
+        "w": 16.0,
+        "x": 1806.0,
+        "y": 967.0
+      },
+      "geometry_trusted": true,
+      "label": "Rate 5 stars",
+      "parent_index": 207,
+      "role": "button",
+      "screenshot_frame": {
+        "h": 20,
+        "w": 14,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "listitem.scroll-to"
+      ],
+      "depth": 27,
+      "element_index": 213,
+      "element_token": "s00000009:213",
+      "enabled": true,
+      "frame": {
+        "h": 45.0,
+        "w": 1350.0,
+        "x": 480.0,
+        "y": 1010.0
+      },
+      "geometry_trusted": true,
+      "label": "Go to album Fixture Album 60 Writable Batch 0061 Fixture Artist 28 Fixture Album 60 1995 0:01 —",
+      "parent_index": 6,
+      "role": "row",
+      "screenshot_frame": {
+        "h": 38,
+        "w": 1144,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "listitem.scroll-to"
+      ],
+      "depth": 28,
+      "element_index": 214,
+      "element_token": "s00000009:214",
+      "enabled": true,
+      "frame": {
+        "h": 45.0,
+        "w": 40.0,
+        "x": 480.0,
+        "y": 1010.0
+      },
+      "geometry_trusted": true,
+      "label": "Go to album Fixture Album 60",
+      "parent_index": 213,
+      "role": "grid cell",
+      "screenshot_frame": {
+        "h": 38,
+        "w": 34,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "listitem.scroll-to"
+      ],
+      "depth": 28,
+      "element_index": 215,
+      "element_token": "s00000009:215",
+      "enabled": true,
+      "frame": {
+        "h": 45.0,
+        "w": 472.0,
+        "x": 520.0,
+        "y": 1010.0
+      },
+      "geometry_trusted": true,
+      "label": "Writable Batch 0061",
+      "parent_index": 213,
+      "role": "grid cell",
+      "screenshot_frame": {
+        "h": 38,
+        "w": 400,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "listitem.scroll-to"
+      ],
+      "depth": 28,
+      "element_index": 216,
+      "element_token": "s00000009:216",
+      "enabled": true,
+      "frame": {
+        "h": 45.0,
+        "w": 260.0,
+        "x": 992.0,
+        "y": 1010.0
+      },
+      "geometry_trusted": true,
+      "label": "Fixture Artist 28",
+      "parent_index": 213,
+      "role": "grid cell",
+      "screenshot_frame": {
+        "h": 38,
+        "w": 220,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "listitem.scroll-to"
+      ],
+      "depth": 28,
+      "element_index": 217,
+      "element_token": "s00000009:217",
+      "enabled": true,
+      "frame": {
+        "h": 45.0,
+        "w": 300.0,
+        "x": 1252.0,
+        "y": 1010.0
+      },
+      "geometry_trusted": true,
+      "label": "Fixture Album 60",
+      "parent_index": 213,
+      "role": "grid cell",
+      "screenshot_frame": {
+        "h": 38,
+        "w": 254,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "listitem.scroll-to"
+      ],
+      "depth": 28,
+      "element_index": 218,
+      "element_token": "s00000009:218",
+      "enabled": true,
+      "frame": {
+        "h": 45.0,
+        "w": 90.0,
+        "x": 1552.0,
+        "y": 1010.0
+      },
+      "geometry_trusted": true,
+      "label": "1995",
+      "parent_index": 213,
+      "role": "grid cell",
+      "screenshot_frame": {
+        "h": 38,
+        "w": 76,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "listitem.scroll-to"
+      ],
+      "depth": 28,
+      "element_index": 219,
+      "element_token": "s00000009:219",
+      "enabled": true,
+      "frame": {
+        "h": 45.0,
+        "w": 100.0,
+        "x": 1642.0,
+        "y": 1010.0
+      },
+      "geometry_trusted": true,
+      "label": "0:01",
+      "parent_index": 213,
+      "role": "grid cell",
+      "screenshot_frame": {
+        "h": 38,
+        "w": 85,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "listitem.scroll-to"
+      ],
+      "depth": 28,
+      "element_index": 220,
+      "element_token": "s00000009:220",
+      "enabled": true,
+      "frame": {
+        "h": 45.0,
+        "w": 88.0,
+        "x": 1742.0,
+        "y": 1010.0
+      },
+      "geometry_trusted": true,
+      "label": "—",
+      "parent_index": 213,
+      "role": "grid cell",
+      "screenshot_frame": {
+        "h": 38,
+        "w": 75,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "listitem.scroll-to"
+      ],
+      "depth": 27,
+      "element_index": 221,
+      "element_token": "s00000009:221",
+      "enabled": true,
+      "frame": {
+        "h": 45.0,
+        "w": 1350.0,
+        "x": 480.0,
+        "y": 1055.0
+      },
+      "geometry_trusted": true,
+      "label": "Go to album Fixture Album 28 Writable Batch 0029 Fixture Artist 28 Fixture Album 28 2008 0:01 Rate 1 star Rate 2 stars Rate 3 stars Rate 4 stars Rate 5 stars",
+      "parent_index": 6,
+      "role": "row",
+      "screenshot_frame": {
+        "h": 38,
+        "w": 1144,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "listitem.scroll-to"
+      ],
+      "depth": 28,
+      "element_index": 222,
+      "element_token": "s00000009:222",
+      "enabled": true,
+      "frame": {
+        "h": 45.0,
+        "w": 40.0,
+        "x": 480.0,
+        "y": 1055.0
+      },
+      "geometry_trusted": true,
+      "label": "Go to album Fixture Album 28",
+      "parent_index": 221,
+      "role": "grid cell",
+      "screenshot_frame": {
+        "h": 38,
+        "w": 34,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "listitem.scroll-to"
+      ],
+      "depth": 28,
+      "element_index": 223,
+      "element_token": "s00000009:223",
+      "enabled": true,
+      "frame": {
+        "h": 45.0,
+        "w": 472.0,
+        "x": 520.0,
+        "y": 1055.0
+      },
+      "geometry_trusted": true,
+      "label": "Writable Batch 0029",
+      "parent_index": 221,
+      "role": "grid cell",
+      "screenshot_frame": {
+        "h": 38,
+        "w": 400,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "listitem.scroll-to"
+      ],
+      "depth": 28,
+      "element_index": 224,
+      "element_token": "s00000009:224",
+      "enabled": true,
+      "frame": {
+        "h": 45.0,
+        "w": 260.0,
+        "x": 992.0,
+        "y": 1055.0
+      },
+      "geometry_trusted": true,
+      "label": "Fixture Artist 28",
+      "parent_index": 221,
+      "role": "grid cell",
+      "screenshot_frame": {
+        "h": 38,
+        "w": 220,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "listitem.scroll-to"
+      ],
+      "depth": 28,
+      "element_index": 225,
+      "element_token": "s00000009:225",
+      "enabled": true,
+      "frame": {
+        "h": 45.0,
+        "w": 300.0,
+        "x": 1252.0,
+        "y": 1055.0
+      },
+      "geometry_trusted": true,
+      "label": "Fixture Album 28",
+      "parent_index": 221,
+      "role": "grid cell",
+      "screenshot_frame": {
+        "h": 38,
+        "w": 254,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "listitem.scroll-to"
+      ],
+      "depth": 28,
+      "element_index": 226,
+      "element_token": "s00000009:226",
+      "enabled": true,
+      "frame": {
+        "h": 45.0,
+        "w": 90.0,
+        "x": 1552.0,
+        "y": 1055.0
+      },
+      "geometry_trusted": true,
+      "label": "2008",
+      "parent_index": 221,
+      "role": "grid cell",
+      "screenshot_frame": {
+        "h": 38,
+        "w": 76,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "listitem.scroll-to"
+      ],
+      "depth": 28,
+      "element_index": 227,
+      "element_token": "s00000009:227",
+      "enabled": true,
+      "frame": {
+        "h": 45.0,
+        "w": 100.0,
+        "x": 1642.0,
+        "y": 1055.0
+      },
+      "geometry_trusted": true,
+      "label": "0:01",
+      "parent_index": 221,
+      "role": "grid cell",
+      "screenshot_frame": {
+        "h": 38,
+        "w": 85,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "listitem.scroll-to"
+      ],
+      "depth": 28,
+      "element_index": 228,
+      "element_token": "s00000009:228",
+      "enabled": true,
+      "frame": {
+        "h": 45.0,
+        "w": 88.0,
+        "x": 1742.0,
+        "y": 1055.0
+      },
+      "geometry_trusted": true,
+      "label": "Rate 1 star Rate 2 stars Rate 3 stars Rate 4 stars Rate 5 stars",
+      "parent_index": 221,
+      "role": "grid cell",
+      "screenshot_frame": {
+        "h": 38,
+        "w": 75,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "click"
+      ],
+      "depth": 31,
+      "element_index": 229,
+      "element_token": "s00000009:229",
+      "enabled": true,
+      "frame": {
+        "h": 24.0,
+        "w": 16.0,
+        "x": 1742.0,
+        "y": 1057.0
+      },
+      "geometry_trusted": true,
+      "label": "Rate 1 star",
+      "parent_index": 228,
+      "role": "button",
+      "screenshot_frame": {
+        "h": 20,
+        "w": 14,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "click"
+      ],
+      "depth": 31,
+      "element_index": 230,
+      "element_token": "s00000009:230",
+      "enabled": true,
+      "frame": {
+        "h": 24.0,
+        "w": 16.0,
+        "x": 1758.0,
+        "y": 1057.0
+      },
+      "geometry_trusted": true,
+      "label": "Rate 2 stars",
+      "parent_index": 228,
+      "role": "button",
+      "screenshot_frame": {
+        "h": 20,
+        "w": 14,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "click"
+      ],
+      "depth": 31,
+      "element_index": 231,
+      "element_token": "s00000009:231",
+      "enabled": true,
+      "frame": {
+        "h": 24.0,
+        "w": 16.0,
+        "x": 1774.0,
+        "y": 1057.0
+      },
+      "geometry_trusted": true,
+      "label": "Rate 3 stars",
+      "parent_index": 228,
+      "role": "button",
+      "screenshot_frame": {
+        "h": 20,
+        "w": 14,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "click"
+      ],
+      "depth": 31,
+      "element_index": 232,
+      "element_token": "s00000009:232",
+      "enabled": true,
+      "frame": {
+        "h": 24.0,
+        "w": 16.0,
+        "x": 1790.0,
+        "y": 1057.0
+      },
+      "geometry_trusted": true,
+      "label": "Rate 4 stars",
+      "parent_index": 228,
+      "role": "button",
+      "screenshot_frame": {
+        "h": 20,
+        "w": 14,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "click"
+      ],
+      "depth": 31,
+      "element_index": 233,
+      "element_token": "s00000009:233",
+      "enabled": true,
+      "frame": {
+        "h": 24.0,
+        "w": 16.0,
+        "x": 1806.0,
+        "y": 1057.0
+      },
+      "geometry_trusted": true,
+      "label": "Rate 5 stars",
+      "parent_index": 228,
+      "role": "button",
+      "screenshot_frame": {
+        "h": 20,
+        "w": 14,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [],
+      "depth": 25,
+      "description": "unlabelled scroll bar; 1st of 1 scroll bar in this window",
+      "element_index": 234,
+      "element_token": "s00000009:234",
+      "enabled": true,
+      "frame": {
+        "h": 763.0,
+        "w": 11.0,
+        "x": 1819.0,
+        "y": 290.0
+      },
+      "geometry_trusted": true,
+      "parent_index": 1,
+      "role": "scroll bar",
+      "screenshot_frame": {
+        "h": 647,
+        "w": 9,
+        "x": 0,
+        "y": 0
+      },
+      "unlabelled": true,
+      "value": "4365.0"
+    },
+    {
+      "depth": 26,
+      "element_index": 235,
+      "element_token": "s00000009:235",
+      "enabled": true,
+      "frame": {
+        "h": 763,
+        "w": 11,
+        "x": 240,
+        "y": 150
+      },
+      "geometry_trusted": false,
+      "parent_index": 234,
+      "role": "generic",
+      "screenshot_frame": {
+        "h": 647,
+        "w": 9,
+        "x": 0,
+        "y": 0
+      },
+      "value": "4365.0"
+    },
+    {
+      "actions": [
+        "clipboard.copy",
+        "selection.delete",
+        "clipboard.paste",
+        "link.open",
+        "clipboard.cut",
+        "link.copy",
+        "menu.popup",
+        "selection.select-all"
+      ],
+      "depth": 17,
+      "element_index": 236,
+      "element_token": "s00000009:236",
+      "enabled": true,
+      "frame": {
+        "h": 18.0,
+        "w": 187.0,
+        "x": 258.0,
+        "y": 211.0
+      },
+      "geometry_trusted": true,
+      "label": "LIBRARY",
+      "parent_index": 0,
+      "role": "heading",
+      "screenshot_frame": {
+        "h": 15,
+        "w": 158,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [],
+      "depth": 16,
+      "element_index": 237,
+      "element_token": "s00000009:237",
+      "enabled": true,
+      "frame": {
+        "h": 36.0,
+        "w": 227.0,
+        "x": 246.0,
+        "y": 235.0
+      },
+      "geometry_trusted": true,
+      "label": "Music",
+      "parent_index": 0,
+      "role": "list item",
+      "screenshot_frame": {
+        "h": 31,
+        "w": 192,
+        "x": 0,
+        "y": 0
+      },
+      "selected": true
+    },
+    {
+      "actions": [
+        "click"
+      ],
+      "depth": 17,
+      "element_index": 238,
+      "element_token": "s00000009:238",
+      "enabled": true,
+      "frame": {
+        "h": 36.0,
+        "w": 211.0,
+        "x": 246.0,
+        "y": 235.0
+      },
+      "geometry_trusted": true,
+      "label": "Music",
+      "parent_index": 237,
+      "role": "button",
+      "screenshot_frame": {
+        "h": 31,
+        "w": 179,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [],
+      "depth": 16,
+      "element_index": 239,
+      "element_token": "s00000009:239",
+      "enabled": true,
+      "frame": {
+        "h": 36.0,
+        "w": 227.0,
+        "x": 246.0,
+        "y": 273.0
+      },
+      "geometry_trusted": true,
+      "label": "Queue",
+      "parent_index": 0,
+      "role": "list item",
+      "screenshot_frame": {
+        "h": 31,
+        "w": 192,
+        "x": 0,
+        "y": 0
+      },
+      "selected": false
+    },
+    {
+      "actions": [
+        "click"
+      ],
+      "depth": 17,
+      "element_index": 240,
+      "element_token": "s00000009:240",
+      "enabled": true,
+      "frame": {
+        "h": 36.0,
+        "w": 211.0,
+        "x": 246.0,
+        "y": 273.0
+      },
+      "geometry_trusted": true,
+      "label": "Queue",
+      "parent_index": 239,
+      "role": "button",
+      "screenshot_frame": {
+        "h": 31,
+        "w": 179,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "clipboard.copy",
+        "selection.delete",
+        "clipboard.paste",
+        "link.open",
+        "clipboard.cut",
+        "link.copy",
+        "menu.popup",
+        "selection.select-all"
+      ],
+      "depth": 18,
+      "element_index": 241,
+      "element_token": "s00000009:241",
+      "enabled": true,
+      "frame": {
+        "h": 18.0,
+        "w": 143.0,
+        "x": 258.0,
+        "y": 325.0
+      },
+      "geometry_trusted": true,
+      "label": "PLAYLISTS",
+      "parent_index": 0,
+      "role": "heading",
+      "screenshot_frame": {
+        "h": 15,
+        "w": 121,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "click"
+      ],
+      "depth": 18,
+      "element_index": 242,
+      "element_token": "s00000009:242",
+      "enabled": true,
+      "frame": {
+        "h": 36.0,
+        "w": 34.0,
+        "x": 423.0,
+        "y": 311.0
+      },
+      "geometry_trusted": true,
+      "label": "New playlist",
+      "parent_index": 0,
+      "role": "button",
+      "screenshot_frame": {
+        "h": 31,
+        "w": 29,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "clipboard.copy",
+        "selection.delete",
+        "clipboard.paste",
+        "link.open",
+        "clipboard.cut",
+        "link.copy",
+        "menu.popup",
+        "selection.select-all"
+      ],
+      "depth": 17,
+      "element_index": 243,
+      "element_token": "s00000009:243",
+      "enabled": true,
+      "frame": {
+        "h": 18.0,
+        "w": 187.0,
+        "x": 258.0,
+        "y": 363.0
+      },
+      "geometry_trusted": true,
+      "label": "SMART",
+      "parent_index": 0,
+      "role": "heading",
+      "screenshot_frame": {
+        "h": 15,
+        "w": 158,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [],
+      "depth": 16,
+      "element_index": 244,
+      "element_token": "s00000009:244",
+      "enabled": true,
+      "frame": {
+        "h": 36.0,
+        "w": 227.0,
+        "x": 246.0,
+        "y": 387.0
+      },
+      "geometry_trusted": true,
+      "label": "Recently Played",
+      "parent_index": 0,
+      "role": "list item",
+      "screenshot_frame": {
+        "h": 31,
+        "w": 192,
+        "x": 0,
+        "y": 0
+      },
+      "selected": false
+    },
+    {
+      "actions": [
+        "click"
+      ],
+      "depth": 17,
+      "element_index": 245,
+      "element_token": "s00000009:245",
+      "enabled": true,
+      "frame": {
+        "h": 36.0,
+        "w": 211.0,
+        "x": 246.0,
+        "y": 387.0
+      },
+      "geometry_trusted": true,
+      "label": "Recently Played",
+      "parent_index": 244,
+      "role": "button",
+      "screenshot_frame": {
+        "h": 31,
+        "w": 179,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [],
+      "depth": 16,
+      "element_index": 246,
+      "element_token": "s00000009:246",
+      "enabled": true,
+      "frame": {
+        "h": 36.0,
+        "w": 227.0,
+        "x": 246.0,
+        "y": 425.0
+      },
+      "geometry_trusted": true,
+      "label": "Top Rated",
+      "parent_index": 0,
+      "role": "list item",
+      "screenshot_frame": {
+        "h": 31,
+        "w": 192,
+        "x": 0,
+        "y": 0
+      },
+      "selected": false
+    },
+    {
+      "actions": [
+        "click"
+      ],
+      "depth": 17,
+      "element_index": 247,
+      "element_token": "s00000009:247",
+      "enabled": true,
+      "frame": {
+        "h": 36.0,
+        "w": 211.0,
+        "x": 246.0,
+        "y": 425.0
+      },
+      "geometry_trusted": true,
+      "label": "Top Rated",
+      "parent_index": 246,
+      "role": "button",
+      "screenshot_frame": {
+        "h": 31,
+        "w": 179,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [],
+      "depth": 16,
+      "element_index": 248,
+      "element_token": "s00000009:248",
+      "enabled": true,
+      "frame": {
+        "h": 36.0,
+        "w": 227.0,
+        "x": 246.0,
+        "y": 463.0
+      },
+      "geometry_trusted": true,
+      "label": "Recently Added",
+      "parent_index": 0,
+      "role": "list item",
+      "screenshot_frame": {
+        "h": 31,
+        "w": 192,
+        "x": 0,
+        "y": 0
+      },
+      "selected": false
+    },
+    {
+      "actions": [
+        "click"
+      ],
+      "depth": 17,
+      "element_index": 249,
+      "element_token": "s00000009:249",
+      "enabled": true,
+      "frame": {
+        "h": 36.0,
+        "w": 211.0,
+        "x": 246.0,
+        "y": 463.0
+      },
+      "geometry_trusted": true,
+      "label": "Recently Added",
+      "parent_index": 248,
+      "role": "button",
+      "screenshot_frame": {
+        "h": 31,
+        "w": 179,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [],
+      "depth": 16,
+      "element_index": 250,
+      "element_token": "s00000009:250",
+      "enabled": true,
+      "frame": {
+        "h": 36.0,
+        "w": 227.0,
+        "x": 246.0,
+        "y": 501.0
+      },
+      "geometry_trusted": true,
+      "label": "My Stats",
+      "parent_index": 0,
+      "role": "list item",
+      "screenshot_frame": {
+        "h": 31,
+        "w": 192,
+        "x": 0,
+        "y": 0
+      },
+      "selected": false
+    },
+    {
+      "actions": [
+        "click"
+      ],
+      "depth": 17,
+      "element_index": 251,
+      "element_token": "s00000009:251",
+      "enabled": true,
+      "frame": {
+        "h": 36.0,
+        "w": 211.0,
+        "x": 246.0,
+        "y": 501.0
+      },
+      "geometry_trusted": true,
+      "label": "My Stats",
+      "parent_index": 250,
+      "role": "button",
+      "screenshot_frame": {
+        "h": 31,
+        "w": 179,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "click"
+      ],
+      "depth": 14,
+      "element_index": 252,
+      "element_token": "s00000009:252",
+      "enabled": true,
+      "frame": {
+        "h": 66.0,
+        "w": 66.0,
+        "x": 247.0,
+        "y": 1063.0
+      },
+      "geometry_trusted": true,
+      "label": "Reveal playing album",
+      "parent_index": 0,
+      "role": "button",
+      "screenshot_frame": {
+        "h": 56,
+        "w": 56,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "click"
+      ],
+      "depth": 15,
+      "element_index": 253,
+      "element_token": "s00000009:253",
+      "enabled": true,
+      "frame": {
+        "h": 34.0,
+        "w": 220.0,
+        "x": 318.0,
+        "y": 1061.0
+      },
+      "geometry_trusted": true,
+      "label": "Jump to now playing",
+      "parent_index": 0,
+      "role": "button",
+      "screenshot_frame": {
+        "h": 29,
+        "w": 186,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "click"
+      ],
+      "depth": 15,
+      "element_index": 254,
+      "element_token": "s00000009:254",
+      "enabled": true,
+      "frame": {
+        "h": 34.0,
+        "w": 220.0,
+        "x": 318.0,
+        "y": 1097.0
+      },
+      "geometry_trusted": true,
+      "label": "Go to playing artist",
+      "parent_index": 0,
+      "role": "button",
+      "screenshot_frame": {
+        "h": 29,
+        "w": 186,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "click"
+      ],
+      "depth": 15,
+      "element_index": 255,
+      "element_token": "s00000009:255",
+      "enabled": true,
+      "frame": {
+        "h": 34.0,
+        "w": 34.0,
+        "x": 929.0,
+        "y": 1063.0
+      },
+      "geometry_trusted": true,
+      "label": "Shuffle",
+      "parent_index": 0,
+      "role": "toggle button",
+      "screenshot_frame": {
+        "h": 29,
+        "w": 29,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "click"
+      ],
+      "depth": 15,
+      "element_index": 256,
+      "element_token": "s00000009:256",
+      "enabled": true,
+      "frame": {
+        "h": 34.0,
+        "w": 34.0,
+        "x": 971.0,
+        "y": 1063.0
+      },
+      "geometry_trusted": true,
+      "label": "Play previous track",
+      "parent_index": 0,
+      "role": "button",
+      "screenshot_frame": {
+        "h": 29,
+        "w": 29,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "click"
+      ],
+      "depth": 15,
+      "element_index": 257,
+      "element_token": "s00000009:257",
+      "enabled": true,
+      "frame": {
+        "h": 44.0,
+        "w": 44.0,
+        "x": 1013.0,
+        "y": 1058.0
+      },
+      "geometry_trusted": true,
+      "label": "Play (Space)",
+      "parent_index": 0,
+      "role": "button",
+      "screenshot_frame": {
+        "h": 37,
+        "w": 37,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "click"
+      ],
+      "depth": 15,
+      "element_index": 258,
+      "element_token": "s00000009:258",
+      "enabled": true,
+      "frame": {
+        "h": 34.0,
+        "w": 34.0,
+        "x": 1065.0,
+        "y": 1063.0
+      },
+      "geometry_trusted": true,
+      "label": "Play next track",
+      "parent_index": 0,
+      "role": "button",
+      "screenshot_frame": {
+        "h": 29,
+        "w": 29,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "click"
+      ],
+      "depth": 15,
+      "element_index": 259,
+      "element_token": "s00000009:259",
+      "enabled": true,
+      "frame": {
+        "h": 34.0,
+        "w": 34.0,
+        "x": 1107.0,
+        "y": 1063.0
+      },
+      "geometry_trusted": true,
+      "label": "Repeat off — playback stops after the queue",
+      "parent_index": 0,
+      "role": "toggle button",
+      "screenshot_frame": {
+        "h": 29,
+        "w": 29,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "seek.explain-color-scale"
+      ],
+      "depth": 16,
+      "element_index": 260,
+      "element_token": "s00000009:260",
+      "enabled": true,
+      "frame": {
+        "h": 28.0,
+        "w": 899.0,
+        "x": 581.0,
+        "y": 1104.0
+      },
+      "geometry_trusted": true,
+      "label": "Playback position",
+      "parent_index": 0,
+      "role": "slider",
+      "screenshot_frame": {
+        "h": 24,
+        "w": 762,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "click"
+      ],
+      "depth": 13,
+      "element_index": 261,
+      "element_token": "s00000009:261",
+      "enabled": true,
+      "frame": {
+        "h": 34.0,
+        "w": 36.0,
+        "x": 1580.0,
+        "y": 1079.0
+      },
+      "geometry_trusted": true,
+      "label": "Sleep Timer",
+      "parent_index": 0,
+      "role": "toggle button",
+      "screenshot_frame": {
+        "h": 29,
+        "w": 31,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "click"
+      ],
+      "depth": 13,
+      "element_index": 262,
+      "element_token": "s00000009:262",
+      "enabled": true,
+      "frame": {
+        "h": 34.0,
+        "w": 34.0,
+        "x": 1624.0,
+        "y": 1079.0
+      },
+      "geometry_trusted": true,
+      "label": "Volume",
+      "parent_index": 0,
+      "role": "button",
+      "screenshot_frame": {
+        "h": 29,
+        "w": 29,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [],
+      "depth": 13,
+      "element_index": 263,
+      "element_token": "s00000009:263",
+      "enabled": true,
+      "frame": {
+        "h": 34.0,
+        "w": 80.0,
+        "x": 1666.0,
+        "y": 1079.0
+      },
+      "geometry_trusted": true,
+      "label": "Volume",
+      "parent_index": 0,
+      "role": "slider",
+      "screenshot_frame": {
+        "h": 29,
+        "w": 68,
+        "x": 0,
+        "y": 0
+      },
+      "value": "1.0"
+    },
+    {
+      "actions": [
+        "click"
+      ],
+      "depth": 14,
+      "element_index": 264,
+      "element_token": "s00000009:264",
+      "enabled": true,
+      "frame": {
+        "h": 34.0,
+        "w": 36.0,
+        "x": 239.0,
+        "y": 150.0
+      },
+      "geometry_trusted": true,
+      "label": "Toggle sidebar",
+      "parent_index": 0,
+      "role": "toggle button",
+      "screenshot_frame": {
+        "h": 29,
+        "w": 31,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "click"
+      ],
+      "depth": 14,
+      "element_index": 265,
+      "element_token": "s00000009:265",
+      "enabled": true,
+      "frame": {
+        "h": 34.0,
+        "w": 36.0,
+        "x": 281.0,
+        "y": 150.0
+      },
+      "geometry_trusted": true,
+      "label": "Back to previous view",
+      "parent_index": 0,
+      "role": "button",
+      "screenshot_frame": {
+        "h": 29,
+        "w": 31,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [],
+      "depth": 14,
+      "element_index": 266,
+      "element_token": "s00000009:266",
+      "enabled": true,
+      "frame": {
+        "h": 34.0,
+        "w": 34.0,
+        "x": 1585.0,
+        "y": 150.0
+      },
+      "geometry_trusted": true,
+      "label": "Main menu (F10)",
+      "parent_index": 0,
+      "role": "button",
+      "screenshot_frame": {
+        "h": 29,
+        "w": 29,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "click"
+      ],
+      "depth": 15,
+      "element_index": 267,
+      "element_token": "s00000009:267",
+      "enabled": true,
+      "frame": {
+        "h": 34.0,
+        "w": 34.0,
+        "x": 1585.0,
+        "y": 150.0
+      },
+      "geometry_trusted": true,
+      "label": "Main menu (F10)",
+      "parent_index": 266,
+      "role": "toggle button",
+      "screenshot_frame": {
+        "h": 29,
+        "w": 29,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "click"
+      ],
+      "depth": 14,
+      "description": "Search all fields (Ctrl+F)",
+      "element_index": 268,
+      "element_token": "s00000009:268",
+      "enabled": true,
+      "frame": {
+        "h": 34.0,
+        "w": 36.0,
+        "x": 1625.0,
+        "y": 150.0
+      },
+      "geometry_trusted": true,
+      "label": "Search all fields",
+      "parent_index": 0,
+      "role": "toggle button",
+      "screenshot_frame": {
+        "h": 29,
+        "w": 31,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "click"
+      ],
+      "depth": 14,
+      "element_index": 269,
+      "element_token": "s00000009:269",
+      "enabled": true,
+      "frame": {
+        "h": 34.0,
+        "w": 36.0,
+        "x": 1667.0,
+        "y": 150.0
+      },
+      "geometry_trusted": true,
+      "label": "Toggle info panel",
+      "parent_index": 0,
+      "role": "toggle button",
+      "screenshot_frame": {
+        "h": 29,
+        "w": 31,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "click"
+      ],
+      "depth": 15,
+      "description": "Minimise the window",
+      "element_index": 270,
+      "element_token": "s00000009:270",
+      "enabled": true,
+      "frame": {
+        "h": 34.0,
+        "w": 34.0,
+        "x": 1709.0,
+        "y": 150.0
+      },
+      "geometry_trusted": true,
+      "label": "Minimise",
+      "parent_index": 0,
+      "role": "button",
+      "screenshot_frame": {
+        "h": 29,
+        "w": 29,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "click"
+      ],
+      "depth": 15,
+      "description": "Maximise the window",
+      "element_index": 271,
+      "element_token": "s00000009:271",
+      "enabled": true,
+      "frame": {
+        "h": 34.0,
+        "w": 34.0,
+        "x": 1746.0,
+        "y": 150.0
+      },
+      "geometry_trusted": true,
+      "label": "Maximise",
+      "parent_index": 0,
+      "role": "button",
+      "screenshot_frame": {
+        "h": 29,
+        "w": 29,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "actions": [
+        "click"
+      ],
+      "depth": 15,
+      "description": "Close the window",
+      "element_index": 272,
+      "element_token": "s00000009:272",
+      "enabled": true,
+      "frame": {
+        "h": 34.0,
+        "w": 34.0,
+        "x": 1783.0,
+        "y": 150.0
+      },
+      "geometry_trusted": true,
+      "label": "Close",
+      "parent_index": 0,
+      "role": "button",
+      "screenshot_frame": {
+        "h": 29,
+        "w": 29,
+        "x": 0,
+        "y": 0
+      }
+    }
+  ],
+  "elements_complete": true,
+  "frame_note": "x/y for click / double_click / right_click / drag / scroll on this window are pixels of THIS screenshot (window-local, 0..screenshot_width x 0..screenshot_height), as is each element's screenshot_frame; an element's frame is in screen coordinates, so pass the centre of its screenshot_frame, not of its frame, as x/y. frame_scale < 1 says the window was downsized to this screenshot. window_bounds is where it sits on the screen. Pass scope:\"desktop\" only for get_desktop_state pixels.",
+  "frame_scale": 0.8475,
+  "geometry_trusted": true,
+  "invalidated_snapshot_ids": [
+    "s00000008"
+  ],
+  "nodes_pending": 0,
+  "nodes_visited": 273,
+  "observations": [
+    {
+      "depth": 11,
+      "label": "Reprise",
+      "parent_index": 1,
+      "role": "group"
+    },
+    {
+      "depth": 27,
+      "label": "+ Add filter",
+      "parent_index": 3,
+      "role": "label"
+    },
+    {
+      "depth": 22,
+      "label": "128 tracks · 0 d 0 h",
+      "parent_index": 1,
+      "role": "label"
+    },
+    {
+      "depth": 27,
+      "label": "Title",
+      "parent_index": 5,
+      "role": "column header"
+    },
+    {
+      "depth": 29,
+      "label": "Title",
+      "parent_index": 5,
+      "role": "label"
+    },
+    {
+      "depth": 27,
+      "label": "Artist",
+      "parent_index": 5,
+      "role": "column header"
+    },
+    {
+      "depth": 29,
+      "label": "Artist",
+      "parent_index": 5,
+      "role": "label"
+    },
+    {
+      "depth": 27,
+      "label": "Album",
+      "parent_index": 5,
+      "role": "column header"
+    },
+    {
+      "depth": 29,
+      "label": "Album",
+      "parent_index": 5,
+      "role": "label"
+    },
+    {
+      "depth": 27,
+      "label": "Year",
+      "parent_index": 5,
+      "role": "column header"
+    },
+    {
+      "depth": 29,
+      "label": "Year",
+      "parent_index": 5,
+      "role": "label"
+    },
+    {
+      "depth": 27,
+      "label": "Length",
+      "parent_index": 5,
+      "role": "column header"
+    },
+    {
+      "depth": 29,
+      "label": "Length",
+      "parent_index": 5,
+      "role": "label"
+    },
+    {
+      "depth": 27,
+      "label": "Rating",
+      "parent_index": 5,
+      "role": "column header"
+    },
+    {
+      "depth": 29,
+      "label": "Rating",
+      "parent_index": 5,
+      "role": "label"
+    },
+    {
+      "depth": 29,
+      "label": "Go to album Fixture Album 56",
+      "parent_index": 8,
+      "role": "link"
+    },
+    {
+      "depth": 30,
+      "label": "Writable Batch 0057",
+      "parent_index": 9,
+      "role": "label"
+    },
+    {
+      "depth": 29,
+      "label": "Fixture Artist 24",
+      "parent_index": 10,
+      "role": "label"
+    },
+    {
+      "depth": 29,
+      "label": "Fixture Album 56",
+      "parent_index": 11,
+      "role": "label"
+    },
+    {
+      "depth": 29,
+      "label": "1991",
+      "parent_index": 12,
+      "role": "label"
+    },
+    {
+      "depth": 29,
+      "label": "0:01",
+      "parent_index": 13,
+      "role": "label"
+    },
+    {
+      "depth": 32,
+      "label": "★",
+      "parent_index": 15,
+      "role": "label"
+    },
+    {
+      "depth": 32,
+      "label": "★",
+      "parent_index": 16,
+      "role": "label"
+    },
+    {
+      "depth": 32,
+      "label": "☆",
+      "parent_index": 17,
+      "role": "label"
+    },
+    {
+      "depth": 32,
+      "label": "☆",
+      "parent_index": 18,
+      "role": "label"
+    },
+    {
+      "depth": 32,
+      "label": "☆",
+      "parent_index": 19,
+      "role": "label"
+    },
+    {
+      "depth": 29,
+      "label": "Go to album Fixture Album 24",
+      "parent_index": 21,
+      "role": "link"
+    },
+    {
+      "depth": 30,
+      "label": "Writable Batch 0025",
+      "parent_index": 22,
+      "role": "label"
+    },
+    {
+      "depth": 29,
+      "label": "Fixture Artist 24",
+      "parent_index": 23,
+      "role": "label"
+    },
+    {
+      "depth": 29,
+      "label": "Fixture Album 24",
+      "parent_index": 24,
+      "role": "label"
+    },
+    {
+      "depth": 29,
+      "label": "2004",
+      "parent_index": 25,
+      "role": "label"
+    },
+    {
+      "depth": 29,
+      "label": "0:01",
+      "parent_index": 26,
+      "role": "label"
+    },
+    {
+      "depth": 30,
+      "label": "—",
+      "parent_index": 27,
+      "role": "label"
+    },
+    {
+      "depth": 29,
+      "label": "Go to album Fixture Album 56",
+      "parent_index": 29,
+      "role": "link"
+    },
+    {
+      "depth": 30,
+      "label": "Writable Batch 0121",
+      "parent_index": 30,
+      "role": "label"
+    },
+    {
+      "depth": 29,
+      "label": "Fixture Artist 24",
+      "parent_index": 31,
+      "role": "label"
+    },
+    {
+      "depth": 29,
+      "label": "Fixture Album 56",
+      "parent_index": 32,
+      "role": "label"
+    },
+    {
+      "depth": 29,
+      "label": "2010",
+      "parent_index": 33,
+      "role": "label"
+    },
+    {
+      "depth": 29,
+      "label": "0:01",
+      "parent_index": 34,
+      "role": "label"
+    },
+    {
+      "depth": 30,
+      "label": "—",
+      "parent_index": 35,
+      "role": "label"
+    },
+    {
+      "depth": 29,
+      "label": "Go to album Fixture Album 24",
+      "parent_index": 37,
+      "role": "link"
+    },
+    {
+      "depth": 30,
+      "label": "Writable Batch 0089",
+      "parent_index": 38,
+      "role": "label"
+    },
+    {
+      "depth": 29,
+      "label": "Fixture Artist 24",
+      "parent_index": 39,
+      "role": "label"
+    },
+    {
+      "depth": 29,
+      "label": "Fixture Album 24",
+      "parent_index": 40,
+      "role": "label"
+    },
+    {
+      "depth": 29,
+      "label": "2023",
+      "parent_index": 41,
+      "role": "label"
+    },
+    {
+      "depth": 29,
+      "label": "0:01",
+      "parent_index": 42,
+      "role": "label"
+    },
+    {
+      "depth": 32,
+      "label": "★",
+      "parent_index": 44,
+      "role": "label"
+    },
+    {
+      "depth": 32,
+      "label": "★",
+      "parent_index": 45,
+      "role": "label"
+    },
+    {
+      "depth": 32,
+      "label": "★",
+      "parent_index": 46,
+      "role": "label"
+    },
+    {
+      "depth": 32,
+      "label": "★",
+      "parent_index": 47,
+      "role": "label"
+    },
+    {
+      "depth": 32,
+      "label": "☆",
+      "parent_index": 48,
+      "role": "label"
+    },
+    {
+      "depth": 29,
+      "label": "Go to album Fixture Album 57",
+      "parent_index": 50,
+      "role": "link"
+    },
+    {
+      "depth": 30,
+      "label": "Writable Batch 0058",
+      "parent_index": 51,
+      "role": "label"
+    },
+    {
+      "depth": 29,
+      "label": "Fixture Artist 25",
+      "parent_index": 52,
+      "role": "label"
+    },
+    {
+      "depth": 29,
+      "label": "Fixture Album 57",
+      "parent_index": 53,
+      "role": "label"
+    },
+    {
+      "depth": 29,
+      "label": "1992",
+      "parent_index": 54,
+      "role": "label"
+    },
+    {
+      "depth": 29,
+      "label": "0:01",
+      "parent_index": 55,
+      "role": "label"
+    },
+    {
+      "depth": 32,
+      "label": "★",
+      "parent_index": 57,
+      "role": "label"
+    },
+    {
+      "depth": 32,
+      "label": "★",
+      "parent_index": 58,
+      "role": "label"
+    },
+    {
+      "depth": 32,
+      "label": "★",
+      "parent_index": 59,
+      "role": "label"
+    },
+    {
+      "depth": 32,
+      "label": "☆",
+      "parent_index": 60,
+      "role": "label"
+    },
+    {
+      "depth": 32,
+      "label": "☆",
+      "parent_index": 61,
+      "role": "label"
+    },
+    {
+      "depth": 29,
+      "label": "Go to album Fixture Album 25",
+      "parent_index": 63,
+      "role": "link"
+    },
+    {
+      "depth": 30,
+      "label": "Writable Batch 0026",
+      "parent_index": 64,
+      "role": "label"
+    },
+    {
+      "depth": 29,
+      "label": "Fixture Artist 25",
+      "parent_index": 65,
+      "role": "label"
+    },
+    {
+      "depth": 29,
+      "label": "Fixture Album 25",
+      "parent_index": 66,
+      "role": "label"
+    },
+    {
+      "depth": 29,
+      "label": "2005",
+      "parent_index": 67,
+      "role": "label"
+    },
+    {
+      "depth": 29,
+      "label": "0:01",
+      "parent_index": 68,
+      "role": "label"
+    },
+    {
+      "depth": 32,
+      "label": "★",
+      "parent_index": 70,
+      "role": "label"
+    },
+    {
+      "depth": 32,
+      "label": "☆",
+      "parent_index": 71,
+      "role": "label"
+    },
+    {
+      "depth": 32,
+      "label": "☆",
+      "parent_index": 72,
+      "role": "label"
+    },
+    {
+      "depth": 32,
+      "label": "☆",
+      "parent_index": 73,
+      "role": "label"
+    },
+    {
+      "depth": 32,
+      "label": "☆",
+      "parent_index": 74,
+      "role": "label"
+    },
+    {
+      "depth": 29,
+      "label": "Go to album Fixture Album 57",
+      "parent_index": 76,
+      "role": "link"
+    },
+    {
+      "depth": 30,
+      "label": "Writable Batch 0122",
+      "parent_index": 77,
+      "role": "label"
+    },
+    {
+      "depth": 29,
+      "label": "Fixture Artist 25",
+      "parent_index": 78,
+      "role": "label"
+    },
+    {
+      "depth": 29,
+      "label": "Fixture Album 57",
+      "parent_index": 79,
+      "role": "label"
+    },
+    {
+      "depth": 29,
+      "label": "2011",
+      "parent_index": 80,
+      "role": "label"
+    },
+    {
+      "depth": 29,
+      "label": "0:01",
+      "parent_index": 81,
+      "role": "label"
+    },
+    {
+      "depth": 32,
+      "label": "★",
+      "parent_index": 83,
+      "role": "label"
+    },
+    {
+      "depth": 32,
+      "label": "☆",
+      "parent_index": 84,
+      "role": "label"
+    },
+    {
+      "depth": 32,
+      "label": "☆",
+      "parent_index": 85,
+      "role": "label"
+    },
+    {
+      "depth": 32,
+      "label": "☆",
+      "parent_index": 86,
+      "role": "label"
+    },
+    {
+      "depth": 32,
+      "label": "☆",
+      "parent_index": 87,
+      "role": "label"
+    },
+    {
+      "depth": 29,
+      "label": "Go to album Fixture Album 25",
+      "parent_index": 89,
+      "role": "link"
+    },
+    {
+      "depth": 30,
+      "label": "Writable Batch 0090",
+      "parent_index": 90,
+      "role": "label"
+    },
+    {
+      "depth": 29,
+      "label": "Fixture Artist 25",
+      "parent_index": 91,
+      "role": "label"
+    },
+    {
+      "depth": 29,
+      "label": "Fixture Album 25",
+      "parent_index": 92,
+      "role": "label"
+    },
+    {
+      "depth": 29,
+      "label": "2024",
+      "parent_index": 93,
+      "role": "label"
+    },
+    {
+      "depth": 29,
+      "label": "0:01",
+      "parent_index": 94,
+      "role": "label"
+    },
+    {
+      "depth": 32,
+      "label": "★",
+      "parent_index": 96,
+      "role": "label"
+    },
+    {
+      "depth": 32,
+      "label": "★",
+      "parent_index": 97,
+      "role": "label"
+    },
+    {
+      "depth": 32,
+      "label": "★",
+      "parent_index": 98,
+      "role": "label"
+    },
+    {
+      "depth": 32,
+      "label": "★",
+      "parent_index": 99,
+      "role": "label"
+    },
+    {
+      "depth": 32,
+      "label": "★",
+      "parent_index": 100,
+      "role": "label"
+    },
+    {
+      "depth": 29,
+      "label": "Go to album Fixture Album 26",
+      "parent_index": 102,
+      "role": "link"
+    },
+    {
+      "depth": 30,
+      "label": "Writable Batch 0091",
+      "parent_index": 103,
+      "role": "label"
+    },
+    {
+      "depth": 29,
+      "label": "Fixture Artist 26",
+      "parent_index": 104,
+      "role": "label"
+    },
+    {
+      "depth": 29,
+      "label": "Fixture Album 26",
+      "parent_index": 105,
+      "role": "label"
+    },
+    {
+      "depth": 29,
+      "label": "1980",
+      "parent_index": 106,
+      "role": "label"
+    },
+    {
+      "depth": 29,
+      "label": "0:01",
+      "parent_index": 107,
+      "role": "label"
+    },
+    {
+      "depth": 30,
+      "label": "—",
+      "parent_index": 108,
+      "role": "label"
+    },
+    {
+      "depth": 29,
+      "label": "Go to album Fixture Album 58",
+      "parent_index": 110,
+      "role": "link"
+    },
+    {
+      "depth": 30,
+      "label": "Writable Batch 0059",
+      "parent_index": 111,
+      "role": "label"
+    },
+    {
+      "depth": 29,
+      "label": "Fixture Artist 26",
+      "parent_index": 112,
+      "role": "label"
+    },
+    {
+      "depth": 29,
+      "label": "Fixture Album 58",
+      "parent_index": 113,
+      "role": "label"
+    },
+    {
+      "depth": 29,
+      "label": "1993",
+      "parent_index": 114,
+      "role": "label"
+    },
+    {
+      "depth": 29,
+      "label": "0:01",
+      "parent_index": 115,
+      "role": "label"
+    },
+    {
+      "depth": 32,
+      "label": "★",
+      "parent_index": 117,
+      "role": "label"
+    },
+    {
+      "depth": 32,
+      "label": "★",
+      "parent_index": 118,
+      "role": "label"
+    },
+    {
+      "depth": 32,
+      "label": "★",
+      "parent_index": 119,
+      "role": "label"
+    },
+    {
+      "depth": 32,
+      "label": "★",
+      "parent_index": 120,
+      "role": "label"
+    },
+    {
+      "depth": 32,
+      "label": "☆",
+      "parent_index": 121,
+      "role": "label"
+    },
+    {
+      "depth": 29,
+      "label": "Go to album Fixture Album 26",
+      "parent_index": 123,
+      "role": "link"
+    },
+    {
+      "depth": 30,
+      "label": "Writable Batch 0027",
+      "parent_index": 124,
+      "role": "label"
+    },
+    {
+      "depth": 29,
+      "label": "Fixture Artist 26",
+      "parent_index": 125,
+      "role": "label"
+    },
+    {
+      "depth": 29,
+      "label": "Fixture Album 26",
+      "parent_index": 126,
+      "role": "label"
+    },
+    {
+      "depth": 29,
+      "label": "2006",
+      "parent_index": 127,
+      "role": "label"
+    },
+    {
+      "depth": 29,
+      "label": "0:01",
+      "parent_index": 128,
+      "role": "label"
+    },
+    {
+      "depth": 32,
+      "label": "★",
+      "parent_index": 130,
+      "role": "label"
+    },
+    {
+      "depth": 32,
+      "label": "★",
+      "parent_index": 131,
+      "role": "label"
+    },
+    {
+      "depth": 32,
+      "label": "☆",
+      "parent_index": 132,
+      "role": "label"
+    },
+    {
+      "depth": 32,
+      "label": "☆",
+      "parent_index": 133,
+      "role": "label"
+    },
+    {
+      "depth": 32,
+      "label": "☆",
+      "parent_index": 134,
+      "role": "label"
+    },
+    {
+      "depth": 29,
+      "label": "Go to album Fixture Album 58",
+      "parent_index": 136,
+      "role": "link"
+    },
+    {
+      "depth": 30,
+      "label": "Writable Batch 0123",
+      "parent_index": 137,
+      "role": "label"
+    },
+    {
+      "depth": 29,
+      "label": "Fixture Artist 26",
+      "parent_index": 138,
+      "role": "label"
+    },
+    {
+      "depth": 29,
+      "label": "Fixture Album 58",
+      "parent_index": 139,
+      "role": "label"
+    },
+    {
+      "depth": 29,
+      "label": "2012",
+      "parent_index": 140,
+      "role": "label"
+    },
+    {
+      "depth": 29,
+      "label": "0:01",
+      "parent_index": 141,
+      "role": "label"
+    },
+    {
+      "depth": 32,
+      "label": "★",
+      "parent_index": 143,
+      "role": "label"
+    },
+    {
+      "depth": 32,
+      "label": "★",
+      "parent_index": 144,
+      "role": "label"
+    },
+    {
+      "depth": 32,
+      "label": "☆",
+      "parent_index": 145,
+      "role": "label"
+    },
+    {
+      "depth": 32,
+      "label": "☆",
+      "parent_index": 146,
+      "role": "label"
+    },
+    {
+      "depth": 32,
+      "label": "☆",
+      "parent_index": 147,
+      "role": "label"
+    },
+    {
+      "depth": 29,
+      "label": "Go to album Fixture Album 27",
+      "parent_index": 149,
+      "role": "link"
+    },
+    {
+      "depth": 30,
+      "label": "Writable Batch 0092",
+      "parent_index": 150,
+      "role": "label"
+    },
+    {
+      "depth": 29,
+      "label": "Fixture Artist 27",
+      "parent_index": 151,
+      "role": "label"
+    },
+    {
+      "depth": 29,
+      "label": "Fixture Album 27",
+      "parent_index": 152,
+      "role": "label"
+    },
+    {
+      "depth": 29,
+      "label": "1981",
+      "parent_index": 153,
+      "role": "label"
+    },
+    {
+      "depth": 29,
+      "label": "0:01",
+      "parent_index": 154,
+      "role": "label"
+    },
+    {
+      "depth": 32,
+      "label": "★",
+      "parent_index": 156,
+      "role": "label"
+    },
+    {
+      "depth": 32,
+      "label": "☆",
+      "parent_index": 157,
+      "role": "label"
+    },
+    {
+      "depth": 32,
+      "label": "☆",
+      "parent_index": 158,
+      "role": "label"
+    },
+    {
+      "depth": 32,
+      "label": "☆",
+      "parent_index": 159,
+      "role": "label"
+    },
+    {
+      "depth": 32,
+      "label": "☆",
+      "parent_index": 160,
+      "role": "label"
+    },
+    {
+      "depth": 29,
+      "label": "Go to album Fixture Album 59",
+      "parent_index": 162,
+      "role": "link"
+    },
+    {
+      "depth": 30,
+      "label": "Writable Batch 0060",
+      "parent_index": 163,
+      "role": "label"
+    },
+    {
+      "depth": 29,
+      "label": "Fixture Artist 27",
+      "parent_index": 164,
+      "role": "label"
+    },
+    {
+      "depth": 29,
+      "label": "Fixture Album 59",
+      "parent_index": 165,
+      "role": "label"
+    },
+    {
+      "depth": 29,
+      "label": "1994",
+      "parent_index": 166,
+      "role": "label"
+    },
+    {
+      "depth": 29,
+      "label": "0:01",
+      "parent_index": 167,
+      "role": "label"
+    },
+    {
+      "depth": 32,
+      "label": "★",
+      "parent_index": 169,
+      "role": "label"
+    },
+    {
+      "depth": 32,
+      "label": "★",
+      "parent_index": 170,
+      "role": "label"
+    },
+    {
+      "depth": 32,
+      "label": "★",
+      "parent_index": 171,
+      "role": "label"
+    },
+    {
+      "depth": 32,
+      "label": "★",
+      "parent_index": 172,
+      "role": "label"
+    },
+    {
+      "depth": 32,
+      "label": "★",
+      "parent_index": 173,
+      "role": "label"
+    },
+    {
+      "depth": 29,
+      "label": "Go to album Fixture Album 27",
+      "parent_index": 175,
+      "role": "link"
+    },
+    {
+      "depth": 30,
+      "label": "Writable Batch 0028",
+      "parent_index": 176,
+      "role": "label"
+    },
+    {
+      "depth": 29,
+      "label": "Fixture Artist 27",
+      "parent_index": 177,
+      "role": "label"
+    },
+    {
+      "depth": 29,
+      "label": "Fixture Album 27",
+      "parent_index": 178,
+      "role": "label"
+    },
+    {
+      "depth": 29,
+      "label": "2007",
+      "parent_index": 179,
+      "role": "label"
+    },
+    {
+      "depth": 29,
+      "label": "0:01",
+      "parent_index": 180,
+      "role": "label"
+    },
+    {
+      "depth": 32,
+      "label": "★",
+      "parent_index": 182,
+      "role": "label"
+    },
+    {
+      "depth": 32,
+      "label": "★",
+      "parent_index": 183,
+      "role": "label"
+    },
+    {
+      "depth": 32,
+      "label": "★",
+      "parent_index": 184,
+      "role": "label"
+    },
+    {
+      "depth": 32,
+      "label": "☆",
+      "parent_index": 185,
+      "role": "label"
+    },
+    {
+      "depth": 32,
+      "label": "☆",
+      "parent_index": 186,
+      "role": "label"
+    },
+    {
+      "depth": 29,
+      "label": "Go to album Fixture Album 59",
+      "parent_index": 188,
+      "role": "link"
+    },
+    {
+      "depth": 30,
+      "label": "Writable Batch 0124",
+      "parent_index": 189,
+      "role": "label"
+    },
+    {
+      "depth": 29,
+      "label": "Fixture Artist 27",
+      "parent_index": 190,
+      "role": "label"
+    },
+    {
+      "depth": 29,
+      "label": "Fixture Album 59",
+      "parent_index": 191,
+      "role": "label"
+    },
+    {
+      "depth": 29,
+      "label": "2013",
+      "parent_index": 192,
+      "role": "label"
+    },
+    {
+      "depth": 29,
+      "label": "0:01",
+      "parent_index": 193,
+      "role": "label"
+    },
+    {
+      "depth": 32,
+      "label": "★",
+      "parent_index": 195,
+      "role": "label"
+    },
+    {
+      "depth": 32,
+      "label": "★",
+      "parent_index": 196,
+      "role": "label"
+    },
+    {
+      "depth": 32,
+      "label": "★",
+      "parent_index": 197,
+      "role": "label"
+    },
+    {
+      "depth": 32,
+      "label": "☆",
+      "parent_index": 198,
+      "role": "label"
+    },
+    {
+      "depth": 32,
+      "label": "☆",
+      "parent_index": 199,
+      "role": "label"
+    },
+    {
+      "depth": 29,
+      "label": "Go to album Fixture Album 28",
+      "parent_index": 201,
+      "role": "link"
+    },
+    {
+      "depth": 30,
+      "label": "Writable Batch 0093",
+      "parent_index": 202,
+      "role": "label"
+    },
+    {
+      "depth": 29,
+      "label": "Fixture Artist 28",
+      "parent_index": 203,
+      "role": "label"
+    },
+    {
+      "depth": 29,
+      "label": "Fixture Album 28",
+      "parent_index": 204,
+      "role": "label"
+    },
+    {
+      "depth": 29,
+      "label": "1982",
+      "parent_index": 205,
+      "role": "label"
+    },
+    {
+      "depth": 29,
+      "label": "0:01",
+      "parent_index": 206,
+      "role": "label"
+    },
+    {
+      "depth": 32,
+      "label": "★",
+      "parent_index": 208,
+      "role": "label"
+    },
+    {
+      "depth": 32,
+      "label": "★",
+      "parent_index": 209,
+      "role": "label"
+    },
+    {
+      "depth": 32,
+      "label": "☆",
+      "parent_index": 210,
+      "role": "label"
+    },
+    {
+      "depth": 32,
+      "label": "☆",
+      "parent_index": 211,
+      "role": "label"
+    },
+    {
+      "depth": 32,
+      "label": "☆",
+      "parent_index": 212,
+      "role": "label"
+    },
+    {
+      "depth": 29,
+      "label": "Go to album Fixture Album 60",
+      "parent_index": 214,
+      "role": "link"
+    },
+    {
+      "depth": 30,
+      "label": "Writable Batch 0061",
+      "parent_index": 215,
+      "role": "label"
+    },
+    {
+      "depth": 29,
+      "label": "Fixture Artist 28",
+      "parent_index": 216,
+      "role": "label"
+    },
+    {
+      "depth": 29,
+      "label": "Fixture Album 60",
+      "parent_index": 217,
+      "role": "label"
+    },
+    {
+      "depth": 29,
+      "label": "1995",
+      "parent_index": 218,
+      "role": "label"
+    },
+    {
+      "depth": 29,
+      "label": "0:01",
+      "parent_index": 219,
+      "role": "label"
+    },
+    {
+      "depth": 30,
+      "label": "—",
+      "parent_index": 220,
+      "role": "label"
+    },
+    {
+      "depth": 29,
+      "label": "Go to album Fixture Album 28",
+      "parent_index": 222,
+      "role": "link"
+    },
+    {
+      "depth": 30,
+      "label": "Writable Batch 0029",
+      "parent_index": 223,
+      "role": "label"
+    },
+    {
+      "depth": 29,
+      "label": "Fixture Artist 28",
+      "parent_index": 224,
+      "role": "label"
+    },
+    {
+      "depth": 29,
+      "label": "Fixture Album 28",
+      "parent_index": 225,
+      "role": "label"
+    },
+    {
+      "depth": 29,
+      "label": "2008",
+      "parent_index": 226,
+      "role": "label"
+    },
+    {
+      "depth": 29,
+      "label": "0:01",
+      "parent_index": 227,
+      "role": "label"
+    },
+    {
+      "depth": 32,
+      "label": "★",
+      "parent_index": 229,
+      "role": "label"
+    },
+    {
+      "depth": 32,
+      "label": "★",
+      "parent_index": 230,
+      "role": "label"
+    },
+    {
+      "depth": 32,
+      "label": "★",
+      "parent_index": 231,
+      "role": "label"
+    },
+    {
+      "depth": 32,
+      "label": "★",
+      "parent_index": 232,
+      "role": "label"
+    },
+    {
+      "depth": 32,
+      "label": "☆",
+      "parent_index": 233,
+      "role": "label"
+    },
+    {
+      "depth": 10,
+      "label": "Reprise",
+      "parent_index": 0,
+      "role": "group"
+    },
+    {
+      "depth": 19,
+      "label": "Music",
+      "parent_index": 238,
+      "role": "label"
+    },
+    {
+      "depth": 19,
+      "label": "128",
+      "parent_index": 238,
+      "role": "label"
+    },
+    {
+      "depth": 19,
+      "label": "Queue",
+      "parent_index": 240,
+      "role": "label"
+    },
+    {
+      "depth": 19,
+      "label": "Recently Played",
+      "parent_index": 245,
+      "role": "label"
+    },
+    {
+      "depth": 19,
+      "label": "Top Rated",
+      "parent_index": 247,
+      "role": "label"
+    },
+    {
+      "depth": 19,
+      "label": "42",
+      "parent_index": 247,
+      "role": "label"
+    },
+    {
+      "depth": 19,
+      "label": "Recently Added",
+      "parent_index": 249,
+      "role": "label"
+    },
+    {
+      "depth": 19,
+      "label": "My Stats",
+      "parent_index": 251,
+      "role": "label"
+    },
+    {
+      "depth": 17,
+      "label": "Writable Batch 0091",
+      "parent_index": 253,
+      "role": "label"
+    },
+    {
+      "depth": 17,
+      "label": "Fixture Artist 26",
+      "parent_index": 254,
+      "role": "label"
+    },
+    {
+      "depth": 14,
+      "label": "0:00",
+      "parent_index": 0,
+      "role": "label"
+    },
+    {
+      "depth": 14,
+      "label": "−0:01",
+      "parent_index": 0,
+      "role": "label"
+    },
+    {
+      "depth": 15,
+      "label": "Music",
+      "parent_index": 0,
+      "role": "label"
+    }
+  ],
+  "pid": 1489899,
+  "returned_element_count": 273,
+  "screenshot_available": true,
+  "screenshot_frame_valid": true,
+  "screenshot_height": 848,
+  "screenshot_mime_type": "image/png",
+  "screenshot_original_width": 1600,
+  "screenshot_width": 1356,
+  "snapshot_id": "s00000009",
+  "timeout_ms": 10000,
+  "total_element_count": 273,
+  "truncated": false,
+  "ui_tree_revision": 1796571096674154,
+  "walk_elapsed_ms": 570,
+  "window_bounds": {
+    "height": 1000,
+    "width": 1600,
+    "x": 240,
+    "y": 150
+  },
+  "window_id": 4194309,
+  "window_title": "Reprise"
+}

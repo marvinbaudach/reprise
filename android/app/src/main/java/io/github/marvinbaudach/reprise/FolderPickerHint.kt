@@ -8,7 +8,7 @@ import java.io.File
 private const val EXTERNAL_STORAGE_DOCUMENTS = "com.android.externalstorage.documents"
 private const val PRIMARY_VOLUME = "primary"
 private const val MUSIC_DOCUMENT = "$PRIMARY_VOLUME:Music"
-private const val REPRISE_MUSIC_DOCUMENT = "$MUSIC_DOCUMENT/Reprise"
+internal const val REPRISE_MUSIC_DOCUMENT = "$MUSIC_DOCUMENT/Reprise"
 
 /**
  * Points Android's user-controlled tree picker at Reprise's managed music
@@ -28,7 +28,7 @@ internal fun folderPickerInitialUri(
 }
 
 @Suppress("DEPRECATION") // The shared Music directory is the picker hint, not app-owned storage.
-private fun repriseMusicFolderExists(): Boolean = File(
+internal fun repriseMusicFolderExists(): Boolean = File(
     Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MUSIC),
     "Reprise",
 ).isDirectory

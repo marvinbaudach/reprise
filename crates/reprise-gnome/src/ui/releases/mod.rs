@@ -15,6 +15,7 @@ mod releases_empty_state;
 mod releases_failure_ui;
 mod releases_filter_bar;
 mod releases_filter_model;
+mod releases_gate;
 mod releases_hide;
 mod releases_menu;
 mod releases_model;

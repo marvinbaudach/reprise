@@ -728,6 +728,9 @@ pub(super) fn update_episode_status(widgets: &DownloadRowWidgets, row: &EpisodeR
 #[path = "podcasts_groups_expansion_tests.rs"]
 mod expansion_tests;
 #[cfg(test)]
+#[path = "podcasts_groups_hover_tests.rs"]
+mod hover_tests;
+#[cfg(test)]
 #[path = "podcasts_groups_tests.rs"]
 mod tests;
 

@@ -16,8 +16,11 @@ export function usePageChoreography(still: boolean): void {
     );
     let frame: number | null = null;
     let disposed = false;
-    const tick = (timestamp: number) => {
-      frame = null;
+    // Whether the frame about to run also has to rescan the navigation. The seek
+    // bars ask for frames of their own all the time while one is on screen; only
+    // scrolling, resizing and layout growth move what the navigation reads.
+    let navigationStale = false;
+    const scanNavigation = () => {
       const top = window.scrollY;
       const max = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
       if (progress) progress.style.width = `${Math.min(100, (top / max) * 100)}%`;
@@ -39,23 +42,34 @@ export function usePageChoreography(still: boolean): void {
         if (link === active) link.setAttribute('aria-current', 'location');
         else link.removeAttribute('aria-current');
       }
-      if (drawSeekTracks(timestamp, still)) schedule();
     };
-    const schedule = () => {
+    const tick = (timestamp: number) => {
+      frame = null;
+      if (navigationStale) {
+        navigationStale = false;
+        scanNavigation();
+      }
+      if (drawSeekTracks(timestamp, still)) scheduleFrame();
+    };
+    const scheduleFrame = () => {
       if (!disposed && frame === null) frame = requestAnimationFrame(tick);
     };
-    window.addEventListener('scroll', schedule, { passive: true });
-    window.addEventListener('resize', schedule, { passive: true });
-    window.addEventListener(SEEK_FRAME_EVENT, schedule);
-    const growth = new ResizeObserver(schedule);
+    const scheduleScan = () => {
+      navigationStale = true;
+      scheduleFrame();
+    };
+    window.addEventListener('scroll', scheduleScan, { passive: true });
+    window.addEventListener('resize', scheduleScan, { passive: true });
+    window.addEventListener(SEEK_FRAME_EVENT, scheduleFrame);
+    const growth = new ResizeObserver(scheduleScan);
     growth.observe(root);
-    document.fonts?.ready.then(schedule).catch(() => undefined);
-    schedule();
+    document.fonts?.ready.then(scheduleScan).catch(() => undefined);
+    scheduleScan();
     return () => {
       disposed = true;
-      window.removeEventListener('scroll', schedule);
-      window.removeEventListener('resize', schedule);
-      window.removeEventListener(SEEK_FRAME_EVENT, schedule);
+      window.removeEventListener('scroll', scheduleScan);
+      window.removeEventListener('resize', scheduleScan);
+      window.removeEventListener(SEEK_FRAME_EVENT, scheduleFrame);
       growth.disconnect();
       if (frame !== null) cancelAnimationFrame(frame);
     };

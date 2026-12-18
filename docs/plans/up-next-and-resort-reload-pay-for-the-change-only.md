@@ -23,7 +23,7 @@ The harness parser is the session's own task (§5), not a strand.
 
 ## 0. What was measured (2026-09-07, throwaway probes, real library mirror, 1 941–1 986 rows, artist sort)
 
-Binary: `~/Projects/reprise-dev-postmerge` at dev `62aaf7b214` plus timing
+Binary: `~/Projects/reprise-dev-postmerge` at dev `966e09ba9a` plus timing
 probes that were never committed (the two patch scripts are kept in the
 harness directory under `probes/`, with a README). Runs F8–F11 of the harness in
 `~/.local/share/reprise-measure-20260906/` (`measure-debug.sh`, a copy of

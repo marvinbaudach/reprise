@@ -20,7 +20,7 @@ fake audio sink, and copied FLAC fixtures. It exercises eleven public workflows:
    reveals the `No music yet` empty-library state;
 2. a populated profile scans two copied fixtures, proves Music exposes one
    canonical track table without Tracks/Albums/Artists mode tabs, types into
-   the accessible `Search all fields` control to reveal `No results`, verifies
+   the accessible `Show search` control to reveal `No results`, verifies
    a menu rescan stays in place with a perceivable progress bar, and runs the
    keyboard-only surface inventory;
 3. a tag write preserves selection and scroll position;

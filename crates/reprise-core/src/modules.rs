@@ -68,15 +68,6 @@ pub const LISTENBRAINZ_MODULE: ModuleDescriptor = ModuleDescriptor {
     provides: &[provision!(Extends, "ListenBrainz", "Listening history")],
 };
 
-pub const LASTFM_MODULE: ModuleDescriptor = ModuleDescriptor {
-    id: "lastfm",
-    name: "Last.fm",
-    description: "Scrobble completed listens to Last.fm (network; off by default)",
-    default_enabled: false,
-    applies_live: true,
-    provides: &[provision!(Extends, "Last.fm", "Listening history")],
-};
-
 pub const NEW_RELEASES_MODULE: ModuleDescriptor = ModuleDescriptor {
     id: "new_releases",
     name: "New Releases",
@@ -174,7 +165,6 @@ pub const ALL_MODULES: &[&ModuleDescriptor] = &[
     &ARTWORK_MODULE,
     &ONLINE_LYRICS_MODULE,
     &LISTENBRAINZ_MODULE,
-    &LASTFM_MODULE,
 ];
 
 /// The modules that reach the network. `ALL_MODULES` minus the two local ones
@@ -193,8 +183,12 @@ pub const ONLINE_MODULES: &[&ModuleDescriptor] = &[
     &ARTWORK_MODULE,
     &ONLINE_LYRICS_MODULE,
     &LISTENBRAINZ_MODULE,
-    &LASTFM_MODULE,
 ];
+
+/// The settings row Last.fm's module used to own. The frontend reads it once
+/// to learn whether stored Last.fm credentials may exist, purges them, and
+/// deletes the row; nothing else uses it.
+pub const RETIRED_LASTFM_ENABLED_KEY: &str = "module.lastfm.enabled";
 
 pub(crate) fn enabled_key(module: &ModuleDescriptor) -> String {
     format!("module.{}.enabled", module.id)
@@ -419,17 +413,9 @@ mod tests {
     }
 
     #[test]
-    fn lastfm_is_registered_once_default_off_with_namespaced_key() {
-        let db = migrated_db();
-        assert!(!is_enabled(&db, &LASTFM_MODULE).unwrap());
-        assert_eq!(enabled_key(&LASTFM_MODULE), "module.lastfm.enabled");
-        assert_eq!(
-            ALL_MODULES
-                .iter()
-                .filter(|module| module.id == "lastfm")
-                .count(),
-            1
-        );
+    fn lastfm_is_no_longer_a_module_but_its_retired_flag_is_named() {
+        assert!(ALL_MODULES.iter().all(|module| module.id != "lastfm"));
+        assert_eq!(RETIRED_LASTFM_ENABLED_KEY, "module.lastfm.enabled");
     }
 
     #[test]

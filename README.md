@@ -1,10 +1,10 @@
 # Reprise
 
-Reprise is a GTK4/libadwaita music player for people who manage a real library. If you use
+Reprise is a GTK4/libadwaita music player written in Rust, for people who manage a real library. If you use
 Rhythmbox, it imports your library with play counts, ratings and playlists.
 
 <p align="center">
-  <img src="showroom/public/media/showroom/gnome-visualizer.webp" width="77%" alt="Reprise on GNOME with a sortable music library, album artwork, spectrum visualizer, and waveform playback controls." />
+  <img src="showroom/public/media/showroom/gnome-visualizer.webp" width="77%" alt="Reprise on GNOME playing Copper Hours by Dahlia Reyes, with the full sidebar, the music library and a song visualization beside it." />
   <img src="showroom/public/media/showroom/android-visualizer.webp" width="20%" alt="Reprise on Android showing the audio-reactive Now Playing scene." />
 </p>
 
@@ -59,15 +59,16 @@ lacks comparable functionality.
 
 ## Architecture
 
-![Reprise architecture: GNOME, Android, CLI, and MCP share a portable Rust core; Linux adapters implement its contracts and automated checks enforce the core boundary.](docs/assets/reprise-architecture.svg)
+![Reprise architecture: GNOME, Android, and the CLI share a portable Rust core; Linux adapters implement its contracts and automated checks enforce the core boundary.](docs/assets/reprise-architecture.svg)
 
 - `reprise-core` owns library rules, queries, scanning, playlists, settings, and
   platform contracts — never GTK, GStreamer, or D-Bus.
 - `reprise-platform-linux` implements GStreamer, MPRIS, MTP, and Trash.
 - `reprise-gnome` owns native GTK4/libadwaita presentation and interaction.
 
-Android reaches the shared core through a narrow UniFFI boundary; the CLI and
-MCP server expose dedicated headless interfaces.
+Android reaches the shared core through a narrow UniFFI boundary; `reprise-cli`
+is the one headless interface, for scripts and AI agents alike. It replaces the
+former MCP server ([ADR 004](docs/adr/004-cli-replaces-mcp.md)).
 `scripts/check-architecture.sh` enforces the dependency boundaries.
 
 ## Engineering contracts
@@ -100,7 +101,7 @@ meson install -C _build
 ```
 
 See [flatpak/README.md](flatpak/README.md) for Flatpak packaging. Build the
-optional MCP server separately with `cargo build --locked -p reprise-mcp`; add
+command-line tool with `cargo build --locked -p reprise-cli`; add
 `--features mpris` to include desktop playback controls.
 
 ## Verification

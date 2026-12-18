@@ -1,6 +1,6 @@
 //! Labels for the AI surface that survives in the GTK frontend: the AI badge
 //! (INST-10) and the "Hide AI music" filter (FIL-7). Both mark tracks the
-//! CLI/MCP frontends produce; neither sits behind a settings gate any more.
+//! CLI produces; neither sits behind a settings gate any more.
 
 use super::text;
 

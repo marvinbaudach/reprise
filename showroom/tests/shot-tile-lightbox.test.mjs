@@ -39,7 +39,18 @@ test('ShotTile owns the still frame the loading sweep and the zoom cue', async (
   // The picture wrap keeps the hero phone's visualizer canvas — a sibling of
   // the image — on the same geometry as the screenshot.
   assert.match(source, /className="shot-tile__picture"[\s\S]*?<ProductShot[\s\S]*?\{children\}/);
+  // No tile component drives frames. The one frame-driven layer over a phone
+  // screenshot is the visualizer plate, which lives outside the tiles and is
+  // gated by the page's activity rule; the phone-effects test holds that line.
   assert.doesNotMatch(source, /requestAnimationFrame/);
+  const tiles = join(showroomRoot, 'src', 'components', 'showcase');
+  for (const entry of (await readdir(tiles)).filter((name) => name.endsWith('.tsx'))) {
+    assert.doesNotMatch(
+      await readFile(join(tiles, entry), 'utf8'),
+      /requestAnimationFrame/,
+      `${entry} must not drive frames`,
+    );
+  }
   assert.match(css, /@keyframes rp-sweep/);
   // Lightning CSS rewrites the `animation` shorthand into its canonical order, so
   // the parts are asserted, not the sequence they were authored in.
@@ -295,6 +306,23 @@ test('show-26 an opened picture flies out of its tile and leaves no transform be
   );
 });
 
+test('show-30 a picture opened from a tile nearly its own size lifts off the page', async () => {
+  const flight = await readFile(
+    join(showroomRoot, 'src/components/showcase/lightboxFlight.ts'),
+    'utf8',
+  );
+  // Decided by the measured growth, not by a viewport width: a phone tile on a
+  // desktop can be as close to its full view as a desktop tile on a phone.
+  assert.match(flight, /const LIFT_FROM_SCALE = 0\.85;/);
+  assert.match(flight, /scale >= LIFT_FROM_SCALE/);
+  assert.doesNotMatch(flight, /max-width|innerWidth/);
+  // The lift is a crest inside the same unfilled flight, still starting on the
+  // tile's own rectangle and still ending without a transform.
+  assert.match(flight, /const LIFT_CREST = 1\.035;/);
+  assert.match(flight, /transform: `scale\(\$\{LIFT_CREST\}\)`, offset: LIFT_CREST_AT/);
+  assert.match(flight, /\{ transform: 'none', opacity: 1 \},\s*\]/);
+});
+
 test('the lightbox controls draw their icons and centre them in the button', async () => {
   const lightbox = await readFile(
     join(showroomRoot, 'src/components/showcase/Lightbox.tsx'),
@@ -310,4 +338,52 @@ test('the lightbox controls draw their icons and centre them in the button', asy
   assert.match(button, /display: grid;/);
   assert.match(button, /place-items: center;/);
   assert.match(button, /padding: 0;/);
+});
+
+test('show-29 a closed picture flies back into the tile it was opened from', async () => {
+  const flight = await readFile(
+    join(showroomRoot, 'src/components/showcase/lightboxFlight.ts'),
+    'utf8',
+  );
+  const back = flight.slice(flight.indexOf('export function flyToTile'));
+  assert.notEqual(back, flight.slice(-1), 'flyToTile exists');
+  // No tile, no flight; reduced motion closes at once.
+  assert.match(back, /if \(!tile \|\| typeof picture\.animate !== 'function'\) return false;/);
+  assert.match(back, /matchMedia\('\(prefers-reduced-motion: reduce\)'\)\.matches\) return false;/);
+  // Only a landed picture at 1x flies; mid-entrance or zoomed it closes at once.
+  assert.match(back, /if \(picture\.dataset\.flight !== 'landed'\) return false;/);
+  assert.match(back, /querySelector\('\[data-zoomed="true"\]'\)\) return false;/);
+  assert.match(back, /picture\.getBoundingClientRect\(\)/);
+  assert.match(back, /tile\.getBoundingClientRect\(\)/);
+  // The dialog must close whether the flight finishes or is cancelled.
+  // It lands opaque: the tile underneath shows the same picture, so a
+  // half-faded landing would end in a blink instead of a hand-over.
+  assert.doesNotMatch(back, /opacity/);
+  assert.match(back, /addEventListener\('finish', land\)/);
+  assert.match(back, /addEventListener\('cancel', land\)/);
+
+  const lightbox = await readFile(
+    join(showroomRoot, 'src/components/showcase/Lightbox.tsx'),
+    'utf8',
+  );
+  assert.match(lightbox, /flyToTile\(picture, openedFrom\.current, onClose\)/);
+  // Every way out takes the same path: Escape, the cross and the ground.
+  assert.doesNotMatch(lightbox, /onClick=\{onClose\}/);
+  assert.equal((lightbox.match(/onClick=\{requestClose\}/g) ?? []).length, 2);
+  // After an arrow press the shown picture no longer belongs to that tile.
+  assert.match(lightbox, /openedFrom\.current = null;/);
+  // A dialog on its way out answers neither pointer nor arrow keys.
+  assert.match(lightbox, /dialog\.inert = true;/);
+  assert.match(
+    lightbox,
+    /handleKeyDown = \(event: KeyboardEvent\) => \{\s*if \(closing\.current\) return;/,
+  );
+
+  const css = await readFile(join(showroomRoot, 'src/components/showcase/lightbox.css'), 'utf8');
+  // The scroll lock must not move the page: the tile the flight is measured
+  // against would sit elsewhere once the scrollbar comes back.
+  const global = await readFile(join(showroomRoot, 'src/styles/global.css'), 'utf8');
+  assert.match(global, /^html \{[^}]*scrollbar-gutter: stable;/m);
+  assert.match(css, /\.lightbox\[data-closing\] \.lightbox__viewport\s*\{\s*overflow: visible;/);
+  assert.match(css, /\.lightbox\[data-closing\]\s*\{[^}]*background-color: transparent;/);
 });

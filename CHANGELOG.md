@@ -4,6 +4,210 @@ Reprise release notes are curated from the changes that reached the stable
 branch. They describe user-visible changes rather than reproducing commit
 messages.
 
+## [0.1.419] - 2026-12-10
+
+### Android
+
+- Tapping the cover to switch between the cover and the visualizer no longer
+  flips back and forth. Early in a session the choice can take a moment to
+  save, and a second tap in that time used to show both answers in turn. Now
+  only the newest tap decides what is shown, so two quick taps simply cancel
+  out.
+
+### Library
+
+- Removing tracks in a Reprise window that kept running while a newer version
+  updated the library now says "Reprise was updated. Restart it to remove
+  tracks." instead of a generic error.
+
+## [0.1.418] - 2026-12-08
+
+### Podcasts and online sources
+
+- An episode whose feed rotates its image URL keeps its cached image. The
+  new URL is adopted only once its image is cached or has been fetched, so a
+  feed that changes a thumbnail token with every refresh no longer sends the
+  episode back to the placeholder. At most eight such images are fetched per
+  refresh, and with online artwork switched off nothing is fetched.
+- Loading more of a YouTube channel treats thumbnails the same way: an
+  episode keeps its cached image when the listing rotates its thumbnail URL,
+  and the next refresh adopts the new one.
+- Podcast artwork follows up to three redirects. A show whose feed image
+  answers with a redirect, such as Hardcore History, fell back to the
+  placeholder once its cached image was evicted. Every hop is still limited
+  to public addresses.
+
+## [0.1.404] - 2026-12-07
+
+### Playback
+
+- ListenBrainz scrobbling survives a refused submission. A rejected token,
+  a refusal or invalid metadata no longer stops the scrobbling worker: the
+  status says what happened and the queued listens stay put. A network
+  failure or a temporary server error shows "Offline" and retries with a
+  growing delay.
+- ListenBrainz shows its connection state in one place, a single status row
+  whose text the expander subtitle repeats, and the row's button follows the
+  state: Connect, Retry or Disconnect. A refused submission carries a short
+  reason with the token removed. The token field is cleared once its entry is
+  hidden. A track that is already playing when ListenBrainz becomes active is
+  not scrobbled; scrobbling starts with the next track.
+- Last.fm scrobbling is gone, together with its preferences page.
+  Credentials it stored in the system keyring are deleted once. Last.fm is
+  now contacted only for similar artists in Concerts, and only when that
+  option is on.
+
+### Android
+
+- The Android release build is reproducible: the Rust toolchain is pinned
+  and build paths are removed from the native library, so F-Droid can build
+  the app itself and ship it under Reprise's signature. This changes no
+  behaviour in the app.
+
+### Tools, packaging, and reliability
+
+- Each release that moves the Android version now also publishes it as its
+  own `android-v<version>` release with the signed APK and its checksum,
+  which F-Droid fetches to compare against its own build. The desktop
+  release stays the latest one.
+
+## [0.1.402] - 2026-12-07
+
+### Device sync
+
+- Before the first sync to a phone that already holds music outside the
+  Reprise folder, the device page says how much music is there, that it stays
+  untouched, and that the Reprise app on the phone will show only the
+  desktop's music afterwards. The notice is information only: the sync starts
+  as usual, and the page looks the same for every other device.
+
+### Library
+
+- With the global online-sources switch off, which is the default on a fresh
+  install, the Library Doctor no longer asks MusicBrainz or AcoustID, even
+  from the command line or the MCP server. The switch is checked again
+  between album groups, and a stored scan records whether the remote pass
+  really ran.
+
+### Discovery
+
+- With the global online-sources switch off, New Releases no longer reaches
+  the network: not for the background refresh, not for a manual fetch, and a
+  refresh that is already running stops at the next artist. The status page
+  no longer offers "Fetch now" while the switch is off.
+- Release covers in the Releases view and its popover, and in release
+  notifications, are downloaded only while the switch is on. Covers that are
+  already visible load as soon as it comes on.
+
+### Browsing
+
+- Naming a new playlist no longer pulls the view into it. Committing the
+  name with Enter, Tab or by moving the focus away used to select the empty
+  playlist, so a click on an artist link made while the name was still being
+  edited landed in the new playlist instead of on the artist.
+
+### Playback and presentation
+
+- A podcast or channel group header answers the pointer with the same hover
+  tint as the episode rows. A group that is syncing stays untinted.
+
+### Accessibility
+
+- Each rating star announces its track, such as "Rate Alpha: 3 stars", so the
+  stars of two rows no longer sound alike. The tooltip stays "Rate 3 stars".
+- The search button in the header is announced as "Show search", apart from
+  the search field, which keeps "Search all fields".
+
+### Tools, packaging, and reliability
+
+- A list that becomes shorter than its viewport no longer makes GTK log a
+  critical warning and drop the scroll range Reprise had prepared for it.
+- The exploratory UX test runner now runs every suite, and fails when a suite
+  is left out; two oversized suites are split into smaller files.
+
+## [0.1.395] - 2026-12-07
+
+### Android
+
+- When the folder you granted contains the desktop's device-sync mirror
+  (`Music/Reprise` with its metadata file), the phone follows the mirror: it
+  scans only the mirror, so the phone and the desktop share one library.
+  Tracks outside the mirror leave the phone's library together with their
+  listens, ratings and playlist entries. Files on disk are never touched.
+- The mirror's playlists appear on the phone as desktop-owned playlists. They
+  are replaced on every scan and disappear when the phone no longer follows a
+  mirror.
+- Listens on the phone are reported back to the desktop through a file in the
+  mirror, and the phone reads the desktop's acknowledgement there.
+- When `Music/Reprise` exists outside the granted folder, the library shows a
+  persistent hint that opens the folder picker there.
+
+### Tools, packaging, and reliability
+
+- The `serde_json` crate moves to 1.0.157, which closes RUSTSEC-2026-0649 and
+  RUSTSEC-2026-0650.
+
+## [0.1.392] - 2026-12-07
+
+### Android
+
+- The Now Playing visualizer draws each frame without allocating memory for
+  every shape. This removes about a third of the app's Java allocation during
+  playback, which eases the hitches when swiping between songs.
+
+## [0.1.391] - 2026-12-07
+
+### Android
+
+- Every release now also carries a signed Android App Bundle, the format
+  Google Play accepts, next to the APK.
+- Reprise publishes a privacy policy that names every service the Android
+  app contacts and what it sends there:
+  https://marvinbaudach.github.io/reprise/privacy/
+
+## [0.1.390] - 2026-12-06
+
+### Android
+
+- After a swipe to the next song, the visualizer keeps the previous song's
+  shape until the new song is heard, instead of briefly collapsing when the
+  player resumes after buffering. If the new song stays silent, the shape is
+  let go after two seconds.
+
+## [0.1.389] - 2026-12-06
+
+### Android
+
+- The visualizer records why a shape held over a song change ends, so the
+  brief collapse after swiping to a song with a quiet opening can be traced.
+  Nothing changes in what the visualizer shows.
+
+## [0.1.388] - 2026-12-06
+
+### Android
+
+- Backup and device transfer carry the library, the settings, the queue and
+  the resume position to a new device. State that belongs to one device stays
+  behind. The database is held still while it is copied, so the copy is
+  complete.
+- Choosing the music folder again after a restore keeps ratings, play counts
+  and playlists. Each file is matched to its earlier entry by its path inside
+  the folder, its size and its length.
+- Tracks of the old folder that no chosen file takes over are shown as
+  missing instead of staying behind unreachable. They keep their ratings,
+  play counts and playlist entries, and a later scan that finds the file
+  brings the track back.
+- The screen that asks for the music folder again no longer says access was
+  revoked. A newly set-up device never had it; the text now says so.
+- TalkBack announces an equalizer band's gain in dB instead of a percentage.
+- The spoken play count reads correctly whatever language the device is set
+  to.
+
+### Device sync
+
+- The date and time of the last sync follow the language's own wording and
+  order, such as "um" in German, instead of the English "at".
+
 ## [0.1.380] - 2026-12-04
 
 ### Android

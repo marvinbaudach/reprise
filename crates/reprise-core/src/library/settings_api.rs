@@ -36,6 +36,13 @@ pub fn set_setting(db: &Db, key: &str, value: &str) -> Result<(), CoreError> {
     Ok(set_setting_in(conn, key, value)?)
 }
 
+/// Removes a setting row. Deleting a key that is not there is not an error.
+pub fn delete_setting(db: &Db, key: &str) -> Result<(), CoreError> {
+    let conn = db.conn();
+    conn.execute("DELETE FROM settings WHERE key = ?1", [key])?;
+    Ok(())
+}
+
 pub fn get_bool(db: &Db, key: &str, default: bool) -> Result<bool, CoreError> {
     let conn = db.conn();
     Ok(get_bool_in(conn, key, default)?)

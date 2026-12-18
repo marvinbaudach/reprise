@@ -48,13 +48,6 @@ Explicit authority to persist exactly one unchanged mix draft as a manual
 playlist.
 _Avoid_: tool call, implicit consent
 
-## Agent access
-
-**Agent capability**:
-A separately granted class of operations through an agent adapter; reading, mix
-planning and playlist creation are different grants.
-_Avoid_: server access, all-or-nothing permission
-
 ## Library navigation
 
 **Browser place**:

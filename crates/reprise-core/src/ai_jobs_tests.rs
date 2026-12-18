@@ -613,7 +613,7 @@ fn enqueue_persists_the_auto_promote_intent() {
         .job_id();
     assert_eq!(auto_promote_flag(&conn, bare), 0);
 
-    // The batch API (MCP/CLI) carries the caller's explicit intent.
+    // The batch API (CLI) carries the caller's explicit intent.
     let batch = enqueue_instrumental_batch(&conn, &empty, &[2], "m@1", true, 0).unwrap();
     assert_eq!(auto_promote_flag(&conn, batch.jobs[0].job_id()), 1);
 }

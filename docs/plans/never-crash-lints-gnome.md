@@ -16,7 +16,7 @@ and aborts the whole app. This plan removes its 93 production hits, puts the six
 block on its crate root and flips its row in `scripts/check-crate-layers.sh` from
 `pending` to `deny`.
 
-The work starts from `origin/dev` at `7163bdd1da`.
+The work starts from `origin/dev` at `8ba4fef4e8`.
 
 ## Inherited decisions (settled in the predecessor's grill, not reopened here)
 
@@ -83,7 +83,7 @@ The work starts from `origin/dev` at `7163bdd1da`.
 
 ## Measured starting point
 
-Clippy on `origin/dev` `7163bdd1da`, `-p reprise-gnome --bins`, six lints at warn,
+Clippy on `origin/dev` `8ba4fef4e8`, `-p reprise-gnome --bins`, six lints at warn,
 deduped by file/line/lint: **97** = 93 in `src` + 4 in `build.rs`. `--all-features`
 adds nothing. No existing `#[allow]`/`#[expect]` of the six lints anywhere in the crate.
 

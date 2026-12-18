@@ -68,7 +68,7 @@ shared_view=crates/reprise-view/src
 # into `reprise-view::{shadow_tone,ground_tint}` — the shadow's tone per pixel
 # at a fixed OKLab lightness, and the ground's tint at the stylesheet ground's
 # own luminance, so the colour rule exists once for every frontend: +133 lines.
-view_floor=2659
+view_floor=2673
 
 echo "== Frontend thinness =="
 
@@ -89,11 +89,31 @@ echo "== Frontend thinness =="
 # Quick Open names `ActionOutcome::NoConnectionRetry` in its radio dispatch, as
 # the radio view does. The pattern's bare `Connection` counts that variant name,
 # not a database handle: rusqlite rises by one without any new Db access.
+# Last.fm's removal deleted `preference_lastfm.rs`, its keyring handling and
+# the Last.fm half of `preference_dependencies.rs`, and the single ListenBrainz
+# status row replaced the connect/test/disconnect rows: rusqlite drops by
+# twenty-seven, from 115 to 88 (the count is `ConnectionStatus` names).
+# The ListenBrainz scrobbling loop was split out of `scrobble_runtime.rs` into
+# `scrobble_worker.rs` to keep both files under the 800-line cap; it is the
+# same loop, so workers rise by that one file.
+# The refused-listen quarantine (#1535) moved the flush out of
+# `scrobble_worker.rs` into `scrobble_flush.rs`; the reshaped worker names
+# one rusqlite-counted identifier fewer: rusqlite goes from 88 to 87.
+# The set-aside listens row (#1548) keeps its count through "Connecting…" and
+# names that status twice in the row model: rusqlite rises by two, both of them
+# `ConnectionStatus` names, not database access.
+# The rusqlite pattern was corrected: bare `Connection` matched as a substring,
+# so it also counted `ConnectionStatus`, `NoConnectionRetry` and the "Connection
+# error" string literal, none of them database access. It now matches
+# `Connection` only as a whole word that is not opening a string literal.
+# Counts before and after this correction are not comparable: 89 became 46, all
+# of the difference being those false matches (40 `ConnectionStatus`, 2
+# `NoConnectionRetry`, 1 literal); the 46 left are all `rusqlite::` paths.
 declare -A budget=(
-  [rusqlite]=115
+  [rusqlite]=46
   [filesystem]=13
   [threads]=14
-  [workers]=7
+  [workers]=8
 )
 
 # Prints the frontend's *production* lines as `path:line:code`.
@@ -169,7 +189,7 @@ check_ban() {
   fi
 }
 
-check_budget rusqlite 'rusqlite::|use rusqlite|params!|\.prepare\(|\.query_row\(|Connection'
+check_budget rusqlite 'rusqlite::|use rusqlite|params!|\.prepare\(|\.query_row\(|(^|[^"[:alnum:]_])Connection\b'
 check_ban db_handle_access '\.conn\('
 check_budget filesystem 'std::fs::|use std::fs|File::open|File::create|create_dir|remove_file'
 check_budget threads 'thread::spawn|thread::Builder'
@@ -278,7 +298,6 @@ crates/reprise-gnome/src/ui/stats/stats_songs_card.rs:4
 crates/reprise-gnome/src/ui/stats/stats_view.rs:3
 crates/reprise-gnome/src/ui/table_selection/anchor.rs:3
 crates/reprise-gnome/src/ui/tag_edit/tag_editor.rs:1
-crates/reprise-mcp/tests/common/mod.rs:1
 ALLOWLIST
 )
 

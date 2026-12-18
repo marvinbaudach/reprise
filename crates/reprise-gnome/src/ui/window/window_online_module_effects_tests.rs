@@ -98,6 +98,82 @@ fn an_unrelated_module_toggle_does_not_refresh_online_source_views() {
 
 #[test]
 #[ignore = "requires a display; run via xvfb-run"]
+fn net_1a_an_external_online_sources_switch_change_refreshes_the_running_runtimes() {
+    let _main_context = crate::ui::test_main_context::lock_main_context();
+    let handles = build_online_module_handles();
+    let refreshes = Rc::new(Cell::new(0));
+    handles.preferences.set_on_online_module_state_changed({
+        let refreshes = refreshes.clone();
+        move || refreshes.set(refreshes.get() + 1)
+    });
+    // The production wiring excludes this process's own writes, and an
+    // in-process second connection shares that token, so the test starts the
+    // same wiring with nothing excluded: the second connection then stands in
+    // for the other process, as in the `ext_1a_` test.
+    let db_path = handles
+        .preferences
+        .conn
+        .path()
+        .expect("file-backed test database")
+        .to_path_buf();
+    super::window_runtime_wiring::external_changes_wiring::start_external_changes_refresh(
+        &db_path,
+        &handles.track_list,
+        &handles.sidebar,
+        &handles.device_sync,
+        &handles.preferences,
+        None,
+    );
+
+    // The write another process makes: straight to the shared database, with
+    // no in-app toggle and so no `refresh_online_module_state` of its own.
+    let second = reprise_core::db::Db::open_migrated(Some(&db_path)).expect("second connection");
+    reprise_core::online_sources::set_enabled(&second, false).expect("foreign write");
+
+    // The notifier may poll (8s windows) on a host without inotify budget.
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(10);
+    let context = gtk4::glib::MainContext::default();
+    while refreshes.get() == 0 {
+        while context.iteration(false) {}
+        assert!(
+            std::time::Instant::now() < deadline,
+            "the foreign switch write did not reach the online-source views within 10s"
+        );
+        std::thread::sleep(std::time::Duration::from_millis(50));
+    }
+    assert_eq!(refreshes.get(), 1, "one external change, one refresh");
+}
+
+#[test]
+#[ignore = "requires a display; run via xvfb-run"]
+fn net_1a_a_flip_of_the_online_switch_reaches_every_installed_listener() {
+    let _main_context = crate::ui::test_main_context::lock_main_context();
+    let handles = build_online_module_handles();
+    handles
+        .preferences
+        .set_online_sources_enabled(true)
+        .expect("enable online sources");
+    let first = Rc::new(Cell::new(0));
+    let second = Rc::new(Cell::new(0));
+    handles.preferences.set_on_online_module_state_changed({
+        let first = first.clone();
+        move || first.set(first.get() + 1)
+    });
+    handles.preferences.add_on_online_module_state_changed({
+        let second = second.clone();
+        move || second.set(second.get() + 1)
+    });
+
+    handles
+        .preferences
+        .set_online_sources_enabled(false)
+        .expect("disable online sources");
+
+    assert_eq!((first.get(), second.get()), (1, 1));
+}
+
+#[test]
+#[ignore = "requires a display; run via xvfb-run"]
 fn net_5_enabling_artwork_through_preferences_starts_the_wired_cover_pass() {
     let _main_context = crate::ui::test_main_context::lock_main_context();
     let handles = build_online_module_handles();

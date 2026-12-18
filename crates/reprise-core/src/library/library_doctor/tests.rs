@@ -11,6 +11,8 @@ use crate::fingerprint::FingerprintBackend;
 mod album_grouping_tests;
 #[path = "guard_rail_scan_tests.rs"]
 mod guard_rail_scan_tests;
+#[path = "online_gate_scan_tests.rs"]
+mod online_gate_scan_tests;
 #[path = "phase_scan_tests.rs"]
 mod phase_scan_tests;
 #[path = "reuse_scan_tests.rs"]
@@ -18,8 +20,14 @@ mod reuse_scan_tests;
 #[path = "typographic_scan_tests.rs"]
 mod typographic_scan_tests;
 
+/// A migrated in-memory database with the global online-sources gate open
+/// (`NET-1a`): most scans below drive a fake remote resolver, which the gate
+/// otherwise keeps out of the scan. `online_gate_scan_tests` opens its own
+/// database to test the shut gate.
 fn migrated_connection() -> crate::db::Db {
-    crate::db::Db::open_in_memory().unwrap()
+    let db = crate::db::Db::open_in_memory().unwrap();
+    crate::online_sources::set_enabled(&db, true).unwrap();
+    db
 }
 
 fn fixture_copy(dir: &Path, name: &str) -> PathBuf {

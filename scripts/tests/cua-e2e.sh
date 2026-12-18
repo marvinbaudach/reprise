@@ -29,6 +29,7 @@ for pattern in \
   'cua_common_stop_driver' \
   'XDG_DATA_HOME=' \
   'XDG_CACHE_HOME=' \
+  'XDG_STATE_HOME="$root_profile/state"' \
   'GDK_BACKEND=x11' \
   'WAYLAND_DISPLAY=' \
   'REPRISE_AUDIO_SINK=fakesink'
@@ -244,16 +245,11 @@ for pattern in \
   'start_scrobbling_keyring' \
   'start_scrobbling_api' \
   'REPRISE_SMOKE_LISTENBRAINZ_API_ROOT=' \
-  'REPRISE_SMOKE_LASTFM_API_ROOT=' \
-  'REPRISE_SMOKE_LASTFM_AUTH_ROOT=' \
   'ListenBrainz connected after restart' \
-  'Last.fm connected after restart' \
   'Reprise Smoke Track' \
-  'Reprise Last.fm Smoke Track' \
-  'ListenBrainz disconnected after restart' \
-  'Last.fm disconnected after restart'; do
+  'ListenBrainz disconnected after restart'; do
   if ! rg --quiet --fixed-strings "$pattern" "$scrobbling_runner"; then
-    echo "$scrobbling_runner must cover the provider lifecycle: $pattern" >&2
+    echo "$scrobbling_runner must cover the ListenBrainz lifecycle: $pattern" >&2
     exit 1
   fi
 done
@@ -451,7 +447,7 @@ for pattern in \
   'cua_hotkey_focused "$pid" "$window_id" acc-device-close ctrl w' \
   'cua_hotkey_focused "$pid" "$window_id" acc-preferences-open ctrl comma' \
   'cua_hotkey "$pid" "$window_id" acc-stats-return alt left' \
-  'assert_snapshot_absent "$CUA_E2E_OUT_DIR/acc-compact-open-after.json" "Search all fields"' \
+  'assert_snapshot_absent "$CUA_E2E_OUT_DIR/acc-compact-open-after.json" "Show search"' \
   'assert_snapshot_contains "$CUA_E2E_OUT_DIR/acc-compact-close-after.json" Title'; do
   if ! rg --quiet --fixed-strings "$pattern" "$keyboard_runner"; then
     echo "$keyboard_runner must preserve playback while traversing later surfaces: $pattern" >&2
@@ -543,7 +539,7 @@ case "$tool" in
         index=3
         ;;
       3)
-        label="Search all fields"
+        label="Show search"
         index=4
         ;;
       4|5)
@@ -681,7 +677,7 @@ assert_snapshot_contains \
   "$CUA_E2E_OUT_DIR/fresh-install-skip-after.json" \
   "No music yet"
 
-cua_click_label 42 7 "Search all fields" "populated-search-toggle"
+cua_click_label 42 7 "Show search" "populated-search-toggle"
 cua_type_text_label 42 7 "Search all fields" "nomatch" "populated-search"
 assert_snapshot_contains \
   "$CUA_E2E_OUT_DIR/populated-search-after.json" \

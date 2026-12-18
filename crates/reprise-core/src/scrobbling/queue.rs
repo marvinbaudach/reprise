@@ -5,33 +5,39 @@ use rusqlite::params;
 use super::{Listen, QueueError};
 
 const LISTENBRAINZ_BATCH_LIMIT: usize = 1_000;
-const LASTFM_BATCH_LIMIT: usize = 50;
 
+/// Retired with Last.fm support (2026-12). The table and the counter key stay
+/// in every installed database, because rows a Last.fm outbox still held cannot
+/// be rebuilt from `listen_events`; nothing reads or writes them any more.
+/// Only the guard test below reads them; production code must not.
+#[cfg(test)]
+const RETIRED_LASTFM_QUEUE_TABLE: &str = "lastfm_queue";
+#[cfg(test)]
+const RETIRED_LASTFM_SUBMITTED_KEY: &str = "scrobble.submitted.lastfm";
+
+/// The scrobbling services Reprise can queue for. Kept as an enum so the
+/// queue functions name their destination explicitly.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ScrobbleProvider {
     ListenBrainz,
-    LastFm,
 }
 
 impl ScrobbleProvider {
     fn table(self) -> &'static str {
         match self {
             Self::ListenBrainz => "listenbrainz_queue",
-            Self::LastFm => "lastfm_queue",
         }
     }
 
     fn batch_limit(self) -> usize {
         match self {
             Self::ListenBrainz => LISTENBRAINZ_BATCH_LIMIT,
-            Self::LastFm => LASTFM_BATCH_LIMIT,
         }
     }
 
     fn submitted_key(self) -> &'static str {
         match self {
             Self::ListenBrainz => "scrobble.submitted.listenbrainz",
-            Self::LastFm => "scrobble.submitted.lastfm",
         }
     }
 }
@@ -80,7 +86,7 @@ pub fn pending_for(
     }
     let sql = format!(
         "SELECT id, listened_at, artist_name, track_name, release_name, duration_ms \
-         FROM {} ORDER BY id ASC LIMIT ?1",
+         FROM {} WHERE quarantined_at IS NULL ORDER BY id ASC LIMIT ?1",
         provider.table()
     );
     let mut statement = conn.prepare(&sql)?;
@@ -98,6 +104,60 @@ pub fn pending_for(
     })?;
     rows.collect::<Result<Vec<_>, _>>()
         .map_err(QueueError::from)
+}
+
+/// Sets a listen the service refused aside. The row stays in the table, so
+/// nothing is lost, but [`pending_for`] no longer returns it and
+/// [`pending_count_for`] no longer counts it. Quarantining twice keeps the
+/// first time.
+pub fn quarantine_for(
+    db: &crate::db::Db,
+    provider: ScrobbleProvider,
+    id: i64,
+) -> Result<(), QueueError> {
+    let sql = format!(
+        "UPDATE {} SET quarantined_at = CAST(strftime('%s', 'now') AS INTEGER) \
+         WHERE id = ?1 AND quarantined_at IS NULL",
+        provider.table()
+    );
+    db.conn().execute(&sql, params![id])?;
+    Ok(())
+}
+
+/// Returns how many listens are set aside because the service refused them.
+pub fn quarantined_count_for(
+    db: &crate::db::Db,
+    provider: ScrobbleProvider,
+) -> Result<usize, QueueError> {
+    let sql = format!(
+        "SELECT COUNT(*) FROM {} WHERE quarantined_at IS NOT NULL",
+        provider.table()
+    );
+    let count: i64 = db.conn().query_row(&sql, [], |row| row.get(0))?;
+    usize::try_from(count).map_err(|_| QueueError::InvalidCount)
+}
+
+/// Puts every listen that was set aside back into the queue for one more
+/// attempt, and returns their ids, oldest first. The order is unchanged, so the
+/// next drain submits them oldest first; whether the service refuses any of
+/// them again is for that drain to decide, which is why the caller needs the
+/// ids.
+pub fn release_quarantined_for(
+    db: &crate::db::Db,
+    provider: ScrobbleProvider,
+) -> Result<Vec<i64>, QueueError> {
+    let table = provider.table();
+    let transaction = db.conn().unchecked_transaction()?;
+    let ids = {
+        let sql = format!("SELECT id FROM {table} WHERE quarantined_at IS NOT NULL ORDER BY id");
+        let mut statement = transaction.prepare(&sql)?;
+        let rows = statement.query_map([], |row| row.get::<_, i64>(0))?;
+        rows.collect::<Result<Vec<_>, _>>()?
+    };
+    let sql = format!("UPDATE {table} SET quarantined_at = NULL WHERE quarantined_at IS NOT NULL");
+    transaction.execute(&sql, [])?;
+    transaction.commit()?;
+    Ok(ids)
 }
 
 pub fn acknowledge_for(
@@ -166,7 +226,10 @@ pub fn pending_count_for(
     provider: ScrobbleProvider,
 ) -> Result<usize, QueueError> {
     let conn = db.conn();
-    let sql = format!("SELECT COUNT(*) FROM {}", provider.table());
+    let sql = format!(
+        "SELECT COUNT(*) FROM {} WHERE quarantined_at IS NULL",
+        provider.table()
+    );
     let count: i64 = conn.query_row(&sql, [], |row| row.get(0))?;
     usize::try_from(count).map_err(|_| QueueError::InvalidCount)
 }
@@ -194,107 +257,45 @@ mod tests {
     }
 
     #[test]
-    fn provider_queues_are_isolated_for_pending_and_count() {
+    fn the_retired_lastfm_outbox_stays_in_the_schema_untouched() {
         let conn = conn();
-        enqueue_for(&conn, ScrobbleProvider::ListenBrainz, &listen(1)).unwrap();
-        enqueue_for(&conn, ScrobbleProvider::LastFm, &listen(2)).unwrap();
-        assert_eq!(
-            pending_count_for(&conn, ScrobbleProvider::ListenBrainz).unwrap(),
-            1
-        );
-        assert_eq!(
-            pending_count_for(&conn, ScrobbleProvider::LastFm).unwrap(),
-            1
-        );
-        assert_eq!(
-            pending_for(&conn, ScrobbleProvider::ListenBrainz, 10).unwrap()[0].listened_at,
-            1
-        );
-        assert_eq!(
-            pending_for(&conn, ScrobbleProvider::LastFm, 10).unwrap()[0].listened_at,
-            2
-        );
-    }
+        let inner = conn.conn();
+        let table_exists: bool = inner
+            .query_row(
+                "SELECT EXISTS(SELECT 1 FROM sqlite_master WHERE type='table' AND name=?1)",
+                params![RETIRED_LASTFM_QUEUE_TABLE],
+                |row| row.get(0),
+            )
+            .unwrap();
+        assert!(table_exists, "dropping it would lose undeliverable rows");
 
-    #[test]
-    fn lastfm_pending_is_fifo_and_clamped_to_fifty() {
-        let conn = conn();
-        for timestamp in 0..55 {
-            enqueue_for(&conn, ScrobbleProvider::LastFm, &listen(timestamp)).unwrap();
-        }
-        let pending = pending_for(&conn, ScrobbleProvider::LastFm, usize::MAX).unwrap();
-        assert_eq!(pending.len(), 50);
-        assert_eq!(pending.first().unwrap().listened_at, 0);
-        assert_eq!(pending.last().unwrap().listened_at, 49);
-    }
-
-    #[test]
-    fn provider_acknowledge_deletes_only_matching_rows() {
-        let conn = conn();
-        let listenbrainz = enqueue_for(&conn, ScrobbleProvider::ListenBrainz, &listen(1)).unwrap();
-        let lastfm = enqueue_for(&conn, ScrobbleProvider::LastFm, &listen(2)).unwrap();
-        acknowledge_for(&conn, ScrobbleProvider::LastFm, &[lastfm]).unwrap();
+        // Queueing, draining and clearing never touch it or its counter.
+        let id = enqueue_for(&conn, ScrobbleProvider::ListenBrainz, &listen(1)).unwrap();
+        acknowledge_for(&conn, ScrobbleProvider::ListenBrainz, &[id]).unwrap();
+        clear_pending_for(&conn, ScrobbleProvider::ListenBrainz).unwrap();
+        let retired_rows: i64 = inner
+            .query_row(
+                &format!("SELECT COUNT(*) FROM {RETIRED_LASTFM_QUEUE_TABLE}"),
+                [],
+                |row| row.get(0),
+            )
+            .unwrap();
+        assert_eq!(retired_rows, 0);
         assert_eq!(
-            pending_count_for(&conn, ScrobbleProvider::LastFm).unwrap(),
-            0
-        );
-        assert_eq!(
-            pending_for(&conn, ScrobbleProvider::ListenBrainz, 10).unwrap()[0].id,
-            Some(listenbrainz)
-        );
-    }
-
-    #[test]
-    fn clear_removes_only_the_selected_provider() {
-        let conn = conn();
-        enqueue_for(&conn, ScrobbleProvider::ListenBrainz, &listen(1)).unwrap();
-        enqueue_for(&conn, ScrobbleProvider::LastFm, &listen(2)).unwrap();
-        assert_eq!(
-            clear_pending_for(&conn, ScrobbleProvider::LastFm).unwrap(),
-            1
-        );
-        assert_eq!(
-            pending_count_for(&conn, ScrobbleProvider::ListenBrainz).unwrap(),
-            1
-        );
-    }
-
-    #[test]
-    fn lastfm_queue_survives_database_reopen() {
-        let temp = tempfile::tempdir().unwrap();
-        let path = temp.path().join("reprise.db");
-        {
-            let conn = crate::db::Db::open_migrated(Some(&path)).unwrap();
-            enqueue_for(&conn, ScrobbleProvider::LastFm, &listen(7)).unwrap();
-        }
-        let conn = crate::db::Db::open_migrated(Some(&path)).unwrap();
-        assert_eq!(
-            pending_for(&conn, ScrobbleProvider::LastFm, 10).unwrap()[0].listened_at,
-            7
-        );
-    }
-
-    #[test]
-    fn lastfm_queue_rejects_blank_required_metadata() {
-        let conn = conn();
-        let mut invalid = listen(1);
-        invalid.track.track_name = " ".to_string();
-        assert!(enqueue_for(&conn, ScrobbleProvider::LastFm, &invalid).is_err());
-        assert_eq!(
-            pending_count_for(&conn, ScrobbleProvider::LastFm).unwrap(),
-            0
+            crate::library::settings::get_setting(&conn, RETIRED_LASTFM_SUBMITTED_KEY).unwrap(),
+            None
         );
     }
 
     #[test]
     fn zero_pending_limit_returns_no_rows_without_deleting_them() {
         let conn = conn();
-        enqueue_for(&conn, ScrobbleProvider::LastFm, &listen(1)).unwrap();
-        assert!(pending_for(&conn, ScrobbleProvider::LastFm, 0)
+        enqueue_for(&conn, ScrobbleProvider::ListenBrainz, &listen(1)).unwrap();
+        assert!(pending_for(&conn, ScrobbleProvider::ListenBrainz, 0)
             .unwrap()
             .is_empty());
         assert_eq!(
-            pending_count_for(&conn, ScrobbleProvider::LastFm).unwrap(),
+            pending_count_for(&conn, ScrobbleProvider::ListenBrainz).unwrap(),
             1
         );
     }
@@ -303,28 +304,109 @@ mod tests {
     fn acknowledge_increments_submitted_counter_atomically() {
         let conn = conn();
         assert_eq!(
-            submitted_count_for(&conn, ScrobbleProvider::LastFm).unwrap(),
-            0
-        );
-        let id1 = enqueue_for(&conn, ScrobbleProvider::LastFm, &listen(1)).unwrap();
-        let id2 = enqueue_for(&conn, ScrobbleProvider::LastFm, &listen(2)).unwrap();
-        acknowledge_for(&conn, ScrobbleProvider::LastFm, &[id1, id2]).unwrap();
-        assert_eq!(
-            submitted_count_for(&conn, ScrobbleProvider::LastFm).unwrap(),
-            2
-        );
-        // Counter is cumulative: a second acknowledge adds to the total.
-        let id3 = enqueue_for(&conn, ScrobbleProvider::LastFm, &listen(3)).unwrap();
-        acknowledge_for(&conn, ScrobbleProvider::LastFm, &[id3]).unwrap();
-        assert_eq!(
-            submitted_count_for(&conn, ScrobbleProvider::LastFm).unwrap(),
-            3
-        );
-        // Provider counters are isolated.
-        assert_eq!(
             submitted_count_for(&conn, ScrobbleProvider::ListenBrainz).unwrap(),
             0
         );
+        let id1 = enqueue_for(&conn, ScrobbleProvider::ListenBrainz, &listen(1)).unwrap();
+        let id2 = enqueue_for(&conn, ScrobbleProvider::ListenBrainz, &listen(2)).unwrap();
+        acknowledge_for(&conn, ScrobbleProvider::ListenBrainz, &[id1, id2]).unwrap();
+        assert_eq!(
+            submitted_count_for(&conn, ScrobbleProvider::ListenBrainz).unwrap(),
+            2
+        );
+        // Counter is cumulative: a second acknowledge adds to the total.
+        let id3 = enqueue_for(&conn, ScrobbleProvider::ListenBrainz, &listen(3)).unwrap();
+        acknowledge_for(&conn, ScrobbleProvider::ListenBrainz, &[id3]).unwrap();
+        assert_eq!(
+            submitted_count_for(&conn, ScrobbleProvider::ListenBrainz).unwrap(),
+            3
+        );
+    }
+
+    #[test]
+    fn a_quarantined_listen_is_kept_but_neither_pending_nor_counted() {
+        let conn = conn();
+        let provider = ScrobbleProvider::ListenBrainz;
+        let first = enqueue_for(&conn, provider, &listen(1)).unwrap();
+        let refused = enqueue_for(&conn, provider, &listen(2)).unwrap();
+        let third = enqueue_for(&conn, provider, &listen(3)).unwrap();
+
+        quarantine_for(&conn, provider, refused).unwrap();
+
+        let pending_ids = pending_for(&conn, provider, 10)
+            .unwrap()
+            .iter()
+            .map(|item| item.id)
+            .collect::<Vec<_>>();
+        assert_eq!(pending_ids, vec![Some(first), Some(third)]);
+        assert_eq!(pending_count_for(&conn, provider).unwrap(), 2);
+        assert_eq!(quarantined_count_for(&conn, provider).unwrap(), 1);
+        let kept: i64 = conn
+            .conn()
+            .query_row("SELECT COUNT(*) FROM listenbrainz_queue", [], |row| {
+                row.get(0)
+            })
+            .unwrap();
+        assert_eq!(kept, 3);
+    }
+
+    #[test]
+    fn quarantining_twice_keeps_the_first_time() {
+        let conn = conn();
+        let provider = ScrobbleProvider::ListenBrainz;
+        let id = enqueue_for(&conn, provider, &listen(1)).unwrap();
+        quarantine_for(&conn, provider, id).unwrap();
+        conn.conn()
+            .execute("UPDATE listenbrainz_queue SET quarantined_at = 7", [])
+            .unwrap();
+
+        quarantine_for(&conn, provider, id).unwrap();
+
+        let at: i64 = conn
+            .conn()
+            .query_row("SELECT quarantined_at FROM listenbrainz_queue", [], |row| {
+                row.get(0)
+            })
+            .unwrap();
+        assert_eq!(at, 7);
+    }
+
+    #[test]
+    fn releasing_set_aside_listens_returns_them_to_the_queue_in_order() {
+        let conn = conn();
+        let provider = ScrobbleProvider::ListenBrainz;
+        let first = enqueue_for(&conn, provider, &listen(1)).unwrap();
+        let second = enqueue_for(&conn, provider, &listen(2)).unwrap();
+        let third = enqueue_for(&conn, provider, &listen(3)).unwrap();
+        quarantine_for(&conn, provider, first).unwrap();
+        quarantine_for(&conn, provider, third).unwrap();
+
+        assert_eq!(
+            release_quarantined_for(&conn, provider).unwrap(),
+            vec![first, third]
+        );
+
+        assert_eq!(quarantined_count_for(&conn, provider).unwrap(), 0);
+        assert_eq!(pending_count_for(&conn, provider).unwrap(), 3);
+        let pending_ids = pending_for(&conn, provider, 10)
+            .unwrap()
+            .iter()
+            .map(|item| item.id)
+            .collect::<Vec<_>>();
+        assert_eq!(pending_ids, vec![Some(first), Some(second), Some(third)]);
+        assert!(release_quarantined_for(&conn, provider).unwrap().is_empty());
+    }
+
+    #[test]
+    fn disconnect_clears_quarantined_listens_with_the_rest() {
+        let conn = conn();
+        let provider = ScrobbleProvider::ListenBrainz;
+        enqueue_for(&conn, provider, &listen(1)).unwrap();
+        let refused = enqueue_for(&conn, provider, &listen(2)).unwrap();
+        quarantine_for(&conn, provider, refused).unwrap();
+
+        assert_eq!(clear_pending_for(&conn, provider).unwrap(), 2);
+        assert_eq!(quarantined_count_for(&conn, provider).unwrap(), 0);
     }
 
     #[test]

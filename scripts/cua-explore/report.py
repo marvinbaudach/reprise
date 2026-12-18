@@ -345,7 +345,8 @@ class RunReport:
                     f"{item.get('candidates')} "
                     f"(cap {item.get('limit_per_section')}, "
                     f"{item.get('skipped_budget')} left to budget, "
-                    f"{item.get('skipped_without_geometry')} without geometry)"
+                    f"{item.get('skipped_without_geometry')} without geometry, "
+                    f"{item.get('skipped_vanished', 0)} vanished before the hover)"
                 )
             lines.append("")
         measurements = summary.get("geometry_measurements") or []

@@ -26,7 +26,7 @@ run_library_doctor_scenario() {
 
   start_scenario_app \
     library-doctor "$fixture_dir" "" "$CUA_E2E_KEYBOARD_QUIT_DELAY_SECS"
-  wait_for_label "$APP_PID" "$WINDOW_ID" "Search all fields" doctor-library >/dev/null
+  wait_for_label "$APP_PID" "$WINDOW_ID" "Show search" doctor-library >/dev/null
 
   cua_activate_main_menu_item \
     "$APP_PID" "$WINDOW_ID" "Library Doctor" doctor-entry
@@ -40,7 +40,7 @@ run_library_doctor_scenario() {
   cua_click_window_point \
     "$APP_PID" "$WINDOW_ID" 110 115 browse-3-sidebar-escapes-doctor
   root_path=$(wait_for_label \
-    "$APP_PID" "$WINDOW_ID" "Search all fields" browse-3-library-restored)
+    "$APP_PID" "$WINDOW_ID" "Show search" browse-3-library-restored)
   assert_snapshot_absent "$root_path" "Run Scan Now"
   cua_activate_main_menu_item \
     "$APP_PID" "$WINDOW_ID" "Library Doctor" browse-3-doctor-reopen

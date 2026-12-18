@@ -56,6 +56,9 @@ fn any_online_module_enabled(tx: &rusqlite::Transaction<'_>) -> Result<bool, rus
             LEGACY_COVER_DOWNLOAD_KEY,
             LEGACY_ARTIST_PORTRAITS_KEY,
             LEGACY_SOURCE_IMAGES_KEY,
+            // Not a module any more, but a database that predates this gate and
+            // used only Last.fm still counts as a prior online user.
+            crate::modules::RETIRED_LASTFM_ENABLED_KEY,
         ]
         .into_iter()
         .map(str::to_owned),

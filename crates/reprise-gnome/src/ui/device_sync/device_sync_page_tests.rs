@@ -631,6 +631,8 @@ mod display_tests;
 
 #[path = "device_sync_page_external_changes_display_tests.rs"]
 mod external_changes_display_tests;
+#[path = "device_sync_page_first_sync_display_tests.rs"]
+mod first_sync_display_tests;
 
 #[path = "device_sync_playlist_rows_display_tests.rs"]
 mod playlist_rows_display_tests;

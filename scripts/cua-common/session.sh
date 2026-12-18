@@ -62,11 +62,16 @@ cua_common_start_driver() {
   local log_prefix
   log_prefix=$(basename "$socket_path" -cua-driver.sock)
 
-  /usr/lib/at-spi-bus-launcher \
-    --launch-immediately --a11y=1 --screen-reader=1 \
+  # at-spi2-core 2.62 aborts on --a11y=1 and --screen-reader=1, so the status
+  # is set on the bus after the launcher is up.
+  /usr/lib/at-spi-bus-launcher --launch-immediately \
     >"$output_dir/$log_prefix-at-spi.log" 2>&1 &
   CUA_COMMON_ATSPI_PID=$!
   sleep 0.3
+  gdbus call --session --dest org.a11y.Bus --object-path /org/a11y/bus \
+    --method org.freedesktop.DBus.Properties.Set \
+    org.a11y.Status IsEnabled '<true>' \
+    >>"$output_dir/$log_prefix-at-spi.log" 2>&1
 
   /usr/lib/at-spi2-registryd \
     >"$output_dir/$log_prefix-at-spi-registryd.log" 2>&1 &
@@ -171,7 +176,7 @@ cua_common_exec_private() {
   shift 2
 
   mkdir -m 700 "$runtime_dir"
-  mkdir -p "$root_profile/data" "$root_profile/cache" "$root_profile/config"
+  mkdir -p "$root_profile/data" "$root_profile/cache" "$root_profile/config" "$root_profile/state"
   # There is no keyring in the private session, but the desktop portal still
   # asks for one. Without these stubs the bus waits out its activation timeout
   # (measured 25s on a developer host, 120s under the default
@@ -195,6 +200,7 @@ cua_common_exec_private() {
     XDG_DATA_HOME="$root_profile/data" \
     XDG_CACHE_HOME="$root_profile/cache" \
     XDG_CONFIG_HOME="$root_profile/config" \
+    XDG_STATE_HOME="$root_profile/state" \
     GDK_BACKEND=x11 \
     WAYLAND_DISPLAY= \
     GTK_A11Y=atspi \

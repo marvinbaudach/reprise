@@ -57,6 +57,7 @@ fn external_changes_refreshes_the_switched_mapped_device_page_playlist_card() {
             sidebar: true,
             track_list: true,
             conversion: false,
+            online_sources: false,
         },
     );
 
@@ -73,6 +74,7 @@ fn external_changes_refreshes_the_switched_mapped_device_page_playlist_card() {
             sidebar: true,
             track_list: true,
             conversion: false,
+            online_sources: false,
         },
     );
     assert!(widget_has_label(&page, "Written while second is mapped"));

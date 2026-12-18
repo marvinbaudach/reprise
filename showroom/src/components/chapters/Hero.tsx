@@ -17,8 +17,8 @@ export function Hero() {
             A music player for GNOME and Android.
           </h1>
           <p className="hero__lead">
-            Your whole library on the desktop and in your pocket, native on both and synced between
-            them.
+            Your library on the desktop and in your pocket, written in Rust, native on both, synced
+            between them.
           </p>
           <div className="hero__actions">
             <a className="action action--primary" href="#film">

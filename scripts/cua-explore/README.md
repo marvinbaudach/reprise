@@ -103,7 +103,10 @@ click therefore goes through `window_pointer_point`, which subtracts the window
 origin exactly once, asserts the point lands inside the target's own rectangle, and
 only then applies `frame_scale`. A point outside its target is a coordinate-space error in the
 harness, not a measurement, so it fails loudly rather than returning a number
-that looks like a finding.
+that looks like a finding. The retained screenshots are the same shrunken pixels, so every
+rectangle compared against them (hover oracle, hover probe, click probe) goes through
+`to_screenshot_rect` with the snapshot's `frame_scale`; an unscaled rectangle
+reported 39 `hover-affordance-missing` errors on 0.73, 37 of which were real hover changes.
 
 Positions are only ever compared where both sides were measured. An element
 whose geometry could not be resolved carries the driver's placeholder frame at
@@ -144,8 +147,11 @@ reserve is the free exploration before the workload starts, one activation per
 reachable section, the checkpoint and the finish, plus a small margin. On the
 recorded snapshot that is 31 distinct targets in 44 actions against a budget of
 220, so the mission budget already covers the surface; `summary.json` records
-`hover_coverage` per section - candidates, reached, and how many were left to
-the budget - so a partial sweep is a stated result and never a silent one.
+`hover_coverage` per section - candidates, reached, how many were left to
+the budget, how many had no measured geometry, and how many vanished from the
+window between being queued and being hovered (`skipped_vanished`; a target that
+is no longer offered is dropped, not sent to the gateway) - so a partial sweep
+is a stated result and never a silent one.
 
 The cursor exclusion box is switched by measurement, not by assumption. Once
 per launch the runner parks the pointer, moves it away and parks it again,
@@ -402,6 +408,11 @@ The rule lives in exactly one place, `ui_vocabulary.py`:
   has actually been observed (`click`, and nothing else across 1020 recorded
   snapshots of the 2026-08-10 night run).
 
+Reprise on cua-driver 0.73 adds `clipboard.*`, `selection.*`, `link.*`, `menu.popup`,
+`navigation.pop`, `tracklist.*`, `podcasts.*`, `radio.*` and `seek.*`: widget-scope GActions on
+headings, labels, the page group, the track list and the position slider, all structural.
+`activate` (a source card's header button) and `clear` (the search box) are invocable.
+
 An **unknown** name counts as invocable — the same choice `ROLE_ALIASES` makes
 for unknown role spellings: visibly wrong beats silently blind. Every unknown
 name is counted in `summary.json` under `unknown_action_names` and raises one
@@ -489,7 +500,7 @@ and a plain `Gtk.Button` both answer `org.freedesktop.DBus.Error.NotSupported`, 
 fault is not in Reprise. The harness now focuses the element with a click, as a user
 does, sends the key without an element address, and records the click as `focus_click`
 in the step response. Typing is the same when the target is not an entry: the
-`Search all fields` toggle that opens the search box has no AT-SPI EditableText, so the
+`Show search` toggle that opens the search box has no AT-SPI EditableText, so the
 driver would fall back to key events and the same `GrabFocus` call. Typing into an
 entry keeps the element-addressed AT-SPI route.
 
@@ -511,6 +522,10 @@ silently missing. Reprise's tree is 600-700 nodes and the walk took 1.0-1.2 s on
 loaded host, so single snapshots lost the `Music` row at random and the run ended with
 `target is not actionable in fresh observation`. The budget is a ceiling, not a delay.
 
+Every `get_window_state` also carries `full_output: true` (`SNAPSHOT_FULL_OUTPUT`). cua-driver 0.73
+answers with a Markdown tree only, capped at 250 nodes, and no `elements` array; `full_output`
+restores the 0.33 response with the 5 000-node walker limit.
+
 The hover sweep's time budget is 2700 s for 220 actions. Each action costs a before
 snapshot, an after snapshot and three settling snapshots; with complete accessibility
 walks those took about 9.5 s per action on a host at load 10-14 (cua-driver 0.33.3),
@@ -524,7 +539,7 @@ The deck runs every mission to a finish instead of aborting. `offline-recovery`,
 `large-library-stress` and `section-search-isolation` reach `mission_complete` on cua-driver 0.34.1
 (every `run-manifest.txt` records the driver version); `first-time-exploration` and
 `hover-affordance-sweep` were last measured on 0.33.3. The reruns on
-2026-10-10 (`dev` at `bfebd274bb` plus this branch, seed 11, release build) ended with all four
+2026-10-10 (`dev` at `f3ce23ddfe` plus this branch, seed 11, release build) ended with all four
 stress workloads complete and both offline workloads complete. Four things stopped them before,
 and all four were in the deck rather than in the app: the sort audit credited five columns for
 24 clicks that all hit one pixel of the header row; the batch audit keyed its scroll anchor on a
@@ -539,12 +554,11 @@ What is still open:
   0.34.0 `Edit tags…` answers `element_bounds_unavailable` and the MPX fallback times out,
   so the plan clicks it by pixel. The other items of that menu are not exercised, and the
   pixel click has not been compared with the driver's own on 0.34.1.
-- Two oracles misfire on the Add filter popover, three times each per run. Both file their
-  finding as an error that blocks the gate (`blocks_gate: true`); the deck itself is advisory
-  (`automatic_gate` is always false) and the mission completes. `misrouted-click` reads the
-  facet name that appears after "Add filter" as a different click, and `invisible-actionable`
-  flags the rows of a scrolled popover list, which the tree reports below the window. Neither
-  is an app finding.
+- `misrouted-click` and `invisible-actionable` used to misfire on the Add filter popover
+  (#1503). Both are fixed in the oracle: a default selection or focus on a control that was
+  not on screen before the click is not a misroute, and an element below the fold of its
+  scroller, or inside a popup, is not outside the window. They are covered by recorded
+  snapshots, not by a rerun of the deck.
 - Ctrl+F did not close the search popover in any of the 2026-10-10 runs, although SEARCH-6
   says it toggles it. That was the app, not the injected key: a real X11 key did not close it
   either, because the window's `<Control>f` accelerator did not fire while the popover's entry
@@ -564,7 +578,7 @@ What is still open:
   text-only button.
 - The sidebar headings (LIBRARY, PLAYLISTS, SMART) and the new-playlist button used to be
   missing from the accessibility tree - from cua-driver's walk and from a plain `Atspi`
-  walk of the same session - although the screenshot drew them. On `bfebd274bb` they are
+  walk of the same session - although the screenshot drew them. On `f3ce23ddfe` they are
   there (`heading "PLAYLISTS"`, `button "New playlist"`, indexed), so the candidate NAV-11
   defect no longer holds on the `large-library-stress` profile. The hover sweep still
   reaches the Playlists section through the playlist the generated profile carries
@@ -646,6 +660,44 @@ four attempts remain in the fault log.
 Each failure is counted in `summary.json → transport_faults` and reported once
 per run as `driver-transport-fault`. The point is the payload: one malformed
 frame killed a 20-minute run on 2026-08-10 and left nothing behind to diagnose.
+
+## Oracle noise the deck filters out (#1503)
+
+None of these changes what a run explores; each stops a harness artefact from reading as an
+app finding. All are proven against recorded snapshots or scripted evidence, none against a
+live app.
+
+- `invisible-actionable` is reported once per element, not per step. A control is outside
+  the window only when no window or popup (`popups`, matched by the element's centre) shows it
+  and it is not merely scrolled below the fold: wholly under the window, within its
+  horizontal extent and inside a scroller (an ancestor that is a `scroll pane` or also holds a
+  `scroll bar`, never the window root), so a dialog's Save button pushed past the bottom is
+  still reported
+  (`oracle_visibility.py`). A control to the side of every surface is still reported.
+- `misrouted-click` counts only controls that were on screen before the click.
+- `row-selection-unobservable` (`info`) replaces `click-no-visible-effect` for one pointer click
+  on a row that offers no action: AT-SPI reports a row's `selected` as null, so the state
+  signature cannot show a selection. A row with an action, or a click over the accessibility
+  route, keeps `click-no-visible-effect`.
+  It also explains a silent wait, so no `missing-waiting-feedback` is added.
+- A wait that expects a status stops as soon as the app logs `tag-edit batch completed` during
+  the activation that precedes it or the waits after it (a line arriving during any other step is
+  discarded)
+  (`completion_log.py`; the log is the app's `app-N.log`), draws no
+  `missing-waiting-feedback`, and counts as the progress probe of the batch audit
+  (`completion_logged` on the trace). The line is a contract with
+  `tag_save_refresh.rs`; a test fails if the source stops emitting it.
+- `main-loop-stall` is attributed to app CPU only beyond what the step's cheapest snapshot
+  cost: the app serves the accessibility walk, so a 1.1-1.4 s snapshot burns about that much
+  CPU itself. A gap whose extra wall time that CPU also accounts for (under the stall threshold left idle)
+  is reported as `snapshot-cost` (`info`); a long gap the CPU cannot explain stays a suspicion, and every stall
+  record carries `snapshot_cpu_ms` and `app_cpu_excess_ms`.
+- One run is one oracle engine and one set of target notes across relaunches, so a name is
+  reported once per run, not once per launch.
+
+Still needing a live app: the stale-token retry that fires but meets a stale token again on a
+live tree, and the scroll sweep that counts 0 pages when the scroll lands after the settle
+window.
 
 ## Oracles that never fire
 

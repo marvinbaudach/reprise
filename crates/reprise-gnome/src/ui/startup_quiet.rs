@@ -25,6 +25,11 @@ pub(crate) struct Deferred<T> {
 }
 
 impl<T> Deferred<T> {
+    /// The value if it has been constructed, without constructing it.
+    pub(crate) fn peek(&self) -> Option<Rc<T>> {
+        self.value.borrow().clone()
+    }
+
     /// Returns the shared value, constructing it synchronously when startup's
     /// automatic quiet-point callback has not done so yet.
     ///

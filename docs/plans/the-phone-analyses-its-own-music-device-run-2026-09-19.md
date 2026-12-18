@@ -1,6 +1,6 @@
 # The phone analyses its own music — device run, 2026-09-19
 
-Build under test: `91b2c576c5` (dev), release x86_64 APK built in the worktree
+Build under test: `4b67c177e2` (dev), release x86_64 APK built in the worktree
 `/home/marvin/Projects/reprise-device-run`, installed on emulator
 `pixel10xl_api37` (API 37, x86_64, started `-no-snapshot`). This is
 cross-check 3 of `docs/plans/the-phone-analyses-its-own-music.md`'s "Verification
@@ -209,7 +209,7 @@ not a measured delta.
 
 ## Re-run of the missing checks (afternoon)
 
-Same build (`91b2c576c5`), same release x86_64 APK — no rebuild — reinstalled
+Same build (`4b67c177e2`), same release x86_64 APK — no rebuild — reinstalled
 onto the same AVD `pixel10xl_api37`, rebooted `-no-snapshot` and `pm clear`ed
 first. The 91 synthetic fixtures from the morning were re-seeded, plus a
 purpose-built fixture per check: synthetic 40 s tones for A1/A2/A4, and, for

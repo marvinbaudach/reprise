@@ -1,9 +1,14 @@
 //! Podcasts source structural styles.
 
 use crate::ui::motion;
+use crate::ui::style::tokens::TRANSITION;
 
 pub(super) fn css() -> String {
-    format!("{HEAD}{sync}{TAIL}", sync = sync_chrome_css())
+    format!(
+        "{HEAD}{hover}{sync}{TAIL}",
+        hover = group_header_hover_css(),
+        sync = sync_chrome_css()
+    )
 }
 
 const HEAD: &str = r#"
@@ -15,6 +20,26 @@ const HEAD: &str = r#"
   border: 1px solid alpha(currentColor, 0.08);
 }
 "#;
+
+/// `POD-29`: the group header answers the pointer with the shared hover tint.
+/// It is a function rather than a raw block because the timing comes from
+/// `ui::style::tokens` (`MOT-1`). A syncing row is excluded: `POD-26` locks it, so a
+/// hover wash would offer a click that does nothing.
+fn group_header_hover_css() -> String {
+    // A `GtkExpander` is `expander-widget > box > title`, not `expander > title`:
+    // the `reprise-podcast-group` class sits on the root, and `title` is one
+    // level below the inner box.
+    format!(
+        r#".reprise-podcast-group:not(.reprise-podcast-group-syncing) > box > title {{
+  border-radius: 11px;
+  transition: background-color {TRANSITION};
+}}
+.reprise-podcast-group:not(.reprise-podcast-group-syncing) > box > title:hover {{
+  background-color: @reprise_hover_bg;
+}}
+"#,
+    )
+}
 
 /// `POD-26`'s loading chrome. It sits between two raw blocks rather than inside
 /// them because its durations are interpolated from `ui::motion`: `MOT-1` keeps

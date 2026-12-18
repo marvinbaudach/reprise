@@ -18,7 +18,7 @@ from batch_audit import (  # noqa: F401 - the names other modules import from he
     selection_marker_pattern,
 )
 from section_handles import section_handle
-from ui_vocabulary import RETRY_WORDS
+from ui_vocabulary import RETRY_WORDS, SEARCH_ENTRY_LABEL, SEARCH_TOGGLE_LABEL
 
 
 def _actions(traces: Sequence[ActionTrace], kind: str) -> list[Mapping[str, Any]]:
@@ -195,6 +195,20 @@ def _audit_filter(
     }
 
 
+def _rows_landed_late(trace: ActionTrace, later: Sequence[ActionTrace]) -> bool:
+    """True when the next observation starts from rows this scroll never showed.
+
+    A scroll's after-state is read after a short settle window, so rows that
+    land later leave `after_rows == before_rows`. The following trace's
+    `before_rows` is the first observation made after that, and nothing else
+    ran in between, so a difference there is the scroll arriving late.
+    """
+
+    if not trace.before_rows or not later or not later[0].before_rows:
+        return False
+    return later[0].before_rows != trace.before_rows
+
+
 def _audit_scroll(workload: Mapping[str, Any], traces: Sequence[ActionTrace]) -> dict[str, Any]:
     required = int(workload.get("pages", 1))
     directions = tuple(str(item) for item in workload.get("directions", []))
@@ -205,12 +219,16 @@ def _audit_scroll(workload: Mapping[str, Any], traces: Sequence[ActionTrace]) ->
         "scroll-jump",
         "scroll-lost-selection",
     }
-    for trace in traces:
+    for index, trace in enumerate(traces):
         action = trace.action
         if action.get("kind") != "scroll":
             continue
         direction = str(action.get("direction", ""))
-        moved = trace.state_changed and trace.before_rows != trace.after_rows
+        # A late landing leaves the scroll's own signature unchanged, so
+        # `state_changed` cannot gate it.
+        moved = (
+            trace.state_changed and trace.before_rows != trace.after_rows
+        ) or _rows_landed_late(trace, traces[index + 1 :])
         clean = not rejected_findings.intersection(trace.finding_codes)
         if (
             direction in totals
@@ -297,7 +315,9 @@ def _audit_section_search(
             None,
         )
         unsupported_results[str(source)] = bool(
-            trace and "Search all fields" not in trace.after_actionable_labels
+            trace
+            and SEARCH_TOGGLE_LABEL not in trace.after_actionable_labels
+            and SEARCH_ENTRY_LABEL not in trace.after_actionable_labels
         )
     return {
         "complete": (
@@ -521,7 +541,8 @@ def _audit_hover_sweep(
         action = trace.action
         if action.get("kind") == "activate" and action.get("target_label") in section_of:
             current_section = section_of[str(action.get("target_label"))]
-            if trace.state_changed:
+            # Activating the page that is already showing changes nothing.
+            if trace.state_changed or str(action.get("target_label")) in trace.after_selected_labels:
                 visited[current_section] = True
             continue
         if action.get("kind") != "hover" or current_section is None:

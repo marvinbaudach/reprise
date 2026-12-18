@@ -44,16 +44,10 @@ pub(in crate::ui) fn controller_with_events(
         reprise_core::scrobbling::ScrobbleProvider::ListenBrainz,
         "ListenBrainz",
     );
-    let lastfm = ScrobbleRuntime::new(
-        test_root.join("lastfm.db"),
-        reprise_core::scrobbling::ScrobbleProvider::LastFm,
-        "Last.fm",
-    );
     let controller = PlayerController::new(
         conn,
         crate::ui::cover_download_worker::setup_for_test(),
         listenbrainz,
-        lastfm,
         PlayerControllerBackends {
             playback,
             playback_events,

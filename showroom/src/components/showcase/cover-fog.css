@@ -1,0 +1,92 @@
+/*
+ * Geometry is a fraction of the capture (1080 x 2404), so every srcset step
+ * lines up. The box runs from under the status bar to just below the artwork,
+ * and the artwork's own rectangle (19.26% / 24.63%, 61.48% wide, 27.62% tall of
+ * the picture) is cut out of it, so the fog lies around the cover and never over
+ * it. In the box's own percentages that hole is 19.26% to 80.74% across and
+ * 38.2% to 96.9% down.
+ */
+.cover-fog {
+  position: absolute;
+  left: 0;
+  top: 6.65%;
+  width: 100%;
+  height: 47.05%;
+  overflow: hidden;
+  pointer-events: none;
+  clip-path: polygon(
+    evenodd,
+    0 0,
+    100% 0,
+    100% 100%,
+    0 100%,
+    0 0,
+    19.26% 38.2%,
+    19.26% 96.9%,
+    80.74% 96.9%,
+    80.74% 38.2%,
+    19.26% 38.2%
+  );
+  mask-image: linear-gradient(transparent, #000 22%, #000 88%, transparent);
+  transition: opacity 700ms ease;
+}
+
+/* The picture fades in once it has arrived; the fog waits for it. */
+.shot-tile[data-loading="true"] .cover-fog {
+  opacity: 0;
+}
+
+.cover-fog__bloom {
+  position: absolute;
+  inset: -30%;
+  mix-blend-mode: screen;
+  animation-duration: 17s;
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+  animation-direction: alternate;
+  animation-play-state: paused;
+}
+
+/* The two colours are the cover's: the teal of its sea and sky, the peach of its horizon. */
+.cover-fog__bloom--sea {
+  background: radial-gradient(ellipse at 24% 62%, rgb(104 172 184 / 0.6), transparent 56%);
+  animation-name: cover-fog-sea;
+  animation-delay: -6s;
+}
+
+.cover-fog__bloom--dawn {
+  background: radial-gradient(ellipse at 76% 34%, rgb(238 172 140 / 0.5), transparent 52%);
+  animation-name: cover-fog-dawn;
+  animation-duration: 23s;
+  animation-delay: -9s;
+}
+
+.cover-fog[data-active="true"] .cover-fog__bloom {
+  animation-play-state: running;
+}
+
+@keyframes cover-fog-sea {
+  from {
+    transform: translate(-12%, 7%) scale(1);
+  }
+
+  to {
+    transform: translate(12%, -7%) scale(1.15);
+  }
+}
+
+@keyframes cover-fog-dawn {
+  from {
+    transform: translate(10%, -6%) scale(1.1);
+  }
+
+  to {
+    transform: translate(-10%, 8%) scale(0.95);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cover-fog .cover-fog__bloom {
+    animation: none;
+  }
+}

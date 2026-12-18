@@ -23,6 +23,7 @@ from hover_geometry import (
     frame_values,
     park_point,
     to_screenshot_point,
+    snapshot_frame_scale,
     to_screenshot_rect,
 )
 from atspi_geometry import GeometryError, resolve_driver_geometry
@@ -264,11 +265,12 @@ def probe_hover(
         )
         measured_frame = _rect(frame)
         target = element_center(frame)
-        rect = to_screenshot_rect(frame, origin)
+        frame_scale = snapshot_frame_scale(before_raw)
+        rect = to_screenshot_rect(frame, origin, frame_scale)
         move(*target)
         _after_raw, after_path = snapshot(f"hover-probe-{method}-after")
-        cursor_size = float(HOVER_CURSOR_EXCLUSION_PX)
-        pointer = to_screenshot_point(target, origin)
+        cursor_size = float(HOVER_CURSOR_EXCLUSION_PX) * frame_scale
+        pointer = to_screenshot_point(target, origin, frame_scale)
         cursor_box = (
             pointer[0] - cursor_size / 2,
             pointer[1] - cursor_size / 2,

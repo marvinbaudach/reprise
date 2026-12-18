@@ -42,8 +42,43 @@ ROLE_ALIASES: Mapping[str, str] = {
 # user affordance - GTK4 puts listitem.scroll-to on every row and cell of a
 # ColumnView, list.select-all on every list, and the win.*/window.*/default.*
 # GActions on the window itself.
-STRUCTURAL_ACTION_PREFIXES = ("listitem.", "list.", "win.", "window.", "default.")
-MEASURED_INVOCABLE_ACTIONS = frozenset({"click"})
+#
+# cua-driver 0.73 (GTK 4.22) exposes more of them, measured over the 2026-12-06
+# run (seed 11, 5 missions): clipboard.*, selection.*, link.* and menu.popup on
+# every heading and label, navigation.pop on the page group, the tracklist.*
+# context-menu GActions on the track list, podcasts.* and radio.* GActions on
+# the source pages' containers and seek.explain-color-scale on the position
+# slider. All are widget-scope GActions that assistive technology may call, not
+# something a user clicks; counting them made the LIBRARY, SMART and PLAYLISTS
+# headings and the position slider look like targets.
+STRUCTURAL_ACTION_PREFIXES = (
+    "listitem.",
+    "list.",
+    "win.",
+    "window.",
+    "default.",
+    "clipboard.",
+    "selection.",
+    "link.",
+    "menu.",
+    "navigation.",
+    "tracklist.",
+    "podcasts.",
+    "radio.",
+    "seek.",
+    # Still reported as unclassified after the 2026-12-06 run: the entry and
+    # editable-label widget actions (`editing.*`, `misc.*`, `text.*`), the stats
+    # songs row's context menu (`song.*`, stats_songs_row_actions.rs) and the
+    # bottom sheet's `sheet.close`. Same kind: widget-scope GActions.
+    "editing.",
+    "misc.",
+    "text.",
+    "song.",
+    "sheet.",
+)
+# `activate` (a source card's header button, and the search box) and `clear`
+# (the search box) were measured on 0.73 next to `click`; each is a real control.
+MEASURED_INVOCABLE_ACTIONS = frozenset({"click", "activate", "clear"})
 
 # Only the spellings that really denote a row - ROLE_ALIASES also carries
 # button, cell and window variants now, and folding those in here would have
@@ -99,7 +134,10 @@ OFFLINE_WORDS = ("offline", "no connection", "needs network", "queued offline")
 RETRY_WORDS = ("retry", "try again")
 # The offline banner headline is SOURCE_OFFLINE; older copy said "No connection".
 OFFLINE_STATUS_WORDS = ("you're offline", "no connection")
+# The search box inside the popover, and the header lens that opens it. They
+# carry different names (ACC-2, issue #1502); the lens used to share the box's.
 SEARCH_ENTRY_LABEL = "Search all fields"
+SEARCH_TOGGLE_LABEL = "Show search"
 
 # Static labels mirrored from sidebar_rebuild.rs and its section headings.
 KNOWN_SECTION_LABELS = (

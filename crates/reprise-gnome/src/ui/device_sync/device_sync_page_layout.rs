@@ -28,6 +28,8 @@ pub(super) struct DeviceDashboard {
     pub(super) content: gtk4::Box,
     /// Holds the externally owned "On this device" section.
     pub(super) on_device: gtk4::Box,
+    /// `MTP-74`: informs, never blocks, before a first sync over foreign music.
+    pub(super) first_sync_notice: adw::Banner,
     pub(super) device_name: gtk4::Button,
     pub(super) connection: gtk4::Label,
     pub(super) device_last_sync: gtk4::Label,
@@ -151,7 +153,14 @@ pub(super) fn build(
     card_pair.append(&profile_card);
     card_pair.append(&changes_card);
 
+    // The notice leads the body, above every transfer control, and stays
+    // inside it: the content column's three sections are a pinned contract.
+    // Invisible until a notice applies: a revealed-false banner still takes a
+    // spacing slot in the body, which would push the playlist card down 24 px.
+    let first_sync_notice = crate::ui::rows::banner("");
+    first_sync_notice.set_visible(false);
     let body = gtk4::Box::new(gtk4::Orientation::Vertical, 24);
+    body.append(&first_sync_notice);
     body.append(playlist_card.root());
     body.append(&card_pair);
 
@@ -191,6 +200,7 @@ pub(super) fn build(
         dock,
         content,
         on_device,
+        first_sync_notice,
         device_name,
         connection,
         device_last_sync,

@@ -328,7 +328,7 @@ fn encoded_tree_document_id(tree_root: &Path) -> Option<&str> {
     (!document_id.is_empty() && !document_id.contains('/')).then_some(document_id)
 }
 
-fn decode_percent(value: &str) -> Option<String> {
+pub(crate) fn decode_percent(value: &str) -> Option<String> {
     let bytes = value.as_bytes();
     let mut decoded = Vec::with_capacity(bytes.len());
     let mut index = 0;

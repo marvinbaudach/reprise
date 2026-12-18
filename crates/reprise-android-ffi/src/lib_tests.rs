@@ -546,7 +546,9 @@ fn configured_saf_tree_scans_with_indeterminate_first_progress_and_lists_tracks(
     assert_eq!(tracks[0].title, "sine.flac");
     assert_eq!(
         probe_calls.load(Ordering::Relaxed),
-        2,
+        // The tree root and the track, plus the two places the scan looks for
+        // a desktop mirror's list (the tree root, and `Reprise` inside it).
+        4,
         "the child cursor's display name must not cost a per-file probe",
     );
     assert!(directory.path().join("reprise.db").is_file());

@@ -70,7 +70,10 @@ SQLite libraries in one process do not see each other's POSIX locks.)
 What writers see during the hold: a commit waits for `DEFAULT_BUSY_TIMEOUT_MS` (5 s) and then
 fails with `SQLITE_BUSY`, as it would behind any long write transaction today. Plays go to the
 play-count journal first and are not lost. The platform kills the process after a full backup
-anyway, which is the larger disruption and already exists.
+anyway, which is the larger disruption and already exists. Measured on 2026-12-06 (#1471, see
+"Process survival after a backup"): that holds in every state, including a foreground app that
+is playing. So the user-visible disruption is the kill, not the write lock. Whether a
+*scheduled* backup ever runs while the app plays is not measured, and it is the open question.
 
 The other included files need no hold of their own. With the database frozen, the play-count
 journal, the listens-back export journal and the queue snapshot can only be *ahead* of the stored
@@ -137,9 +140,20 @@ In `data_extraction_rules.xml` (both sections) and `backup_rules.xml`:
   `VACUUM INTO` a temporary file, backed up in place of the live pair). It would not refuse
   while a long writer is active, so it would remove the refusal this section measures and
   reverse decision 1. Not built or measured.
-- Follow-up, the blocking time: a refused hold keeps the agent blocked for about 35 s (5 s for
-  the best-effort checkpoint, then the 30 s wait) inside the platform's measure pass, a binder
-  call, before it throws.
+- Decision, the blocking time (#1470): the hold stays in **both** passes. A refused hold keeps
+  the agent blocked for about 35 s (5 s for the best-effort checkpoint, then the 30 s wait)
+  inside the platform's measure pass, a binder call, before it throws. That block is accepted;
+  the platform's full-backup agent timeout is 5 minutes (read from `services.jar`, not run).
+  Reasons:
+  1. The measure pass cannot be told from the write pass without reflection on API 37.
+     `FullBackupDataOutput` exposes only `getQuota()` and `getTransportFlags()`, and
+     `BackupAgent.java` builds both from the same arguments in `doFullBackup` and
+     `doMeasureFullBackup`. The measure output's null data sink is visible only through
+     `@hide` members. `onEstimateFullBackupBytes` is `@FlaggedApi` and API 37 only, while
+     `minSdk` is 26.
+  2. A refusal only in the write pass is variant V2 of the abort-path measurement. It reports
+     Success and replaces the stored set with a manifest-only tar, which is worse than refusing
+     in the measure pass.
 
 ## Decisions (grilled with the owner, 2026-12-05)
 
@@ -207,7 +221,9 @@ AVD `pixel10xl_api37` on port 5580, local transport, helpers and the control art
 Run on HEAD `bbffac4c74` (debug APK, x86_64 emulator `pixel10xl_api37`, local transport, a fresh
 install with five tracks). Raw evidence: `~/.cache/reprise-scratch/backup-verify/hold-run/`.
 
-1. **Live process: pass.** Playing, `bmgr backupnow` (same pid before and after). Stored set:
+1. **Live process: pass.** Playing, `bmgr backupnow`. (The run recorded "same pid before and
+   after"; the 2026-12-06 re-measurement says that was a misread, see "Process survival after
+   a backup".) Stored set:
    `reprise.db` 614400 B, `reprise.db-wal` 0 B, `integrity_check` ok on the main file alone,
    all 5 rows with their favourites and play counts. Control (`7d102d3627`): main file 4096 B,
    WAL 1989992 B.
@@ -279,9 +295,9 @@ Mechanism, read from the emulator image's `LocalTransport.apk` and `services.jar
 Not measured: the Google transport (whether it rolls back to the previous archive), the default
 5-minute full-backup agent timeout (`full_backup_agent_timeout_millis` 300000 is read from
 `services.jar`, not run), and a restore from the manifest-only set of V2 (inferred from its
-contents, not run). The agent's host process also died after every good backup in these arms,
-whereas result 1 above kept the same pid; here the app was started with `monkey` and was not
-playing, and the difference is not explained.
+contents, not run). The agent's host process also died after every good backup in these arms.
+Result 1 above recorded the same pid; the 2026-12-06 measurement (#1471) found no run that
+kept its pid and attributes that record to a misread (inference).
 
 Owner decision (2026-12-05): the agent **keeps throwing** `IOException` when the hold cannot be
 taken (decision 2). What changed is what is known about the consequence, not the behaviour: the
@@ -290,6 +306,55 @@ transport, and the local test transport discards it. The throw stays because the
 and copying unheld would replace a good stored set with a possibly inconsistent one exactly when
 a tear is most likely. The comments in `RepriseBackupAgent.kt` and `data_extraction_rules.xml`
 say the same.
+
+### Process survival after a backup (2026-12-06, #1471)
+
+Question: does the app process survive a successful full backup? The abort-path arms said it
+died, result 1 said it did not. Run on an API 37 emulator, local transport only, the APK from
+#1465. 5 arms with 3 repetitions each, plus a cold-process control. Every backup was forced with
+`bmgr backupnow`, and all 18 returned Success. Raw evidence:
+`~/.cache/reprise-scratch/backup-verify/proc-survival-1471/` (`RESULTS.md`, per-run logcat and
+pids).
+
+| Arm | State before the backup | After the backup |
+|---|---|---|
+| A | foreground, playing (foreground service) | killed; restarted ~1 s later with a new pid |
+| B | foreground, idle, started with `am start` | killed, no restart |
+| C | foreground, idle, started with `monkey` | killed, no restart |
+| D | playing, then HOME | killed; restarted ~1 s later with a new pid |
+| E | idle, then HOME | killed, no restart |
+| F | no process (control) | the backup starts one, then kills it |
+
+Measured:
+
+- No run kept its pid: 0 of 18. In every run the pid was already gone when `bmgr` returned.
+- Every run logs `Killing agent host process` and `SIG: 9`; the dead process's exit info is
+  `SIGNALED`, status 9.
+- In A and D `ReprisePlaybackService` is a started service, and the platform logs `Scheduling
+  restart of crashed service ... in 1000ms for start-requested`. A new process with a new pid
+  appears about 1 s after the kill. In B, C and E nothing restarts the process.
+- The restarted process does not resume playback: no media session, no foreground service, and
+  the app window is gone (the top activity is the launcher).
+- How the app was launched (`am start` against `monkey`) and HOME or not made no difference
+  (B against C).
+
+Read, not run: in the emulator image's `services.jar`,
+`BackupAgentConnectionManager.unbindAgent(app, allowKill=true)` calls
+`IActivityManager.killApplicationProcess`, and `PerformFullTransportBackupTask` passes `true` at
+its unbind sites. Nothing on that path looks at process state, which matches the measurement.
+
+Inferred, not measured:
+
+- The "same pid" of result 1 was most likely a misread. That run's own logcat
+  (`hold-run/step1-logcat.txt`) already contains the kill and the service restart.
+- A scheduled backup or the Google transport uses the same `PerformFullTransportBackupTask`
+  path and should kill the same way.
+
+Not measured, and the open question: whether a **scheduled** full backup, as opposed to a forced
+`bmgr backupnow`, ever runs while the app plays. The platform's scheduler may defer apps in the
+foreground. That decides whether a user can lose playback to a nightly backup. Also not measured:
+the Google transport, other API levels, and a backup triggered by the JobScheduler while the
+device is idle or locked.
 
 ## Parallelität
 

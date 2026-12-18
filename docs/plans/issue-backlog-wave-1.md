@@ -15,12 +15,12 @@ turned what remains into numbered tasks. This is the first implementation wave
 against that triage. It carries no new analysis of its own: every task below
 points back at the sweep plan's task number and at the issue it discharges.
 
-**Base for all three strands:** `origin/dev` = `1515487599`.
+**Base for all three strands:** `origin/dev` = `f5ac56bf89`.
 
 Two of the sweep's tasks are deliberately **not** in this wave:
 
 - **#622** (Last.fm bundled credentials) is owned by another session; its work is
-  already on `dev` as `1515487599`. Nothing here touches it.
+  already on `dev` as `f5ac56bf89`. Nothing here touches it.
 - **#475** (`ScrollAdoptionGeometry` → `ListLayout`) is sequenced *after* strand 3
   by the sweep plan's task 13, because both write the same scroll path and
   running them together makes either one's measurement unreadable.

@@ -19,15 +19,15 @@
       Reprise is a native music player for GNOME with a fast, column-based
       library, playlists, a play queue, album covers, synchronized played-track
       lyrics, tag editing, and MPRIS integration for media keys and the lock screen.
-      Optional ListenBrainz and Last.fm scrobbling can report completed listens
-      after explicit account setup.
+      Optional ListenBrainz scrobbling can report completed listens after
+      explicit account setup.
     </p>
     <p xml:lang="de">
       Reprise ist eine native Musikwiedergabe für GNOME mit einer schnellen,
       spaltenbasierten Sammlung, Wiedergabelisten, Warteschlange, Albumcovern,
       synchronisierten Songtexten für laufende Titel, Tag-Bearbeitung und
       MPRIS-Integration für Medientasten und Sperrbildschirm. Optionales
-      ListenBrainz- und Last.fm-Scrobbling kann nach ausdrücklicher Kontoeinrichtung
+      ListenBrainz-Scrobbling kann nach ausdrücklicher Kontoeinrichtung
       abgeschlossene Wiedergaben melden.
     </p>
     <p xml:lang="es">
@@ -35,7 +35,7 @@
       rápida basada en columnas, listas de reproducción, cola de reproducción,
       carátulas, letras sincronizadas para la pista en curso, edición de etiquetas
       e integración con MPRIS para las teclas multimedia y la pantalla de bloqueo.
-      El scrobbling opcional de ListenBrainz y Last.fm puede informar de las
+      El scrobbling opcional de ListenBrainz puede informar de las
       reproducciones completadas después de configurar una cuenta expresamente.
     </p>
     <p>
@@ -43,19 +43,18 @@
       explicit tag-edit or move-to-trash confirmation. Missing covers are retrieved
       automatically. For tracks you play, title, artist, album, and duration are sent
       to LRCLIB for lyrics; file paths and the rest of the library are not sent.
-      ListenBrainz and Last.fm are disabled by default; credentials stay in the system
-      keyring and each service has an independent local offline queue. Last.fm requires
-      the user's own API credentials.
+      ListenBrainz scrobbling is disabled by default; its token stays in the system
+      keyring and completed listens wait in a local offline queue until they are sent.
     </p>
     <p xml:lang="de">
       Die Sammlung bleibt lokal. Reprise verändert Musikdateien nur nach einer
       ausdrücklichen Bestätigung zur Tag-Bearbeitung oder zum Verschieben in den
       Papierkorb. Fehlende Cover werden automatisch abgerufen. Für abgespielte Titel
       werden Titel, Interpret, Album und Dauer für Songtexte an LRCLIB gesendet;
-      Dateipfade und die übrige Sammlung werden nicht übertragen. ListenBrainz und
-      Last.fm sind standardmäßig aus. Zugangsdaten bleiben im System-Schlüsselbund;
-      beide Dienste haben getrennte Offline-Warteschlangen. Last.fm erfordert eigene
-      API-Zugangsdaten.
+      Dateipfade und die übrige Sammlung werden nicht übertragen.
+      ListenBrainz-Scrobbling ist standardmäßig aus. Das Token bleibt im
+      System-Schlüsselbund; abgeschlossene Wiedergaben warten in einer lokalen
+      Offline-Warteschlange, bis sie gesendet werden.
     </p>
     <p xml:lang="es">
       Tu biblioteca permanece local. Reprise solo modifica archivos de música
@@ -63,10 +62,9 @@
       la papelera. Las carátulas que faltan se obtienen automáticamente. Para las
       pistas que reproduces se envían a LRCLIB el título, el artista, el álbum y
       la duración para buscar letras; no se envían las rutas de archivo ni el
-      resto de la biblioteca. ListenBrainz y Last.fm están desactivados de forma
-      predeterminada; las credenciales permanecen en el depósito de claves del sistema y
-      cada servicio tiene su propia cola local sin conexión. Last.fm requiere las
-      credenciales de API del usuario.
+      resto de la biblioteca. El scrobbling de ListenBrainz está desactivado de forma
+      predeterminada; el token permanece en el depósito de claves del sistema y las
+      reproducciones completadas esperan en una cola local sin conexión hasta que se envían.
     </p>
   </description>
   <launchable type="desktop-id">io.github.marvinbaudach.Reprise.desktop</launchable>
@@ -139,6 +137,66 @@
     <!-- One entry per promoted release, not per merge into dev. Every merge
          raises the workspace version; only a promotion to main ships one.
          See docs/agents/branching.md and RELEASING.md. -->
+    <release version="0.1.419" date="2026-12-10" type="stable">
+      <description>
+        <p>On Android, tapping the cover to switch between the cover and the visualizer no longer flips back and forth when the choice takes a moment to save; only the newest tap decides. On the desktop, removing tracks in a window that kept running while a newer version updated the library now asks for a restart instead of showing a generic error.</p>
+        <p xml:lang="de">Unter Android springt die Anzeige beim Tippen aufs Cover nicht mehr zwischen Cover und Visualisierung hin und her, wenn das Speichern der Wahl einen Moment dauert; es zählt nur der letzte Tipp. Auf dem Desktop bittet das Entfernen von Titeln in einem Fenster, das weiterlief, während eine neuere Version die Bibliothek aktualisiert hat, jetzt um einen Neustart statt eine allgemeine Fehlermeldung zu zeigen.</p>
+      </description>
+    </release>
+    <release version="0.1.418" date="2026-12-08" type="stable">
+      <description>
+        <p>Podcast episodes keep their cached image when a feed or a YouTube channel listing rotates the image address, instead of falling back to the placeholder. Podcast artwork now follows up to three redirects, so shows such as Hardcore History keep their cover; every hop is still limited to public addresses.</p>
+        <p xml:lang="de">Podcast-Folgen behalten ihr zwischengespeichertes Bild, wenn ein Feed oder eine YouTube-Kanalliste die Bildadresse wechselt, statt auf den Platzhalter zurückzufallen. Podcast-Bilder folgen jetzt bis zu drei Weiterleitungen, sodass Sendungen wie Hardcore History ihr Cover behalten; jeder Schritt bleibt auf öffentliche Adressen beschränkt.</p>
+      </description>
+    </release>
+    <release version="0.1.404" date="2026-12-07" type="stable">
+      <description>
+        <p>ListenBrainz scrobbling no longer stops when a submission is refused: the status says what happened and queued listens are kept. ListenBrainz now shows one connection status with a button that matches it. Last.fm scrobbling has been removed, and the credentials it stored are deleted. The Android app can now be built reproducibly, so F-Droid can ship it under Reprise's signature.</p>
+        <p xml:lang="de">Das ListenBrainz-Scrobbling bleibt nicht mehr stehen, wenn eine Übermittlung abgelehnt wird: Der Status nennt den Grund, und wartende Wiedergaben bleiben erhalten. ListenBrainz zeigt jetzt einen einzigen Verbindungsstatus mit einer dazu passenden Schaltfläche. Das Last.fm-Scrobbling wurde entfernt, die dafür gespeicherten Zugangsdaten werden gelöscht. Die Android-App lässt sich jetzt reproduzierbar bauen, sodass F-Droid sie mit Reprises Signatur ausliefern kann.</p>
+      </description>
+    </release>
+    <release version="0.1.402" date="2026-12-07" type="stable">
+      <description>
+        <p>The device page warns before a first sync to a phone that already holds music. With online sources switched off, New Releases and the Library Doctor no longer reach the network. Naming a new playlist no longer pulls the view into it, podcast group headers react to the pointer, and rating stars and the search button have distinct names for screen readers.</p>
+        <p xml:lang="de">Die Geräteseite warnt vor dem ersten Sync auf ein Telefon, das bereits Musik enthält. Bei ausgeschalteten Online-Quellen gehen „Neuerscheinungen“ und der Library Doctor nicht mehr ins Netz. Beim Benennen einer neuen Wiedergabeliste springt die Ansicht nicht mehr in die Liste, die Kopfzeilen der Podcast-Gruppen reagieren auf den Mauszeiger, und die Bewertungssterne und die Suchschaltfläche haben für Screenreader eigene Namen.</p>
+      </description>
+    </release>
+    <release version="0.1.395" date="2026-12-07" type="stable">
+      <description>
+        <p>On Android, a phone that finds the desktop's device-sync mirror in its music folder now follows it: the phone and the desktop share one library, the desktop's playlists appear on the phone, and listens on the phone are reported back to the desktop. This release also updates serde_json past two security advisories.</p>
+        <p xml:lang="de">Ein Android-Telefon, das in seinem Musikordner den Geräte-Sync-Spiegel des Desktops findet, folgt ihm jetzt: Telefon und Desktop teilen sich eine Bibliothek, die Wiedergabelisten des Desktops erscheinen auf dem Telefon, und auf dem Telefon gehörte Titel werden an den Desktop zurückgemeldet. Außerdem behebt eine neue Version von serde_json zwei Sicherheitshinweise.</p>
+      </description>
+    </release>
+    <release version="0.1.392" date="2026-12-07" type="stable">
+      <description>
+        <p>On Android, the Now Playing visualizer draws each frame without allocating memory for every shape, which removes about a third of the app's allocation during playback and eases hitches when swiping between songs.</p>
+        <p xml:lang="de">Unter Android zeichnet der Visualizer im Now-Playing-Bildschirm jedes Bild, ohne für jede Form Speicher anzufordern. Das spart etwa ein Drittel der Speicherzuweisungen der App während der Wiedergabe und mindert Ruckler beim Wischen zwischen Titeln.</p>
+      </description>
+    </release>
+    <release version="0.1.391" date="2026-12-07" type="stable">
+      <description>
+        <p>Every release now also carries a signed Android App Bundle for Google Play, and Reprise publishes a privacy policy that names every service the Android app contacts.</p>
+        <p xml:lang="de">Jedes Release enthält jetzt auch ein signiertes Android App Bundle für Google Play, und Reprise veröffentlicht eine Datenschutzerklärung, die jeden Dienst nennt, den die Android-App kontaktiert.</p>
+      </description>
+    </release>
+    <release version="0.1.390" date="2026-12-06" type="stable">
+      <description>
+        <p>On Android, after a swipe to the next song the visualizer keeps the previous shape until the new song is heard, instead of briefly collapsing when playback resumes after buffering.</p>
+        <p xml:lang="de">Unter Android behält der Visualizer nach dem Wischen zum nächsten Titel die bisherige Form, bis der neue Titel zu hören ist, statt kurz zusammenzufallen, wenn die Wiedergabe nach dem Puffern weiterläuft.</p>
+      </description>
+    </release>
+    <release version="0.1.389" date="2026-12-06" type="stable">
+      <description>
+        <p>On Android, the visualizer records why a shape held over a song change ends, to trace a brief collapse after swiping to a song with a quiet opening. Nothing changes in what it shows.</p>
+        <p xml:lang="de">Unter Android hält der Visualizer fest, warum eine über den Titelwechsel gehaltene Form endet, um ein kurzes Zusammenfallen nach dem Wischen zu einem leise beginnenden Titel nachzuverfolgen. An der Anzeige ändert sich nichts.</p>
+      </description>
+    </release>
+    <release version="0.1.388" date="2026-12-06" type="stable">
+      <description>
+        <p>On Android, backup and device transfer carry the library, settings, queue and resume position to a new device, and choosing the music folder again after a restore keeps ratings, play counts and playlists, while tracks of the old folder that no chosen file takes over are shown as missing. TalkBack announces an equalizer band's gain in dB. The date and time of the last device sync follow the language's own wording and order.</p>
+        <p xml:lang="de">Unter Android nehmen Sicherung und Geräteumzug die Bibliothek, die Einstellungen, die Warteschlange und die Wiedergabeposition auf ein neues Gerät mit, und nach einer Wiederherstellung bleiben Bewertungen, Wiedergabezähler und Wiedergabelisten erhalten, wenn der Musikordner erneut gewählt wird; Titel des alten Ordners, die keine gewählte Datei übernimmt, werden als fehlend angezeigt. TalkBack sagt die Verstärkung eines Equalizer-Bands in dB an. Datum und Uhrzeit der letzten Gerätesynchronisierung folgen Wortlaut und Reihenfolge der jeweiligen Sprache.</p>
+      </description>
+    </release>
     <release version="0.1.380" date="2026-12-04" type="stable">
       <description>
         <p>Playlists and lyrics files that begin with a byte-order mark are read correctly; the mark used to swallow the first timed lyrics line and made the playlist header count as a track. On Android, settings open on their menu straight away, a quick second tap or a second back no longer leaves the settings in the wrong place, playback settings and the equalizer no longer wait for a running scan, and covers are shown at once from what the last session learned.</p>

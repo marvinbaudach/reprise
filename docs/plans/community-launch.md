@@ -39,7 +39,7 @@ agent proposal: `[planned]` plus `<!-- REVIEW: rule proposal -->`, rule-named te
 7. **Stage 1 acceptance runs in a VM** (Fedora Workstation or GNOME OS in GNOME Boxes), not under a
    second account on the maintainer's machine.
 
-## Facts the strands rely on (checked 2026-10-31 against `origin/dev` `c47ec70bad`)
+## Facts the strands rely on (checked 2026-10-31 against `origin/dev` `e4612ecee0`)
 
 - `release.yml` runs on every push to `main`, on `workflow_dispatch` (input `dry_run`, default
   true) and on path-filtered PRs. Job `flatpak` builds `repo` (`:387`) and the bundle (`:410`) and

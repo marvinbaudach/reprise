@@ -268,7 +268,7 @@ keyboard_compact_minimal() {
   cua_resize_window "$pid" "$window_id" 700 650 acc-narrow-window
   cua_hotkey "$pid" "$window_id" acc-compact-open ctrl m
   assert_after_has_focus acc-compact-open
-  assert_snapshot_absent "$CUA_E2E_OUT_DIR/acc-compact-open-after.json" "Search all fields"
+  assert_snapshot_absent "$CUA_E2E_OUT_DIR/acc-compact-open-after.json" "Show search"
   cua_hotkey "$pid" "$window_id" acc-compact-close ctrl m
   assert_after_has_focus acc-compact-close
   assert_snapshot_contains "$CUA_E2E_OUT_DIR/acc-compact-close-after.json" Title

@@ -7,14 +7,18 @@
 //! parent module and is exercised only by the single display test.
 
 use reprise_core::events::{Change, WriterToken};
+use reprise_core::online_sources;
 
 /// The coarse refreshes a batch of foreign changes asks for. Each field maps to
 /// an existing, navigation-neutral refresh path: `sidebar` → `Sidebar::refresh`
 /// (rebuilds counts/rows and re-selects the current source), `track_list` →
 /// `TrackList::reload` (TAG-1: preserves selection and scroll, skips untouched
 /// lists), `conversion` → the instrumental package's own reaction (wake the
-/// app-hosted worker so it claims a job another process — the MCP or CLI —
-/// enqueued, since the worker otherwise idles until an in-app enqueue). A plan
+/// app-hosted worker so it claims a job another process — the CLI —
+/// enqueued, since the worker otherwise idles until an in-app enqueue),
+/// `online_sources` → the preferences' online-module refresh (another process
+/// flipped the global online-sources switch, which the running runtimes only
+/// learn about by re-deriving their cached permissions). A plan
 /// is a *set* of views to refresh, never a list of operations to replay — which
 /// is what makes at-least-once delivery plus coalescing idempotent.
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
@@ -22,12 +26,13 @@ pub(in crate::ui) struct RefreshPlan {
     pub(in crate::ui) sidebar: bool,
     pub(in crate::ui) track_list: bool,
     pub(in crate::ui) conversion: bool,
+    pub(in crate::ui) online_sources: bool,
 }
 
 impl RefreshPlan {
     /// Nothing to refresh — the runtime sends no command for an empty plan.
     pub(in crate::ui) const fn is_empty(self) -> bool {
-        !self.sidebar && !self.track_list && !self.conversion
+        !self.sidebar && !self.track_list && !self.conversion && !self.online_sources
     }
 
     /// Union of two plans. Coalescing is repeated union, so it is idempotent
@@ -37,6 +42,7 @@ impl RefreshPlan {
             sidebar: self.sidebar || other.sidebar,
             track_list: self.track_list || other.track_list,
             conversion: self.conversion || other.conversion,
+            online_sources: self.online_sources || other.online_sources,
         }
     }
 }
@@ -48,7 +54,7 @@ impl RefreshPlan {
 /// `ai_job`. `settings` maps to nothing: a coarse view reload cannot *apply* a
 /// foreign setting change, and external setting writes are out of scope for v1
 /// (multi-frontend-core plan, 3.3). `ai_job` maps to `conversion`: the P3b
-/// wiring for the app-hosted worker — an MCP/CLI enqueue is an `ai_job`
+/// wiring for the app-hosted worker — a CLI enqueue is an `ai_job`
 /// `enqueue` event, and the worker idles until woken, so this is how an
 /// externally-enqueued job starts rendering in the running app. `provenance`
 /// still maps to nothing — a promotion's own `library` scan event drives the
@@ -64,8 +70,9 @@ fn impact(entity: &str) -> RefreshPlan {
             sidebar: true,
             track_list: true,
             conversion: false,
+            online_sources: false,
         },
-        // A foreign instrumental job (MCP/CLI enqueue): wake the app-hosted
+        // A foreign instrumental job (CLI enqueue): wake the app-hosted
         // worker so it claims and renders it.
         "ai_job" => RefreshPlan {
             conversion: true,
@@ -73,6 +80,21 @@ fn impact(entity: &str) -> RefreshPlan {
         },
         _ => RefreshPlan::default(),
     }
+}
+
+/// What one logged change asks for: [`impact`] of its entity, plus the
+/// online-module refresh when the change is a write of the global
+/// online-sources switch. The switch is the one setting the running app must
+/// apply (not just display): its runtimes cache the permission it derives.
+fn impact_of(change: &Change) -> RefreshPlan {
+    let plan = impact(&change.entity);
+    if change.entity == "settings" && change.entity_id == online_sources::ENABLED_KEY {
+        return RefreshPlan {
+            online_sources: true,
+            ..plan
+        };
+    }
+    plan
 }
 
 /// Filters the app's own writes and coalesces the rest into one [`RefreshPlan`].
@@ -87,7 +109,7 @@ pub(in crate::ui) fn plan_for(changes: &[Change], excluded: Option<WriterToken>)
         .iter()
         .filter(|change| excluded != Some(change.writer))
         .fold(RefreshPlan::default(), |plan, change| {
-            plan.union(impact(&change.entity))
+            plan.union(impact_of(change))
         })
 }
 
@@ -122,6 +144,7 @@ mod tests {
                 sidebar: true,
                 track_list: true,
                 conversion: false,
+                online_sources: false,
             }
         );
     }
@@ -134,6 +157,7 @@ mod tests {
                 sidebar: true,
                 track_list: true,
                 conversion: false,
+                online_sources: false,
             }
         );
     }
@@ -146,6 +170,7 @@ mod tests {
                 sidebar: true,
                 track_list: true,
                 conversion: false,
+                online_sources: false,
             }
         );
     }
@@ -166,6 +191,7 @@ mod tests {
                 sidebar: false,
                 track_list: false,
                 conversion: true,
+                online_sources: false,
             }
         );
     }
@@ -201,6 +227,7 @@ mod tests {
                 sidebar: true,
                 track_list: true,
                 conversion: false,
+                online_sources: false,
             }
         );
     }
@@ -225,6 +252,7 @@ mod tests {
                 sidebar: true,
                 track_list: true,
                 conversion: false,
+                online_sources: false,
             }
         );
     }
@@ -239,6 +267,7 @@ mod tests {
                 sidebar: true,
                 track_list: true,
                 conversion: false,
+                online_sources: false,
             }
         );
     }

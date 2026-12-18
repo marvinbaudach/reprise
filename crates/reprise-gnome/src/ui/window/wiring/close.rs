@@ -14,6 +14,7 @@ pub(super) fn wire_close(w: &RuntimeWiring<'_>) {
         conn,
         session_state,
         device_sync,
+        preferences,
         player,
         library_player_bar,
         info_panel,
@@ -51,6 +52,8 @@ pub(super) fn wire_close(w: &RuntimeWiring<'_>) {
         track_list,
         sidebar,
         device_sync,
+        preferences,
+        Some(reprise_core::events::writer_token()),
     );
     super::startup_report::mark("start_external_changes_refresh");
     wire_queue_episode_marker(track_list, player.as_ref());

@@ -12,20 +12,22 @@ use std::{io::Read, io::Take};
 use rusqlite::params;
 use serde::Serialize;
 
-pub mod lastfm;
-pub use lastfm::{LastFmClient, LastFmSession, BUNDLED_API_KEY, BUNDLED_SHARED_SECRET};
 mod eligibility;
 pub use eligibility::{should_scrobble, should_scrobble_for};
 mod queue;
 pub use queue::{
     acknowledge_for, clear_pending_for, enqueue_for, pending_count_for, pending_for,
-    submitted_count_for, ScrobbleProvider,
+    quarantine_for, quarantined_count_for, release_quarantined_for, submitted_count_for,
+    ScrobbleProvider,
 };
 
 const LISTENBRAINZ_API_ROOT: &str = "https://api.listenbrainz.org";
 const MAX_LISTENS_PER_REQUEST: usize = 1_000;
 const HTTP_TIMEOUT: Duration = Duration::from_secs(10);
 const MAX_RESPONSE_BYTES: u64 = 64 * 1024;
+/// How much of an error response body is read to learn why a request was refused.
+const MAX_ERROR_BODY_BYTES: u64 = 1024;
+const MAX_REJECTION_REASON_CHARS: usize = 200;
 const USER_AGENT: &str = concat!("Reprise/", env!("CARGO_PKG_VERSION"));
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -34,162 +36,6 @@ pub struct TrackMetadata {
     pub track_name: String,
     pub release_name: Option<String>,
     pub duration_ms: i64,
-}
-
-#[cfg(test)]
-mod lastfm_contract_tests {
-    use std::collections::BTreeMap;
-
-    use super::*;
-
-    fn track() -> TrackMetadata {
-        TrackMetadata {
-            artist_name: " Massive Attack ".to_string(),
-            track_name: " Teardrop ".to_string(),
-            release_name: Some(" Mezzanine ".to_string()),
-            duration_ms: 331_999,
-        }
-    }
-
-    fn listen() -> Listen {
-        Listen {
-            id: None,
-            listened_at: 1_700_000_000,
-            track: track(),
-        }
-    }
-
-    #[test]
-    fn lastfm_signature_sorts_names_and_excludes_response_format() {
-        let params = BTreeMap::from([
-            ("token".to_string(), "tok".to_string()),
-            ("format".to_string(), "json".to_string()),
-            ("method".to_string(), "auth.getSession".to_string()),
-            ("api_key".to_string(), "key".to_string()),
-        ]);
-        assert_eq!(
-            lastfm::method_signature(&params, "secret"),
-            "04e870be4bb79756721b7bc1937fe83d"
-        );
-    }
-
-    #[test]
-    fn lastfm_credentials_must_not_be_blank() {
-        assert!(matches!(
-            LastFmClient::new(" ", "secret"),
-            Err(MetadataError::MissingApiKey)
-        ));
-        assert!(matches!(
-            LastFmClient::new("key", " "),
-            Err(MetadataError::MissingSharedSecret)
-        ));
-    }
-
-    #[test]
-    fn lastfm_authorization_url_encodes_key_and_request_token() {
-        let client = LastFmClient::with_roots(
-            "http://api.test/2.0/",
-            "https://www.last.fm/api/auth/",
-            "key + slash",
-            "secret",
-        )
-        .unwrap();
-        assert_eq!(
-            client.authorization_url("token + slash").unwrap(),
-            "https://www.last.fm/api/auth/?api_key=key+%2B+slash&token=token+%2B+slash"
-        );
-    }
-
-    #[test]
-    fn lastfm_auth_responses_require_non_blank_values() {
-        assert_eq!(
-            lastfm::parse_request_token(r#"{"token":" abc "}"#).unwrap(),
-            "abc"
-        );
-        assert!(matches!(
-            lastfm::parse_request_token(r#"{"token":" "}"#),
-            Err(TransportError::InvalidResponse)
-        ));
-        assert_eq!(
-            lastfm::parse_session(
-                r#"{"session":{"name":" marvin ","key":" session-key ","subscriber":"0"}}"#
-            )
-            .unwrap(),
-            LastFmSession {
-                user_name: "marvin".to_string(),
-                session_key: "session-key".to_string(),
-            }
-        );
-    }
-
-    #[test]
-    fn lastfm_now_playing_params_are_trimmed_and_signed_later() {
-        let params = lastfm::now_playing_params(&track()).unwrap();
-        assert_eq!(params.get("method").unwrap(), "track.updateNowPlaying");
-        assert_eq!(params.get("artist").unwrap(), "Massive Attack");
-        assert_eq!(params.get("track").unwrap(), "Teardrop");
-        assert_eq!(params.get("album").unwrap(), "Mezzanine");
-        assert_eq!(params.get("duration").unwrap(), "331");
-        assert!(!params.contains_key("timestamp"));
-    }
-
-    #[test]
-    fn lastfm_scrobble_params_include_start_time_and_array_names() {
-        let params = lastfm::scrobble_params(&[listen()]).unwrap();
-        assert_eq!(params.get("method").unwrap(), "track.scrobble");
-        assert_eq!(params.get("artist[0]").unwrap(), "Massive Attack");
-        assert_eq!(params.get("track[0]").unwrap(), "Teardrop");
-        assert_eq!(params.get("timestamp[0]").unwrap(), "1700000000");
-        assert_eq!(params.get("duration[0]").unwrap(), "331");
-    }
-
-    #[test]
-    fn lastfm_scrobble_batch_is_limited_to_fifty() {
-        assert!(matches!(
-            lastfm::scrobble_params(&[]),
-            Err(MetadataError::EmptyPayload)
-        ));
-        assert!(lastfm::scrobble_params(&vec![listen(); 50]).is_ok());
-        assert!(matches!(
-            lastfm::scrobble_params(&vec![listen(); 51]),
-            Err(MetadataError::TooManyLastFmScrobbles)
-        ));
-    }
-
-    #[test]
-    fn lastfm_success_with_ignored_items_is_consumed() {
-        assert!(lastfm::parse_write_response(
-            r#"{"scrobbles":{"@attr":{"accepted":"0","ignored":"1"}}}"#
-        )
-        .is_ok());
-        assert!(
-            lastfm::parse_write_response(r##"{"nowplaying":{"track":{"#text":"Teardrop"}}}"##)
-                .is_ok()
-        );
-    }
-
-    #[test]
-    fn lastfm_api_error_codes_have_stable_retry_classes() {
-        assert_eq!(lastfm::classify_api_error(9), TransportError::Unauthorized);
-        assert_eq!(
-            lastfm::classify_api_error(16),
-            TransportError::Retryable(16)
-        );
-        assert_eq!(lastfm::classify_api_error(13), TransportError::Rejected(13));
-    }
-
-    #[test]
-    fn lastfm_errors_never_echo_credentials() {
-        for error in [
-            lastfm::classify_api_error(9),
-            lastfm::classify_api_error(16),
-            lastfm::classify_api_error(13),
-        ] {
-            let text = error.to_string();
-            assert!(!text.contains("api-secret-must-not-leak"));
-            assert!(!text.contains("session-key-must-not-leak"));
-        }
-    }
 }
 
 impl TrackMetadata {
@@ -223,32 +69,62 @@ pub enum MetadataError {
     EmptyPayload,
     #[error("a submission may contain at most 1000 listens")]
     TooManyListens,
-    #[error("a Last.fm submission may contain at most 50 scrobbles")]
-    TooManyLastFmScrobbles,
-    #[error("Last.fm API key is required")]
-    MissingApiKey,
-    #[error("Last.fm shared secret is required")]
-    MissingSharedSecret,
-    #[error("Last.fm request token is required")]
-    MissingRequestToken,
     #[error("listen metadata could not be serialized")]
     Serialization,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum TransportError {
     #[error("scrobbling service rejected the credential")]
     Unauthorized,
     #[error("scrobbling service request failed temporarily with code {0}")]
     Retryable(u16),
-    #[error("scrobbling service rejected the request with code {0}")]
-    Rejected(u16),
+    /// The service refused the request. `reason` is the service's own
+    /// explanation, bounded and stripped of the credential; empty when the
+    /// service gave none.
+    #[error("scrobbling service rejected the request with code {status}: {reason}")]
+    Rejected { status: u16, reason: String },
     #[error("scrobbling service is unreachable")]
     Network,
     #[error("scrobbling service returned an invalid response")]
     InvalidResponse,
     #[error("invalid listen metadata: {0}")]
     InvalidMetadata(#[from] MetadataError),
+}
+
+impl TransportError {
+    /// A rejection without a service-supplied reason.
+    pub fn rejected(status: u16) -> Self {
+        Self::Rejected {
+            status,
+            reason: String::new(),
+        }
+    }
+
+    /// The HTTP status the service answered with, when it answered with one
+    /// that is not folded into another class.
+    pub fn status(&self) -> Option<u16> {
+        match self {
+            Self::Retryable(status) | Self::Rejected { status, .. } => Some(*status),
+            Self::Unauthorized
+            | Self::Network
+            | Self::InvalidResponse
+            | Self::InvalidMetadata(_) => None,
+        }
+    }
+
+    /// A fixed identifier for the failure class, safe to log: unlike the
+    /// `Display` text it never carries a service-supplied reason.
+    pub fn kind(&self) -> &'static str {
+        match self {
+            Self::Unauthorized => "unauthorized",
+            Self::Retryable(_) => "retryable",
+            Self::Rejected { .. } => "rejected",
+            Self::Network => "network",
+            Self::InvalidResponse => "invalid_response",
+            Self::InvalidMetadata(_) => "invalid_metadata",
+        }
+    }
 }
 
 #[derive(Debug, thiserror::Error)]
@@ -302,7 +178,7 @@ pub fn pending(db: &crate::db::Db, limit: usize) -> Result<Vec<Listen>, QueueErr
     }
     let mut statement = conn.prepare(
         "SELECT id, listened_at, artist_name, track_name, release_name, duration_ms \
-         FROM listenbrainz_queue ORDER BY id ASC LIMIT ?1",
+         FROM listenbrainz_queue WHERE quarantined_at IS NULL ORDER BY id ASC LIMIT ?1",
     )?;
     let rows = statement.query_map(params![limit as i64], |row| {
         Ok(Listen {
@@ -342,9 +218,11 @@ pub fn clear_pending(db: &crate::db::Db) -> Result<usize, QueueError> {
 
 pub fn pending_count(db: &crate::db::Db) -> Result<usize, QueueError> {
     let conn = db.conn();
-    let count: i64 = conn.query_row("SELECT COUNT(*) FROM listenbrainz_queue", [], |row| {
-        row.get(0)
-    })?;
+    let count: i64 = conn.query_row(
+        "SELECT COUNT(*) FROM listenbrainz_queue WHERE quarantined_at IS NULL",
+        [],
+        |row| row.get(0),
+    )?;
     usize::try_from(count).map_err(|_| QueueError::InvalidCount)
 }
 
@@ -463,6 +341,8 @@ impl ListenBrainzClient {
             agent: ureq::Agent::config_builder()
                 .timeout_global(Some(HTTP_TIMEOUT))
                 .user_agent(USER_AGENT)
+                // A refusal carries its reason in the body; read it ourselves.
+                .http_status_as_error(false)
                 .build()
                 .new_agent(),
         }
@@ -484,7 +364,7 @@ impl ListenBrainzClient {
         match status {
             401 => TransportError::Unauthorized,
             408 | 429 | 500..=599 => TransportError::Retryable(status),
-            _ => TransportError::Rejected(status),
+            _ => TransportError::rejected(status),
         }
     }
 
@@ -495,16 +375,71 @@ impl ListenBrainzClient {
         }
     }
 
+    /// Turns a non-2xx response into a classified error. Only a refusal reads
+    /// the body: its `error` text is what tells us which payload was refused.
+    fn check_status(
+        response: ureq::http::Response<ureq::Body>,
+        token: &str,
+    ) -> Result<ureq::http::Response<ureq::Body>, TransportError> {
+        let status = response.status().as_u16();
+        if response.status().is_success() {
+            return Ok(response);
+        }
+        match Self::classify_status(status) {
+            TransportError::Rejected { .. } => {
+                let mut bytes = Vec::new();
+                let mut reader: Take<_> = response
+                    .into_body()
+                    .into_reader()
+                    .take(MAX_ERROR_BODY_BYTES);
+                // A body that cannot be read only costs the reason.
+                let _ = reader.read_to_end(&mut bytes);
+                Err(TransportError::Rejected {
+                    status,
+                    reason: rejection_reason(&String::from_utf8_lossy(&bytes), token),
+                })
+            }
+            other => Err(other),
+        }
+    }
+
     fn post(&self, token: &str, body: &serde_json::Value) -> Result<(), TransportError> {
         let body = serde_json::to_string(body).map_err(|_| TransportError::InvalidResponse)?;
-        self.agent
+        let response = self
+            .agent
             .post(&self.submission_url())
             .header("Authorization", &Self::authorization(token))
             .header("Content-Type", "application/json")
             .send(&body)
             .map_err(|error| Self::classify(&error))?;
+        Self::check_status(response, token)?;
         Ok(())
     }
+}
+
+/// The `error` text of a ListenBrainz error body, cut to a short single line
+/// with the credential removed. Empty when the body is not that JSON.
+fn rejection_reason(body: &str, token: &str) -> String {
+    #[derive(serde::Deserialize)]
+    struct ErrorBody {
+        error: Option<String>,
+    }
+
+    let Ok(ErrorBody { error: Some(error) }) = serde_json::from_str(body) else {
+        return String::new();
+    };
+    let error = if token.is_empty() {
+        error
+    } else {
+        error.replace(token, "[token]")
+    };
+    error
+        .chars()
+        .map(|c| if c.is_control() { ' ' } else { c })
+        .take(MAX_REJECTION_REASON_CHARS)
+        .collect::<String>()
+        .trim()
+        .to_string()
 }
 
 impl ScrobblerTransport for ListenBrainzClient {
@@ -515,6 +450,7 @@ impl ScrobblerTransport for ListenBrainzClient {
             .header("Authorization", &Self::authorization(token))
             .call()
             .map_err(|error| Self::classify(&error))?;
+        let response = Self::check_status(response, token)?;
         let mut body = String::new();
         let reader = response.into_body().into_reader();
         let mut reader: Take<_> = reader.take(MAX_RESPONSE_BYTES + 1);
@@ -558,210 +494,4 @@ fn parse_validation_response(body: &str) -> Result<String, TransportError> {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn track() -> TrackMetadata {
-        TrackMetadata {
-            artist_name: "Massive Attack".to_string(),
-            track_name: "Teardrop".to_string(),
-            release_name: Some("Mezzanine".to_string()),
-            duration_ms: 331_000,
-        }
-    }
-
-    fn listen() -> Listen {
-        Listen {
-            id: None,
-            listened_at: 1_700_000_000,
-            track: track(),
-        }
-    }
-
-    #[test]
-    fn metadata_requires_non_blank_artist_and_track() {
-        let mut metadata = track();
-        assert!(metadata.validate().is_ok());
-        metadata.artist_name = "  ".to_string();
-        assert_eq!(metadata.validate(), Err(MetadataError::MissingArtist));
-        metadata.artist_name = "Artist".to_string();
-        metadata.track_name.clear();
-        assert_eq!(metadata.validate(), Err(MetadataError::MissingTrack));
-    }
-
-    #[test]
-    fn playing_now_payload_omits_listened_at() {
-        let payload = build_playing_now_payload(&track()).unwrap();
-        assert_eq!(payload["listen_type"], "playing_now");
-        assert_eq!(payload["payload"].as_array().unwrap().len(), 1);
-        assert!(payload["payload"][0].get("listened_at").is_none());
-        assert_eq!(
-            payload["payload"][0]["track_metadata"]["release_name"],
-            "Mezzanine"
-        );
-    }
-
-    #[test]
-    fn single_payload_contains_playback_start_time() {
-        let payload = build_listen_payload(&[listen()]).unwrap();
-        assert_eq!(payload["listen_type"], "single");
-        assert_eq!(payload["payload"][0]["listened_at"], 1_700_000_000);
-        assert_eq!(
-            payload["payload"][0]["track_metadata"]["track_name"],
-            "Teardrop"
-        );
-    }
-
-    #[test]
-    fn multiple_listens_use_import_payload_type() {
-        let payload = build_listen_payload(&[listen(), listen()]).unwrap();
-        assert_eq!(payload["listen_type"], "import");
-        assert_eq!(payload["payload"].as_array().unwrap().len(), 2);
-    }
-
-    #[test]
-    fn validation_contract_uses_authorization_header_and_returns_user() {
-        let client = ListenBrainzClient::with_api_root("http://example.test");
-        assert_eq!(
-            parse_validation_response(
-                r#"{"code":200,"message":"Token valid.","valid":true,"user_name":" marvin "}"#,
-            )
-            .unwrap(),
-            "marvin"
-        );
-        assert_eq!(
-            client.validation_url(),
-            "http://example.test/1/validate-token"
-        );
-        assert_eq!(
-            ListenBrainzClient::authorization("super-secret"),
-            "Token super-secret"
-        );
-    }
-
-    #[test]
-    fn playing_now_request_targets_submit_endpoint_with_json() {
-        let client = ListenBrainzClient::with_api_root("http://example.test/");
-        let body = serde_json::to_string(&build_playing_now_payload(&track()).unwrap()).unwrap();
-        assert_eq!(
-            client.submission_url(),
-            "http://example.test/1/submit-listens"
-        );
-        assert!(body.contains("\"listen_type\":\"playing_now\""));
-        assert!(!body.contains("listened_at"));
-    }
-
-    #[test]
-    fn unauthorized_status_is_classified_without_echoing_token() {
-        let error = ListenBrainzClient::classify_status(401);
-        assert_eq!(error, TransportError::Unauthorized);
-        assert!(!error.to_string().contains("must-not-leak"));
-        assert_eq!(
-            parse_validation_response(r#"{"valid":false}"#),
-            Err(TransportError::Unauthorized)
-        );
-    }
-
-    #[test]
-    fn server_failure_is_retryable_and_bad_payload_is_rejected() {
-        assert_eq!(
-            ListenBrainzClient::classify_status(503),
-            TransportError::Retryable(503)
-        );
-        assert_eq!(
-            ListenBrainzClient::classify_status(400),
-            TransportError::Rejected(400)
-        );
-    }
-
-    fn migrated_conn() -> crate::db::Db {
-        crate::db::Db::open_in_memory().unwrap()
-    }
-
-    #[test]
-    fn enqueue_rejects_missing_required_metadata() {
-        let conn = migrated_conn();
-        let mut invalid = listen();
-        invalid.track.artist_name.clear();
-        assert!(matches!(
-            enqueue(&conn, &invalid),
-            Err(QueueError::InvalidMetadata(MetadataError::MissingArtist))
-        ));
-        assert_eq!(pending_count(&conn).unwrap(), 0);
-    }
-
-    #[test]
-    fn pending_returns_fifo_order_with_local_ids() {
-        let conn = migrated_conn();
-        let mut first = listen();
-        first.listened_at = 10;
-        first.track.track_name = "First".to_string();
-        let mut second = listen();
-        second.listened_at = 20;
-        second.track.track_name = "Second".to_string();
-        let first_id = enqueue(&conn, &first).unwrap();
-        let second_id = enqueue(&conn, &second).unwrap();
-
-        let queued = pending(&conn, 100).unwrap();
-        assert_eq!(
-            queued.iter().map(|listen| listen.id).collect::<Vec<_>>(),
-            vec![Some(first_id), Some(second_id)]
-        );
-        assert_eq!(queued[0].track.track_name, "First");
-        assert_eq!(queued[1].track.track_name, "Second");
-    }
-
-    #[test]
-    fn pending_clamps_batch_to_listenbrainz_maximum() {
-        let conn = migrated_conn();
-        for timestamp in 0..1_005 {
-            let mut item = listen();
-            item.listened_at = timestamp;
-            enqueue(&conn, &item).unwrap();
-        }
-        assert_eq!(pending(&conn, usize::MAX).unwrap().len(), 1_000);
-        assert!(pending(&conn, 0).unwrap().is_empty());
-    }
-
-    #[test]
-    fn acknowledge_deletes_only_confirmed_ids() {
-        let conn = migrated_conn();
-        let first = enqueue(&conn, &listen()).unwrap();
-        let second = enqueue(&conn, &listen()).unwrap();
-        let third = enqueue(&conn, &listen()).unwrap();
-
-        acknowledge(&conn, &[first, third]).unwrap();
-
-        let queued = pending(&conn, 100).unwrap();
-        assert_eq!(queued.len(), 1);
-        assert_eq!(queued[0].id, Some(second));
-    }
-
-    #[test]
-    fn queue_survives_database_reopen() {
-        let temp = tempfile::tempdir().unwrap();
-        let path = temp.path().join("library.db");
-        {
-            let conn = crate::db::Db::open_migrated(Some(&path)).unwrap();
-            enqueue(&conn, &listen()).unwrap();
-        }
-        let conn = crate::db::Db::open_migrated(Some(&path)).unwrap();
-        assert_eq!(pending(&conn, 100).unwrap(), vec![listen_with_id(1)]);
-    }
-
-    #[test]
-    fn clear_pending_returns_deleted_count() {
-        let conn = migrated_conn();
-        enqueue(&conn, &listen()).unwrap();
-        enqueue(&conn, &listen()).unwrap();
-        assert_eq!(clear_pending(&conn).unwrap(), 2);
-        assert_eq!(clear_pending(&conn).unwrap(), 0);
-        assert_eq!(pending_count(&conn).unwrap(), 0);
-    }
-
-    fn listen_with_id(id: i64) -> Listen {
-        let mut item = listen();
-        item.id = Some(id);
-        item
-    }
-}
+mod tests;

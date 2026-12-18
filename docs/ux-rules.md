@@ -74,15 +74,16 @@ human. Rationale for changes lives in the git history.
 
 **Every feature reaches every frontend.** A feature is not finished when
 its window works. If a caller without a window could sensibly use it, it
-is also exposed over MCP in the same change — not later, not "if someone
-asks". The window is one frontend among several; `reprise-core` holds the
+is also reachable through `reprise-cli` in the same change — not later, not "if someone
+asks". The gaps left by the removed MCP server are the one accepted
+exception; ADR 004 lists them. The window is one frontend among several; `reprise-core` holds the
 feature and each frontend only presents it, so a feature that only the
 GTK app can reach is a sign that logic leaked into the window. Sensibly
 means: it reads or changes something a caller can name and act on
 (library data, playback, playlists, queue, derived analysis). It does not
 mean pure presentation — an animation, a hover state or a panel's layout
 has nothing to expose. When a feature deliberately stops at the window,
-its plan says so and why; silence is not an exemption. The MCP surface
+its plan says so and why; silence is not an exemption. The CLI
 degrades honestly: a feature whose data has not been computed yet reports
 what is missing instead of returning an empty answer that reads like a
 result.
@@ -220,6 +221,14 @@ result.
   `nav_14_escape_discards_the_new_playlist_row_and_the_playlist`,
   `nav_14_an_empty_name_keeps_the_untitled_playlist`,
   `nav_14_import_playlist_lives_in_the_overflow_menu`.
+- **NAV-14a** [active] [gtk] — **Naming a new playlist does not move the view.**
+  Committing the inline name, whether by Enter, Tab, or focus moving away,
+  saves the name and nothing else: the content stays on the view the user was
+  on, or on the place a click elsewhere led to. The new row stays in the
+  sidebar, not selected; opening the playlist takes an ordinary click on its
+  row. *Tests:*
+  `nav_14a_clicking_away_from_a_new_playlist_name_keeps_the_place_the_click_led_to`,
+  `nav_14a_enter_on_a_new_playlist_name_keeps_the_current_view`.
 - **NAV-15** [active] [gtk] — **The primary menu offers decisions, not
   housekeeping.** Its sections contain Compact Mode; Library Doctor and
   Import playlist…; then Preferences, Keyboard Shortcuts, Help, and About
@@ -1338,7 +1347,7 @@ result.
   it left off. The executor itself is singular too, down to the function: the
   GTK worker has no download body of its own — both lanes call
   `reprise_core::podcasts::pipeline::download_episode`, the same function the
-  fill-up, playback, and MCP's `music_manage_episodes` call, so the episode
+  fill-up and playback call, so the episode
   lookup, `NET-1a` gate, `.part` handling, and progress emission cannot drift
   between a manual click and a preparation download.
 - **MTP-45** [active] [core] — The intended set for the playlists target is a
@@ -1603,6 +1612,102 @@ result.
   `mtp_69_the_remove_deleted_switch_is_locked_while_a_sync_runs`,
   `mtp_69_the_automatic_sync_switch_stays_editable_while_a_sync_runs`,
   `mtp_69_the_remove_deleted_switch_unlocks_when_the_sync_ends`.
+- **MTP-70** [active] [core] [android] — **The phone library is the desktop
+  mirror when the granted tree holds one.** When the folder the user granted
+  contains `Music/Reprise/reprise-track-metadata.rpl` (or is that folder
+  itself), a scan walks only the mirror: device paths and the metadata list are
+  relative to it, the desktop's ratings and play counts are applied, and no
+  track is indexed twice. Tracks outside the mirror leave the library with
+  their listens, ratings, analysis and playlist entries; a phone-made playlist
+  that this empties is deleted. Files on disk are never touched. The mirror is
+  found by asking for its list directly, and by the folder's listing when the
+  provider fails instead of answering that a document is missing. A scan that
+  cannot read the place the last scan followed reports the root unavailable; a
+  place that was never the mirror and cannot be read is skipped, so such a
+  phone still scans. A scan whose mirror was not read in full (its list does
+  not decode, a part of the walk failed, or it holds no audio) deletes nothing.
+  *Tests:* `mtp_70_a_music_tree_with_its_own_files_and_the_mirror_ends_as_the_mirror`,
+  `mtp_70_a_whole_storage_tree_finds_music_reprise`,
+  `mtp_70_a_folder_named_like_the_mirror_is_not_part_of_it`,
+  `mtp_70_a_tree_without_a_mirror_has_no_followed_mirror`,
+  `mtp_70_a_provider_that_fails_on_missing_documents_still_follows_the_mirror`,
+  `mtp_70_a_provider_that_fails_on_missing_documents_still_scans_a_tree_without_a_mirror`,
+  `mtp_70_a_list_at_the_tree_root_makes_the_tree_the_mirror`,
+  `mtp_70_a_mirror_folder_inside_the_tree_is_followed`,
+  `mtp_70_a_storage_root_tree_finds_music_reprise`,
+  `mtp_70_no_list_anywhere_is_an_ordinary_library`,
+  `mtp_70_a_decoy_list_elsewhere_is_never_looked_at`,
+  `mtp_70_a_provider_that_fails_on_missing_documents_is_asked_by_listing`,
+  `mtp_70_a_place_that_cannot_be_probed_or_listed_is_skipped`,
+  `mtp_70_the_mirror_the_last_scan_followed_is_never_skipped_when_it_cannot_be_read`,
+  `mtp_70_the_phone_indexes_the_mirror_once_with_the_desktops_ratings`,
+  `mtp_70_a_first_scan_of_the_tree_never_indexes_the_mirror_twice`,
+  `mtp_70_tracks_outside_the_mirror_leave_with_their_history_and_files_stay`,
+  `mtp_70_the_purged_tracks_are_counted_in_the_reports_vanished`,
+  `mtp_70_a_phone_playlist_of_only_own_tracks_is_deleted_and_a_mixed_one_keeps_the_mirror`,
+  `mtp_70_an_empty_phone_playlist_that_held_nothing_removed_is_left_alone`,
+  `mtp_70_an_unreadable_mirror_deletes_nothing`,
+  `mtp_70_a_mirror_that_cannot_be_probed_is_not_followed_blind`,
+  `mtp_70_a_mirror_whose_list_cannot_be_decoded_deletes_nothing`,
+  `mtp_70_a_mirror_with_no_audio_deletes_nothing`,
+  `mtp_70_a_tree_without_a_mirror_scans_as_before`,
+  `mtp_70_a_sibling_whose_name_starts_like_the_mirror_is_not_inside_it`,
+  `mtp_70_the_followed_mirror_is_remembered_and_forgotten_with_it`.
+  The listens a deleted track had made, still waiting to be reported to the
+  desktop, are not withdrawn; the desktop acknowledges them as unresolved.
+- **MTP-71** [active] [android] — **The phone reports its listens into the
+  mirror.** The phone writes `reprise-listens-back.rpl` into the mirror root
+  and reads the desktop's `reprise-listens-back-ack.rpl` from there, so the
+  desktop resolves every reported device path at the next sync. The device
+  paths are the ones of the scan, relative to the mirror root. Without a
+  followed mirror the report stays in the root of the granted tree; a mirror
+  remembered from another tree is ignored.
+  *Tests:* `mtp_71_the_report_is_written_into_the_mirror_root_and_not_the_tree_root`,
+  `mtp_71_the_acknowledgement_is_read_from_the_mirror_root`,
+  `mtp_71_without_a_followed_mirror_the_report_stays_in_the_tree_root`,
+  `mtp_71_a_remembered_mirror_of_another_tree_is_ignored`.
+- **MTP-72** [active] [core] — **The mirror's playlists appear on the phone as
+  desktop-owned playlists.** Every `.m3u8` file in the mirror root becomes a
+  playlist the phone can play. The phone offers no way to edit, rename,
+  reorder or delete it (it has no playlist editor at all, and a playlist made
+  on the phone has no mirror file), and each scan replaces the set from the
+  M3U files the desktop wrote: a changed file replaces the entries and the
+  playlist keeps its identity, a removed file removes the playlist, and an
+  entry no mirror track matches is skipped. A file that cannot be read keeps
+  its playlist for the next scan, and a scan whose walk was incomplete changes
+  no playlist. A scan whose walk completed and finds no mirror any more
+  removes every desktop-owned playlist; the phone's own playlists stay.
+  *Tests:* `mtp_72_the_mirrors_playlists_are_listed_on_the_phone`,
+  `mtp_72_a_mirror_playlist_appears_as_a_desktop_owned_playlist`,
+  `mtp_72_a_changed_file_replaces_the_entries_and_keeps_the_playlist`,
+  `mtp_72_a_removed_file_removes_its_playlist`,
+  `mtp_72_an_entry_no_mirror_track_matches_is_skipped`,
+  `mtp_72_a_phone_made_playlist_is_never_touched_by_the_replace`,
+  `mtp_72_an_unreadable_file_keeps_its_playlist_for_the_next_scan`,
+  `mtp_72_an_unchanged_playlist_writes_no_change`,
+  `mtp_72_a_mirror_no_longer_followed_takes_its_playlists_with_it`,
+  `mtp_72_a_scan_that_follows_no_mirror_keeps_the_desktop_playlists`.
+- **MTP-73** [active] [android] — **The library points out a mirror it cannot
+  reach.** When `Music/Reprise` exists but lies outside the granted tree, the
+  library shows a persistent hint with an action that opens the folder picker
+  at `Music/Reprise`. The hint stays until the granted folder changes to one
+  that contains the mirror.
+  *Tests:* `mtp_73_a_mirror_outside_the_granted_folder_is_out_of_reach`,
+  `mtp_73_a_granted_folder_that_holds_or_is_the_mirror_reaches_it`,
+  `mtp_73_no_mirror_on_the_device_means_nothing_to_point_out`,
+  `mtp_73_a_folder_that_only_starts_like_the_mirror_does_not_hold_it`,
+  `mtp_73_the_hint_shows_while_the_mirror_is_out_of_reach_and_its_action_chooses_a_folder`,
+  `mtp_73_the_hint_goes_when_the_granted_folder_changes_to_one_that_holds_the_mirror`,
+  `mtp_73_the_picker_opens_at_music_reprise_while_that_folder_exists`.
+- **MTP-74** [active] [gtk] — **The device page announces what the phone's
+  library will become.** Before the first synchronization to a device that
+  already holds music outside the Reprise folder, the device page states how
+  much music that is, that it stays untouched, and that the Reprise app on the
+  phone will show only the desktop's music afterwards. The notice is inline
+  information, not a dialog, and the synchronization starts as usual.
+  *Tests:* `mtp_74_first_sync_notice_shows_before_the_first_sync_with_foreign_music`,
+  `mtp_74_first_sync_notice_is_hidden_after_a_sync_recorded_files`,
+  `mtp_74_first_sync_notice_is_hidden_without_foreign_music`.
 
 ## F. Settings & modals
 
@@ -1639,14 +1744,45 @@ result.
   appears there exactly once as a navigation entry and opens a
   navigation page in the same Preferences window with ‹-Back. There is
   no global scrobbling switch.
-- **SET-6b** [active] [gtk] — The scrobbling subpage lists ListenBrainz
-  and Last.fm as independent providers; both may be active at the same
-  time. Activation, account, status, errors and queue stay
-  provider-specific. With bundled app credentials, Last.fm offers the
-  normal browser login directly; custom API credentials sit collapsed
-  under "Advanced setup". Without bundled app credentials, the
-  application form is the primary path: it is expanded and is not
-  labelled "Advanced".
+- **SET-6b** [replaced by SET-6c] [gtk] — The scrobbling subpage listed
+  ListenBrainz and Last.fm as independent providers. Last.fm support was
+  removed (2026-12); `SET-6c` replaces this rule.
+- **SET-6c** [active] [gtk] — ListenBrainz is the only scrobbling provider,
+  and the scrobbling subpage offers it alone. Its connection state appears
+  in exactly one status row inside the ListenBrainz expander, and the
+  expander subtitle shows the same text; both render the runtime's status
+  and nothing else. The row's single button follows that status. "Not
+  connected" shows the token entry and a Connect button that is
+  insensitive, naming what it needs, until a token is typed and suggested
+  once one is. "Connecting…" locks the entry and the button. "Connected as
+  <name>", with the submitted and queued counts, hides the entry and offers
+  Disconnect. "Offline" and "Connection error", with the counts, hide the
+  entry and offer Retry, which runs the connection again with the stored
+  token. "Token rejected" shows an empty token entry and Connect. There is
+  no separate connection test and no check of the token before it is
+  stored: the connection's own validation is the only one. Activation
+  applies from the next track: a track that is already playing when
+  ListenBrainz becomes active is not scrobbled.
+- **SET-6d** [active] [gtk] — A listen ListenBrainz refused is set aside, not
+  lost (#1544), and the ListenBrainz expander says so. While the status is
+  "Connected", "Offline" or "Connection error" and at least one listen is
+  set aside, a row directly below the status row names how many ("1 listen
+  set aside", "3 listens set aside") and offers one button, "Retry Set-Aside
+  Listens". Without a set-aside listen the row is hidden, and so it is in
+  every other status, where no worker could send them; "Connecting…" keeps
+  the row as it was, so a revalidation does not make it blink away. The
+  button releases every set-aside listen back into the queue and asks the
+  worker to drain it at once, with no dialog. It does nothing while no
+  worker is running (the status row's Retry is the way back then), so a
+  press never releases listens that no drain will follow. The drain treats
+  the released listens as a request to try again: a batch made only of them
+  that the service refuses is set aside again and the status stays
+  "Connected" with the new count, so retrying a single refused listen does
+  not report a connection error. A batch that also holds fresh listens
+  follows #1544's evidence rule: it is set aside again only when the service
+  accepts another listen of the same drain, and a batch refused whole is a
+  "Connection error". The enable switch greys the row with the rest of the
+  body.
 - **SET-7** [replaced by SET-10] [gtk] — "New Releases" and "Concerts" are peer
   Preferences main pages in the vertical navigation. For these two
   features, the Plugins page keeps only the activation switches; scope,
@@ -1929,7 +2065,7 @@ result.
   *Amended 2026-09-16.* The block's bottom edge sits directly above the player
   bar at every moment it is visible, including when it appears after the window
   is already laid out — the normal case, since the start-up scan reports import
-  errors and job cards reveal seconds after the map. On `1f808182f1`, the
+  errors and job cards reveal seconds after the map. On `0fada2e203`, the
   Relink and Library Doctor cards were docked while the block was still hidden
   and kept GTK's default `visible` flag because the sync compared against the
   ancestor-aware `is_visible`; when the block appeared, they reserved 170 px
@@ -2501,7 +2637,10 @@ result.
   two would not name the same files. The old folder is remembered until a scan
   of the new one has run cleanly: a scan that met an unreadable folder, saw no
   music at all or found the folder unavailable keeps it for the next try.
-  Tracks of the old folder that find no partner stay as they are (#1467).
+  After that clean scan, tracks of the old folder that found no partner are
+  shown as missing (reason unknown, so never deleted automatically) and are
+  picked up again, with everything the listener did to them, by a later scan
+  that finds the files (#1467).
   *Tests:*
   `start_11_an_unreadable_previous_tree_hands_its_rows_to_the_same_files_under_the_new_tree`,
   `start_11_the_previous_tree_survives_a_restart_between_choosing_and_scanning`,
@@ -2516,7 +2655,12 @@ result.
   `start_11_a_clean_scan_of_the_new_root_forgets_the_previous_root`,
   `start_11_a_scan_that_met_a_walk_error_keeps_the_previous_root`,
   `start_11_a_scan_that_saw_no_audio_keeps_the_previous_root`,
-  `start_11_a_scan_that_reports_the_root_unavailable_keeps_the_previous_root`.
+  `start_11_a_scan_that_reports_the_root_unavailable_keeps_the_previous_root`,
+  `start_11_a_clean_scan_marks_unmatched_previous_rows_missing_as_unknown`,
+  `start_11_a_walk_error_leaves_unmatched_previous_rows_present`,
+  `start_11_a_marked_previous_row_is_adopted_by_a_later_scan_that_finds_the_file`,
+  `start_11_a_row_outside_the_previous_root_is_not_marked`,
+  `start_11_a_previous_row_with_no_partner_is_reported_missing_after_the_scan`.
 
 ## J. Queue view
 
@@ -3947,7 +4091,27 @@ property is set and yet nothing happens.
   except the three sidebar entries — subscriptions, favorites and images
   already cached locally are left untouched. Per source and module, YouTube
   additionally has its own module flag, independent of Podcasts (issue #96):
-  "Podcasts off + YouTube on" is a valid state.
+  "Podcasts off + YouTube on" is a valid state. *Amended 2026-12-07: the gate
+  also stands in front of every New Releases request — the background refresh,
+  the manual "Fetch now" and the release-cover cells' Cover Art Archive
+  downloads — and in front of the Library Doctor's MusicBrainz/AcoustID pass.
+  The status page offers no "Fetch now" while the gate is shut, and a cover
+  cell that went without a download fetches it as soon as the gate opens.
+  The gate is read again while work is running: a New Releases refresh stops
+  before its next artist, reporting what it had done and not counting as a
+  completed check, and a Library Doctor scan stops asking the network before
+  its next album. The Doctor enforces it in core: a scan asked for the remote
+  pass while the gate is shut, or shut during the pass, finishes local-only and
+  is stored as such, whatever the persisted suggestion preference says. A new
+  release's notification still shows a cover that is already cached; only the
+  download waits for the gate.* *Amended 2026-12-08 (#1532): the Library
+  Doctor start page follows the switch while it is shown. While the switch is shut, the MusicBrainz /
+  AcoustID row displays off, is insensitive and carries the "Online sources
+  are turned off" subtitle, and the scan estimate counts no remote time; the
+  stored suggestion preference is neither changed nor written by this, and is
+  shown again as it was once the switch opens. A change of the switch reaches
+  the shown page without reopening it, unless a Doctor job is running; that
+  job's end reads the switch again.*
 - **NET-2** [replaced by NET-2a] [core] — Updates protect demonstrable prior use:
   existing downloaded covers or portraits activate their module, existing
   library databases keep Online Lyrics, and a previously active
@@ -5615,7 +5779,12 @@ STYLE-1).
   `a_track_change_ends_the_stored_frame_grace`,
   `a_frame_blocked_by_the_grace_is_drawn_by_the_first_tick_after_it_expires`,
   `ac_29_a_stream_reset_after_the_adoption_keeps_stored_frames_waiting`,
-  `live_pcm_after_the_adoption_keeps_the_pcm_hold_rules`, and on the phone
+  `live_pcm_after_the_adoption_keeps_the_pcm_hold_rules`,
+  `ac_29_a_swiped_in_shape_survives_the_resume_after_buffering_while_the_new_song_is_silent`,
+  `ac_29_a_swiped_in_shape_kept_through_the_resume_is_still_let_go_when_the_new_song_stays_silent`,
+  `ac_29_a_swiped_in_shape_is_held_until_the_adoption_bound_when_no_pcm_comes`,
+  `ac_29_a_swiped_in_shape_is_let_go_after_the_adoption_bound_when_no_pcm_ever_comes`,
+  `ac_29_a_shape_adopted_by_a_fresh_engine_survives_the_resume_before_the_first_pcm`, and on the phone
   `ac_29_the_new_live_panel_adopts_the_last_live_shape_not_the_decayed_display`,
   `a_neighbour_with_a_spectrogram_mirrors_the_live_scene_through_the_transport_reset`
   (`NowPlayingSceneEngineTest`), `a_stored_spectrogram_neighbour_is_eligible_to_mirror`,
@@ -6032,8 +6201,7 @@ means deterministic and high-confidence, never „without review".
   Selection scan from "Unify spellings" can still lose its tracks between the
   click and the freeze; that run ends and visibly says the tracks are gone
   instead of falling back to a whole-library scan nobody asked for.
-  `ScopeFallbackRequired` remains a Core outcome reported to its caller, and
-  the agent surface still turns every non-`Completed` outcome into an error.
+  `ScopeFallbackRequired` remains a Core outcome reported to its caller.
   The clause "An invalid or emptied invocation context visibly falls back to
   Whole Library" is void; every caller now treats `ScopeFallbackRequired` as a
   terminal, user-visible outcome.* *Tests:*
@@ -6158,8 +6326,7 @@ means deterministic and high-confidence, never „without review".
   when it reduces specificity under DOC-1f or is below 50%. This condition
   exists exactly once in the code; a second copy is a defect.
   `DoctorProposal.preselected` remains the tier marker for the quiet write and
-  is never set for remote proposals. An explicit user action — `All`, or a
-  selection through the agent adapter — may select any reviewable row because
+  is never set for remote proposals. An explicit user action — `All` — may select any reviewable row because
   it is not initial selection. *Tests:*
   `doc_4c_remote_is_never_preselected`,
   `doc_4c_a_specificity_reducing_proposal_is_capped_and_never_preselected`,
@@ -6353,7 +6520,7 @@ means deterministic and high-confidence, never „without review".
   starts covers the whole library; the clause "Scope is not persistent" is
   void. Selection survives without a selector: "Unify spellings" in My Stats
   scans exactly that group's tracks and goes straight to the running screen,
-  never through Start. `music_scan_tags` keeps all three scopes per DOC-2a.*
+  never through Start.*
 
 - **DOC-8a** [active] [gtk] — **The menu holds the verb, the sidebar holds
   the noun.** The global ⋮ menu is the only way to start a scan. While a
@@ -6399,8 +6566,8 @@ means deterministic and high-confidence, never „without review".
   moment the scan completes, before the summary is presented, and is reported
   as done; nothing is written while the scan is still running. There is no
   surface that lists the applied set — it is represented by two counted lines
-  and an Undo. The tier is computed by one function used by the core, the GTK
-  surface and the agent adapter alike; a second copy of the condition is a
+  and an Undo. The tier is computed by one function used by the core and the GTK
+  surface alike; a second copy of the condition is a
   defect. *Tests:*
   `doc_8b_auto_applied_tier_is_local_preselected_plus_every_recording_mbid`,
   `doc_8b_stale_rows_are_never_auto_applied`,
@@ -6605,15 +6772,14 @@ means deterministic and high-confidence, never „without review".
 - **DOC-10b** [active] [core] — **One tag-write slot, enforced in the
   database.** A tag-write job of any kind may only be created while no other
   job is prepared or running; the check and the insert share one transaction.
-  The refusal is caller-visible on both surfaces — a toast in the app, a
-  retryable tool error for an agent — and never an internal error. A job left
+  The refusal is caller-visible — a toast in the app — and never an internal
+  error. A job left
   behind by a crashed process is finalized by the existing recovery path and
   holds no slot. *Tests:*
   `doc_10b_a_second_tag_write_job_is_refused_while_one_is_prepared_or_running`,
   `doc_10b_a_finalized_interrupted_job_does_not_hold_the_lock`,
   `doc_10b_tag_editor_and_doctor_share_one_lock`,
-  `doc_10b_gui_sees_the_same_refusal_while_an_mcp_job_runs`,
-  `doc_10b_mcp_refuses_while_a_gui_job_holds_the_lock`.
+  `doc_10b_gui_sees_the_same_refusal_while_a_foreign_job_runs`.
 
 - **DOC-10c** [active] [core] — **An upgrade never inherits a decision.** A
   scan stored under the previous rules is not reinterpreted and nothing from
@@ -6622,7 +6788,7 @@ means deterministic and high-confidence, never „without review".
   applied before the upgrade stays revertible. *Test:*
   `doc_10c_upgrade_clears_the_stored_scan_pointer_and_keeps_the_cleanup_revertible`.
 
-- **DOC-11a** [active] [core] — **The agent adapter finds and reports; it
+- **DOC-11a** [replaced by nothing — the MCP server it governed was removed (ADR 004); the ID stays as a signpost per the append-only contract] [core] — **The agent adapter finds and reports; it
   writes only when asked.** `music_scan_tags` is read-only by default: the
   automatic application of unambiguous changes happens only with an explicit
   `apply_safe`. Every mutation — `apply_safe`, and every
@@ -6833,7 +6999,7 @@ means deterministic and high-confidence, never „without review".
   own name pattern and nothing else. Covers for release groups without a
   local album remain cache-only.
 
-## AA. External changes (live refresh from CLI/MCP)
+## AA. External changes (live refresh from the CLI)
 
 <!-- Section letter: A–Z are already assigned on main (T duplicated);
      the next free mark beyond Z is AA. The letter placement was
@@ -6843,7 +7009,7 @@ means deterministic and high-confidence, never „without review".
      which later extends it with the instrumental/filter rules
      (track 2). -->
 
-A second process (CLI, MCP; further surfaces in the future) writes into
+A second process (the CLI; further surfaces in the future) writes into
 the same database over the same core path. The running app makes such
 external changes visible — without a restart, as a **background event**
 and thus per P-1/P-4/MOT-2: quiet, without stealing layout, without its
@@ -6892,13 +7058,13 @@ external write.
      the instrumental versions of the multi-frontend-core plan (section
      2.4/3.2, decisions 11/13–19). All progress numbers come
      exclusively from the `ai_jobs` rows/events — the same numbers as
-     CLI/MCP (plan 2.2). -->
+     CLI (plan 2.2). -->
 
 An instrumental version is an **explicitly commissioned, permanent
 title, clearly marked as AI-manipulated** (CONTEXT.md), not a transient
 playback effect. The GTK frontend no longer commissions one — the
 conversion surface and the "Experimental features" toggle that gated it
-are gone; the CLI and MCP frontends still create instrumentals. What
+are gone; the CLI still creates instrumentals. What
 remains here is how the GTK frontend *marks* and *filters* the results:
 the AI badge (INST-10) and "Hide AI music" (FIL-7), both always
 available. The player plays only finished files.
@@ -6977,8 +7143,8 @@ available. The player plays only finished files.
   toggle is off**. The toggle is a persisted setting; its state alone
   decides visibility. (Decision 11) The surface the gate protected was
   removed; the two survivors it still covered — the AI badge (INST-10)
-  and "Hide AI music" (FIL-7) — mark and filter tracks the CLI/MCP
-  frontends produce and are worth showing unconditionally, so the
+  and "Hide AI music" (FIL-7) — mark and filter tracks the CLI
+  produces and are worth showing unconditionally, so the
   toggle and its Experimental preferences page were removed with it.
 - **INST-12** [replaced by nothing — the instrumental surface was removed from the GTK frontend; the ID stays as a signpost per the append-only contract] — Model provisioning: behind the toggle
   lies the first-use download flow for the ML runtime weights via the
@@ -7936,12 +8102,11 @@ listening statistics.
   listed set, the number of downloaded episodes and their total size on disk
   (e.g. "10 of 487 · 3 downloaded · 1.2 GB") — and stays correct after "Load
   more", when showing or hiding Shorts, and after a download completes or is
-  deleted. **Addendum (block H, MCP parity):** the window, the Shorts filter
+  deleted. **Addendum (block H):** the window, the Shorts filter
   and this header total are pure projections in
   `reprise_core::podcasts::channel_window` (`visible_window`,
   `available_count`, `channel_download_summary`); GTK (`YoutubeChannelState`)
-  and the MCP tool `music_get_channel_detail` call the same function instead of
-  computing separately.
+  calls them instead of computing separately.
 - **POD-12** [replaced by MTP-54] — Downloaded episodes from RSS **and**
   YouTube subscriptions explicitly selected per stable device identity are
   eligible for Android sync on equal terms — the selection is decided per
@@ -8270,6 +8435,14 @@ listening statistics.
   is still running. Covered by
   `pod_28_a_refresh_completes_while_a_fill_up_is_still_downloading` and
   `pod_28_downloads_and_feed_work_take_separate_lanes`.
+- **POD-29** [active] [gtk] — A podcast or YouTube channel group header
+  answers the pointer. Hovering the header row of a source group paints the
+  shared hover tint (`@reprise_hover_bg`, the one POD-20 gives the episode
+  rows) on the header's own surface, so a header that opens on click looks
+  like it does. A header whose source is syncing (POD-26) is locked and shows
+  no hover, because the click it would invite does nothing. Covered by
+  `pod_29_a_group_header_paints_a_hover_state` and
+  `pod_29_a_syncing_group_header_shows_no_hover`.
 
 ## AG. Runtime service (headless control)
 
@@ -8575,7 +8748,7 @@ derives for a synced CUE file on the device (CUE-15).
   <!-- REVIEW: rule proposal -->
 - **CUE-13** [active] [core] — The Library Doctor never checks a track cut from a
   CUE sheet, whatever its scope (whole library, current view, queue or
-  selection) and through MCP alike: every proposal it makes is a tag write, and
+  selection): every proposal it makes is a tag write, and
   such a track has no tags of its own (CUE-5). A scope that holds only CUE
   tracks falls back like an empty one.
   <!-- REVIEW: rule proposal -->
@@ -8758,3 +8931,54 @@ rule here is phrased as something a stylesheet either states or does not.
   that tile into the lightbox, measured from the tile's own rectangle. The
   flight leaves no transform behind, so the click zoom keeps working, and
   under `prefers-reduced-motion: reduce` there is no flight.
+- **SHOW-27** [active] [web] — The seek bar in the design-details section is
+  live and operable in place, not folded away: while it is in view and the tab
+  is visible its playhead advances on its own, one pass in under a minute, and
+  starts again at the end. A click, a drag or a key moves the playhead where the
+  reader puts it; while a drag is held the advance is suspended, and afterwards
+  the playhead carries on from the new position. Out of view, in a hidden tab
+  and under `prefers-reduced-motion: reduce` nothing advances: the bar rests
+  about two thirds along, drawn complete, and can still be scrubbed. The same
+  holds while the page is inert behind an enlarged view. A touch that turns into
+  a page scroll cancels the seek and the playhead goes back where it was. The
+  slider reports its position when a reader moves it or arrives on it, and a
+  clock that outruns the music does not stream its position to a focused
+  slider. Tests:
+  `show-27 the seek bar in the details section plays on its own and can still be scrubbed`,
+  `show-27 a still seek bar rests at two thirds and a scrub still holds under reduced motion`,
+  and the browser check in `showroom/browser-tests/player.mjs`.
+  <!-- REVIEW: rule proposal -->
+- **SHOW-28** [active] [web] — The phone tiles of the feature grid carry the
+  ambient motion their own screenshot supports and no other: the visualizer
+  tile draws the recorded visualizer over the bars the screenshot shows, the
+  cover tile drifts a fog in the cover's colours around the artwork without
+  covering it, and a tile whose screenshot shows nothing in motion, such as
+  the paused library, stays still. The motion is time-driven, never led by the
+  pointer. It runs only while the tile is in view, the tab is visible and
+  `prefers-reduced-motion` is not `reduce`; under reduced motion each tile
+  rests as a complete still, and no effect layer is left painting over the
+  screenshot in the grid. Frame-driven drawing exists only in the visualizer
+  plate, started through the page's activity rule; no tile component calls
+  `requestAnimationFrame`. Tests:
+  `show-28 the phone tiles carry the effect their screenshot supports and no other`,
+  `show-28 frame-driven motion lives only in the gated phone effect layer`,
+  and the browser check in `showroom/browser-tests/phone-effects.mjs`.
+  <!-- REVIEW: rule proposal -->
+- **SHOW-29** [active] [web] — Closing the lightbox sends the picture back
+  into the tile it was opened from, measured to that tile's own rectangle,
+  while the ground clears under it; Escape, the close button and a click on
+  the ground all take this way. After an arrow press the shown picture no
+  longer belongs to that tile and the lightbox closes without a flight, as it
+  does under `prefers-reduced-motion: reduce`. Tests:
+  `show-29 a closed picture flies back into the tile it was opened from`
+  and the browser check in `showroom/browser-tests/phone-effects.mjs`.
+  <!-- REVIEW: rule proposal -->
+- **SHOW-30** [active] [web] — A picture opened from a tile that is already
+  nearly as wide as its full view lifts off the page: the same flight, still
+  measured from the tile's own rectangle, crests slightly above the final
+  size and settles, because growth of a few per cent cannot be seen. The
+  measured ratio decides, not the viewport width, and the lift leaves no
+  transform behind and does not run under `prefers-reduced-motion: reduce`.
+  Tests: `show-30 a picture opened from a tile nearly its own size lifts off
+  the page` and the browser check in `showroom/browser-tests/lightbox-lift.mjs`.
+  <!-- REVIEW: rule proposal -->

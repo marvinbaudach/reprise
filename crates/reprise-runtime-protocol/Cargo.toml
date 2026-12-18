@@ -5,7 +5,7 @@ authors.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
-description = "Versioned command and snapshot contract for the Reprise D-Bus interfaces and the MCP surface"
+description = "Versioned command and snapshot contract for the Reprise D-Bus interfaces"
 
 [lints]
 workspace = true
@@ -17,7 +17,7 @@ workspace = true
 # the service and its clients, which is the whole point of this crate. The
 # `comms` feature (and with it everything that talks to a bus) must stay off;
 # `scripts/check-crate-layers.sh` proves that. The crates that actually talk to
-# a bus take full `zbus` as an optional dependency (see reprise-mcp's `mpris`
+# a bus take full `zbus` as an optional dependency (see reprise-cli's `mpris`
 # feature).
 zbus = { version = "6", default-features = false }
 serde = { version = "1", features = ["derive"] }

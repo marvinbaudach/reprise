@@ -84,6 +84,32 @@ impl ReleasesModel {
         self.select_mbids(&selected_mbids);
     }
 
+    /// Has the list rebind every row, so each visible cell runs its bind
+    /// again. `replace` keeps the object of an unchanged row, and the list
+    /// keeps the widget of an object that stays — even across an
+    /// `items-changed` for it. Only fresh objects rebind, so this publishes
+    /// copies. It is for a change in what a cell may do (a gate that opened),
+    /// not in what a row says.
+    pub(super) fn rebind_all(&self) {
+        let count = self.store.n_items();
+        let fresh = (0..count)
+            .map(|position| {
+                self.store
+                    .item(position)
+                    .and_downcast::<ReleaseObject>()
+                    .and_then(|object| object.stored_entry())
+                    .map(ReleaseObject::new)
+            })
+            .collect::<Option<Vec<_>>>();
+        let Some(fresh) = fresh else {
+            invariant_broken!("a published list-store position holds no readable row");
+            return;
+        };
+        let selected_mbids = self.selected_mbids();
+        self.store.splice(0, count, &fresh);
+        self.select_mbids(&selected_mbids);
+    }
+
     pub(super) fn store(&self) -> &gio::ListStore {
         &self.store
     }

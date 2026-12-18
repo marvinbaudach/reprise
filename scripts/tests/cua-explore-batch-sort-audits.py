@@ -154,6 +154,38 @@ class BatchAndSortAuditTests(unittest.TestCase):
         self.assertTrue(result["selection_observed"])
         self.assertTrue(result["sorted_by_unedited_column"])
 
+    def test_a_wait_the_app_logged_complete_still_probes_progress(self) -> None:
+        # The deck now stops waiting once the app logged the batch as written, so
+        # the wait neither saw a waiting state nor drew the missing-feedback
+        # finding. Its being cut short is the probe's answer.
+        workload = self.mission.workloads[0]
+        traces = [
+            dataclasses.replace(
+                trace,
+                finding_codes=(),
+                completion_logged=trace.action.get("kind") == "wait",
+            )
+            for trace in self._batch_traces()
+        ]
+
+        result = audit_action_workload(0, workload, traces, self.mission.fixture_tokens)
+
+        self.assertTrue(result["progress_probed"])
+        self.assertTrue(result["complete"], result)
+
+    def test_a_wait_with_no_answer_does_not_probe_progress(self) -> None:
+        # The control arm: no waiting state, no finding, no logged completion.
+        workload = self.mission.workloads[0]
+        traces = [
+            dataclasses.replace(trace, finding_codes=())
+            for trace in self._batch_traces()
+        ]
+
+        result = audit_action_workload(0, workload, traces, self.mission.fixture_tokens)
+
+        self.assertFalse(result["progress_probed"])
+        self.assertFalse(result["complete"])
+
     def test_batch_anchor_is_not_satisfied_by_a_few_rows_keeping_their_place(self) -> None:
         # The 2026-10-10 rerun: sorted by the year the edit overwrites, 2 of 17
         # titles kept their y by coincidence. Keyed by title that is not a hold.

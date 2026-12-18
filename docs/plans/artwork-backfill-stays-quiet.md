@@ -17,7 +17,7 @@ Goal: a backfill run that has nothing to ask the network for shows nothing, and 
 automatic starts don't re-ask the network for the same artists and albums. A bar appears only
 for real work, and its count covers only that work.
 
-All facts below were read at `origin/dev` 73e0e3d106. The decisions were grilled with the user on
+All facts below were read at `origin/dev` 5822156de8. The decisions were grilled with the user on
 2026-10-30.
 
 ## Diagnosis

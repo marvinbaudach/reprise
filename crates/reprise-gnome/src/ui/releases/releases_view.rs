@@ -1,7 +1,7 @@
 //! Releases full-view table, filters, status surface, and refresh footer.
 
 use std::cell::{Cell, RefCell};
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::rc::Rc;
 
 use gtk4::glib;
@@ -16,7 +16,8 @@ use reprise_core::source_error::{FailureAction, FailureSurface, SourceError, Sou
 
 use super::releases_columns;
 use super::releases_empty_state::{
-    releases_empty_state_for, releases_scope_is_filtered, ReleasesEmptyState,
+    releases_empty_state_for, releases_scope_is_filtered, status_action_is_offered,
+    ReleasesEmptyState,
 };
 use super::releases_failure_ui::{
     failure_support, releases_failure_presentation, row_is_dimmed, update_failure_for_connectivity,
@@ -30,6 +31,7 @@ use crate::ui::external_link::{self, LaunchErrorSlot};
 use crate::ui::feed_footer::{FeedFooter, FeedFooterState};
 use crate::ui::source_empty_state::SourceFailureState;
 use crate::ui::source_error_banner::SourceErrorBanner;
+use crate::ui::updates::popover::NewsFetch;
 use crate::ui::{one_shot_task, strings};
 
 const LIST_PAGE: &str = "list";
@@ -40,7 +42,7 @@ type NavigateCallback = Rc<dyn Fn(NavigationIntent)>;
 #[cfg(test)]
 type FetchOverride = std::sync::Arc<
     dyn Fn(
-            &Path,
+            &std::path::Path,
             &mut dyn FnMut(artist_news::RefreshProgress),
         ) -> Result<artist_news::RefreshReport, artist_news::NewsError>
         + Send
@@ -273,6 +275,15 @@ impl ReleasesView {
         self.shared.column_model.clone()
     }
 
+    /// `NET-1a`: follows the New Releases runtime's gate answer. See
+    /// [`super::releases_gate`].
+    pub(in crate::ui) fn follow_online_gate(
+        &self,
+        runtime: &crate::ui::artist_news::artist_news_worker::ArtistNewsRuntime,
+    ) {
+        super::releases_gate::follow(&self.shared, runtime);
+    }
+
     pub(in crate::ui) fn refresh(&self) {
         if let Err(error) = render_cache(&self.shared) {
             tracing::warn!(%error, "could not load Releases view");
@@ -425,6 +436,10 @@ fn apply_empty_state(shared: &Shared, state: ReleasesEmptyState, total: usize) {
     shared.status.set_icon_name(Some(icon));
     shared.status.set_title(&title);
     shared.status_button.set_label(&action);
+    shared.status_button.set_visible(status_action_is_offered(
+        state,
+        crate::ui::updates::news_fetch_allowed(&shared.conn),
+    ));
     shared.stack.set_visible_child_name(STATUS_PAGE);
 }
 
@@ -516,6 +531,11 @@ fn apply_footer(shared: &Shared, state: FeedFooterState) {
 }
 
 fn request_fetch(shared: &Rc<Shared>) {
+    // `NET-1a`: a fetch while the gate is shut would run as a no-op that still
+    // counts as the completed first fetch, so none is started at all.
+    if !crate::ui::updates::news_fetch_allowed(&shared.conn) {
+        return;
+    }
     if shared.fetching.replace(true) {
         return;
     }
@@ -532,9 +552,10 @@ fn request_fetch(shared: &Rc<Shared>) {
     let result = one_shot_task::spawn_with_progress("reprise-releases", move |publish| {
         #[cfg(test)]
         if let Some(fetch_override) = fetch_override {
-            return fetch_override(&path, publish);
+            return fetch_override(&path, publish).map(NewsFetch::Ran);
         }
-        fetch_from_database(&path, publish)
+        // A manual fetch always forces.
+        crate::ui::updates::popover::fetch_from_database(&path, true, publish)
     });
     let Ok((progress, receiver)) = result else {
         finish_fetch(
@@ -544,6 +565,7 @@ fn request_fetch(shared: &Rc<Shared>) {
                 "Queue New Releases refresh",
                 "New Releases worker refused the refresh request",
             )),
+            false,
         );
         return;
     };
@@ -567,46 +589,41 @@ fn request_fetch(shared: &Rc<Shared>) {
     });
     let weak = Rc::downgrade(shared);
     gtk4::glib::spawn_future_local(async move {
-        let failure = match receiver.recv().await {
-            Ok(Ok(report)) => report.failures.into_iter().next(),
+        let (failure, completed) = match receiver.recv().await {
+            Ok(Ok(fetch)) => {
+                let completed = fetch.completed();
+                let failure = match fetch {
+                    NewsFetch::Ran(report) => report.failures.into_iter().next(),
+                    NewsFetch::GateClosed => None,
+                };
+                (failure, completed)
+            }
             Ok(Err(error)) => {
                 tracing::warn!(%error, "could not refresh Releases");
-                Some(error.into_source_error())
+                (Some(error.into_source_error()), false)
             }
             Err(error) => {
                 tracing::warn!(%error, "Releases worker closed without a result");
-                Some(SourceError::new(
-                    SourceErrorKind::Unreachable,
-                    "Refresh New Releases",
-                    error.to_string(),
-                ))
+                (
+                    Some(SourceError::new(
+                        SourceErrorKind::Unreachable,
+                        "Refresh New Releases",
+                        error.to_string(),
+                    )),
+                    false,
+                )
             }
         };
         if let Some(shared) = weak.upgrade() {
-            finish_fetch(&shared, failure);
+            finish_fetch(&shared, failure, completed);
         }
     });
 }
 
-fn fetch_from_database(
-    path: &Path,
-    on_progress: &mut dyn FnMut(artist_news::RefreshProgress),
-) -> Result<artist_news::RefreshReport, artist_news::NewsError> {
-    let conn = reprise_core::db::Db::open_migrated(Some(path))
-        .map_err(|error| artist_news::NewsError::Database(error.to_string()))?;
-    if !reprise_core::modules::is_enabled(&conn, &reprise_core::modules::NEW_RELEASES_MODULE)
-        .map_err(|error| artist_news::NewsError::Database(error.to_string()))?
-    {
-        return Ok(artist_news::RefreshReport::default());
-    }
-    let today = reprise_core::time::local_today();
-    let scope = artist_news::configured_fetch_scope(&conn)
-        .map_err(|error| artist_news::NewsError::Database(error.to_string()))?;
-    artist_news::refresh_with_progress(&conn, today, scope, true, on_progress)
-}
-
-fn finish_fetch(shared: &Rc<Shared>, failure: Option<SourceError>) {
-    if failure.is_none() {
+fn finish_fetch(shared: &Rc<Shared>, failure: Option<SourceError>, completed: bool) {
+    // `NET-1a`: a fetch the gate skipped or cut short reports no failure, but it
+    // did not finish the first fetch either.
+    if completed {
         if let Err(error) =
             reprise_core::library::settings::set_new_releases_fetch_completed(&shared.conn, true)
         {
@@ -741,3 +758,7 @@ fn apply_current_sort(shared: &Shared) {
 #[cfg(test)]
 #[path = "releases_view_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "releases_gate_tests.rs"]
+mod gate_tests;

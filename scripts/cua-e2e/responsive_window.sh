@@ -167,7 +167,7 @@ run_responsive_window_scenario() {
   compact_path=$(wait_for_label \
     "$APP_PID" "$WINDOW_ID" "Pause (Space)" responsive-compact)
   assert_snapshot_fits_requested_size "$compact_path" 430 76 "compact window"
-  assert_snapshot_absent "$compact_path" "Search all fields"
+  assert_snapshot_absent "$compact_path" "Show search"
   cua_hotkey "$APP_PID" "$WINDOW_ID" responsive-restore-library ctrl m
   wait_for_label "$APP_PID" "$WINDOW_ID" "Title" responsive-library-restored >/dev/null
 

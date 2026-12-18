@@ -52,6 +52,34 @@ pub(crate) fn migrate_v64(conn: &Connection) -> Result<(), rusqlite::Error> {
     transaction.commit()
 }
 
+/// Schema v93: `playlists.mirror_path` names the desktop M3U file a playlist
+/// was read from, relative to the mirror root. `NULL` is a playlist somebody
+/// made on this database, which is every row that exists before the column.
+/// The unique index lets a scan replace a mirrored playlist in place by file.
+pub(crate) fn migrate_v93(conn: &Connection) -> Result<(), rusqlite::Error> {
+    let version: i64 = conn.query_row("PRAGMA user_version", [], |row| row.get(0))?;
+    if version >= 93 {
+        return Ok(());
+    }
+    let transaction = crate::db_migrations::begin_step(conn)?;
+    // A version wound back over this schema already has the column, and
+    // SQLite has no `ADD COLUMN IF NOT EXISTS`.
+    let has_column: bool = transaction.query_row(
+        "SELECT EXISTS(SELECT 1 FROM pragma_table_info('playlists') WHERE name = 'mirror_path')",
+        [],
+        |row| row.get(0),
+    )?;
+    if !has_column {
+        transaction.execute_batch("ALTER TABLE playlists ADD COLUMN mirror_path TEXT;")?;
+    }
+    transaction.execute_batch(
+        "CREATE UNIQUE INDEX IF NOT EXISTS idx_playlists_mirror_path
+         ON playlists(mirror_path) WHERE mirror_path IS NOT NULL;",
+    )?;
+    transaction.pragma_update(None, "user_version", 93)?;
+    transaction.commit()
+}
+
 pub(crate) fn register_device_path(
     conn: &Connection,
     track_path: &str,
@@ -182,3 +210,7 @@ pub(crate) fn record_imported_source(
     )?;
     Ok(())
 }
+
+#[cfg(test)]
+#[path = "db_mobile_sync_migration_tests.rs"]
+mod migration_tests;
