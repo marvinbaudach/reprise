@@ -80,7 +80,7 @@ def shapes(element):
 
 assert shapes(mark) == shapes(brand), "Architecture mark must match the canonical brand artwork"
 labels = {node.text for node in diagram.iter() if node.tag.endswith("}text")}
-assert {"GNOME", "Android", "CLI", "MCP"} <= labels, "Architecture must include the four shipped interfaces"
+assert {"GNOME", "Android", "CLI"} <= labels, "Architecture must include the three shipped interfaces"
 assert "three-crate" not in graphic.read_text().lower(), "Architecture must not claim the workspace has three crates"
 PY
 

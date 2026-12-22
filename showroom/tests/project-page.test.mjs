@@ -135,10 +135,7 @@ test('show-23 the page presents the project in the order a visitor looks for thi
 
   const hood = readableText(section(html, 'under-the-hood'));
   assert.match(hood, /^\s*Under the hood /);
-  assert.match(
-    hood,
-    /One Rust core runs the GNOME app, the Android app, a command-line tool and an MCP server\./,
-  );
+  assert.match(hood, /One Rust core runs the GNOME app, the Android app and a command-line tool\./);
   assert.match(
     hood,
     /Reprise is built with AI assistance\. The source, the tests and the UX rulebook are public\./,

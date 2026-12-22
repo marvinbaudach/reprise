@@ -6,7 +6,6 @@ members = [
     "crates/reprise-platform-linux",
     "crates/reprise-gnome",
     "crates/reprise-cli",
-    "crates/reprise-mcp",
     "crates/reprise-stems",
     "crates/reprise-view",
     "crates/reprise-android-ffi",
@@ -14,7 +13,7 @@ members = [
 default-members = ["crates/reprise-gnome"]
 
 [workspace.package]
-version = "0.1.418"
+version = "0.1.420"
 authors = ["Marvin Baudach"]
 edition = "2021"
 # kstring 2.0.4 (pulled in by gstreamer-rs 0.25) declares rust-version 1.96.0 and sets

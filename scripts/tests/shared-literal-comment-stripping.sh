@@ -17,7 +17,6 @@ new_fixture() {
     "$fixture/crates/reprise-core/src" \
     "$fixture/crates/reprise-platform-linux/src" \
     "$fixture/crates/reprise-runtime-protocol/src" \
-    "$fixture/crates/reprise-mcp/tests" \
     "$fixture/crates/reprise-cli/tests" \
     "$fixture/android/app/src/main/java/io/github/marvinbaudach/reprise"
 
@@ -39,10 +38,6 @@ new_fixture() {
     'const BUS: &str = "org.mpris.MediaPlayer2.reprise";' \
     'const PATH: &str = "/org/mpris/MediaPlayer2";' \
     > "$fixture/crates/reprise-runtime-protocol/src/mpris.rs"
-  printf '%s\n' \
-    'const BUS: &str = "org.mpris.MediaPlayer2.reprise";' \
-    'const PATH: &str = "/org/mpris/MediaPlayer2";' \
-    > "$fixture/crates/reprise-mcp/tests/playback_roundtrip.rs"
   printf '%s\n' 'const BUS: &str = "org.mpris.MediaPlayer2.reprise";' \
     > "$fixture/crates/reprise-cli/tests/playback.rs"
 

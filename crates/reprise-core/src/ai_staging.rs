@@ -21,7 +21,7 @@ use rusqlite::Connection;
 
 /// The staging subdirectory under the XDG data dir
 /// (`<data_dir>/reprise/staging`). Resolves the *same* base as
-/// [`crate::db::default_path`], so app, CLI and MCP agree on where renders
+/// [`crate::db::default_path`], so app and CLI agree on where renders
 /// live.
 pub fn default_staging_dir() -> PathBuf {
     crate::data_root::user_data_root()

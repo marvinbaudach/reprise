@@ -137,6 +137,12 @@
     <!-- One entry per promoted release, not per merge into dev. Every merge
          raises the workspace version; only a promotion to main ships one.
          See docs/agents/branching.md and RELEASING.md. -->
+    <release version="0.1.419" date="2026-12-10" type="stable">
+      <description>
+        <p>On Android, tapping the cover to switch between the cover and the visualizer no longer flips back and forth when the choice takes a moment to save; only the newest tap decides. On the desktop, removing tracks in a window that kept running while a newer version updated the library now asks for a restart instead of showing a generic error.</p>
+        <p xml:lang="de">Unter Android springt die Anzeige beim Tippen aufs Cover nicht mehr zwischen Cover und Visualisierung hin und her, wenn das Speichern der Wahl einen Moment dauert; es zählt nur der letzte Tipp. Auf dem Desktop bittet das Entfernen von Titeln in einem Fenster, das weiterlief, während eine neuere Version die Bibliothek aktualisiert hat, jetzt um einen Neustart statt eine allgemeine Fehlermeldung zu zeigen.</p>
+      </description>
+    </release>
     <release version="0.1.418" date="2026-12-08" type="stable">
       <description>
         <p>Podcast episodes keep their cached image when a feed or a YouTube channel listing rotates the image address, instead of falling back to the placeholder. Podcast artwork now follows up to three redirects, so shows such as Hardcore History keep their cover; every hop is still limited to public addresses.</p>

@@ -4,6 +4,22 @@ Reprise release notes are curated from the changes that reached the stable
 branch. They describe user-visible changes rather than reproducing commit
 messages.
 
+## [0.1.419] - 2026-12-10
+
+### Android
+
+- Tapping the cover to switch between the cover and the visualizer no longer
+  flips back and forth. Early in a session the choice can take a moment to
+  save, and a second tap in that time used to show both answers in turn. Now
+  only the newest tap decides what is shown, so two quick taps simply cancel
+  out.
+
+### Library
+
+- Removing tracks in a Reprise window that kept running while a newer version
+  updated the library now says "Reprise was updated. Restart it to remove
+  tracks." instead of a generic error.
+
 ## [0.1.418] - 2026-12-08
 
 ### Podcasts and online sources

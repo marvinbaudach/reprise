@@ -2,7 +2,8 @@
 
 ## Status
 
-Accepted on 2026-08-31.
+Accepted on 2026-08-31. The MCP server this record names was removed later, see
+[ADR 004](004-cli-replaces-mcp.md).
 
 ## Context
 

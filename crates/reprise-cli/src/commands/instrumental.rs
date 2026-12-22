@@ -29,7 +29,7 @@ use crate::staging;
 /// provenance tag. It must match what the real worker backend produces so the
 /// dedup fingerprint and the provenance attribution agree across every surface,
 /// so it is sourced from the single canonical constant in `reprise-core` rather
-/// than a local literal — the app, the CLI, and the MCP now share one source of
+/// than a local literal — the app and the CLI share one source of
 /// truth and can no longer drift apart (the earlier D-facade gap, now closed).
 pub const DEFAULT_INSTRUMENTAL_MODEL: &str = reprise_core::stem_separation::CURRENT_MODEL_ID;
 

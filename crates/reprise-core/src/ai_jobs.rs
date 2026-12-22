@@ -93,7 +93,7 @@ impl JobState {
     }
 }
 
-/// A job row, in the shape every surface (GTK conversion view, CLI, MCP)
+/// A job row, in the shape every surface (GTK conversion view, CLI)
 /// reads. Internal bookkeeping columns (`claimed_by`, `lease_expires_at`,
 /// `params_json`) are deliberately omitted.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -243,7 +243,7 @@ pub(crate) fn enqueue_instrumental_in(
 /// Enqueues one instrumental job per source track under a shared `batch_id`,
 /// deduping each independently. One transaction: the whole batch lands or none
 /// of it does. `auto_promote` records the save-intent on every freshly-created
-/// job (decision 15: the MCP/CLI batch path saves by default); it is persisted,
+/// job (decision 15: the CLI batch path saves by default); it is persisted,
 /// not part of a job's dedup identity, and honored by the completion path
 /// [`crate::ai_promotion::complete_render`].
 pub fn enqueue_instrumental_batch(

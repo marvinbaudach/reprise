@@ -2,10 +2,8 @@
 //! (`POD-10`/`POD-11`) — the pure projections behind the YouTube channel
 //! detail surface.
 //!
-//! Moved out of `reprise-gnome` (Block H, MCP parity): the GTK channel
-//! detail widget and the `music_get_channel_detail` MCP tool must show the
-//! exact same window, Shorts filter and per-row/aggregate download figures,
-//! so both call these functions instead of each carrying their own copy.
+//! They live in core so every frontend shows the exact same window, Shorts
+//! filter and per-row/aggregate download figures.
 //! The GTK side keeps its own `YoutubeChannelState` for per-channel session
 //! state (which limit/override is active for which subscription) but
 //! delegates every actual computation here.
@@ -62,8 +60,8 @@ pub fn available_count(episodes: &[EpisodeRow], show_shorts: bool) -> usize {
 
 /// `POD-14`: true exactly when the channel's visible window is empty *only*
 /// because Shorts are hidden — the channel has entries, but every one of
-/// them is a Short. Pure and displayless so the GTK detail view and a future
-/// MCP caller decide it the same way, matching POD-10/POD-11's split between
+/// them is a Short. Pure and displayless so the GTK detail view and any
+/// other caller decide it the same way, matching POD-10/POD-11's split between
 /// core decision and display. Does not fire when the channel truly has no
 /// entries at all (that is a different, uncovered gap — see POD-14's doc
 /// comment in `docs/ux-rules.md`) or when Shorts are already shown.

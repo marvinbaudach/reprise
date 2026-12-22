@@ -95,9 +95,9 @@ impl RadioError {
 
 impl RadioError {
     /// The safe, payload-free sentence for a radio provider failure. Mirrors
-    /// `PodcastError::classify` and exists for the same reason: the MCP surface
-    /// used to keep its own copy of this match, which was free to drift and
-    /// which flattened *source gone* and *rate limited* into one message even
+    /// `PodcastError::classify` and exists for the same reason: a surface
+    /// that kept its own copy of this match was free to drift, and one
+    /// flattened *source gone* and *rate limited* into one message even
     /// though the taxonomy already tells them apart.
     #[must_use]
     pub fn classify(&self) -> &'static str {

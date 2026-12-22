@@ -43,11 +43,6 @@
   background: oklch(15% 0.014 269 / 0.9);
 }
 
-.headless-card--mcp {
-  padding: 0;
-  background: oklch(17% 0.016 269 / 0.72);
-}
-
 .terminal-card__caption {
   display: flex;
   align-items: center;
@@ -111,85 +106,4 @@
 
 .terminal-card__note {
   padding: 0 16px 18px;
-}
-
-.mcp-card__caption {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 8px 16px;
-  padding: 14px 18px;
-  border-bottom: 1px solid oklch(26% 0.016 269);
-  font-family: var(--font-mono);
-  font-size: var(--text-eyebrow);
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: oklch(70% 0.011 269);
-}
-
-.mcp-card__caption > span:last-child {
-  letter-spacing: normal;
-  text-transform: none;
-  color: #4fdbd4;
-}
-
-.capability-list {
-  display: grid;
-  margin: 0;
-  padding: 8px 0;
-  list-style: none;
-}
-
-.capability {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 4px 16px;
-  padding: 10px 18px;
-  border-bottom: 1px solid oklch(22% 0.014 269);
-}
-
-.capability:last-child {
-  border-bottom: 0;
-}
-
-.capability__id,
-.capability__state {
-  font-family: var(--font-mono);
-  font-size: var(--text-eyebrow);
-}
-
-.capability__id {
-  color: oklch(90% 0.006 269);
-}
-
-.capability__description {
-  font-size: 0.8rem;
-  color: oklch(66% 0.011 269);
-}
-
-.capability__state {
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-}
-
-.capability__state--on {
-  color: #4fdbd4;
-}
-
-.capability__state--off {
-  color: #ff6f5e;
-}
-
-.mcp-card__note {
-  padding: 4px 18px 18px;
-}
-
-.mcp-card__link {
-  margin: 0;
-  padding: 0 18px 18px;
-  font-family: var(--font-mono);
-  font-size: var(--text-eyebrow);
 }

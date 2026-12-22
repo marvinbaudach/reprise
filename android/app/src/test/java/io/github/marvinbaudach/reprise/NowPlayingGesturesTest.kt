@@ -443,8 +443,13 @@ class NowPlayingGesturesTest {
     fun aSecondTapBeforeTheAnswerSubmitsTheOppositeTargetWithoutMovingEarly() {
         val preference = RecordingVisualizerPreference(answerImmediately = false)
         val engines = RecordingVisualEngineFactory()
+        var peakOpacity = 0f
         compose.setContent {
-            testNowPlayingSheet(preference = preference, engines = engines)
+            testNowPlayingSheet(
+                preference = preference,
+                engines = engines,
+                onSceneLightObserved = { opacity, _ -> peakOpacity = maxOf(peakOpacity, opacity) },
+            )
         }
         val gestures = compose.onNodeWithTag("now-playing-gestures")
 
@@ -461,7 +466,14 @@ class NowPlayingGesturesTest {
         assertEquals("the spectrum must wait for its answer", 0, engines.sceneCalls)
 
         preference.answerNextSuccess()
+        compose.mainClock.advanceTimeBy(350)
+        compose.waitForIdle()
+        assertEquals("a superseded answer must not flash the spectrum", 0f, peakOpacity, 0f)
+
         preference.answerNextSuccess()
+        compose.mainClock.advanceTimeBy(350)
+        compose.waitForIdle()
+        assertEquals("the newest answer keeps the cover", 0f, peakOpacity, 0f)
     }
 
     @Test
@@ -535,6 +547,7 @@ class NowPlayingGesturesTest {
         playback: PlaybackUiState = gesturePlayback(),
         surfaceLayout: SurfaceLayout = SurfaceLayout.STACKED,
         close: () -> Unit = {},
+        onSceneLightObserved: (Float, Float) -> Unit = { _, _ -> },
     ) {
         val theme = MobileThemeSelection(
             palette = MobileTheme.NOCTURNE,
@@ -553,6 +566,7 @@ class NowPlayingGesturesTest {
                     playback = playback,
                     surfaceLayout = surfaceLayout,
                     close = close,
+                    onSceneLightObserved = onSceneLightObserved,
                 )
             }
         }

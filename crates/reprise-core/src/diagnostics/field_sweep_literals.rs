@@ -26,7 +26,7 @@ pub(super) const INVARIANT_PREFIX: &str = "invariant broken: ";
 
 /// The crates whose events can reach the desktop layers, and so the crates
 /// the table covers. `reprise-android-ffi` has its own capture layer, and the
-/// CLI, the MCP server and the stem backend run in other processes.
+/// CLI and the stem backend run in other processes.
 pub(super) const TABLE_CRATES: [&str; 4] = [
     "reprise-core",
     "reprise-view",

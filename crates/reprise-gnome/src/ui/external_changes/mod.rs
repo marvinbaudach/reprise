@@ -1,9 +1,9 @@
 //! Live refresh of external database changes (multi-frontend-core, package C).
 //!
-//! A second process — the CLI or the MCP server — writes to the same SQLite
+//! A second process — the CLI — writes to the same SQLite
 //! file through the same core facades. Each mutation appends a `change_log` row
 //! in its own transaction (P0) and bumps `PRAGMA data_version`. This runtime
-//! turns those foreign writes into silent, coarse UI refreshes, so CLI/MCP
+//! turns those foreign writes into silent, coarse UI refreshes, so CLI
 //! changes appear in the running app without a restart (UX rules EXT-1a..EXT-4).
 //!
 //! The shape mirrors `ui/scan/scan_watcher.rs`: a background source — here

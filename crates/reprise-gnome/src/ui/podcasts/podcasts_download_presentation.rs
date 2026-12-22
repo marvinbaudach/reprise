@@ -58,9 +58,7 @@ pub(super) fn episode_network_presentation(
 
 /// `POD-11`: the YouTube channel detail's header summary data. The actual
 /// computation is `reprise_core::podcasts::channel_window::
-/// channel_download_summary` (Block H: shared with the
-/// `music_get_channel_detail` MCP tool so both surfaces report the exact
-/// same figures) — this alias only keeps the GNOME crate's existing
+/// channel_download_summary` — this alias only keeps the GNOME crate's existing
 /// `pub(super)` naming for its call sites.
 pub(super) type ChannelDownloadSummary = channel_window::ChannelDownloadSummary;
 

@@ -366,7 +366,7 @@ real_table=$scratch/real-table.txt
 sed -n '/^# layer_table_begin$/,/^# layer_table_end$/p' "$script" \
   | sed -n "/^layer_table='\$/,/^'\$/p" | sed '1d;$d' >"$real_table"
 [[ -s $real_table ]] || die "could not cut the layer table out of $script"
-for crate in reprise-view reprise-core reprise-cli reprise-mcp; do
+for crate in reprise-view reprise-core reprise-cli; do
   grep -q "^$crate |" "$real_table" || die "the layer table has no $crate row"
 done
 
@@ -392,12 +392,12 @@ expect_failure "a banned family in the default build" \
   "reprise-core (default build) must not depend on: serde" \
   "ARCH_LINT_LAYER_TABLE=$banned_default_table"
 
-# A banned family only the all-features build links: zbus arrives with reprise-mcp's mpris feature.
+# A banned family only the all-features build links: zbus arrives with reprise-cli's mpris feature.
 banned_all_table=$scratch/banned-all-table.txt
-sed '/^reprise-mcp |/ s/ all=\(.*\) | deny$/ all=\1 zbus | deny/' "$real_table" >"$banned_all_table"
-grep -q '^reprise-mcp |.* all=.* zbus | deny$' "$banned_all_table" || die "could not ban zbus in the reprise-mcp all-features build"
+sed '/^reprise-cli |/ s/ all=\(.*\) | deny$/ all=\1 zbus | deny/' "$real_table" >"$banned_all_table"
+grep -q '^reprise-cli |.* all=.* zbus | deny$' "$banned_all_table" || die "could not ban zbus in the reprise-cli all-features build"
 expect_failure "a banned family in the all-features build" \
-  "reprise-mcp (all build) must not depend on: zbus" \
+  "reprise-cli (all build) must not depend on: zbus" \
   "ARCH_LINT_LAYER_TABLE=$banned_all_table"
 
 # --- the tools the gate depends on ---------------------------------------------
@@ -430,7 +430,7 @@ if (( status != 0 )); then
   die "the real workspace failed the crate layer check" "$output"
 fi
 for crate in reprise-runtime-protocol reprise-core reprise-view reprise-stems \
-  reprise-android-ffi reprise-cli reprise-mcp reprise-platform-linux reprise-gnome; do
+  reprise-android-ffi reprise-cli reprise-platform-linux reprise-gnome; do
   named=$(grep -c "^  $crate: " <<<"$output" || true)
   if (( named != 1 )); then
     die "the real run names $crate $named times, expected once" "$output"

@@ -14,7 +14,7 @@ use reprise_core::online_sources;
 /// (rebuilds counts/rows and re-selects the current source), `track_list` →
 /// `TrackList::reload` (TAG-1: preserves selection and scroll, skips untouched
 /// lists), `conversion` → the instrumental package's own reaction (wake the
-/// app-hosted worker so it claims a job another process — the MCP or CLI —
+/// app-hosted worker so it claims a job another process — the CLI —
 /// enqueued, since the worker otherwise idles until an in-app enqueue),
 /// `online_sources` → the preferences' online-module refresh (another process
 /// flipped the global online-sources switch, which the running runtimes only
@@ -54,7 +54,7 @@ impl RefreshPlan {
 /// `ai_job`. `settings` maps to nothing: a coarse view reload cannot *apply* a
 /// foreign setting change, and external setting writes are out of scope for v1
 /// (multi-frontend-core plan, 3.3). `ai_job` maps to `conversion`: the P3b
-/// wiring for the app-hosted worker — an MCP/CLI enqueue is an `ai_job`
+/// wiring for the app-hosted worker — a CLI enqueue is an `ai_job`
 /// `enqueue` event, and the worker idles until woken, so this is how an
 /// externally-enqueued job starts rendering in the running app. `provenance`
 /// still maps to nothing — a promotion's own `library` scan event drives the
@@ -72,7 +72,7 @@ fn impact(entity: &str) -> RefreshPlan {
             conversion: false,
             online_sources: false,
         },
-        // A foreign instrumental job (MCP/CLI enqueue): wake the app-hosted
+        // A foreign instrumental job (CLI enqueue): wake the app-hosted
         // worker so it claims and renders it.
         "ai_job" => RefreshPlan {
             conversion: true,

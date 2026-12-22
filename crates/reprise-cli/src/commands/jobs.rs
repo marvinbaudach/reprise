@@ -2,7 +2,7 @@
 //!
 //! `status` reads the package-D `ai_jobs` facades so the CLI shows the *same*
 //! job rows, progress permille and result track ids as the GTK conversion view
-//! and the MCP surface (plan 2.2). `work` (the standalone worker host) lives in
+//! (plan 2.2). `work` (the standalone worker host) lives in
 //! `crate::commands::worker`, compiled only with the `worker` feature.
 
 use std::path::PathBuf;

@@ -200,7 +200,7 @@ pub fn promote(
 
 /// The worker completion path: marks `job_id`'s render `done` (owner-guarded,
 /// exactly [`ai_jobs::mark_done`]), then — when the job was enqueued with the
-/// auto-promote intent (decision 15: MCP/CLI create-instrumental saves by
+/// auto-promote intent (decision 15: CLI create-instrumental saves by
 /// default) — promotes the fresh render in the same call, so a worker needs no
 /// promotion logic of its own.
 ///

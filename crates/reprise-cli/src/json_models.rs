@@ -41,7 +41,7 @@ pub fn playlist_summary(summary: &PlaylistSummary) -> Value {
 }
 
 /// One AI job, as emitted by `jobs status` and `instrumental` commands. Every
-/// surface (GTK conversion view, CLI, MCP) reads these same fields; `state` is
+/// surface (GTK conversion view, CLI) reads these same fields; `state` is
 /// the lowercase status string and `progress_permille` is 0..=1000 — the same
 /// number the GTK bar shows (plan 2.2). `result_track_id` is set only once a job
 /// has been saved (promoted) into the library.

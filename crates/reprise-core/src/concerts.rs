@@ -2,7 +2,7 @@
 //!
 //! Network providers, refresh orchestration, filtering, and persistence live
 //! in focused sibling modules under `concerts/`; this facade is the stable
-//! surface consumed by native frontends, the CLI, and MCP.
+//! surface consumed by native frontends and the CLI.
 
 use serde::{Deserialize, Serialize};
 

@@ -7,7 +7,7 @@ crate carries the same terms and no component can drift.
 | Component | Crate(s) / location | License |
 |---|---|---|
 | Engine (portable, GUI-free) | `crates/reprise-core`, `crates/reprise-platform-linux` | **GPL-3.0-or-later** |
-| Headless surfaces & stem backend | `crates/reprise-cli`, `crates/reprise-mcp`, `crates/reprise-stems` | **GPL-3.0-or-later** |
+| Headless surfaces & stem backend | `crates/reprise-cli`, `crates/reprise-stems` | **GPL-3.0-or-later** |
 | Native Linux app (GTK4/libadwaita) | `crates/reprise-gnome` | **GPL-3.0-or-later** |
 | Protocol, view and FFI crates | `crates/reprise-runtime-protocol`, `crates/reprise-view`, `crates/reprise-android-ffi` | **GPL-3.0-or-later** |
 
@@ -31,14 +31,6 @@ Their music and narration were generated with ElevenLabs, and the album covers a
 they show are generated images; the terms those come under do not allow passing them on for
 reuse. The files are in the repository only so the Showroom can show the project. They may be
 viewed and linked, but not extracted, redistributed or reused in other works.
-
-## Third-party SDK note — rmcp (Apache-2.0)
-`reprise-mcp` depends on the official MCP Rust SDK `rmcp` (and `rmcp-macros`), which is
-**Apache-2.0**. Apache-2.0 composes one-way with GPL-3.0-or-later: the combined work is
-GPL-3.0-or-later and raises no conflict. Apache-2.0 requires preserving the upstream
-`NOTICE` and attribution, so keep the `rmcp` license and notice in `reprise-mcp`'s
-acknowledgements. The SDK is pinned exactly and guarded by JSON-RPC fixtures, so a version
-bump is a deliberate, reviewed commit that re-checks this note.
 
 ## Third-party dependency note — symphonia (MPL-2.0)
 `reprise-stems`, behind its `ort` feature, decodes arbitrary library formats with the

@@ -9,9 +9,7 @@ export function UnderTheHood() {
         Under the hood
       </h2>
       <ul className="facts">
-        <li>
-          One Rust core runs the GNOME app, the Android app, a command-line tool and an MCP server.
-        </li>
+        <li>One Rust core runs the GNOME app, the Android app and a command-line tool.</li>
         <li>Every change passes {GATES.length} automated checks before it merges.</li>
         <li>
           Reprise is built with AI assistance. The source, the tests and the UX rulebook are public.
