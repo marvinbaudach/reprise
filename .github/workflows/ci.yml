@@ -244,10 +244,13 @@ jobs:
         run: scripts/check-project-quality.sh --android
 
       # Behind the last step that resolves Gradle artifacts, so lint's are
-      # frozen too, and only after both Gradle steps passed.
+      # frozen too, and only after both Gradle steps passed. Unlike the other
+      # caches, main writes this one: the nightly runs on main and cannot read
+      # an entry saved on dev, while dev can read one saved on main. Maven
+      # Central has answered a cold nightly with HTTP 429 (#1451).
       - name: Save Gradle downloads
         if: >-
-          github.ref == 'refs/heads/dev' &&
+          github.ref == 'refs/heads/main' &&
           steps.gradle_downloads.outputs.cache-hit != 'true' &&
           steps.android_quality.outcome == 'success'
         uses: actions/cache/save@v6

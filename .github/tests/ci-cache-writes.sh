@@ -2,7 +2,8 @@
 # Pins who writes CI caches. Pull requests only read them, and only the run that
 # the policy below names writes them: dev for ci.yml and cross-target.yml, a push
 # for release.yml (which pushes on main alone). A pull request's own entries are
-# readable by nothing else, so writing them only evicts what dev reads.
+# readable by nothing else, so writing them only evicts what dev reads. The one
+# save with its own writer is named in SAVE_WRITERS below.
 #
 # Every explicit save sits directly behind the step that fills its path and hangs
 # on that step's outcome, so a failed download or install is never frozen under
@@ -33,6 +34,7 @@ import sys
 import yaml
 
 DEV = "github.ref == 'refs/heads/dev'"
+MAIN = "github.ref == 'refs/heads/main'"
 PUSH = "github.event_name == 'push'"
 
 # The one condition each workflow's saves may run under. A workflow that is not
@@ -41,6 +43,15 @@ WRITERS = {
     "ci.yml": DEV,
     "cross-target.yml": DEV,
     "release.yml": PUSH,
+}
+
+# A save that runs under another condition than its workflow's. A run reads only
+# the caches of its own ref, its base and the default branch, main. The nightly
+# runs on main, so a Gradle cache saved on dev left it cold every night and Maven
+# Central answered it with HTTP 429 (#1451). Saved on main, both read it, and the
+# pool still holds one writer's Gradle caches.
+SAVE_WRITERS = {
+    ("ci.yml", "android-unit-suite", "Save Gradle downloads"): MAIN,
 }
 
 # The one stated exception to "only the writer writes": the built-in caches of
@@ -158,7 +169,8 @@ for name in sys.argv[1:]:
                               f"so a red step in between cannot skip it; steps between: {between}, allowed: {allowed}")
             if filler.get("continue-on-error"):
                 errors.append(f"{label}: the filling step '{filler.get('name')}' must not continue on error")
-            expected = sorted([writer, hit, f"steps.{filler['id']}.outcome == 'success'"])
+            save_writer = SAVE_WRITERS.get((path.name, job_id, save.get("name")), writer)
+            expected = sorted([save_writer, hit, f"steps.{filler['id']}.outcome == 'success'"])
             if terms != expected:
                 errors.append(f"{label} must be exactly {expected}, got {terms}")
 
