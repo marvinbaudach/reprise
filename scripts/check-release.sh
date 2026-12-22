@@ -24,7 +24,8 @@ env XDG_DATA_HOME="$tmp_root/data" XDG_CACHE_HOME="$tmp_root/cache" cargo test -
 scripts/check-audit-list.sh
 scripts/check-dependency-audit.sh
 cargo check --manifest-path crates/reprise-core/Cargo.toml
-if cargo tree -p reprise-core | grep -Eq 'gtk4|libadwaita|gstreamer|zbus'; then
+core_tree=$(cargo tree -p reprise-core)
+if grep -Eq 'gtk4|libadwaita|gstreamer|zbus' <<<"$core_tree"; then
   echo "reprise-core purity check failed" >&2
   exit 1
 fi

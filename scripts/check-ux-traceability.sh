@@ -104,13 +104,13 @@ while read -r fn_name; do
   id=$(to_id "$ref")
   ignore_lines=$(grep -rhB3 --include='*.rs' "fn ${fn_name}(" crates 2>/dev/null \
     | grep -E '^[[:space:]]*#\[ignore' || true)
-  if printf '%s\n' "$ignore_lines" \
-    | grep -qE '^[[:space:]]*#\[ignore = "requires a display; run via xvfb-run"\][[:space:]]*$'; then
+  if grep -qE '^[[:space:]]*#\[ignore = "requires a display; run via xvfb-run"\][[:space:]]*$' \
+    <<<"$ignore_lines"; then
     continue
   fi
   if [[ ${status_of[$id]:-} == active ]]; then
     echo "ERROR: test $ref is ignored but rule $id is [active]" >&2; fail=1
-  elif ! printf '%s\n' "$ignore_lines" | grep -qF "UX $id [planned]"; then
+  elif ! grep -qF "UX $id [planned]" <<<"$ignore_lines"; then
     echo "ERROR: #[ignore] on $ref must read \"UX $id [planned] — ...\"" >&2; fail=1
   fi
 done < <(grep -rA3 --include='*.rs' '#\[ignore' crates 2>/dev/null \
@@ -123,7 +123,7 @@ while read -r fn_name; do
     | grep -E '^[[:space:]]*@Ignore' || true)
   if [[ ${status_of[$id]:-} == active ]]; then
     echo "ERROR: test $ref is ignored but rule $id is [active]" >&2; fail=1
-  elif ! printf '%s\n' "$ignore_lines" | grep -qF "UX $id [planned]"; then
+  elif ! grep -qF "UX $id [planned]" <<<"$ignore_lines"; then
     echo "ERROR: @Ignore on $ref must read \"UX $id [planned] — ...\"" >&2; fail=1
   fi
 done < <(grep -rA3 --include='*.kt' '@Ignore' android/app/src/test 2>/dev/null \
