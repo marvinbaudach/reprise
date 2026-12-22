@@ -11,6 +11,7 @@ use serde::Deserialize;
 #[path = "playlists_api.rs"]
 mod api;
 pub use super::playlist_delete::delete;
+pub use super::smart_playlist_edit::{delete_smart, update_smart};
 pub use api::*;
 
 pub const RECENTLY_ADDED_NAME: &str = "Recently Added";
