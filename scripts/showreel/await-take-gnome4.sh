@@ -34,7 +34,7 @@ WAIT_TICKS="${SHOWREEL_WAIT_TICKS:-300}"   # 2 s each, so ten minutes
 # windows, and the take's own focus guard is what decides whether to shoot.
 printf 'await: click the Reprise window; waiting up to %d s\n' "$((WAIT_TICKS * 2))" >&2
 for _ in $(seq 1 "$WAIT_TICKS"); do
-  if python3 scripts/showreel/active-window.py 2>/dev/null | grep -qi '^reprise'; then
+  if grep -qi '^reprise' < <(python3 scripts/showreel/active-window.py 2>/dev/null); then
     printf 'await: Reprise is active; settling %s s before the first move\n' "$SETTLE" >&2
     sleep "$SETTLE"
     # The signal is loose, so it is checked again on the far side of the settle.
@@ -42,7 +42,7 @@ for _ in $(seq 1 "$WAIT_TICKS"); do
     # video, and only the take's own focus guard called it FAIL. Whatever was in
     # front at the click is not necessarily in front six seconds later; asking
     # twice costs nothing and keeps the wait running instead of burning a take.
-    if python3 scripts/showreel/active-window.py 2>/dev/null | grep -qi '^reprise'; then
+    if grep -qi '^reprise' < <(python3 scripts/showreel/active-window.py 2>/dev/null); then
       exec python3 scripts/showreel/take-gnome4.py "$@" >"$LOG" 2>&1
     fi
     printf 'await: Reprise lost the front during the settle; still waiting\n' >&2

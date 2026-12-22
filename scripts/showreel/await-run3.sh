@@ -28,7 +28,7 @@ flag="$SHOWREEL_WORK/stop3.flag"
 # pair of eyes, so this waits for the loose signal and the operator confirms.
 hit=0
 for i in $(seq 1 600); do
-  if python3 "$here/active-window.py" 2>/dev/null | grep -qi '^reprise'; then
+  if grep -qi '^reprise' < <(python3 "$here/active-window.py" 2>/dev/null); then
     hit=1
     break
   fi

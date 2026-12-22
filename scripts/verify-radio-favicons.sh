@@ -192,7 +192,7 @@ if [[ $seeded_stations -ne 3 ]]; then
   exit 1
 fi
 
-if [[ -d $cache_dir ]] && find "$cache_dir" -type f -print -quit | grep -q .; then
+if [[ -d $cache_dir && -n $(find "$cache_dir" -type f -print -quit) ]]; then
   echo "cold-start precondition failed: persistent image cache is not empty" >&2
   exit 1
 fi
@@ -260,8 +260,8 @@ app_pid=
 
 plain_log="$scratch_root/app-plain.log"
 sed -E 's/\x1B\[[0-9;]*[mK]//g' "$app_log" > "$plain_log"
-if ! grep 'smoke: opening detail view through sidebar source routing' "$plain_log" \
-  | grep -q 'source=radio'; then
+if ! grep -q 'source=radio' \
+  < <(grep 'smoke: opening detail view through sidebar source routing' "$plain_log"); then
   echo "app log does not prove direct Radio routing; see $app_log" >&2
   exit 1
 fi

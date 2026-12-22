@@ -46,7 +46,7 @@ wait_for_bus() {
       printf 'FAIL application exited before owning MPRIS; see %s\n' "$OUT/app.log"
       return 1
     fi
-    if busctl --user list 2>/dev/null | awk '{ print $1 }' | grep -Fqx "$BUS"; then
+    if grep -Fqx "$BUS" < <(busctl --user list 2>/dev/null | awk '{ print $1 }'); then
       return 0
     fi
     sleep 0.2
