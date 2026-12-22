@@ -68,7 +68,10 @@ shared_view=crates/reprise-view/src
 # into `reprise-view::{shadow_tone,ground_tint}` — the shadow's tone per pixel
 # at a fixed OKLab lightness, and the ground's tint at the stylesheet ground's
 # own luminance, so the colour rule exists once for every frontend: +133 lines.
-view_floor=2673
+# The smart playlist editor's form — value parsing and formatting per field
+# kind, rule and draft validation (#1576) — lives in
+# `reprise-view::smart_playlist`: +173 lines.
+view_floor=2846
 
 echo "== Frontend thinness =="
 

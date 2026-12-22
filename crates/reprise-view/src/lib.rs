@@ -50,6 +50,7 @@ pub mod search_chip;
 pub mod search_scope;
 pub mod shadow_tone;
 pub mod sleep_timer;
+pub mod smart_playlist;
 pub mod spectral_colour;
 pub mod strings;
 pub mod waveform;
