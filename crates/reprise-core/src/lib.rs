@@ -126,6 +126,8 @@ pub mod models;
 pub mod modules;
 pub mod musicbrainz;
 pub(crate) mod net;
+/// The one HTTP agent constructor other crates may use, see [`net::client`].
+pub use net::client::default_agent as default_http_agent;
 pub mod online_sources;
 pub mod pcm_resample;
 pub mod perf_report;

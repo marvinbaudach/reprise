@@ -370,7 +370,8 @@ pub fn http_fetcher_with_progress(
     url: &str,
     on_progress: &mut dyn FnMut(u64, Option<u64>),
 ) -> Result<Vec<u8>, String> {
-    let response = ureq::get(url)
+    let response = reprise_core::default_http_agent()
+        .get(url)
         .call()
         .map_err(|e| format!("request failed: {e}"))?;
     let content_length = response

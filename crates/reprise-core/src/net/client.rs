@@ -1,8 +1,10 @@
 //! Agent construction for every metadata provider. A provider describes what it needs as an
 //! [`AgentPolicy`]; this module is the only place that turns one into a ureq configuration.
 
+use std::sync::Arc;
 use std::time::Duration;
 
+use ureq::tls::TlsConfig;
 use ureq::unversioned::resolver::Resolver;
 use ureq::unversioned::transport::DefaultConnector;
 
@@ -51,9 +53,28 @@ impl AgentPolicy {
     }
 }
 
+/// TLS on ring, the provider ureq used before 3.6. ureq is built without a crypto
+/// provider of its own, so every agent needs this config: without it the first HTTPS
+/// request panics.
+#[expect(
+    deprecated,
+    reason = "rustls deprecates ring for lacking post-quantum key exchange; its successor, \
+              aws-lc-rs, needs a C and CMake build for the Flatpak and Android targets"
+)]
+pub(crate) fn tls_config() -> TlsConfig {
+    TlsConfig::builder()
+        .unversioned_rustls_crypto_provider(Arc::new(rustls::crypto::ring::default_provider()))
+        .build()
+}
+
+/// Where every agent configuration in this module starts.
+fn config_builder() -> ureq::config::ConfigBuilder<ureq::typestate::AgentScope> {
+    ureq::Agent::config_builder().tls_config(tls_config())
+}
+
 /// The one place a provider agent configuration is assembled.
 pub(crate) fn build_config(policy: AgentPolicy) -> ureq::config::Config {
-    let mut builder = ureq::Agent::config_builder()
+    let mut builder = config_builder()
         .timeout_global(Some(policy.timeout))
         .user_agent(user_agent())
         .http_status_as_error(policy.status_as_error);
@@ -71,6 +92,11 @@ pub(crate) fn build_config(policy: AgentPolicy) -> ureq::config::Config {
 
 pub(crate) fn build_agent(policy: AgentPolicy) -> ureq::Agent {
     build_config(policy).new_agent()
+}
+
+/// ureq's stock agent, plus the [`tls_config`] it cannot do without.
+pub fn default_agent() -> ureq::Agent {
+    config_builder().build().new_agent()
 }
 
 /// Like [`build_agent`], with the caller's own address resolver.

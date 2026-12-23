@@ -580,3 +580,10 @@ fn token_comparison_covers_equal_unequal_and_different_length_values() {
     assert!(!constant_time_eq(b"0123456789abcdef", b"0123456789abcdeg"));
     assert!(!constant_time_eq(b"0123456789abcdef", b"0123456789abcde"));
 }
+
+#[test]
+fn an_https_origin_fails_instead_of_panicking() {
+    let url = crate::net::fixtures::hanging_up_https_url();
+    let server = running_server().expect("proxy server");
+    assert!(server.agent.get(&url).call().is_err());
+}

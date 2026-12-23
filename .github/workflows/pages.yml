@@ -61,7 +61,7 @@ jobs:
         working-directory: showroom
         run: npm test
 
-      - uses: actions/upload-pages-artifact@v5.0.0
+      - uses: actions/upload-pages-artifact@v5.0.1
         with:
           path: showroom/dist
 

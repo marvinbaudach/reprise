@@ -1,11 +1,5 @@
 export type PlayerIconName =
-  | 'play'
-  | 'pause'
-  | 'replay'
-  | 'volume'
-  | 'muted'
-  | 'expand'
-  | 'collapse';
+  'play' | 'pause' | 'replay' | 'volume' | 'muted' | 'expand' | 'collapse';
 
 const paths: Record<PlayerIconName, string> = {
   play: 'M8 5v14l11-7z',

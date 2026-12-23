@@ -27,13 +27,14 @@
 //!   and [`provision`] (checksummed download + licence notice + onnxruntime
 //!   library resolution, the network fetch injected). Dependencies: `sha2` (tiny,
 //!   pure-Rust) and `reprise-core`, whose `data_root` resolves the data directory.
-//! * **`provision-http`**: the blocking `ureq` model fetcher without inference.
+//! * **`provision-http`**: the blocking model fetcher without inference, over
+//!   the HTTPS agent `reprise-core` builds.
 //! * **`ort`**: the real `OrtStemBackend` plus audio
 //!   decode/resample/encode; it also enables `provision-http`. Pulls `ort`,
 //!   `symphonia` (MPL-2.0), `flacenc` (Apache-2.0), `rubato` (MIT OR
 //!   Apache-2.0, and with it the `audioadapter*` buffer crates it carries its
-//!   API on, same licence), `ndarray` and `ureq`. Only the dedicated worker
-//!   binary enables this.
+//!   API on, same licence) and `ndarray`. Only the dedicated worker binary
+//!   enables this.
 //!
 //! ## onnxruntime linkage — the Flatpak-offline story
 //!
