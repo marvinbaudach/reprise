@@ -8,7 +8,7 @@ use rusqlite::{params, OptionalExtension};
 
 use super::playlists::SmartPlaylist;
 use super::smart_rules::SmartDefinition;
-use crate::db::Db;
+use crate::{db::Db, CoreError};
 
 /// Renames `original` and, when `definition` is given, replaces its rules,
 /// order and limit. `None` keeps the stored definition byte for byte, which is
@@ -19,7 +19,7 @@ pub fn update_smart(
     original: &SmartPlaylist,
     name: &str,
     definition: Option<&SmartDefinition>,
-) -> Result<bool, rusqlite::Error> {
+) -> Result<bool, CoreError> {
     let (rules_json, sort_field, sort_dir, limit_count) = match definition {
         Some(definition) => (
             definition.rules_json(),
@@ -41,7 +41,7 @@ pub fn update_smart(
         && limit_count == original.limit_count;
     // IMMEDIATE: the row is read before it is written (see
     // `events::in_txn_immediate`).
-    crate::events::in_txn_immediate(db.conn(), |conn| {
+    Ok(crate::events::in_txn_immediate(db.conn(), |conn| {
         let current = conn
             .query_row(
                 "SELECT 1 FROM smart_playlists \
@@ -78,13 +78,13 @@ pub fn update_smart(
         )?;
         crate::events::record(conn, "smart_playlist", &original.id.to_string(), "update")?;
         Ok(true)
-    })
+    })?)
 }
 
 /// Deletes the smart playlist while its `(id, name)` identity still matches.
 /// Its tracks are not touched. Returns `false` when nothing was deleted.
-pub fn delete_smart(db: &Db, id: i64, expected_name: &str) -> Result<bool, rusqlite::Error> {
-    crate::events::in_txn(db.conn(), |conn| {
+pub fn delete_smart(db: &Db, id: i64, expected_name: &str) -> Result<bool, CoreError> {
+    Ok(crate::events::in_txn(db.conn(), |conn| {
         let deleted = conn.execute(
             "DELETE FROM smart_playlists WHERE id = ?1 AND name = ?2 AND role IS NULL",
             params![id, expected_name],
@@ -93,7 +93,7 @@ pub fn delete_smart(db: &Db, id: i64, expected_name: &str) -> Result<bool, rusql
             crate::events::record(conn, "smart_playlist", &id.to_string(), "delete")?;
         }
         Ok(deleted > 0)
-    })
+    })?)
 }
 
 #[cfg(test)]

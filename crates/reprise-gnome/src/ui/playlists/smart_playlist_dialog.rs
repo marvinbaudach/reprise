@@ -15,6 +15,7 @@ use reprise_core::library::smart_rules::{
     FieldKind, RuleField, RuleValue, SmartDefinition, MAX_SMART_LIMIT, SMART_SORT_FIELDS,
 };
 use reprise_core::time::{self, TimeZone};
+use reprise_core::CoreError;
 use reprise_view::smart_playlist::{Draft, RuleInput};
 
 use crate::ui::strings;
@@ -447,7 +448,7 @@ fn store(
     original: Option<&SmartPlaylist>,
     name: &str,
     definition: Option<&SmartDefinition>,
-) -> Result<Option<i64>, rusqlite::Error> {
+) -> Result<Option<i64>, CoreError> {
     match (original, definition) {
         (Some(original), definition) => {
             Ok(playlists::update_smart(conn, original, name, definition)?.then_some(original.id))
@@ -460,7 +461,8 @@ fn store(
             definition.sort_dir(),
             definition.limit.map(i64::from),
         )
-        .map(Some),
+        .map(Some)
+        .map_err(CoreError::from),
         (None, None) => Ok(None),
     }
 }

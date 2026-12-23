@@ -504,16 +504,6 @@ impl TrackList {
         reload(&self.shared);
     }
 
-    /// Takes over the stored order of smart playlist `id` after it was edited,
-    /// if the list is showing it (NAV-24).
-    pub(in crate::ui) fn reapply_edited_smart_playlist(&self, id: i64) {
-        let source = self.current_source();
-        if source == ViewSource::Smart(id) {
-            super::track_list_sort::apply_direct_source_sort(&self.shared, &source);
-            reload(&self.shared);
-        }
-    }
-
     pub(in crate::ui) fn refresh_after_tag_mutation(&self, ids: &[i64], paths: &[PathBuf]) {
         super::tag_mutation_refresh::refresh_after_tag_mutation(&self.shared, ids, paths);
     }
