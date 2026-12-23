@@ -563,7 +563,8 @@ result.
   `play_8b_next_on_the_last_track_with_repeat_one_is_a_no_op`,
   `play_8b_next_on_the_last_track_with_repeat_all_wraps`,
   `play_8b_next_after_a_back_step_to_the_last_track_still_returns_through_history`,
-  `play_8b_deleting_the_playing_last_track_leaves_it_without_using_the_next_gesture`.
+  `play_8b_deleting_the_playing_last_track_leaves_it_without_using_the_next_gesture`,
+  `play_8b_a_swipe_on_the_last_restored_song_skips_nowhere`.
   <!-- REVIEW: rule proposal -->
 - **PLAY-9** [active] [gtk] — Play/Pause, with playback stopped and no
   loaded title, queue snapshot, or "Play Next", immediately starts a

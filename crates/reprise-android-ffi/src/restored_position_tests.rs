@@ -215,3 +215,27 @@ fn a_song_that_played_to_its_end_does_not_come_back_mid_song() {
 
     assert_eq!(again.snapshot().unwrap().position_ms, 0);
 }
+
+#[test]
+fn a_restored_shuffled_queue_reports_the_index_of_its_play_order() {
+    let directory = tempfile::tempdir().unwrap();
+    let tracks = seed_tracks(directory.path(), &["Zero", "One", "Two", "Three", "Four"]);
+    let session = session_in(directory.path());
+    session.set_shuffle(true).unwrap();
+    // Shuffle puts the activated track first, so its play-order slot is 0
+    // while its place in the unshuffled list is 3.
+    session
+        .play_tracks(
+            tracks.iter().map(|track| track.id).collect(),
+            tracks.iter().map(|track| track.path.clone()).collect(),
+            3,
+        )
+        .unwrap();
+    session.flush_queue_persistence();
+    drop(session);
+
+    let snapshot = session_in(directory.path()).snapshot().unwrap();
+
+    assert_eq!(snapshot.current_track_id, Some(tracks[3].id));
+    assert_eq!(snapshot.current_index, Some(0));
+}
