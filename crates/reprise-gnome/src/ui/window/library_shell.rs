@@ -354,12 +354,17 @@ fn route_to_place_with_viewport(
         }
         _ => {
             crate::ui::sidebar::sidebar_session::prepare_history_reroute(&sidebar.shared, &source);
-            sidebar.refresh_and_select(source, reason);
-            let _ = crate::ui::view_session::restore_browser_place_with_viewport(
-                track_list,
-                place.browser_place(),
-                viewport,
-            );
+            sidebar.refresh_and_select(source.clone(), reason);
+            // A deleted playlist has no row, so the sidebar fell back to
+            // Music; restoring the vanished place would empty that list.
+            let shown = sidebar.shared.current_source.borrow().clone();
+            if shown == source {
+                let _ = crate::ui::view_session::restore_browser_place_with_viewport(
+                    track_list,
+                    place.browser_place(),
+                    viewport,
+                );
+            }
         }
     }
     // Keyboard flow: hand focus to the restored view (the Back/Forward twin

@@ -709,13 +709,13 @@ fn create_smart_in(
         if let Some(id) = existing {
             return Ok(id);
         }
+        let id = super::smart_playlist_edit::next_smart_id(conn)?;
         conn.execute(
             "INSERT INTO smart_playlists \
-             (name, rules_json, sort_field, sort_dir, limit_count) \
-             VALUES (?1, ?2, ?3, ?4, ?5)",
-            params![name, rules_json, sort_field, sort_dir, limit_count],
+             (id, name, rules_json, sort_field, sort_dir, limit_count) \
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
+            params![id, name, rules_json, sort_field, sort_dir, limit_count],
         )?;
-        let id = conn.last_insert_rowid();
         crate::events::record(conn, "smart_playlist", &id.to_string(), "create")?;
         Ok(id)
     })

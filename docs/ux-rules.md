@@ -243,12 +243,13 @@ result.
   playlist…" and "Delete smart playlist…" (not NAV-16's module menu). The
   built-in Recently Added row is the Library's own scope and has neither. The
   other two seeded rows are ordinary smart playlists; a deleted one is not
-  seeded again. <!-- REVIEW: rule proposal -->
+  seeded again. Ctrl+W closes the editor. <!-- REVIEW: rule proposal -->
   The editor stops at the window: #1576 approved the GNOME editor only, so
   `reprise-cli` cannot create or change smart playlists yet.
   *Tests:* `nav_22_the_editor_creates_a_smart_playlist_from_the_typed_form`,
   `nav_22_a_smart_row_offers_edit_and_delete_and_the_built_in_scope_does_not`,
-  `nav_22_the_built_in_recently_added_scope_is_neither_changed_nor_deleted`.
+  `nav_22_the_built_in_recently_added_scope_is_neither_changed_nor_deleted`,
+  `nav_22_control_w_closes_the_editor`.
 - **NAV-23** [active] [gtk] — **The editor never rewrites what it cannot
   show.** A stored smart playlist whose rules, sort, or limit the form cannot
   hold without loss opens with its name only and says so; saving renames it
@@ -267,11 +268,19 @@ result.
   members, and order at once. Deleting asks first, as a playlist does,
   removes the list and never a track, confirms with a toast, and moves a view
   that showed it to Music. Device selections follow as they do for playlists.
+  Back, Forward, and the player's title link that lead to a deleted playlist,
+  smart or manual, show Music. A deleted smart playlist's id is never used
+  again, so what a device kept for it never passes to a new list.
   <!-- REVIEW: rule proposal -->
   *Tests:* `nav_24_delete_removes_only_the_matching_row_and_keeps_tracks`,
   `nav_24_deleting_the_open_smart_playlist_asks_and_falls_back_to_music`,
   `nav_24_saving_the_open_smart_playlist_announces_its_new_name`,
-  `nav_24_an_edited_order_reaches_the_list_showing_it`.
+  `nav_24_an_edited_order_reaches_the_list_showing_it`,
+  `nav_24_back_to_a_deleted_smart_playlist_shows_music`,
+  `nav_24_back_to_a_deleted_manual_playlist_shows_music`,
+  `nav_24_the_title_link_into_a_deleted_smart_playlist_shows_music`,
+  `nav_24_a_deleted_smart_playlist_id_is_never_given_out_again`,
+  `nav_24_a_deleted_smart_playlist_leaves_an_idle_devices_selection`.
 - **NAV-15** [active] [gtk] — **The primary menu offers decisions, not
   housekeeping.** Its sections contain Compact Mode; Library Doctor and
   Import playlist…; then Preferences, Keyboard Shortcuts, Help, and About

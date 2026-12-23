@@ -4,11 +4,36 @@
 //! built-in row carrying a `role`: the queries ignore such a row's rules, and
 //! the Library's Recently Added scope is that row.
 
-use rusqlite::{params, OptionalExtension};
+use rusqlite::{params, Connection, OptionalExtension};
 
 use super::playlists::SmartPlaylist;
+use super::settings::{get_setting_in, set_setting_in};
 use super::smart_rules::SmartDefinition;
 use crate::{db::Db, CoreError};
+
+/// The highest id any deleted smart playlist had.
+const ID_HIGH_WATER_KEY: &str = "smart_playlists.id_high_water";
+
+fn highest_deleted_id(conn: &Connection) -> Result<i64, rusqlite::Error> {
+    Ok(get_setting_in(conn, ID_HIGH_WATER_KEY)?
+        .and_then(|value| value.parse().ok())
+        .unwrap_or(0))
+}
+
+/// The id for a new row, above every stored and every deleted one. SQLite
+/// hands a freed highest `rowid` out again, and a device selection or frozen
+/// snapshot kept under that id would then belong to a different list. The
+/// caller holds the write lock.
+pub(super) fn next_smart_id(conn: &Connection) -> Result<i64, rusqlite::Error> {
+    let highest_stored: i64 = conn.query_row(
+        "SELECT COALESCE(MAX(id), 0) FROM smart_playlists",
+        [],
+        |row| row.get(0),
+    )?;
+    Ok(highest_stored
+        .max(highest_deleted_id(conn)?)
+        .saturating_add(1))
+}
 
 /// Renames `original` and, when `definition` is given, replaces its rules,
 /// order and limit. `None` keeps the stored definition byte for byte, which is
@@ -90,6 +115,9 @@ pub fn delete_smart(db: &Db, id: i64, expected_name: &str) -> Result<bool, CoreE
             params![id, expected_name],
         )?;
         if deleted > 0 {
+            if id > highest_deleted_id(conn)? {
+                set_setting_in(conn, ID_HIGH_WATER_KEY, &id.to_string())?;
+            }
             crate::events::record(conn, "smart_playlist", &id.to_string(), "delete")?;
         }
         Ok(deleted > 0)

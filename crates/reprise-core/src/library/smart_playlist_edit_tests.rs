@@ -135,3 +135,23 @@ fn nav_22_the_built_in_recently_added_scope_is_neither_changed_nor_deleted() {
 
     assert_eq!(row(&db, builtin.id).unwrap().name, builtin.name);
 }
+
+#[test]
+fn nav_24_a_deleted_smart_playlist_id_is_never_given_out_again() {
+    let directory = tempfile::tempdir().unwrap();
+    let path = directory.path().join("reprise.db");
+    let db = Db::open_migrated(Some(&path)).unwrap();
+    let kept = rock(&db);
+    let newest = create_smart(&db, "Newest", "[]", "title", "asc", None).unwrap();
+    assert!(delete_smart(&db, newest, "Newest").unwrap());
+
+    let next = create_smart(&db, "Newest", "[]", "title", "asc", None).unwrap();
+    assert!(next > newest, "{next} reuses {newest}");
+
+    // Also after the highest ids are gone and the database is reopened.
+    assert!(delete_smart(&db, next, "Newest").unwrap());
+    assert!(delete_smart(&db, kept.id, "Rock").unwrap());
+    drop(db);
+    let db = Db::open_migrated(Some(&path)).unwrap();
+    assert!(create_smart(&db, "Later", "[]", "title", "asc", None).unwrap() > next);
+}

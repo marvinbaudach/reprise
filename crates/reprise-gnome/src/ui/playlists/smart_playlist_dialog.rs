@@ -19,6 +19,7 @@ use reprise_core::CoreError;
 use reprise_view::smart_playlist::{Draft, RuleInput};
 
 use crate::ui::strings;
+use crate::ui::transient_focus::TransientFocusGuard;
 
 const DIALOG_WIDTH: i32 = 640;
 const DIALOG_MARGIN: i32 = 16;
@@ -614,6 +615,8 @@ pub(in crate::ui) fn present(
     dialog.connect_closed(move |_| {
         let _ = &keep;
     });
+    // Focus restore stays with the sidebar, whose rows are rebuilt on save.
+    TransientFocusGuard::capture(parent).close_on_control_w(&dialog);
     dialog.set_focus(Some(&form.name));
     dialog.present(Some(parent));
     dialog

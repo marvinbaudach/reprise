@@ -150,10 +150,20 @@ fn nav_23_saving_an_untouched_smart_playlist_keeps_its_definition() {
     let conn = Rc::new(crate::test_db::open().unwrap());
     let window = host();
     let original = row_named(&conn, "Top Rated");
-    let dialog = present(&window, conn.clone(), Some(original.clone()), |_, _| {});
+    let saved = Rc::new(RefCell::new(Vec::new()));
+    let dialog = {
+        let saved = saved.clone();
+        present(
+            &window,
+            conn.clone(),
+            Some(original.clone()),
+            move |id, _| saved.borrow_mut().push(id),
+        )
+    };
 
     button(&dialog, "Save").emit_clicked();
 
+    assert_eq!(*saved.borrow(), [original.id], "the save went through");
     let row = row_named(&conn, "Top Rated");
     assert_eq!(
         serde_like(&row.rules_json),
@@ -203,5 +213,40 @@ fn nav_23_a_stale_save_changes_nothing_and_keeps_the_dialog_open() {
         row_named(&conn, "Changed elsewhere").rules_json,
         original.rules_json
     );
+    window.close();
+}
+
+#[test]
+#[ignore = "requires a display; run via xvfb-run"]
+fn nav_22_control_w_closes_the_editor() {
+    let _main_context = crate::ui::test_main_context::lock_main_context();
+    libadwaita::init().unwrap();
+    let conn = Rc::new(crate::test_db::open().unwrap());
+    let window = host();
+    let dialog = present(&window, conn.clone(), None, |_, _| {});
+    let closed = Rc::new(RefCell::new(false));
+    {
+        let closed = closed.clone();
+        dialog.connect_closed(move |_| *closed.borrow_mut() = true);
+    }
+
+    let controllers = dialog.observe_controllers();
+    let handled = (0..controllers.n_items())
+        .filter_map(|index| controllers.item(index))
+        .filter_map(|object| object.downcast::<gtk4::EventControllerKey>().ok())
+        .any(|keys| {
+            keys.emit_by_name::<bool>(
+                "key-pressed",
+                &[
+                    &gtk4::gdk::Key::w,
+                    &0u32,
+                    &gtk4::gdk::ModifierType::CONTROL_MASK,
+                ],
+            )
+        });
+    while gtk4::glib::MainContext::default().iteration(false) {}
+
+    assert!(handled);
+    assert!(*closed.borrow());
     window.close();
 }
