@@ -363,24 +363,22 @@ fn play_and_stop_emit_state_changed_events() {
 
 #[test]
 fn enabling_equalizer_does_not_replace_or_rewind_pipeline() {
-    let _guard = AUDIO_SINK_TEST_LOCK
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner);
-    std::env::set_var(AUDIO_SINK_ENV_VAR, "fakesink");
-    let player = Player::new(Box::new(|_| {})).unwrap();
+    let harness = segment_support::Harness::new();
+    let player = &harness.player;
     let path = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/sine.flac");
-    player.play(item(path)).unwrap();
-    {
-        let playbin = player
-            .playbin
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner)
-            .element()
-            .clone();
-        let _ = playbin.state(gst::ClockTime::from_seconds(5));
-    }
+    // A start that hangs in READY refuses the seek, so it is begun over, and
+    // the seek waits for the preroll.
+    harness.start(|| player.play(item(path)).unwrap());
+    harness.pump_until(start_watchdog_tests::PATIENCE, |_| {
+        start_watchdog_tests::state_of(player).0 == gst::State::Playing
+    });
+    assert_eq!(
+        start_watchdog_tests::state_of(player).0,
+        gst::State::Playing
+    );
     player.seek_to(500).unwrap();
-    std::thread::sleep(Duration::from_millis(50));
+    // The flushing seek prerolls again; the position is read once it has.
+    let _ = start_watchdog_tests::current_playbin(player).state(gst::ClockTime::from_seconds(5));
 
     let (filter_before, position_before) = {
         let playbin = player
@@ -419,9 +417,6 @@ fn enabling_equalizer_does_not_replace_or_rewind_pipeline() {
     assert_eq!(filter_after, filter_before);
     assert_eq!(requested_state(&playbin), gst::State::Playing);
     assert!(position_after.saturating_add(50) >= position_before);
-    drop(playbin);
-    player.stop().unwrap();
-    std::env::remove_var(AUDIO_SINK_ENV_VAR);
 }
 
 #[test]

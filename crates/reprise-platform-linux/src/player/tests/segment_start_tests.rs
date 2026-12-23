@@ -7,6 +7,7 @@ use super::segment_support::{
     count, cue_item, encode_flac, gain_of, on_every_pipeline, write_regions_wav, Harness,
 };
 use super::*;
+use crate::player::start_watchdog::{allowed_idle, START_ATTEMPTS, START_DEADLINE};
 use std::sync::atomic::AtomicUsize;
 
 const HANG_GUARD: Duration = Duration::from_secs(10);
@@ -75,7 +76,11 @@ fn write_cue_flac(directory: &tempfile::TempDir) -> std::path::PathBuf {
 }
 
 fn run_to_finish_or_error(harness: &Harness) -> Vec<PlayerEvent> {
-    harness.pump_until(HANG_GUARD, |events| {
+    run_to_finish_or_error_within(harness, HANG_GUARD)
+}
+
+fn run_to_finish_or_error_within(harness: &Harness, guard: Duration) -> Vec<PlayerEvent> {
+    harness.pump_until(guard, |events| {
         events
             .iter()
             .any(|event| matches!(event, PlayerEvent::TrackFinished | PlayerEvent::Error(_)))
@@ -188,10 +193,16 @@ fn play_22_a_cue_track_is_not_announced_playing_until_its_start_seek_lands() {
 
 #[test]
 fn play_22_flac_cue_tracks_start_reliably_cold_and_after_a_whole_file() {
-    // It plays directly and counts on the watchdog to recover a real hang
-    // inside `HANG_GUARD`, which the harness's later deadline would not leave
-    // room for.
+    // It plays directly and counts on the watchdog to recover a real hang, at
+    // its production deadline.
     let harness = Harness::recovering_hung_starts_itself();
+    // A start over can hang for real as well (#1322), so the guard outlasts
+    // every standstill the watchdog allows one track, and then the play.
+    let guard = (1..=START_ATTEMPTS)
+        .map(|attempt| allowed_idle(START_DEADLINE, attempt))
+        .sum::<Duration>()
+        + HANG_GUARD;
+    let run = || run_to_finish_or_error_within(&harness, guard);
     let directory = tempfile::tempdir().unwrap();
     let album = write_cue_flac(&directory);
     let whole = fixture("blip.flac");
@@ -200,7 +211,7 @@ fn play_22_flac_cue_tracks_start_reliably_cold_and_after_a_whole_file() {
     let mut whole_file_control = Outcomes::default();
     for _ in 0..attempts {
         harness.player.play(item(whole.to_str().unwrap())).unwrap();
-        whole_file_control.record(&run_to_finish_or_error(&harness));
+        whole_file_control.record(&run());
     }
 
     let mut cold_cue = Outcomes::default();
@@ -210,13 +221,13 @@ fn play_22_flac_cue_tracks_start_reliably_cold_and_after_a_whole_file() {
             .player
             .play(cue_item(&album, ZERO_START_CUE, 0.0))
             .unwrap();
-        cold_cue.record(&run_to_finish_or_error(&harness));
+        cold_cue.record(&run());
     }
 
     let mut hard_change_cue = Outcomes::default();
     for _ in 0..attempts {
         harness.player.play(item(whole.to_str().unwrap())).unwrap();
-        let whole_events = run_to_finish_or_error(&harness);
+        let whole_events = run();
         assert!(
             whole_events
                 .iter()
@@ -227,7 +238,7 @@ fn play_22_flac_cue_tracks_start_reliably_cold_and_after_a_whole_file() {
             .player
             .play(cue_item(&album, ZERO_START_CUE, 0.0))
             .unwrap();
-        hard_change_cue.record(&run_to_finish_or_error(&harness));
+        hard_change_cue.record(&run());
     }
 
     eprintln!(

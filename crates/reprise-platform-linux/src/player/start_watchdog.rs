@@ -146,6 +146,12 @@ pub(super) fn is_hung(current: gst::State, pending: gst::State) -> bool {
     current == gst::State::Ready && matches!(pending, gst::State::Paused | gst::State::Playing)
 }
 
+/// Whether a pipeline is on its way out of `Null`: its start has begun, and
+/// opening its elements takes as long as the audio device needs.
+fn is_opening(current: gst::State, pending: gst::State) -> bool {
+    current == gst::State::Null && matches!(pending, gst::State::Paused | gst::State::Playing)
+}
+
 /// How long the `attempt`-th start (counted from 1) may stand still: a slow
 /// source that really is stuck gets longer each time before the track is lost.
 pub(super) fn allowed_idle(deadline: Duration, attempt: u32) -> Duration {
@@ -375,6 +381,13 @@ impl Progress {
         now.saturating_duration_since(self.moved_at)
     }
 
+    /// Seen on its way out of `Null`: the time standing still in READY counts
+    /// from when it gets there.
+    fn still_opening(&mut self, now: Instant) {
+        self.awaiting_start = false;
+        self.moved_at = now;
+    }
+
     /// The same start begun again: a new attempt with a new source.
     fn restarted(&mut self, now: Instant) {
         self.attempt += 1;
@@ -423,6 +436,11 @@ impl Look {
             same_stream: self.stream_generation.load(Ordering::SeqCst) == generation,
             idle: progress.idle_at(now, source_position(&playbin)),
         };
+        // Neither hung nor over: the hang in READY may still come.
+        if observation.same_stream && is_opening(current, pending) {
+            progress.still_opening(now);
+            return gst::glib::ControlFlow::Continue;
+        }
         if progress.awaiting_start(current, pending)
             && observation.idle < allowed_idle(self.deadline, progress.attempt)
         {

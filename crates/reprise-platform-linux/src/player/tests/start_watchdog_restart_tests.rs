@@ -17,7 +17,7 @@ use std::sync::atomic::{AtomicBool, AtomicUsize};
 use super::segment_support::write_regions_wav;
 use super::start_watchdog_tests::{
     current_playbin, errors, hang_starts, harness_with_deadline, local_track, state_of, PATIENCE,
-    QUIET_FOR, ROOMY_DEADLINE,
+    QUIET_FOR, ROOMY_DEADLINE, TEST_DEADLINE,
 };
 use super::*;
 use crate::player::pipeline_swap::test_seam;
@@ -445,4 +445,35 @@ fn a_start_over_hands_the_gate_to_the_new_pipeline_without_wiping_the_cut() {
         );
         true
     });
+}
+
+#[test]
+fn a_start_seen_on_its_way_out_of_null_is_still_watched_when_it_hangs() {
+    let harness = harness_with_deadline(TEST_DEADLINE);
+    let dir = tempfile::tempdir().unwrap();
+    let path = local_track(&dir);
+    hang_starts(&harness.player, usize::MAX);
+    // Every start takes several looks to get from `Null` to READY, then hangs.
+    super::segment_support::on_every_pipeline(&harness.player, |playbin| {
+        let top = playbin.clone();
+        let bus = playbin.bus().unwrap();
+        bus.enable_sync_message_emission();
+        let slept = std::sync::atomic::AtomicBool::new(false);
+        bus.connect_sync_message(Some("state-changed"), move |_, message| {
+            let gst::MessageView::StateChanged(change) = message.view() else {
+                return;
+            };
+            if change.old() == gst::State::Null
+                && top.state(gst::ClockTime::ZERO).1 == gst::State::Null
+                && !slept.swap(true, Ordering::SeqCst)
+            {
+                std::thread::sleep(TEST_DEADLINE * 2);
+            }
+        });
+    });
+
+    harness.player.play(item(&path)).unwrap();
+    let events = harness.pump_until(PATIENCE, |events| errors(events) > 0);
+
+    assert_eq!(errors(&events), 1, "the hang after READY must be reported");
 }
