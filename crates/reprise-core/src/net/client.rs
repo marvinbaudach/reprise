@@ -94,7 +94,7 @@ pub(crate) fn build_agent(policy: AgentPolicy) -> ureq::Agent {
     build_config(policy).new_agent()
 }
 
-/// ureq's stock agent, plus the [`tls_config`] it cannot do without.
+/// ureq's stock agent, plus the TLS configuration it cannot do without.
 pub fn default_agent() -> ureq::Agent {
     config_builder().build().new_agent()
 }
