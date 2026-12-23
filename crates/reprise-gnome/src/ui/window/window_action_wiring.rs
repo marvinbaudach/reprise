@@ -306,6 +306,14 @@ pub(in crate::ui) fn wire(context: ActionWiring<'_>) {
         });
     }
     {
+        let track_list_weak = Rc::downgrade(track_list);
+        sidebar.set_on_smart_playlist_edited(move |id| {
+            if let Some(track_list) = track_list_weak.upgrade() {
+                track_list.reapply_edited_smart_playlist(id);
+            }
+        });
+    }
+    {
         // Missing-view tombstone/Undo sends an empty id slice for the
         // immediate sidebar refresh. Only committed expiry/auto-clean sends
         // hard-purged ids, which are then removed from the playback queue.

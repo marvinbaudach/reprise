@@ -88,6 +88,7 @@ pub(in crate::ui) type RowEntry = (gtk4::ListBoxRow, ViewSource, String);
 /// Callback invoked whenever the logically selected source changes — see
 /// `Shared::on_select`'s doc comment for the full contract.
 type OnSelect = Rc<dyn Fn(ViewSource, String)>;
+type OnSmartPlaylistEdited = Rc<dyn Fn(i64)>;
 type MarkDevice = Rc<dyn Fn(Option<&str>)>;
 pub(in crate::ui) type OnRemoveMissing = Rc<dyn Fn(&[i64])>;
 use super::sidebar_dnd::OnQueueDrop;
@@ -147,6 +148,11 @@ pub(in crate::ui) struct Shared {
     /// The freshly created placeholder playlist whose row must be rendered
     /// as an inline editor during the next sidebar rebuild.
     pub(in crate::ui) playlist_quick_edit_id: Cell<Option<i64>>,
+    /// The SMART header's create button, so focus can return to it after the
+    /// rebuild that follows a create.
+    pub(in crate::ui) smart_add_button: RefCell<Option<gtk4::Button>>,
+    /// Told which smart playlist the editor changed (NAV-24).
+    pub(in crate::ui) on_smart_playlist_edited: RefCell<Option<OnSmartPlaylistEdited>>,
     /// Invoked whenever the logically selected source *changes* (real user
     /// click or an explicit forced selection) — never
     /// for a same-source reselect (see `wire_row_selected`'s dedup-by-value
@@ -308,6 +314,8 @@ impl Sidebar {
             rows: RefCell::new(Vec::new()),
             playlist_add_button: RefCell::new(None),
             playlist_quick_edit_id: Cell::new(None),
+            smart_add_button: RefCell::new(None),
+            on_smart_playlist_edited: RefCell::new(None),
             on_select: RefCell::new(None),
             on_show_content: RefCell::new(None),
             on_import_playlist: RefCell::new(None),

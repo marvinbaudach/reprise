@@ -25,6 +25,8 @@ pub mod scanner;
 pub mod session;
 mod session_lifecycle;
 pub mod settings;
+mod smart_playlist_edit;
+pub mod smart_rules;
 pub mod source;
 #[cfg(test)]
 pub(crate) mod source_test_support;
