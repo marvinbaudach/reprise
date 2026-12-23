@@ -165,28 +165,44 @@ fn a_local_start_that_hangs_in_ready_is_started_over() {
     assert_eq!(errors(&events), 0, "a recovered start reports nothing");
 }
 
+/// One start over is all the injected hang needs. A start over can hang for real
+/// before any data comes (#1322); two of those leave no attempt, the track is
+/// given up on and there is nothing to be paused. The run is made again only on
+/// that evidence: a give-up after both starts over, with no more than the one
+/// start that was blocked at the probe having reached it.
 #[test]
 fn a_paused_hung_start_is_started_over_into_paused() {
-    let harness = harness_with_deadline(ROOMY_DEADLINE);
-    let dir = tempfile::tempdir().unwrap();
-    let path = local_track(&dir);
-    let reached = hang_starts(&harness.player, 1);
-    harness.player.play(item(&path)).unwrap();
-    // The hang is real before the user acts on it.
-    harness.pump_until(PATIENCE, |_| reached.load(Ordering::SeqCst) >= 1);
-    // The user pauses the hung start. The pause is queued behind the start
-    // and never runs there; what the restart goes by is the state asked for.
-    assert_eq!(
-        harness.player.toggle_pause().unwrap(),
-        PlaybackState::Paused
-    );
+    for attempt in 1..=ARRANGEMENTS {
+        let harness = harness_with_deadline(ROOMY_DEADLINE);
+        let dir = tempfile::tempdir().unwrap();
+        let path = local_track(&dir);
+        let reached = hang_starts(&harness.player, 1);
+        harness.player.play(item(&path)).unwrap();
+        // The hang is real before the user acts on it.
+        harness.pump_until(PATIENCE, |_| reached.load(Ordering::SeqCst) >= 1);
+        // The user pauses the hung start. The pause is queued behind the start
+        // and never runs there; what the restart goes by is the state asked for.
+        assert_eq!(
+            harness.player.toggle_pause().unwrap(),
+            PlaybackState::Paused
+        );
 
-    harness.pump_until(PATIENCE, |_| {
-        state_of(&harness.player).0 == gst::State::Paused
-    });
+        let events = harness.pump_until(PATIENCE, |events| {
+            errors(events) > 0 || state_of(&harness.player).0 == gst::State::Paused
+        });
 
-    assert_eq!(state_of(&harness.player).0, gst::State::Paused);
-    assert_eq!(reached.load(Ordering::SeqCst), 2);
+        if errors(&events) > 0
+            && harness.player.start_watchdog.restarts() == RESTARTS_BEFORE_GIVING_UP
+            && reached.load(Ordering::SeqCst) == 1
+        {
+            eprintln!("both starts over hung for real on attempt {attempt}; trying again");
+            continue;
+        }
+        assert_eq!(state_of(&harness.player).0, gst::State::Paused);
+        assert_eq!(reached.load(Ordering::SeqCst), 2);
+        return;
+    }
+    panic!("the starts over hung for real on all {ARRANGEMENTS} runs");
 }
 
 #[test]
@@ -683,6 +699,7 @@ fn a_seek_during_a_hung_start_is_refused_and_works_once_the_start_is_over() {
     write_regions_wav(&path, &[(30_000, true)]);
     let reached = hang_first_source(&harness.player);
 
+    let began = Instant::now();
     harness.player.play(item(path.to_str().unwrap())).unwrap();
     // The start is provably hung, not merely slow, before it is asked.
     harness.pump_until(PATIENCE, |_| reached.load(Ordering::SeqCst) >= 1);
@@ -697,10 +714,18 @@ fn a_seek_during_a_hung_start_is_refused_and_works_once_the_start_is_over() {
     harness.pump_until(PATIENCE, |_| {
         state_of(&harness.player).0 == gst::State::Playing
     });
-    assert_eq!(
-        harness.player.start_watchdog.restarts(),
-        1,
-        "the start was begun over"
+    // The start over can hang for real and be begun over once more (#1322). A
+    // watchdog that fires early, or twice for one hang, cannot have waited out
+    // the standstill of every start over it counts.
+    let restarts = harness.player.start_watchdog.restarts();
+    let standstills: Duration = (1..=restarts as u32)
+        .map(|attempt| allowed_idle(ROOMY_DEADLINE, attempt))
+        .sum();
+    assert!(restarts >= 1, "the start was not begun over");
+    assert!(
+        began.elapsed() >= standstills,
+        "{restarts} starts over in {:?}, of {standstills:?} they must take",
+        began.elapsed()
     );
 
     harness.player.seek_to(RESUME_MS).unwrap();
