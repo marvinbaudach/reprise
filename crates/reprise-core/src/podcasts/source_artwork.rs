@@ -44,10 +44,18 @@ impl<R: Resolver> Resolver for PublicOnlyResolver<R> {
         timeout: NextTimeout,
     ) -> Result<ResolvedSocketAddrs, ureq::Error> {
         let addresses = self.inner.resolve(uri, config, timeout)?;
-        if addresses.is_empty() || addresses.iter().any(|address| !(self.admits)(address.ip())) {
+        // ureq dials only what is returned here, so a dropped address is never connected to.
+        // Dropping rather than failing keeps a host usable when DNS64 adds a NAT64 address.
+        let mut admitted = self.empty();
+        for address in addresses.iter() {
+            if (self.admits)(address.ip()) {
+                admitted.push(*address);
+            }
+        }
+        if admitted.is_empty() {
             return Err(ureq::Error::Other(Box::new(NonPublicAddress)));
         }
-        Ok(addresses)
+        Ok(admitted)
     }
 }
 
@@ -125,21 +133,31 @@ fn validate_remote_url(value: &str) -> Result<url::Url, PodcastError> {
 fn is_public_ip(ip: IpAddr) -> bool {
     match ip {
         IpAddr::V4(ip) => {
-            let [first, second, ..] = ip.octets();
+            let [first, second, third, _] = ip.octets();
             !ip.is_private()
                 && !ip.is_loopback()
                 && !ip.is_link_local()
-                && !ip.is_broadcast()
                 && !ip.is_documentation()
                 && !ip.is_multicast()
                 && !ip.is_unspecified()
                 && first != 0
                 && !(first == 100 && (64..=127).contains(&second))
                 && !(first == 198 && (18..=19).contains(&second))
+                // IETF protocol assignments, 192.0.0.0/24.
+                && !(first == 192 && second == 0 && third == 0)
+                // Reserved 240.0.0.0/4, broadcast included.
+                && first < 240
         }
         IpAddr::V6(ip) => {
             let first = ip.segments()[0];
-            !ip.is_loopback()
+            // IPv4-compatible ::/96, NAT64 64:ff9b::/96 and 6to4 2002::/16 can all carry a
+            // private IPv4 target, so each is refused whole.
+            let embeds_ipv4 = matches!(
+                ip.segments(),
+                [0, 0, 0, 0, 0, 0, _, _] | [0x64, 0xff9b, 0, 0, 0, 0, _, _] | [0x2002, ..]
+            );
+            !embeds_ipv4
+                && !ip.is_loopback()
                 && !ip.is_multicast()
                 && !ip.is_unspecified()
                 && first & 0xfe00 != 0xfc00
@@ -381,6 +399,75 @@ mod tests {
 
         let oversized = std::io::repeat(1).take((MAX_IMAGE_BYTES + 1) as u64);
         assert!(read_bounded(oversized).is_err());
+    }
+
+    fn admits(address: &str) -> bool {
+        is_public_ip(address.parse().unwrap())
+    }
+
+    #[test]
+    fn source_artwork_refuses_the_nat64_prefix() {
+        assert!(!admits("64:ff9b::808:808"));
+        assert!(!admits("64:ff9b::a00:1"), "embeds 10.0.0.1");
+    }
+
+    #[test]
+    fn source_artwork_refuses_the_6to4_prefix() {
+        assert!(!admits("2002:808:808::1"));
+        assert!(!admits("2002:a00:1::1"), "embeds 10.0.0.1");
+    }
+
+    #[test]
+    fn source_artwork_refuses_ipv4_compatible_addresses() {
+        assert!(!admits("::808:808"));
+        assert!(!admits("::a00:1"));
+    }
+
+    #[test]
+    fn source_artwork_refuses_the_ietf_protocol_assignments_block() {
+        assert!(!admits("192.0.0.1"));
+        assert!(!admits("192.0.0.255"));
+    }
+
+    #[test]
+    fn source_artwork_refuses_the_reserved_class_e_block() {
+        assert!(!admits("240.0.0.1"));
+        assert!(!admits("255.255.255.254"));
+    }
+
+    #[test]
+    fn source_artwork_admits_the_neighbours_of_the_refused_ranges() {
+        for address in [
+            "192.0.1.1",
+            "223.255.255.255",
+            "::ffff:8.8.8.8",
+            "2001:4860:4860::8888",
+            "2003::1",
+            "64:ff9c::1",
+        ] {
+            assert!(admits(address), "{address}");
+        }
+    }
+
+    /// A DNS64 network answers for an IPv4-only host with its A record and a NAT64 address.
+    #[test]
+    fn source_artwork_drops_only_the_refused_addresses_of_a_mixed_answer() {
+        let (refused_port, refused) = serve(vec![("/show.jpg", image())]);
+        let (port, accepted) = serve(vec![("/show.jpg", image())]);
+        let resolver = NamedResolver {
+            hosts: vec![
+                ("feed.example.test", ([127, 0, 0, 2], refused_port).into()),
+                ("feed.example.test", ([127, 0, 0, 1], port).into()),
+            ],
+        };
+        let url =
+            validate_remote_url(&format!("http://feed.example.test:{port}/show.jpg")).unwrap();
+
+        let bytes = fetch_with_resolver(&url, resolver, only_server_address).unwrap();
+
+        assert_eq!(bytes, IMAGE_BYTES);
+        assert_eq!(accepted.load(Ordering::SeqCst), 1);
+        assert_eq!(refused.load(Ordering::SeqCst), 0);
     }
 
     #[test]
