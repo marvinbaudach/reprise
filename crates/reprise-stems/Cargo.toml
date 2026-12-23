@@ -73,13 +73,6 @@ default-features = false
 version = "5"
 optional = true
 
-# Blocking, pure-Rust HTTPS (rustls) for the first-use model download. Same
-# crate/major the engine already uses. Only the real fetcher pulls it in; the
-# download function is otherwise tested through an injected fetcher.
-[dependencies.ureq]
-version = "3"
-optional = true
-
 [dev-dependencies]
 tempfile = "3"
 # Tests must not read or write the user's real `~/.local/share/reprise` or `~/.cache/reprise`.
@@ -89,7 +82,8 @@ reprise-core = { path = "../reprise-core", features = ["test-private-dirs"] }
 default = []
 # The production model download can be hosted without the inference runtime.
 # The GTK client enables this narrow feature while the worker enables `ort`.
-provision-http = ["dep:ureq"]
+# The blocking HTTPS client itself comes from `reprise_core::default_http_agent`.
+provision-http = []
 
 # The production backend: the real `OrtStemBackend`, audio IO and model
 # download. onnxruntime is loaded dynamically at runtime (`load-dynamic`), so

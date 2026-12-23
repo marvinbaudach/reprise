@@ -1,5 +1,8 @@
 use super::*;
 use std::time::Duration;
+use ureq::unversioned::resolver::DefaultResolver;
+
+use crate::net::fixtures::hanging_up_https_url;
 
 const TIMEOUT: Duration = Duration::from_secs(10);
 /// ureq follows up to ten redirects unless a policy says otherwise.
@@ -77,4 +80,19 @@ fn build_config_applies_exactly_the_policy() {
     assert_eq!(locked_down.max_redirects(), 0);
     assert!(locked_down.proxy().is_none());
     assert!(format!("{:?}", locked_down.user_agent()).contains(&user_agent()));
+}
+
+/// A TLS handshake needs a crypto provider; without one ureq panics instead of failing.
+#[test]
+fn built_agents_fail_an_https_request_instead_of_panicking() {
+    let url = hanging_up_https_url();
+    let policy = AgentPolicy::strict(TIMEOUT);
+    assert!(default_agent().get(&url).call().is_err());
+    assert!(build_agent(policy).get(&url).call().is_err());
+    assert!(
+        build_agent_with_resolver(policy, DefaultResolver::default())
+            .get(&url)
+            .call()
+            .is_err()
+    );
 }

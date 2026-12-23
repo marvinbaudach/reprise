@@ -265,8 +265,7 @@ else
 fi
 
 # Only the boundary and the files that deliberately sit outside it may construct an agent:
-# the scrobbling family (own identity, own auth rhythm) and the stream proxy, which relays
-# bytes under ureq's default identity.
+# the scrobbling family (own identity, own auth rhythm).
 check_core_agent_allowlist() {
   local file allowed_file is_allowed
   while IFS= read -r file; do
@@ -289,8 +288,7 @@ check_core_agent_allowlist() {
 check_core_agent_allowlist \
   crates/reprise-core/src/net/client.rs \
   crates/reprise-core/src/scrobbling.rs \
-  crates/reprise-core/src/library/listenbrainz.rs \
-  crates/reprise-core/src/podcasts/stream_proxy.rs
+  crates/reprise-core/src/library/listenbrainz.rs
 
 echo "== Fixture seams stay out of release builds =="
 

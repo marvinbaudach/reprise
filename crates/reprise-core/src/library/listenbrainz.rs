@@ -61,6 +61,7 @@ impl LbStatsClient {
         Self {
             base_url: base_url.trim_end_matches('/').to_string(),
             agent: ureq::Agent::config_builder()
+                .tls_config(crate::net::client::tls_config())
                 .timeout_global(Some(HTTP_TIMEOUT))
                 .user_agent(USER_AGENT)
                 .build()
@@ -362,5 +363,11 @@ mod tests {
     fn pinned_1385_an_out_of_calendar_timestamp_becomes_the_epoch_month() {
         assert_eq!(unix_to_year_month(i64::MAX), "1970-01");
         assert_eq!(unix_to_year_month(i64::MIN), "1970-01");
+    }
+
+    #[test]
+    fn an_https_request_fails_instead_of_panicking() {
+        let client = LbStatsClient::with_api_root(&crate::net::fixtures::hanging_up_https_url());
+        assert!(client.fetch_stats("user", LbRange::AllTime).is_err());
     }
 }
