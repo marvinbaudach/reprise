@@ -1,5 +1,5 @@
-//! Section headings of the navigation sidebar and the row hosting the
-//! new-playlist action beside the PLAYLISTS heading.
+//! Section headings of the navigation sidebar and the rows hosting the create
+//! action beside the PLAYLISTS and SMART headings.
 
 use gtk4::prelude::*;
 
