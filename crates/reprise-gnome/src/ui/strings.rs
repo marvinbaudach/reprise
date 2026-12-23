@@ -83,6 +83,10 @@ pub use tooltips::*;
 mod app_shell;
 pub use app_shell::*;
 
+#[path = "strings_smart_playlist.rs"]
+mod smart_playlist;
+pub use smart_playlist::*;
+
 #[path = "strings_sidebar.rs"]
 mod sidebar;
 pub use sidebar::*;

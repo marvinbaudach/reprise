@@ -20,6 +20,7 @@ use super::sidebar_issue_cleanup;
 use super::sidebar_module_menu;
 use super::sidebar_playlist_quick_add;
 use super::sidebar_presentation::{self, NavIcon};
+use super::sidebar_smart_playlist;
 use super::strings;
 use super::surface::remember_issue_focus_entry;
 use super::{apply_marking, find_row, has_sidebar_row, resolve_select_source, RowEntry, Shared};
@@ -230,6 +231,7 @@ pub(in crate::ui) fn rebuild(shared: &Rc<Shared>, force_select: Option<ViewSourc
     *shared.queue_count_label.borrow_mut() = None;
     *shared.releases_count_label.borrow_mut() = None;
     *shared.playlist_add_button.borrow_mut() = None;
+    *shared.smart_add_button.borrow_mut() = None;
 
     sidebar_headers::append_header(
         &shared.listbox,
@@ -296,10 +298,16 @@ pub(in crate::ui) fn rebuild(shared: &Rc<Shared>, force_select: Option<ViewSourc
             NavIcon::Playlist,
         );
     }
-    sidebar_headers::append_header(
+    let smart_add_button = sidebar_headers::append_header_with_action(
         &shared.listbox,
         &strings::text(strings::SIDEBAR_SECTION_SMART),
+        &strings::text(strings::NEW_SMART_PLAYLIST),
+        {
+            let shared = shared.clone();
+            move || sidebar_smart_playlist::begin_create(&shared)
+        },
     );
+    *shared.smart_add_button.borrow_mut() = Some(smart_add_button);
     for (smart, count) in &smart_rows {
         let source = if smart.role.as_deref() == Some(playlists::RECENTLY_ADDED_ROLE) {
             ViewSource::RecentlyAdded
@@ -528,6 +536,9 @@ fn add_row(
         ViewSource::Playlist(playlist_id) => {
             sidebar_dnd::wire_playlist_drop_target(shared, &row, *playlist_id, title);
             sidebar_export::wire_playlist_context_menu(shared, &row, *playlist_id, title);
+        }
+        ViewSource::Smart(smart_id) => {
+            sidebar_smart_playlist::wire_context_menu(shared, &row, *smart_id, title);
         }
         ViewSource::Queue => {
             sidebar_dnd::wire_queue_drop_target(shared, &row);

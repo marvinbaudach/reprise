@@ -1,5 +1,6 @@
 pub(in crate::ui) use reprise_view::playlists as playlist_import_navigation;
 pub(crate) mod playlist_io;
+pub(in crate::ui) mod smart_playlist_dialog;
 
 pub(in crate::ui) mod playlist_io_names {
     use std::path::Path;

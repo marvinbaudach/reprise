@@ -6,6 +6,8 @@ use gtk4::prelude::*;
 use libadwaita as adw;
 use reprise_core::browser::BrowserPlace;
 use reprise_core::db::Db;
+use reprise_core::library::playlists;
+use reprise_core::library::session::SessionSource;
 use reprise_core::modules::{self, CONCERTS_MODULE, NEW_RELEASES_MODULE};
 use reprise_core::view_source::ViewSource;
 
@@ -55,6 +57,14 @@ fn build_window_with_root(
     startup_place: Option<BrowserPlace>,
     library_root: Option<BrowserPlace>,
 ) -> WindowLayoutTestHandles {
+    build_window_playing_from(startup_place, library_root, SessionSource::Library)
+}
+
+fn build_window_playing_from(
+    startup_place: Option<BrowserPlace>,
+    library_root: Option<BrowserPlace>,
+    play_origin: SessionSource,
+) -> WindowLayoutTestHandles {
     gtk4::init().expect("GTK test display");
     trace_to_test_output();
     let app = adw::Application::builder()
@@ -72,7 +82,7 @@ fn build_window_with_root(
         browser_place: startup_place,
         library_root,
         queue: played_queue(&db),
-        play_origin: Some(reprise_core::library::session::SessionSource::Library),
+        play_origin: Some(play_origin),
         ..Default::default()
     };
     reprise_core::library::session::save(&db, &state).expect("save the previous session");
@@ -410,4 +420,112 @@ fn fil_1e_the_place_pill_without_history_leaves_for_the_library() {
     assert_eq!(visible_page(&handles).as_deref(), Some("library"));
     assert_eq!(handles.track_list.current_source(), ViewSource::Library);
     handles.window.close();
+}
+
+/// All five tracks of the artist and the three others.
+const SEEDED_TRACKS: u32 = 8;
+
+fn assert_music_is_shown(handles: &WindowLayoutTestHandles) {
+    assert_eq!(visible_page(handles).as_deref(), Some("library"));
+    assert_eq!(
+        *handles.sidebar.shared.current_source.borrow(),
+        ViewSource::Library
+    );
+    assert_eq!(handles.track_list.current_source(), ViewSource::Library);
+    assert_eq!(handles.track_list.shared.model.n_items(), SEEDED_TRACKS);
+}
+
+#[test]
+#[ignore = "requires a display; run via xvfb-run"]
+fn nav_24_back_to_a_deleted_smart_playlist_shows_music() {
+    let _main_context = crate::ui::test_main_context::lock_main_context();
+    let handles = build_window(None);
+    let db = handles.sidebar.shared.conn.clone();
+    let id = playlists::create_smart(&db, "Gone", "[]", "title", "asc", None).unwrap();
+    handles.sidebar.refresh("test seed");
+    click_row(&handles, &ViewSource::Smart(id));
+    pause(300);
+    assert!(playlists::delete_smart(&db, id, "Gone").unwrap());
+    handles.sidebar.refresh("smart playlist deleted");
+    pause(300);
+    assert_music_is_shown(&handles);
+
+    nav_back(&handles);
+    pause(300);
+
+    assert_music_is_shown(&handles);
+    handles.window.close();
+}
+
+#[test]
+#[ignore = "requires a display; run via xvfb-run"]
+fn nav_24_back_to_a_deleted_manual_playlist_shows_music() {
+    let _main_context = crate::ui::test_main_context::lock_main_context();
+    let handles = build_window(None);
+    let db = handles.sidebar.shared.conn.clone();
+    let id = playlists::create(&db, "Gone").unwrap();
+    handles.sidebar.refresh("test seed");
+    click_row(&handles, &ViewSource::Playlist(id));
+    pause(300);
+    crate::ui::sidebar::sidebar_export::delete_playlist(&handles.sidebar.shared, id, "Gone");
+    pause(300);
+    assert_music_is_shown(&handles);
+
+    nav_back(&handles);
+    pause(300);
+
+    assert_music_is_shown(&handles);
+    handles.window.close();
+}
+
+#[test]
+#[ignore = "requires a display; run via xvfb-run"]
+fn nav_24_the_title_link_into_a_deleted_smart_playlist_shows_music() {
+    let _main_context = crate::ui::test_main_context::lock_main_context();
+    // The seeded "Recently Played" row, an ordinary smart playlist.
+    let origin = 1;
+    let handles = build_window_playing_from(None, None, SessionSource::Smart(origin));
+    let db = handles.sidebar.shared.conn.clone();
+    assert!(playlists::delete_smart(&db, origin, "Recently Played").unwrap());
+    handles.sidebar.refresh("smart playlist deleted");
+    pause(300);
+
+    let tooltip = crate::ui::strings::text(crate::ui::strings::JUMP_TO_NOW_PLAYING);
+    descendant_button_with_tooltip(handles.window.upcast_ref(), &tooltip)
+        .expect("the player bar links the playing title")
+        .emit_clicked();
+    pause(500);
+
+    assert_music_is_shown(&handles);
+    let playing = handles
+        .track_list
+        .shared
+        .playing_track_id
+        .get()
+        .expect("the restored session has a current track");
+    let selected = handles
+        .track_list
+        .browser_place()
+        .track_state()
+        .expect("Music is a track place")
+        .selected_ids
+        .clone();
+    assert_eq!(selected, [playing], "the link lands on the playing track");
+    handles.window.close();
+}
+
+fn descendant_button_with_tooltip(root: &gtk4::Widget, tooltip: &str) -> Option<gtk4::Button> {
+    if let Ok(button) = root.clone().downcast::<gtk4::Button>() {
+        if button.tooltip_text().as_deref() == Some(tooltip) {
+            return Some(button);
+        }
+    }
+    let mut child = root.first_child();
+    while let Some(widget) = child {
+        if let Some(found) = descendant_button_with_tooltip(&widget, tooltip) {
+            return Some(found);
+        }
+        child = widget.next_sibling();
+    }
+    None
 }

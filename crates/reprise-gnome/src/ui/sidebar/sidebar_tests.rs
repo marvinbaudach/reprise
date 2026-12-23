@@ -26,6 +26,8 @@ pub(in crate::ui) fn test_shared() -> Rc<Shared> {
         rows: RefCell::new(Vec::new()),
         playlist_add_button: RefCell::new(None),
         playlist_quick_edit_id: Cell::new(None),
+        smart_add_button: RefCell::new(None),
+        on_smart_playlist_edited: RefCell::new(None),
         on_select: RefCell::new(None),
         on_show_content: RefCell::new(None),
         on_import_playlist: RefCell::new(None),

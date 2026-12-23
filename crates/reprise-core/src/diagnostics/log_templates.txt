@@ -663,6 +663,7 @@ crates/reprise-gnome/src/ui/playlists/playlist_io.rs	{} set: arming headless m3u
 crates/reprise-gnome/src/ui/playlists/playlist_io.rs	{}: export form must be export:<name>:<path>
 crates/reprise-gnome/src/ui/playlists/playlist_io.rs	{}: no playlist found with this name
 crates/reprise-gnome/src/ui/playlists/playlist_io.rs	{}: unrecognized value; expected import:<path> or export:<name>:<path>
+crates/reprise-gnome/src/ui/playlists/smart_playlist_dialog.rs	could not save smart playlist
 crates/reprise-gnome/src/ui/podcasts/add_dialog.rs	could not read the library's top genre for the YouTube chip
 crates/reprise-gnome/src/ui/podcasts/add_dialog.rs	could not start podcast preview task
 crates/reprise-gnome/src/ui/podcasts/add_dialog.rs	could not start podcast search task
@@ -927,6 +928,9 @@ crates/reprise-gnome/src/ui/sidebar/sidebar_rebuild.rs	sidebar refresh #{} ({})
 crates/reprise-gnome/src/ui/sidebar/sidebar_row_wiring.rs	sidebar: row selected
 crates/reprise-gnome/src/ui/sidebar/sidebar_row_wiring.rs	sidebar: selected row not found in row map; ignoring
 crates/reprise-gnome/src/ui/sidebar/sidebar_session.rs	toast overlay is gone; degrading to log-only
+crates/reprise-gnome/src/ui/sidebar/sidebar_smart_playlist.rs	could not read smart playlists
+crates/reprise-gnome/src/ui/sidebar/sidebar_smart_playlist.rs	sidebar: window is gone; cannot create a smart playlist
+crates/reprise-gnome/src/ui/sidebar/sidebar_smart_playlist.rs	smart playlist deletion failed
 crates/reprise-gnome/src/ui/spectrogram/spectrogram_batch.rs	could not start the library analysis worker
 crates/reprise-gnome/src/ui/spectrogram/spectrogram_batch.rs	library analysis finished
 crates/reprise-gnome/src/ui/startup_quiet.rs	invariant broken: deferred startup value is already being initialized

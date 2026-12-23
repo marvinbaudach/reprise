@@ -287,6 +287,31 @@ fn library_playlist_deletion_refreshes_the_connected_device_projection() {
 }
 
 #[test]
+fn nav_24_a_deleted_smart_playlist_leaves_an_idle_devices_selection() {
+    run(async {
+        let (_temp, conn) = fixture();
+        let id = reprise_core::library::playlists::create_smart(
+            &conn, "Mine", "[]", "title", "asc", None,
+        )
+        .unwrap();
+        save_sources(&conn, "a", vec![SelectionSource::Smart(id)]);
+        let backend = Rc::new(FakeBackend::new(vec![descriptor("a", true)], 1));
+        let runtime = DeviceSyncRuntime::with_backend(&conn, backend);
+        settle().await;
+        assert!(reprise_core::library::playlists::delete_smart(&conn, id, "Mine").unwrap());
+
+        runtime.library_playlists_changed();
+
+        assert_eq!(
+            load_or_create_settings(&conn, "a", "Phone a")
+                .unwrap()
+                .selection,
+            DeviceSelection::Sources(Vec::new())
+        );
+    });
+}
+
+#[test]
 fn library_playlist_deletion_prunes_an_unplugged_devices_saved_selection() {
     run(async {
         let (_temp, conn) = fixture();

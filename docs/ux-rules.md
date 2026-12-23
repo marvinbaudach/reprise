@@ -229,6 +229,56 @@ result.
   row. *Tests:*
   `nav_14a_clicking_away_from_a_new_playlist_name_keeps_the_place_the_click_led_to`,
   `nav_14a_enter_on_a_new_playlist_name_keeps_the_current_view`.
+- **NAV-22** [active] [gtk] — **The SMART header creates smart playlists,
+  and a user's smart row edits and deletes them.** The header carries a `+`
+  button named "New smart playlist" that opens the editor dialog: a name,
+  rules that must all match, a sort key with its direction, and an optional
+  track limit. Each rule offers only the operators its field can answer;
+  durations are typed as minutes or `m:ss`, dates as `YYYY-MM-DD` ("is
+  before", "is on or after"), ratings are chosen in words. There are no
+  relative dates and no "any of these rules". The dialog's confirm button is
+  insensitive until the name and every rule value are usable. Creating adds
+  the row and leaves the current view alone, as NAV-14a does. Secondary
+  click, Menu, and Shift+F10 on a smart row open its own menu, "Edit smart
+  playlist…" and "Delete smart playlist…" (not NAV-16's module menu). The
+  built-in Recently Added row is the Library's own scope and has neither. The
+  other two seeded rows are ordinary smart playlists; a deleted one is not
+  seeded again. Ctrl+W closes the editor.
+  The editor stops at the window: the owner accepted that `reprise-cli`
+  cannot create or change smart playlists yet (#1576).
+  *Tests:* `nav_22_the_editor_creates_a_smart_playlist_from_the_typed_form`,
+  `nav_22_a_smart_row_offers_edit_and_delete_and_the_built_in_scope_does_not`,
+  `nav_22_the_built_in_recently_added_scope_is_neither_changed_nor_deleted`,
+  `nav_22_control_w_closes_the_editor`.
+- **NAV-23** [active] [gtk] — **The editor never rewrites what it cannot
+  show.** A stored smart playlist whose rules, sort, or limit the form cannot
+  hold without loss opens with its name only and says so; saving renames it
+  and leaves the rest byte for byte. A value the text shows less precisely
+  than it is stored (a date after a time zone change, a duration with
+  milliseconds) survives a save unless its text is edited. A save whose row
+  changed since the dialog opened changes nothing and keeps the dialog open.
+  *Tests:* `nav_23_a_definition_that_would_lose_something_has_no_typed_form`,
+  `nav_23_rename_alone_keeps_an_unknown_rule_byte_for_byte`,
+  `nav_23_rules_the_editor_cannot_show_leave_only_the_name_to_edit`,
+  `nav_23_saving_an_untouched_smart_playlist_keeps_its_definition`,
+  `nav_23_a_stale_save_changes_nothing_and_keeps_the_dialog_open`.
+- **NAV-24** [active] [gtk] — **An edit or delete reaches the open view.**
+  Saving the smart playlist that is being shown takes over its new name,
+  members, and order at once. Deleting asks first, as a playlist does,
+  removes the list and never a track, confirms with a toast, and moves a view
+  that showed it to Music. Device selections follow as they do for playlists.
+  Back, Forward, and the player's title link that lead to a deleted playlist,
+  smart or manual, show Music. A deleted smart playlist's id is never used
+  again, so what a device kept for it never passes to a new list.
+  *Tests:* `nav_24_delete_removes_only_the_matching_row_and_keeps_tracks`,
+  `nav_24_deleting_the_open_smart_playlist_asks_and_falls_back_to_music`,
+  `nav_24_saving_the_open_smart_playlist_announces_its_new_name`,
+  `nav_24_an_edited_order_reaches_the_list_showing_it`,
+  `nav_24_back_to_a_deleted_smart_playlist_shows_music`,
+  `nav_24_back_to_a_deleted_manual_playlist_shows_music`,
+  `nav_24_the_title_link_into_a_deleted_smart_playlist_shows_music`,
+  `nav_24_a_deleted_smart_playlist_id_is_never_given_out_again`,
+  `nav_24_a_deleted_smart_playlist_leaves_an_idle_devices_selection`.
 - **NAV-15** [active] [gtk] — **The primary menu offers decisions, not
   housekeeping.** Its sections contain Compact Mode; Library Doctor and
   Import playlist…; then Preferences, Keyboard Shortcuts, Help, and About

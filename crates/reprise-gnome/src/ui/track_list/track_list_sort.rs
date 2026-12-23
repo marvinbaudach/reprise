@@ -286,6 +286,18 @@ pub(in crate::ui) fn apply_direct_source_sort(shared: &Rc<Shared>, source: &View
     shared.restoring_view.set(was_restoring);
 }
 
+impl crate::ui::track_list::TrackList {
+    /// Takes over the stored order of smart playlist `id` after it was edited,
+    /// if the list is showing it (NAV-24).
+    pub(in crate::ui) fn reapply_edited_smart_playlist(&self, id: i64) {
+        let source = self.current_source();
+        if source == ViewSource::Smart(id) {
+            apply_direct_source_sort(&self.shared, &source);
+            self.reload();
+        }
+    }
+}
+
 #[cfg(test)]
 mod default_sort_for_source_tests {
     use super::*;
