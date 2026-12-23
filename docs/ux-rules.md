@@ -260,7 +260,8 @@ result.
   *Tests:* `nav_23_a_definition_that_would_lose_something_has_no_typed_form`,
   `nav_23_rename_alone_keeps_an_unknown_rule_byte_for_byte`,
   `nav_23_rules_the_editor_cannot_show_leave_only_the_name_to_edit`,
-  `nav_23_saving_an_untouched_smart_playlist_keeps_its_definition`.
+  `nav_23_saving_an_untouched_smart_playlist_keeps_its_definition`,
+  `nav_23_a_stale_save_changes_nothing_and_keeps_the_dialog_open`.
 - **NAV-24** [active] [gtk] — **An edit or delete reaches the open view.**
   Saving the smart playlist that is being shown takes over its new name,
   members, and order at once. Deleting asks first, as a playlist does,

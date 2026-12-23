@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Reprise 0.1.0\n"
 "Report-Msgid-Bugs-To: Marvin Baudach\n"
-"POT-Creation-Date: 2026-12-23 00:33+0100\n"
+"POT-Creation-Date: 2026-12-23 02:03+0100\n"
 "PO-Revision-Date: 2026-07-20 11:38+0200\n"
 "Last-Translator: Reprise contributors\n"
 "Language-Team: French\n"
@@ -520,7 +520,7 @@ msgid "covers & lyrics…"
 msgstr "pochettes et paroles…"
 
 #: crates/reprise-gnome/src/ui/strings.rs:395
-#: crates/reprise-gnome/src/ui/strings_smart_playlist.rs:50
+#: crates/reprise-gnome/src/ui/strings_smart_playlist.rs:51
 #: crates/reprise-gnome/src/ui/strings_tag_edit.rs:165
 msgid "Title"
 msgstr "Titre"
@@ -536,7 +536,7 @@ msgstr "Statut"
 
 #: crates/reprise-gnome/src/ui/strings.rs:398
 #: crates/reprise-gnome/src/ui/strings_app_shell.rs:27
-#: crates/reprise-gnome/src/ui/strings_smart_playlist.rs:51
+#: crates/reprise-gnome/src/ui/strings_smart_playlist.rs:52
 #: crates/reprise-gnome/src/ui/strings_concerts.rs:13
 #: crates/reprise-gnome/src/ui/strings_releases.rs:12
 #: crates/reprise-gnome/src/ui/strings_tag_edit.rs:166
@@ -546,7 +546,7 @@ msgstr "Artiste"
 
 #: crates/reprise-gnome/src/ui/strings.rs:399
 #: crates/reprise-gnome/src/ui/strings_app_shell.rs:25
-#: crates/reprise-gnome/src/ui/strings_smart_playlist.rs:52
+#: crates/reprise-gnome/src/ui/strings_smart_playlist.rs:53
 #: crates/reprise-gnome/src/ui/strings_releases.rs:22
 #: crates/reprise-gnome/src/ui/strings_tag_edit.rs:167
 #: crates/reprise-view/src/strings/browse.rs:14
@@ -560,7 +560,7 @@ msgid "Track"
 msgstr "Piste"
 
 #: crates/reprise-gnome/src/ui/strings.rs:401
-#: crates/reprise-gnome/src/ui/strings_smart_playlist.rs:53
+#: crates/reprise-gnome/src/ui/strings_smart_playlist.rs:54
 #: crates/reprise-gnome/src/ui/strings_library_doctor.rs:113
 #: crates/reprise-gnome/src/ui/strings_radio.rs:13
 #: crates/reprise-gnome/src/ui/strings_radio.rs:20
@@ -570,7 +570,7 @@ msgid "Genre"
 msgstr "Genre"
 
 #: crates/reprise-gnome/src/ui/strings.rs:402
-#: crates/reprise-gnome/src/ui/strings_smart_playlist.rs:54
+#: crates/reprise-gnome/src/ui/strings_smart_playlist.rs:55
 #: crates/reprise-gnome/src/ui/strings_library_doctor.rs:112
 #: crates/reprise-gnome/src/ui/strings_tag_edit.rs:169
 #: crates/reprise-view/src/strings/browse.rs:15
@@ -638,7 +638,7 @@ msgid "Repeat"
 msgstr "Répéter"
 
 #: crates/reprise-gnome/src/ui/strings.rs:426
-#: crates/reprise-gnome/src/ui/strings_smart_playlist.rs:55
+#: crates/reprise-gnome/src/ui/strings_smart_playlist.rs:56
 #: crates/reprise-view/src/strings/browse.rs:16
 msgid "Rating"
 msgstr "Note"
@@ -1340,103 +1340,90 @@ msgstr ""
 msgid "Could not delete smart playlist “{name}”"
 msgstr ""
 
-#: crates/reprise-gnome/src/ui/strings_smart_playlist.rs:56
-msgid "Play count"
-msgstr ""
-
-#: crates/reprise-gnome/src/ui/strings_smart_playlist.rs:57
-msgid "Duration"
-msgstr ""
-
-#: crates/reprise-gnome/src/ui/strings_smart_playlist.rs:58
+#: crates/reprise-gnome/src/ui/strings_smart_playlist.rs:59
 msgid "Last played"
 msgstr ""
 
-#: crates/reprise-gnome/src/ui/strings_smart_playlist.rs:59
-#: crates/reprise-gnome/src/ui/strings_rhythmbox.rs:12
-msgid "Date added"
-msgstr ""
-
-#: crates/reprise-gnome/src/ui/strings_smart_playlist.rs:75
+#: crates/reprise-gnome/src/ui/strings_smart_playlist.rs:76
 msgctxt "smart playlist rule"
 msgid "has been played"
 msgstr ""
 
-#: crates/reprise-gnome/src/ui/strings_smart_playlist.rs:78
+#: crates/reprise-gnome/src/ui/strings_smart_playlist.rs:79
 msgctxt "smart playlist rule"
 msgid "has never been played"
 msgstr ""
 
-#: crates/reprise-gnome/src/ui/strings_smart_playlist.rs:81
+#: crates/reprise-gnome/src/ui/strings_smart_playlist.rs:82
 msgctxt "smart playlist rule"
 msgid "is before"
 msgstr ""
 
-#: crates/reprise-gnome/src/ui/strings_smart_playlist.rs:84
+#: crates/reprise-gnome/src/ui/strings_smart_playlist.rs:85
 msgctxt "smart playlist rule"
 msgid "is on or after"
 msgstr ""
 
-#: crates/reprise-gnome/src/ui/strings_smart_playlist.rs:86
+#: crates/reprise-gnome/src/ui/strings_smart_playlist.rs:87
 msgctxt "smart playlist rule"
 msgid "is longer than"
 msgstr ""
 
-#: crates/reprise-gnome/src/ui/strings_smart_playlist.rs:87
+#: crates/reprise-gnome/src/ui/strings_smart_playlist.rs:88
 msgctxt "smart playlist rule"
 msgid "is shorter than"
 msgstr ""
 
-#: crates/reprise-gnome/src/ui/strings_smart_playlist.rs:88
+#: crates/reprise-gnome/src/ui/strings_smart_playlist.rs:89
 msgctxt "smart playlist rule"
 msgid "is"
 msgstr ""
 
-#: crates/reprise-gnome/src/ui/strings_smart_playlist.rs:89
+#: crates/reprise-gnome/src/ui/strings_smart_playlist.rs:90
 msgctxt "smart playlist rule"
 msgid "is not"
 msgstr ""
 
-#: crates/reprise-gnome/src/ui/strings_smart_playlist.rs:90
+#: crates/reprise-gnome/src/ui/strings_smart_playlist.rs:91
 msgctxt "smart playlist rule"
 msgid "contains"
 msgstr ""
 
-#: crates/reprise-gnome/src/ui/strings_smart_playlist.rs:91
+#: crates/reprise-gnome/src/ui/strings_smart_playlist.rs:92
 msgctxt "smart playlist rule"
 msgid "is greater than"
 msgstr ""
 
-#: crates/reprise-gnome/src/ui/strings_smart_playlist.rs:92
+#: crates/reprise-gnome/src/ui/strings_smart_playlist.rs:93
 msgctxt "smart playlist rule"
 msgid "is less than"
 msgstr ""
 
-#: crates/reprise-gnome/src/ui/strings_smart_playlist.rs:93
+#: crates/reprise-gnome/src/ui/strings_smart_playlist.rs:94
 msgctxt "smart playlist rule"
 msgid "is at least"
 msgstr ""
 
-#: crates/reprise-gnome/src/ui/strings_smart_playlist.rs:94
+#: crates/reprise-gnome/src/ui/strings_smart_playlist.rs:95
 msgctxt "smart playlist rule"
 msgid "is at most"
 msgstr ""
 
-#: crates/reprise-gnome/src/ui/strings_smart_playlist.rs:95
+#: crates/reprise-gnome/src/ui/strings_smart_playlist.rs:96
 msgctxt "smart playlist rule"
 msgid "is set"
 msgstr ""
 
-#: crates/reprise-gnome/src/ui/strings_smart_playlist.rs:96
+#: crates/reprise-gnome/src/ui/strings_smart_playlist.rs:97
 msgctxt "smart playlist rule"
 msgid "is not set"
 msgstr ""
 
-#: crates/reprise-gnome/src/ui/strings_smart_playlist.rs:103
+#: crates/reprise-gnome/src/ui/strings_smart_playlist.rs:104
 msgid "No rating"
 msgstr ""
 
-#: crates/reprise-gnome/src/ui/strings_smart_playlist.rs:106
+#: crates/reprise-gnome/src/ui/strings_smart_playlist.rs:107
 #, rust-format
 msgid "{count} star"
 msgid_plural "{count} stars"
@@ -4381,6 +4368,10 @@ msgstr ""
 
 #: crates/reprise-gnome/src/ui/strings_rhythmbox.rs:11
 msgid "Ratings"
+msgstr ""
+
+#: crates/reprise-gnome/src/ui/strings_rhythmbox.rs:12
+msgid "Date added"
 msgstr ""
 
 #: crates/reprise-gnome/src/ui/strings_rhythmbox.rs:13

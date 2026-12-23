@@ -6,6 +6,7 @@ use std::rc::Rc;
 
 use gtk4::prelude::*;
 use libadwaita as adw;
+use libadwaita::prelude::AdwDialogExt;
 use reprise_core::library::playlists::{self, SmartPlaylist};
 
 use super::present;
@@ -161,6 +162,46 @@ fn nav_23_saving_an_untouched_smart_playlist_keeps_its_definition() {
     assert_eq!(
         (row.sort_field, row.sort_dir, row.limit_count),
         (original.sort_field, original.sort_dir, original.limit_count)
+    );
+    window.close();
+}
+
+#[test]
+#[ignore = "requires a display; run via xvfb-run"]
+fn nav_23_a_stale_save_changes_nothing_and_keeps_the_dialog_open() {
+    let _main_context = crate::ui::test_main_context::lock_main_context();
+    libadwaita::init().unwrap();
+    let conn = Rc::new(crate::test_db::open().unwrap());
+    let window = host();
+    let original = row_named(&conn, "Top Rated");
+    let saved = Rc::new(RefCell::new(0));
+    let dialog = {
+        let saved = saved.clone();
+        present(
+            &window,
+            conn.clone(),
+            Some(original.clone()),
+            move |_, _| *saved.borrow_mut() += 1,
+        )
+    };
+    let closed = Rc::new(RefCell::new(false));
+    {
+        let closed = closed.clone();
+        dialog.connect_closed(move |_| *closed.borrow_mut() = true);
+    }
+    assert!(playlists::update_smart(&conn, &original, "Changed elsewhere", None).unwrap());
+
+    descendants::<adw::EntryRow>(&dialog)[0].set_text("Mine now");
+    button(&dialog, "Save").emit_clicked();
+
+    assert_eq!(*saved.borrow(), 0);
+    assert!(!*closed.borrow());
+    assert!(descendants::<gtk4::Label>(&dialog)
+        .iter()
+        .any(|label| label.has_css_class("error") && label.is_visible()));
+    assert_eq!(
+        row_named(&conn, "Changed elsewhere").rules_json,
+        original.rules_json
     );
     window.close();
 }

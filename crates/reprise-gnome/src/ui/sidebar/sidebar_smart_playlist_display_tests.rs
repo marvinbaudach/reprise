@@ -1,6 +1,6 @@
 //! The SMART section from the rows a user sees (NAV-22, NAV-24).
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 use gtk4::prelude::*;
@@ -46,6 +46,15 @@ fn fixture() -> Fixture {
         routed,
         id,
     }
+}
+
+/// Counts the announcements device selections are pruned from.
+fn count_playlist_changes(shared: &Rc<Shared>) -> Rc<Cell<u32>> {
+    let count = Rc::new(Cell::new(0));
+    let counter = count.clone();
+    *shared.on_playlists_changed.borrow_mut() =
+        Some(Rc::new(move || counter.set(counter.get() + 1)));
+    count
 }
 
 fn open_menu_by_keyboard(row: &gtk4::ListBoxRow) -> bool {
@@ -106,6 +115,8 @@ fn nav_24_deleting_the_open_smart_playlist_asks_and_falls_back_to_music() {
         ViewSource::Smart(fixture.id)
     );
 
+    let announced = count_playlist_changes(shared);
+
     let dialog = super::confirm_delete(shared, fixture.id, "Mine").unwrap();
     assert!(
         find_row(shared, &ViewSource::Smart(fixture.id)).is_some(),
@@ -119,6 +130,7 @@ fn nav_24_deleting_the_open_smart_playlist_asks_and_falls_back_to_music() {
 
     assert!(find_row(shared, &ViewSource::Smart(fixture.id)).is_none());
     assert_eq!(*shared.current_source.borrow(), ViewSource::Library);
+    assert_eq!(announced.get(), 1);
     assert_eq!(
         fixture
             .routed
@@ -147,12 +159,14 @@ fn nav_24_saving_the_open_smart_playlist_announces_its_new_name() {
             Some(Rc::new(move |id| edited.borrow_mut().push(id)));
     }
     fixture.routed.borrow_mut().clear();
+    let announced = count_playlist_changes(shared);
 
     let dialog = super::begin_edit(shared, fixture.id).unwrap();
     descendants::<adw::EntryRow>(&dialog)[0].set_text("Renamed");
     button(&dialog, "Save").emit_clicked();
 
     assert_eq!(*edited.borrow(), [fixture.id]);
+    assert_eq!(announced.get(), 1);
     assert_eq!(
         *fixture.routed.borrow(),
         [(ViewSource::Smart(fixture.id), "Renamed".to_string())]

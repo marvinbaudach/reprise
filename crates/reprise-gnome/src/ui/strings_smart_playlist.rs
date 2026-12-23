@@ -45,6 +45,7 @@ pub fn smart_playlist_delete_failed_toast(name: &str) -> String {
     )
 }
 
+/// A field as the track list's column header names it, where it has one.
 pub fn smart_field(field: RuleField) -> String {
     text(match field {
         RuleField::Title => N_!("Title"),
@@ -53,10 +54,10 @@ pub fn smart_field(field: RuleField) -> String {
         RuleField::Genre => N_!("Genre"),
         RuleField::Year => N_!("Year"),
         RuleField::Rating => N_!("Rating"),
-        RuleField::PlayCount => N_!("Play count"),
-        RuleField::Duration => N_!("Duration"),
+        RuleField::PlayCount => super::COLUMN_PLAY_COUNT,
+        RuleField::Duration => super::COLUMN_LENGTH,
         RuleField::LastPlayed => N_!("Last played"),
-        RuleField::Added => N_!("Date added"),
+        RuleField::Added => super::COLUMN_ADDED,
     })
 }
 
