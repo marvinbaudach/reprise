@@ -136,8 +136,7 @@ impl SessionState {
         let track_index_by_id = index_tracks(&restored.track_ids);
         let current_index = restored
             .queue
-            .current()
-            .and_then(|track_id| track_index_by_id.get(&track_id).copied())
+            .current_order_position()
             .and_then(|index| u64::try_from(index).ok());
         let state = if current_index.is_some() {
             AndroidPlaybackState::Paused

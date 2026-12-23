@@ -126,7 +126,8 @@ internal fun rememberPlayPanelWindow(
         if (loadedFor == request) return@LaunchedEffect
         loadedFor = request
         val requestGeneration = ++generation
-        controls.loadUpcomingTracks(LibraryWindowRange(-2, 3)) { outcome ->
+        // Four rows: until a restored song is loaded, offset 0 is that song and not the next one.
+        controls.loadUpcomingTracks(LibraryWindowRange(-2, 4)) { outcome ->
             if (generation != requestGeneration) return@loadUpcomingTracks
             outcome.getOrNull()?.rows?.let { rows ->
                 window = playPanelWindow(currentIndex, currentTrackId, rows).takeIf {
