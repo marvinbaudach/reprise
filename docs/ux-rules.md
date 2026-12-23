@@ -243,9 +243,9 @@ result.
   playlist…" and "Delete smart playlist…" (not NAV-16's module menu). The
   built-in Recently Added row is the Library's own scope and has neither. The
   other two seeded rows are ordinary smart playlists; a deleted one is not
-  seeded again. Ctrl+W closes the editor. <!-- REVIEW: rule proposal -->
-  The editor stops at the window: #1576 approved the GNOME editor only, so
-  `reprise-cli` cannot create or change smart playlists yet.
+  seeded again. Ctrl+W closes the editor.
+  The editor stops at the window: the owner accepted that `reprise-cli`
+  cannot create or change smart playlists yet (#1576).
   *Tests:* `nav_22_the_editor_creates_a_smart_playlist_from_the_typed_form`,
   `nav_22_a_smart_row_offers_edit_and_delete_and_the_built_in_scope_does_not`,
   `nav_22_the_built_in_recently_added_scope_is_neither_changed_nor_deleted`,
@@ -257,7 +257,6 @@ result.
   than it is stored (a date after a time zone change, a duration with
   milliseconds) survives a save unless its text is edited. A save whose row
   changed since the dialog opened changes nothing and keeps the dialog open.
-  <!-- REVIEW: rule proposal -->
   *Tests:* `nav_23_a_definition_that_would_lose_something_has_no_typed_form`,
   `nav_23_rename_alone_keeps_an_unknown_rule_byte_for_byte`,
   `nav_23_rules_the_editor_cannot_show_leave_only_the_name_to_edit`,
@@ -271,7 +270,6 @@ result.
   Back, Forward, and the player's title link that lead to a deleted playlist,
   smart or manual, show Music. A deleted smart playlist's id is never used
   again, so what a device kept for it never passes to a new list.
-  <!-- REVIEW: rule proposal -->
   *Tests:* `nav_24_delete_removes_only_the_matching_row_and_keeps_tracks`,
   `nav_24_deleting_the_open_smart_playlist_asks_and_falls_back_to_music`,
   `nav_24_saving_the_open_smart_playlist_announces_its_new_name`,
