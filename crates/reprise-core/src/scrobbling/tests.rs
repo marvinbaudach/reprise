@@ -300,3 +300,9 @@ fn listen_with_id(id: i64) -> Listen {
     item.id = Some(id);
     item
 }
+
+#[test]
+fn an_https_request_fails_instead_of_panicking() {
+    let client = ListenBrainzClient::with_api_root(&crate::net::fixtures::hanging_up_https_url());
+    assert!(client.validate_token("token").is_err());
+}

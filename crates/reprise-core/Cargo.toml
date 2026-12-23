@@ -16,12 +16,12 @@ test-fixtures = []
 test-private-dirs = []
 
 [dependencies]
-rusqlite = { version = "0.43", features = ["bundled"] }
+rusqlite = { version = "0.44", features = ["bundled"] }
 thiserror = "2"
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
-walkdir = "2"
-lofty = "0.25"
+walkdir = "3"
+lofty = "0.26"
 dirs = "7"
 tracing = "0.1"
 # `MediaIntegrationHandles` and the controller channels are typed with
@@ -50,7 +50,12 @@ image = { version = "0.25", default-features = false, features = ["jpeg", "png",
 # Blocking, pure-Rust HTTP client (rustls) for the opt-in cover download
 # (GUI-A2). Blocking is fine — fetches run on a dedicated worker thread, never
 # the UI thread. No async runtime, no gtk/gstreamer/zbus (verify cargo tree).
-ureq = "3"
+# The default features stay off: since 3.6 they select aws-lc-rs, which needs a
+# C and CMake build for the Flatpak and Android targets. TLS runs on ring, which
+# `net::client::tls_config` hands to every agent; an agent built without it
+# panics on its first HTTPS request.
+ureq = { version = "3.6", default-features = false, features = ["rustls-no-provider", "rustls-webpki-roots", "gzip"] }
+rustls = { version = "0.23.48", default-features = false, features = ["ring", "std", "tls12", "logging"] }
 # URL parsing and form encoding for the artist-news and portrait fetchers;
 # platform-neutral and GUI-free.
 url = "2"
@@ -77,7 +82,7 @@ libc = "0.2"
 
 [dev-dependencies]
 tempfile = "3"
-rusqlite = { version = "0.43", features = ["trace", "hooks"] }
+rusqlite = { version = "0.44", features = ["trace", "hooks"] }
 
 [lints]
 workspace = true

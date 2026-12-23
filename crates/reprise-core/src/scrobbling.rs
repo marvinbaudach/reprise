@@ -339,6 +339,7 @@ impl ListenBrainzClient {
         Self {
             base_url: base_url.trim_end_matches('/').to_string(),
             agent: ureq::Agent::config_builder()
+                .tls_config(crate::net::client::tls_config())
                 .timeout_global(Some(HTTP_TIMEOUT))
                 .user_agent(USER_AGENT)
                 // A refusal carries its reason in the body; read it ourselves.

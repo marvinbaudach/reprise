@@ -277,7 +277,7 @@ fn running_server() -> Result<Arc<Server>, StreamProxyError> {
     let server = Arc::new(Server {
         address,
         registrations: Arc::clone(&registrations),
-        agent: ureq::Agent::new_with_defaults(),
+        agent: crate::net::client::default_agent(),
     });
     thread::Builder::new()
         .name("reprise-youtube-stream-proxy".to_owned())

@@ -145,9 +145,13 @@ fn synced_id3_body(id3: &Id3v2Tag) -> Option<LyricsBody> {
         if binary.id().as_str() != "SYLT" {
             continue;
         }
-        let Ok(text) =
-            lofty::id3::v2::SynchronizedTextFrame::parse(binary.data.as_ref(), binary.flags())
-        else {
+        // Strict rejects a misaligned UTF-16 string, as every mode did before
+        // lofty 0.26; the laxer modes would show a truncated line instead.
+        let Ok(text) = lofty::id3::v2::SynchronizedTextFrame::parse(
+            binary.data.as_ref(),
+            lofty::config::ParsingMode::Strict,
+            binary.flags(),
+        ) else {
             continue;
         };
         if text.content_type != SyncTextContentType::Lyrics

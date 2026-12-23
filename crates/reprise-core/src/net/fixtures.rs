@@ -58,3 +58,13 @@ pub(crate) fn with_fixture_dir<T>(
     };
     operation()
 }
+
+/// An `https` URL whose server drops the connection, so a request gets as far as
+/// the TLS setup and then fails without leaving the machine.
+#[cfg(test)]
+pub(crate) fn hanging_up_https_url() -> String {
+    let listener = std::net::TcpListener::bind("127.0.0.1:0").expect("bind a loopback port");
+    let address = listener.local_addr().expect("loopback address");
+    std::thread::spawn(move || listener.incoming().for_each(drop));
+    format!("https://{address}/")
+}
