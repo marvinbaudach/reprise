@@ -4,21 +4,52 @@ Reprise release notes are curated from the changes that reached the stable
 branch. They describe user-visible changes rather than reproducing commit
 messages.
 
-## [0.1.419] - 2026-12-10
+## [0.1.426] - 2026-12-25
+
+### Playlists
+
+- Smart playlists can be created, edited and deleted in the desktop app. The
+  + button on the Smart header opens an editor with a name, rules that must
+  all match, a sort order and an optional track limit; a smart playlist's
+  context menu edits or deletes it. Deleting asks first and never removes a
+  track.
+- Going back to a playlist that has been deleted shows Music instead of an
+  empty list.
+
+### Playback
+
+- A song that gets stuck while starting after its file was slow to open is
+  now started again instead of staying silent.
+
+### Library
+
+- Editing tags keeps custom Vorbis comments and multiple ISRC entries that
+  were previously dropped.
+- Removing tracks in a Reprise window that kept running while a newer version
+  updated the library now says "Reprise was updated. Restart it to remove
+  tracks." instead of a generic error.
+- Artwork downloads refuse further reserved address ranges, and a host that
+  answers with both public and reserved addresses is reached through the
+  public ones. On an IPv6-only network that relies on NAT64, artwork from
+  IPv4-only hosts no longer loads.
 
 ### Android
 
+- After a restart, swiping on Now Playing or tapping next moves to another
+  song right away. Until now neither worked on the remembered song before
+  playback had started.
 - Tapping the cover to switch between the cover and the visualizer no longer
   flips back and forth. Early in a session the choice can take a moment to
   save, and a second tap in that time used to show both answers in turn. Now
   only the newest tap decides what is shown, so two quick taps simply cancel
   out.
 
-### Library
+### Translations and command line
 
-- Removing tracks in a Reprise window that kept running while a newer version
-  updated the library now says "Reprise was updated. Restart it to remove
-  tracks." instead of a generic error.
+- The tag editor is translated into Simplified Chinese.
+- The MCP server has been removed. `reprise-cli` is the only headless
+  interface; it does not yet cover everything the MCP server did, such as the
+  Library Doctor, device sync and the play queue.
 
 ## [0.1.418] - 2026-12-08
 

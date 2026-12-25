@@ -137,10 +137,10 @@
     <!-- One entry per promoted release, not per merge into dev. Every merge
          raises the workspace version; only a promotion to main ships one.
          See docs/agents/branching.md and RELEASING.md. -->
-    <release version="0.1.419" date="2026-12-10" type="stable">
+    <release version="0.1.426" date="2026-12-25" type="stable">
       <description>
-        <p>On Android, tapping the cover to switch between the cover and the visualizer no longer flips back and forth when the choice takes a moment to save; only the newest tap decides. On the desktop, removing tracks in a window that kept running while a newer version updated the library now asks for a restart instead of showing a generic error.</p>
-        <p xml:lang="de">Unter Android springt die Anzeige beim Tippen aufs Cover nicht mehr zwischen Cover und Visualisierung hin und her, wenn das Speichern der Wahl einen Moment dauert; es zählt nur der letzte Tipp. Auf dem Desktop bittet das Entfernen von Titeln in einem Fenster, das weiterlief, während eine neuere Version die Bibliothek aktualisiert hat, jetzt um einen Neustart statt eine allgemeine Fehlermeldung zu zeigen.</p>
+        <p>Smart playlists can be created, edited and deleted in the desktop app, with rules, a sort order and an optional track limit. Editing tags keeps custom Vorbis comments and multiple ISRC entries, a song that gets stuck while starting is started again, and the tag editor is available in Simplified Chinese. On Android, skipping works right after a restart, and tapping the cover no longer flips back and forth between the cover and the visualizer.</p>
+        <p xml:lang="de">Intelligente Playlists lassen sich in der Desktop-App anlegen, bearbeiten und löschen, mit Regeln, Sortierung und optionaler Titelgrenze. Beim Bearbeiten von Tags bleiben eigene Vorbis-Kommentare und mehrere ISRC-Einträge erhalten, ein beim Start hängender Titel wird neu gestartet, und der Tag-Editor ist auf vereinfachtem Chinesisch verfügbar. Unter Android funktioniert das Überspringen direkt nach einem Neustart, und beim Tippen aufs Cover springt die Anzeige nicht mehr zwischen Cover und Visualisierung hin und her.</p>
       </description>
     </release>
     <release version="0.1.418" date="2026-12-08" type="stable">
