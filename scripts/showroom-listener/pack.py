@@ -1,41 +1,35 @@
 # SPDX-FileCopyrightText: 2026 Marvin Baudach
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Packs the listener's frames into the sheets the showroom loads: python3 pack.py <frames dir> <media dir>
+"""Packs what listener.py wrote into what the showroom loads: python3 pack.py <work dir> <media dir>
 
-listener.webp holds the figure in 4 x 4 nod steps, listener-light.webp the light on it as white with
-the brightness in the alpha channel: the page gives it the colour of the music and adds it. listener-still.webp is the first look and the picture without motion.
+listener.bin is the mesh, gzipped because the host does not compress it. listener-materials.webp
+holds a lit sphere per material, above under the figure's own light and below under the music's.
 """
 
+import gzip
 import sys
 
-from PIL import Image, ImageChops
+import numpy as np
+from PIL import Image
 
-frames, media = sys.argv[1:3]
-STEPS, ACROSS, CELL, LIGHT_CELL = 16, 4, 640, 320
+work, media = sys.argv[1:3]
+MATERIALS = ["skin", "hair", "cloth", "shell", "cushion", "steel", "ring", "eye"]
+CELL = 128
 
+atlas = Image.new("RGB", (CELL * len(MATERIALS), CELL * 2))
+y, x = np.mgrid[0:CELL, 0:CELL]
+middle = (CELL - 1) / 2
+reach = np.maximum(1, np.hypot(x - middle, y - middle) / (middle - 2.5))
+# Beyond the sphere its own edge goes on, so a grazing normal never reads the empty corner.
+from_x = np.round(middle + (x - middle) / reach).astype(int)
+from_y = np.round(middle + (y - middle) / reach).astype(int)
+for column, name in enumerate(MATERIALS):
+    for row, light in enumerate("bl"):
+        ball = np.array(Image.open(f"{work}/{light}-{name}.png").convert("RGB"))
+        atlas.paste(Image.fromarray(ball[from_y, from_x]), (column * CELL, row * CELL))
+atlas.save(f"{media}/listener-materials.webp", quality=90, method=6)
 
-def light_only(frame):
-    black = Image.new("RGBA", frame.size, (0, 0, 0, 255))
-    red, green, blue = Image.alpha_composite(black, frame).convert("RGB").split()
-    brightest = ImageChops.lighter(ImageChops.lighter(red, green), blue)
-    white = Image.new("L", frame.size, 255)
-    return Image.merge("RGBA", (white, white, white, brightest))
-
-
-def sheet(prefix, cell, change=lambda frame: frame):
-    whole = Image.new("RGBA", (cell * ACROSS, cell * (STEPS // ACROSS)))
-    for step in range(STEPS):
-        frame = change(Image.open(f"{frames}/{prefix}{step:02d}.png").convert("RGBA"))
-        frame = frame.resize((cell, cell), Image.LANCZOS)
-        whole.paste(frame, (step % ACROSS * cell, step // ACROSS * cell))
-    return whole
-
-
-figure = sheet("b", CELL)
-figure.save(f"{media}/listener.webp", quality=80, method=6)
-sheet("l", LIGHT_CELL, light_only).save(
-    f"{media}/listener-light.webp", quality=72, alpha_quality=80, method=6
-)
-REST = 4
-left, top = REST % ACROSS * CELL, REST // ACROSS * CELL
-figure.crop((left, top, left + CELL, top + CELL)).save(f"{media}/listener-still.webp", quality=84, method=6)
+with open(f"{work}/listener.bin", "rb") as mesh:
+    packed = gzip.compress(mesh.read(), 9, mtime=0)
+with open(f"{media}/listener.bin", "wb") as file:
+    file.write(packed)
