@@ -4,7 +4,7 @@ Reprise release notes are curated from the changes that reached the stable
 branch. They describe user-visible changes rather than reproducing commit
 messages.
 
-## [0.1.425] - 2026-12-23
+## [0.1.426] - 2026-12-25
 
 ### Playlists
 
