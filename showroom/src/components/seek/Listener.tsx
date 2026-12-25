@@ -32,9 +32,15 @@ export function Listener({ painter }: ListenerProps) {
         loadListenerSheets().then(
           (sheets) => {
             if (!current) return;
-            painter.current = createListenerPainter(canvas, sheets);
+            const paint = createListenerPainter(canvas, sheets);
+            if (!paint) return;
+            // The bar calls only while it is on screen itself, which can be well after the
+            // figure: the still picture gives way with the first pose, not with the files.
+            painter.current = (sample, timestamp, still) => {
+              paint(sample, timestamp, still);
+              setLive(true);
+            };
             requestSeekFrame();
-            setLive(painter.current !== null);
           },
           () => undefined,
         );

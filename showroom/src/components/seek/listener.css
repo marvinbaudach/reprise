@@ -50,8 +50,11 @@
 }
 
 @media (min-width: 64rem) {
-  .chapter--design .chapter__title,
-  .chapter--design .chapter__intro {
+  .chapter--design .chapter__title {
     max-width: calc(100% - 22rem);
+  }
+
+  .chapter--design .chapter__intro {
+    max-width: min(68ch, calc(100% - 22rem));
   }
 }

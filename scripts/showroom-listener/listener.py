@@ -258,4 +258,4 @@ for lit in (False, True):
     for step in (STEPS // 2,) if test else range(STEPS):
         angle = CHIN_UP + (CHIN_DOWN - CHIN_UP) * step / (STEPS - 1)
         joint.rotation_euler = Euler((math.radians(angle), 0, 0))
-        shot(f"{'l' if lit else 'b'}{step:02d}", 24 if test else 64, lit)
+        shot(f"{'test-' if test else ''}{'l' if lit else 'b'}{step:02d}", 24 if test else 64, lit)

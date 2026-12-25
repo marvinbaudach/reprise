@@ -394,7 +394,7 @@ export function SpectralSeekTrack({ reducedMotion }: { readonly reducedMotion: b
 
       <p className="seek-card__caption">
         Bar height is the level and colour the frequency, from coral for low and weighty to teal for
-        high and airy. The listener nods harder where the track is louder.
+        high and airy.{reducedMotion ? '' : ' The listener nods harder where the track is louder.'}
       </p>
 
       <div className="seek-readout" aria-live="off">
