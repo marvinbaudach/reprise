@@ -150,11 +150,16 @@ fn is_public_ip(ip: IpAddr) -> bool {
         }
         IpAddr::V6(ip) => {
             let first = ip.segments()[0];
-            // IPv4-compatible ::/96, NAT64 64:ff9b::/96 and 6to4 2002::/16 can all carry a
-            // private IPv4 target, so each is refused whole.
+            // IPv4-compatible ::/96, IPv4-translated ::ffff:0:0:0/96, NAT64 64:ff9b::/96 and
+            // its local-use 64:ff9b:1::/48, Teredo 2001::/32 and 6to4 2002::/16 can all carry
+            // a private IPv4 target, so each is refused whole.
             let embeds_ipv4 = matches!(
                 ip.segments(),
-                [0, 0, 0, 0, 0, 0, _, _] | [0x64, 0xff9b, 0, 0, 0, 0, _, _] | [0x2002, ..]
+                [0, 0, 0, 0, 0 | 0xffff, 0, _, _]
+                    | [0x64, 0xff9b, 0, 0, 0, 0, _, _]
+                    | [0x64, 0xff9b, 1, ..]
+                    | [0x2001, 0, ..]
+                    | [0x2002, ..]
             );
             !embeds_ipv4
                 && !ip.is_loopback()
@@ -162,6 +167,8 @@ fn is_public_ip(ip: IpAddr) -> bool {
                 && !ip.is_unspecified()
                 && first & 0xfe00 != 0xfc00
                 && first & 0xffc0 != 0xfe80
+                // Deprecated site-local fec0::/10, still routed inside some networks.
+                && first & 0xffc0 != 0xfec0
                 && !(ip.segments()[0] == 0x2001 && ip.segments()[1] == 0x0db8)
                 && ip
                     .to_ipv4_mapped()
@@ -415,6 +422,28 @@ mod tests {
     fn source_artwork_refuses_the_6to4_prefix() {
         assert!(!admits("2002:808:808::1"));
         assert!(!admits("2002:a00:1::1"), "embeds 10.0.0.1");
+    }
+
+    #[test]
+    fn source_artwork_refuses_translated_tunnelled_and_site_local_ranges() {
+        assert!(!admits("64:ff9b:1::a00:1"), "local-use NAT64 prefix");
+        assert!(
+            !admits("64:ff9b:1:ffff::1"),
+            "end of the local-use NAT64 prefix"
+        );
+        assert!(!admits("::ffff:0:a00:1"), "IPv4-translated 10.0.0.1");
+        assert!(!admits("2001::1"), "Teredo");
+        assert!(!admits("2001:0:ffff::1"), "end of Teredo");
+        assert!(!admits("fec0::1"), "site-local");
+        assert!(!admits("feff::1"), "end of site-local");
+        assert!(admits("64:ff9b:2::1"), "past the NAT64 prefixes");
+        assert!(admits("::ffff:1:0:0"), "past the IPv4-translated prefix");
+        assert!(admits("2001:1::1"), "first block past Teredo");
+        assert!(!admits("::ffff:10.0.0.1"), "mapped private IPv4");
+        assert!(
+            admits("2001:4860:4860::8888"),
+            "2001: beyond Teredo is public"
+        );
     }
 
     #[test]
