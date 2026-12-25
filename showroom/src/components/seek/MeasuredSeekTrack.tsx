@@ -6,6 +6,8 @@ import {
   type SeekSample,
 } from '../../lib/seekRenderer';
 import { formatSeekTime, loadSeekTrack, type MeasuredSeekTrack } from '../../lib/seekTrack';
+import { Listener } from './Listener';
+import type { ListenerPainter } from './listenerPainter';
 import './measured-seek-track.css';
 
 export interface ReadyTrack {
@@ -348,23 +350,33 @@ export function SpectralSeekTrack({ reducedMotion }: { readonly reducedMotion: b
   const levelRef = useRef<HTMLSpanElement>(null);
   const swatchRef = useRef<HTMLSpanElement>(null);
   const swatchColour = useRef('');
-  const updateSample = useCallback((sample: SeekSample) => {
-    writeText(elapsedRef.current, formatSeekTime(sample.elapsedMs));
-    writeText(remainingRef.current, `−${formatSeekTime(sample.remainingMs)}`);
-    writeText(colourRef.current, `centroid ${sample.centroid.toFixed(2)}`);
-    writeText(levelRef.current, `level ${sample.level.toFixed(2)}`);
-    if (swatchRef.current) {
-      const [red, green, blue] = sample.colour;
-      const colour = `rgb(${red * 255} ${green * 255} ${blue * 255})`;
-      if (swatchColour.current !== colour) {
-        swatchColour.current = colour;
-        swatchRef.current.style.backgroundColor = colour;
+  const listener = useRef<ListenerPainter | null>(null);
+  const updateSample = useCallback(
+    (sample: SeekSample) => {
+      listener.current?.(sample, performance.now(), reducedMotion);
+      writeText(elapsedRef.current, formatSeekTime(sample.elapsedMs));
+      writeText(remainingRef.current, `−${formatSeekTime(sample.remainingMs)}`);
+      writeText(colourRef.current, `centroid ${sample.centroid.toFixed(2)}`);
+      writeText(levelRef.current, `level ${sample.level.toFixed(2)}`);
+      if (swatchRef.current) {
+        const [red, green, blue] = sample.colour;
+        const colour = `rgb(${red * 255} ${green * 255} ${blue * 255})`;
+        if (swatchColour.current !== colour) {
+          swatchColour.current = colour;
+          swatchRef.current.style.backgroundColor = colour;
+        }
       }
-    }
-  }, []);
+    },
+    [reducedMotion],
+  );
 
   return (
-    <figure className="seek-card" data-reveal="" data-showcase="spectral-seek-track">
+    <figure
+      className="seek-card seek-card--listener"
+      data-reveal=""
+      data-showcase="spectral-seek-track"
+    >
+      <Listener painter={listener} />
       <h3 className="seek-card__heading">
         Move across the measured track to read its level and its centroid.
       </h3>
@@ -382,7 +394,7 @@ export function SpectralSeekTrack({ reducedMotion }: { readonly reducedMotion: b
 
       <p className="seek-card__caption">
         Bar height is the level and colour the frequency, from coral for low and weighty to teal for
-        high and airy.
+        high and airy.{reducedMotion ? '' : ' The listener nods harder where the track is louder.'}
       </p>
 
       <div className="seek-readout" aria-live="off">
