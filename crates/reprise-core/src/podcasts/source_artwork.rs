@@ -437,6 +437,9 @@ mod tests {
         assert!(!admits("fec0::1"), "site-local");
         assert!(!admits("feff::1"), "end of site-local");
         assert!(admits("64:ff9b:2::1"), "past the NAT64 prefixes");
+        assert!(admits("::ffff:1:0:0"), "past the IPv4-translated prefix");
+        assert!(admits("2001:1::1"), "first block past Teredo");
+        assert!(!admits("::ffff:10.0.0.1"), "mapped private IPv4");
         assert!(
             admits("2001:4860:4860::8888"),
             "2001: beyond Teredo is public"
