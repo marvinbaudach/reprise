@@ -1,0 +1,57 @@
+/*
+ * The listener stands behind the card's upper edge: its picture ends where the
+ * border begins, so the card itself is the cut through the shoulders.
+ */
+.listener {
+  position: absolute;
+  right: clamp(0rem, 4vw, 4rem);
+  bottom: 100%;
+  width: var(--listener-size);
+  height: var(--listener-size);
+  pointer-events: none;
+}
+
+.listener > img,
+.listener > canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.listener > canvas {
+  opacity: 0;
+}
+
+.listener[data-live="true"] > canvas {
+  opacity: 1;
+}
+
+.listener[data-live="true"] > img {
+  opacity: 0;
+}
+
+/* Two classes: the card's own margin is authored in a sheet that comes later. */
+.seek-card.seek-card--listener {
+  --listener-size: 17rem;
+
+  position: relative;
+  margin-top: 6rem;
+}
+
+/* Beside the heading there is room for the figure from here on; below it, the card makes room. */
+@media (max-width: 63.99rem) {
+  .seek-card.seek-card--listener {
+    --listener-size: 14rem;
+
+    margin-top: calc(var(--listener-size) + 1.5rem);
+  }
+}
+
+@media (min-width: 64rem) {
+  .chapter--design .chapter__title,
+  .chapter--design .chapter__intro {
+    max-width: calc(100% - 22rem);
+  }
+}

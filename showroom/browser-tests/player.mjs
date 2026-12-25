@@ -499,7 +499,7 @@ try {
   // would change with the playhead's pulsing halo even if nothing advanced.
   const seekRead = () =>
     evaluate(`(() => {
-      const canvas = document.querySelector('[data-showcase="spectral-seek-track"] canvas');
+      const canvas = document.querySelector('[data-showcase="spectral-seek-track"] canvas[data-seek-canvas]');
       if (!canvas || canvas.width === 0) return null;
       const copy = document.createElement('canvas');
       copy.width = canvas.width;
@@ -611,7 +611,9 @@ try {
   assert.notEqual((await seekRead()).now, quiet, 'a key press announces the new position');
   // Behind an enlarged view the page is inert and the bar stops drawing.
   const seekCanvas = () =>
-    evaluate(`document.querySelector('[data-showcase="spectral-seek-track"] canvas').toDataURL()`);
+    evaluate(
+      `document.querySelector('[data-showcase="spectral-seek-track"] canvas[data-seek-canvas]').toDataURL()`,
+    );
   await evaluate('document.getElementById("showroom-root").setAttribute("inert", "")');
   await delay(250);
   const covered = await seekCanvas();

@@ -349,3 +349,20 @@ column through Rating is in view, and the sidebar still shows every module.
 The song scene's rects are re-measured on the new frame, and the hero phone
 moves to `left: 15%`, right of the wider sidebar. The ladder widths and the
 cover derivatives are unchanged.
+
+## The listener (2026-12-25)
+
+Requested by the owner to make the page livelier. A rendered bust with headphones stands behind the
+upper edge of the seek card in `#details` and shows what the bar shows: it nods deeper where the
+track is louder, and the rings and the edge of the figure take the spectral colour at the playhead
+or under the pointer. The seek data holds no beat, so the tempo of the nod is fixed and only its
+depth is measured. This is the one exception to the still page outside the product shots; text and
+screenshot frames stay as they are.
+
+The figure is modelled and rendered in Blender, not generated: `scripts/showroom-listener/listener.py`
+renders 16 nod steps twice (the figure, and only the music's light on it), `pack.py` writes the three
+WebP files in `public/media/listener/`. The still picture is in the prerendered page; the two sheets
+(about 330 KB) load when the card is within 600 px. Drawing hangs on the seek bar's own frame, so it
+stops with the bar: out of view, behind an enlarged view and in a hidden tab. Under reduced motion the
+figure keeps its rest pose and only follows the colour. It is decoration and hidden from assistive
+technology.
