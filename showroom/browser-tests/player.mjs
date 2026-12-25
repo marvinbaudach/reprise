@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { verifyDesktopScene } from './desktop-scene.mjs';
 import { verifyLightboxLift } from './lightbox-lift.mjs';
+import { verifyListener } from './listener-life.mjs';
 import { verifyFeatureTileEffects, verifyPhoneEffects } from './phone-effects.mjs';
 
 // Browser verification is opt-in: serve the showroom first, then run this file.
@@ -19,6 +20,7 @@ const browser = spawn(
     '--headless=new',
     '--mute-audio',
     '--disable-gpu',
+    '--enable-unsafe-swiftshader',
     '--no-first-run',
     '--disable-extensions',
     '--blink-settings=availableHoverTypes=2,primaryHoverType=2,availablePointerTypes=4,primaryPointerType=4',
@@ -118,6 +120,7 @@ try {
     else request.resolve(message.result);
   });
   await call('Runtime.enable');
+  await call('Page.enable');
   // A headless window starts unfocused and Chromium refuses fullscreen for it
   // ("TypeError: not granted") even from a user gesture. Activating the page
   // makes it the focused window, as it is for a person who just opened it.
@@ -728,6 +731,7 @@ try {
     'retry recovers without a reload',
   );
   await evaluate('document.querySelector("video").pause()');
+  await verifyListener({ call, evaluate, until });
   assert.deepEqual(errors, []);
   console.log(
     'PASS: responsive layout at 320, 390, 768 and 1440 px, feature grid and reduced motion',

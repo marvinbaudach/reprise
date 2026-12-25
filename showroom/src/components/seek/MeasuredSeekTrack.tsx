@@ -122,7 +122,11 @@ function SeekCanvas({
       onSample: publish,
     });
 
-    const drawNow = () => renderer.draw(performance.now(), reducedMotion);
+    const drawNow = () => {
+      renderer.draw(performance.now(), reducedMotion);
+      // Without motion no frame follows by itself, and the listener takes its colour from the bar.
+      if (reducedMotion) requestSeekFrame();
+    };
 
     const drawPointer = (event: PointerEvent) => {
       if (hero) return;

@@ -9,6 +9,8 @@ export const DEEPEST_NOD = 12;
 const BEAT_MS = 640;
 /** How quickly the head follows a change of level, so a seek does not jerk it. */
 const FOLLOW_MS = 260;
+/** Longer than this between two frames means the figure was out of sight. */
+const PAUSE_MS = 250;
 
 /** How far the head is down on this beat, in degrees. */
 export function nodAngle(timestamp: number, energy: number): number {
@@ -18,7 +20,9 @@ export function nodAngle(timestamp: number, energy: number): number {
   return depth * Math.min(1, Math.max(0, energy)) * DEEPEST_NOD;
 }
 
+/** After a pause the nod starts from rest again: the beat has gone on, and the head would jump. */
 export function followLevel(energy: number, level: number, elapsedMs: number): number {
+  if (elapsedMs > PAUSE_MS) return 0;
   return ease(energy, level, elapsedMs, FOLLOW_MS);
 }
 

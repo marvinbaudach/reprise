@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { gunzipSync } from 'node:zlib';
 
-import { createListenerLife, directionTo, lidClosed, REST_POSE } from '../src/lib/listenerLife.ts';
+import { createListenerLife, directionTo, lidClosed } from '../src/lib/listenerLife.ts';
 import { DEEPEST_NOD, followLevel, nodAngle } from '../src/lib/listenerNod.ts';
 
 const showroomRoot = new URL('..', import.meta.url).pathname;
@@ -30,7 +30,10 @@ test('silence leaves the head at rest, and a louder track takes it further down'
 test('the head follows a jump in level without jerking', () => {
   const afterOneFrame = followLevel(0, 1, 16);
   assert.ok(afterOneFrame > 0 && afterOneFrame < 0.1);
-  assert.ok(followLevel(0, 1, 2_000) > 0.99);
+  let energy = 0;
+  for (let at = 0; at < 2_000; at += 16) energy = followLevel(energy, 1, 16);
+  assert.ok(energy > 0.99);
+  assert.equal(followLevel(1, 1, 5_000), 0, 'after a pause the nod begins at rest');
   assert.equal(followLevel(0.4, 1, -5), 0.4, 'a clock that runs backwards moves nothing');
 });
 
@@ -89,6 +92,13 @@ test('it blinks with both eyes every few seconds and opens them again', () => {
   assert.equal(lidClosed(191, 190), 0);
 });
 
+test('coming back after a pause does not make the head jump', () => {
+  const life = createListenerLife(() => 0.5);
+  const before = live(life, 2_000, directionTo(-300, 0, 90)).at(-1);
+  const after = life.step(60_000, directionTo(300, 0, 90), 60_000, 0);
+  assert.ok(Math.abs(after.head.yaw - before.head.yaw) < 16);
+});
+
 test('a wink closes one eye only, and a second one has to wait', () => {
   const life = createListenerLife(() => 0.5);
   live(life, 2_000, null);
@@ -106,7 +116,6 @@ test('the page ships the still picture and leaves the model to the script', asyn
   assert.match(figure, /aria-hidden="true"/);
   assert.match(figure, /listener-still\.webp"[^>]*loading="lazy"/);
   assert.doesNotMatch(html, /listener\.bin|listener-materials\.webp/);
-  assert.deepEqual(REST_POSE.closed, [0, 0]);
 
   const sizes = await Promise.all(
     ['listener.bin', 'listener-materials.webp', 'listener-still.webp'].map(

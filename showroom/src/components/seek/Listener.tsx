@@ -30,13 +30,14 @@ function bringToLife(
   let pointer: { x: number; y: number; movedAt: number } | null = null;
   let onFace = false;
   let energy = 0;
-  let last = 0;
+  let last = Number.NEGATIVE_INFINITY;
 
   const follow = (event: PointerEvent) => {
     pointer = { x: event.clientX, y: event.clientY, movedAt: performance.now() };
   };
-  const forget = () => {
-    pointer = null;
+  const forget = (event: PointerEvent) => {
+    // A finger leaves the page with every tap; what it touched stays interesting for a while.
+    if (event.pointerType !== 'touch') pointer = null;
   };
   const press = (event: PointerEvent) => {
     follow(event);
@@ -98,6 +99,8 @@ export function Listener({ sample }: ListenerProps) {
     let current = true;
     let visible = false;
     let stop: (() => void) | undefined;
+    // An enlarged view makes the page inert; the bar asks for a frame when that ends.
+    const root = canvas.closest('#showroom-root');
 
     const inView = new IntersectionObserver((entries) => {
       visible = entries.at(-1)?.isIntersecting ?? false;
@@ -115,7 +118,7 @@ export function Listener({ sample }: ListenerProps) {
               canvas,
               model,
               sample,
-              () => visible,
+              () => visible && !root?.hasAttribute('inert'),
               () => setLive(true),
             );
           },
