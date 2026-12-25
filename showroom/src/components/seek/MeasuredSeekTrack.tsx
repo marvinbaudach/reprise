@@ -7,7 +7,6 @@ import {
 } from '../../lib/seekRenderer';
 import { formatSeekTime, loadSeekTrack, type MeasuredSeekTrack } from '../../lib/seekTrack';
 import { Listener } from './Listener';
-import type { ListenerPainter } from './listenerPainter';
 import './measured-seek-track.css';
 
 export interface ReadyTrack {
@@ -350,25 +349,22 @@ export function SpectralSeekTrack({ reducedMotion }: { readonly reducedMotion: b
   const levelRef = useRef<HTMLSpanElement>(null);
   const swatchRef = useRef<HTMLSpanElement>(null);
   const swatchColour = useRef('');
-  const listener = useRef<ListenerPainter | null>(null);
-  const updateSample = useCallback(
-    (sample: SeekSample) => {
-      listener.current?.(sample, performance.now(), reducedMotion);
-      writeText(elapsedRef.current, formatSeekTime(sample.elapsedMs));
-      writeText(remainingRef.current, `−${formatSeekTime(sample.remainingMs)}`);
-      writeText(colourRef.current, `centroid ${sample.centroid.toFixed(2)}`);
-      writeText(levelRef.current, `level ${sample.level.toFixed(2)}`);
-      if (swatchRef.current) {
-        const [red, green, blue] = sample.colour;
-        const colour = `rgb(${red * 255} ${green * 255} ${blue * 255})`;
-        if (swatchColour.current !== colour) {
-          swatchColour.current = colour;
-          swatchRef.current.style.backgroundColor = colour;
-        }
+  const lastSample = useRef<SeekSample | null>(null);
+  const updateSample = useCallback((sample: SeekSample) => {
+    lastSample.current = sample;
+    writeText(elapsedRef.current, formatSeekTime(sample.elapsedMs));
+    writeText(remainingRef.current, `−${formatSeekTime(sample.remainingMs)}`);
+    writeText(colourRef.current, `centroid ${sample.centroid.toFixed(2)}`);
+    writeText(levelRef.current, `level ${sample.level.toFixed(2)}`);
+    if (swatchRef.current) {
+      const [red, green, blue] = sample.colour;
+      const colour = `rgb(${red * 255} ${green * 255} ${blue * 255})`;
+      if (swatchColour.current !== colour) {
+        swatchColour.current = colour;
+        swatchRef.current.style.backgroundColor = colour;
       }
-    },
-    [reducedMotion],
-  );
+    }
+  }, []);
 
   return (
     <figure
@@ -376,7 +372,7 @@ export function SpectralSeekTrack({ reducedMotion }: { readonly reducedMotion: b
       data-reveal=""
       data-showcase="spectral-seek-track"
     >
-      <Listener painter={listener} />
+      <Listener sample={lastSample} />
       <h3 className="seek-card__heading">
         Move across the measured track to read its level and its centroid.
       </h3>
