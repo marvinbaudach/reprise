@@ -130,7 +130,7 @@ impl TrackSpectrogram {
                         weight += amplitude;
                     }
                 }
-                (weight > CELL_ENERGY_EPSILON).then(|| weighted / weight)
+                (weight > CELL_ENERGY_EPSILON).then_some(weighted / weight)
             })
             .collect();
 

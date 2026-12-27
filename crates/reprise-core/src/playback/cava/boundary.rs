@@ -354,7 +354,7 @@ impl BoundaryEstimator {
             self.peak = self.peak.max(raw_peak);
         }
         let measured =
-            (self.peak > 0.0).then(|| TARGET_HEIGHT * (1.0 - integral_feedback) / self.peak);
+            (self.peak > 0.0).then_some(TARGET_HEIGHT * (1.0 - integral_feedback) / self.peak);
         let full = self.signal_samples >= self.window_samples;
         if full {
             self.phase = Phase::Braking;
