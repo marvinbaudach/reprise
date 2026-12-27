@@ -74,6 +74,7 @@ internal data class PlaybackSettingsUiState(
     val equalizerPresets: List<EqualizerPresetUi> = emptyList(),
     val volumeKeySkipGestureEnabled: Boolean = true,
     val replayGainMode: AndroidReplayGainMode = AndroidReplayGainMode.TRACK,
+    val artworkDownloadsEnabled: Boolean = true,
 )
 
 /**
