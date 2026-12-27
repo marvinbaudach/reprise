@@ -25,8 +25,7 @@ contained=${12}
 }
 # A contained run found the Flatpak sources of its pull request stale, whoever
 # authored it. That is a failure to report, never a skip to wave through: a
-# Dependabot bump lost its suites for it, and a human pull request never ran
-# base-contracts. Whatever they say, the gate stays red until the sources are fixed.
+# pull request lost its suites for it. Whatever base-contracts says, the gate stays red until the sources are fixed.
 case "$contained" in
     true)
         echo "flatpak/cargo-sources.json does not match Cargo.lock; the gate stays red until" \
@@ -57,7 +56,7 @@ case "$suite_skip" in
                 exit 1
             }
         done
-        echo "External suites skipped for a PR or exact owner promotion"
+        echo "External suites skipped for a push to dev or an exact owner promotion"
         exit 0
         ;;
     false)
