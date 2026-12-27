@@ -90,6 +90,7 @@ internal fun BrowseScreen(
     themeSelection: MobileThemeSelection,
     selectTheme: (MobileTheme) -> Unit,
     setVolumeKeySkipGestureEnabled: (Boolean) -> PlaybackSettingsUiState = { loadPlaybackSettings() },
+    setArtworkDownloadsEnabled: (Boolean) -> PlaybackSettingsUiState = { loadPlaybackSettings() },
     setReplayGainMode: (AndroidReplayGainMode) -> PlaybackSettingsUiState = {
         loadPlaybackSettings()
     },
@@ -781,6 +782,7 @@ internal fun BrowseScreen(
             setGaplessEnabled = setGaplessEnabled,
             setReplayGainMode = setReplayGainMode,
             setVolumeKeySkipGestureEnabled = setVolumeKeySkipGestureEnabled,
+            setArtworkDownloadsEnabled = setArtworkDownloadsEnabled,
         )
     }
 }

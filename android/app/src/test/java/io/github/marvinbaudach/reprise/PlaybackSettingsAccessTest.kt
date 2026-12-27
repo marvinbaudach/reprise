@@ -34,7 +34,18 @@ class PlaybackSettingsAccessTest {
             events += "snapshot"
             snapshot
         },
+        artworkDownloadsChanged = { enabled -> events += "artwork-$enabled" },
     )
+
+    @Test
+    fun net_4f_theArtworkSwitchActsOnTheDownloadOnlyOnceStored() {
+        access.setArtworkDownloadsEnabled(false)
+
+        assertEquals(
+            listOf("set-artwork-false", "artwork-false", "changed", "read"),
+            events.toList(),
+        )
+    }
 
     @Test
     fun aWriteIsAnnouncedOnceStoredAndBeforeTheStoredStateIsRead() {
@@ -98,6 +109,9 @@ class PlaybackSettingsAccessTest {
         assertThrows(IllegalStateException::class.java) {
             store.setVolumeKeySkipGestureEnabled(false)
         }
+        assertThrows(IllegalStateException::class.java) {
+            store.setArtworkDownloadsEnabled(false)
+        }
         assertThrows(IllegalStateException::class.java) { store.read() }
     }
 
@@ -126,6 +140,7 @@ private class FakeStore(private val events: MutableList<String>) : PlaybackSetti
             gaplessEnabled = true,
             volumeKeySkipGestureEnabled = true,
             replayGainMode = AndroidReplayGainMode.TRACK,
+            artworkDownloadsEnabled = true,
         )
     }
 
@@ -147,6 +162,10 @@ private class FakeStore(private val events: MutableList<String>) : PlaybackSetti
 
     override fun setVolumeKeySkipGestureEnabled(enabled: Boolean) {
         events += "set-volume-key-$enabled"
+    }
+
+    override fun setArtworkDownloadsEnabled(enabled: Boolean) {
+        events += "set-artwork-$enabled"
     }
 }
 

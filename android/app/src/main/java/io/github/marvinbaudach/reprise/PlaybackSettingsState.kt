@@ -20,6 +20,7 @@ internal fun playbackSettingsUiState(
     replayGainMode = stored.replayGainMode,
     equalizerBands = emptyList(),
     volumeKeySkipGestureEnabled = stored.volumeKeySkipGestureEnabled,
+    artworkDownloadsEnabled = stored.artworkDownloadsEnabled,
     equalizerCurve = stored.equalizerCurve.map { point ->
         EqualizerCurvePoint(point.frequencyHz, point.gainDb)
     },

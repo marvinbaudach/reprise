@@ -74,6 +74,9 @@ class MainActivity : ComponentActivity() {
             presets = equalizerPresetUi(resources),
             settingsChanged = playbackSettingsChanges()::announce,
             equalizerSnapshot = { boundService.value?.equalizerSnapshot() },
+            artworkDownloadsChanged = { enabled ->
+                runOnUiThread { surfaceState.artworkDownloadsChanged(enabled) }
+            },
         )
     }
     private val sessionPort by lazy {
@@ -326,6 +329,7 @@ class MainActivity : ComponentActivity() {
                                 setGaplessEnabled = surface.setGaplessEnabled,
                                 setVolumeKeySkipGestureEnabled =
                                     surface.setVolumeKeySkipGestureEnabled,
+                                setArtworkDownloadsEnabled = surface.setArtworkDownloadsEnabled,
                                 setReplayGainMode = surface.setReplayGainMode,
                                 themeSelection = themeSelection,
                                 selectTheme = { palette ->
@@ -421,6 +425,9 @@ class MainActivity : ComponentActivity() {
             setGaplessEnabled = { enabled -> playbackSettings.setGaplessEnabled(enabled) },
             setVolumeKeySkipGestureEnabled = { enabled ->
                 playbackSettings.setVolumeKeySkipGestureEnabled(enabled)
+            },
+            setArtworkDownloadsEnabled = { enabled ->
+                playbackSettings.setArtworkDownloadsEnabled(enabled)
             },
             setReplayGainMode = { mode -> playbackSettings.setReplayGainMode(mode) },
             presentPlaybackSettings = { state -> playbackSettings.present(state) },

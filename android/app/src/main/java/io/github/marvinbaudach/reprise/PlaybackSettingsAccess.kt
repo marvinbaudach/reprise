@@ -19,6 +19,8 @@ internal interface PlaybackSettingsStore {
     fun setReplayGainMode(mode: AndroidReplayGainMode)
 
     fun setVolumeKeySkipGestureEnabled(enabled: Boolean)
+
+    fun setArtworkDownloadsEnabled(enabled: Boolean)
 }
 
 internal class AndroidPlaybackSettingsStore(
@@ -54,6 +56,11 @@ internal class AndroidPlaybackSettingsStore(
         library.setVolumeKeySkipGestureEnabled(enabled)
     }
 
+    override fun setArtworkDownloadsEnabled(enabled: Boolean) {
+        requireOffMainThread(WHAT)
+        library.setArtworkDownloadsEnabled(enabled)
+    }
+
     private companion object {
         const val WHAT = "Playback settings"
     }
@@ -77,6 +84,7 @@ internal class PlaybackSettingsAccess(
     private val presets: List<EqualizerPresetUi>,
     private val settingsChanged: () -> Unit,
     private val equalizerSnapshot: () -> AndroidEqualizerSnapshot?,
+    private val artworkDownloadsChanged: (Boolean) -> Unit = {},
 ) {
     fun load(): PlaybackSettingsUiState = playbackSettingsUiState(store.read(), null, presets)
 
@@ -98,6 +106,13 @@ internal class PlaybackSettingsAccess(
 
     fun setVolumeKeySkipGestureEnabled(enabled: Boolean): PlaybackSettingsUiState =
         written { store.setVolumeKeySkipGestureEnabled(enabled) }
+
+    /** [artworkDownloadsChanged] starts or stops the download, once the switch is stored. */
+    fun setArtworkDownloadsEnabled(enabled: Boolean): PlaybackSettingsUiState =
+        written {
+            store.setArtworkDownloadsEnabled(enabled)
+            artworkDownloadsChanged(enabled)
+        }
 
     /** Main thread only: adds the device's bands to settings the lane answered. */
     fun present(state: PlaybackSettingsUiState): PlaybackSettingsUiState =

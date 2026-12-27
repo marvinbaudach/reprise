@@ -112,6 +112,29 @@ class NetworkReturnBackgroundArtworkTest {
     }
 
     @Test
+    fun net_4f_the_artwork_switch_stops_the_pass_and_starts_it_again_at_once() {
+        val context = onlineNetworkContext()
+        val surface = MobileSurfaceViewModel()
+        var starts = 0
+        var cancels = 0
+        var visibleSurfacesAsked = 0
+        surface.bindArtistPhotoBackfill(::idleArtworkProgress, { starts += 1 }, { cancels += 1 })
+        surface.startNetworkReturnMonitor(context) { visibleSurfacesAsked += 1 }
+
+        surface.artworkDownloadsChanged(false)
+        surface.startArtistPhotoBackfillUnlessStopped()
+        assertEquals(1, cancels)
+        assertEquals(0, starts)
+        assertEquals(0, visibleSurfacesAsked)
+
+        surface.artworkDownloadsChanged(true)
+
+        assertEquals(1, starts)
+        assertEquals(1, visibleSurfacesAsked)
+        surface.stopNetworkReturnMonitor()
+    }
+
+    @Test
     fun net_7e_a_cold_start_while_offline_waits_for_one_real_network_return() {
         val context = offlineNetworkContext()
         val manager = context.getSystemService(ConnectivityManager::class.java)

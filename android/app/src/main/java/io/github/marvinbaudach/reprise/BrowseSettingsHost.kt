@@ -208,6 +208,7 @@ internal fun BrowseSettingsOverlay(
     replaceEqualizerCurve: (List<EqualizerCurvePoint>) -> PlaybackSettingsUiState,
     setGaplessEnabled: (Boolean) -> PlaybackSettingsUiState,
     setVolumeKeySkipGestureEnabled: (Boolean) -> PlaybackSettingsUiState,
+    setArtworkDownloadsEnabled: (Boolean) -> PlaybackSettingsUiState,
     setReplayGainMode: (AndroidReplayGainMode) -> PlaybackSettingsUiState = {
         settings.state ?: error("Playback settings are not loaded")
     },
@@ -247,6 +248,9 @@ internal fun BrowseSettingsOverlay(
                 },
                 setVolumeKeySkipGestureEnabled = { enabled ->
                     settings.save { setVolumeKeySkipGestureEnabled(enabled) }
+                },
+                setArtworkDownloadsEnabled = { enabled ->
+                    settings.save { setArtworkDownloadsEnabled(enabled) }
                 },
                 setReplayGainMode = { mode ->
                     settings.save { setReplayGainMode(mode) }

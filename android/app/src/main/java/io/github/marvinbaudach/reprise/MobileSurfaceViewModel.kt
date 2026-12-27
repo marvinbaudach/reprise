@@ -485,6 +485,22 @@ internal class MobileSurfaceViewModel(
         dismissArtistPhotoProgress()
     }
 
+    /**
+     * The artwork switch was just stored. Turning it on asks again at once,
+     * for the whole library and for what is on screen, even if the last pass
+     * was stopped by hand. Offline, the network's return does both later.
+     */
+    fun artworkDownloadsChanged(enabled: Boolean) {
+        if (!enabled) {
+            cancelArtistPhotoBackfill()
+            return
+        }
+        artworkBackfillStopped = false
+        startArtistPhotoBackfillUnlessStopped()
+        if (artworkNetworkAvailable != true) return
+        reportNetworkReturn?.invoke() ?: run { networkReturnPending = true }
+    }
+
     fun initializeSelectedTab(initial: BrowseTab, remember: (BrowseTab) -> Unit) {
         rememberSelectedTab = remember
         if (selectedTabInitialized) return
