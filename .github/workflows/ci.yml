@@ -1,15 +1,14 @@
 name: CI
 
+# The suites run on pull requests only. A push to dev or main just reports the
+# `Quality gate` its ruleset asks for. Run this by hand on dev to refresh the
+# caches or to test dev against a new toolchain.
 on:
   pull_request:
   push:
     branches:
       - main
       - dev
-  # Run the full suite selection nightly so rolling-toolchain lints surface
-  # before promotion.
-  schedule:
-    - cron: '17 3 * * *'
   workflow_dispatch:
 
 permissions:
@@ -59,11 +58,8 @@ jobs:
           )
           echo "suite_skip=$suite_skip" >> "$GITHUB_OUTPUT"
           # A pull request with stale Flatpak sources is red anyway, whoever wrote
-          # it, so this runs for every pull request: a Dependabot bump loses its
-          # suites but keeps base-contracts, and a human pull request, which skips
-          # base-contracts as suite reuse, would otherwise never run the check.
-          # The Quality gate stays red for both. This is not suite reuse, which
-          # would turn the gate green.
+          # it, so it loses its suites and keeps base-contracts. The Quality gate
+          # stays red. This is not suite reuse, which would turn the gate green.
           sources_status=0
           if [[ $EVENT_NAME == pull_request ]]; then
             scripts/check-flatpak-cargo-sources.sh || sources_status=$?
@@ -244,13 +240,11 @@ jobs:
         run: scripts/check-project-quality.sh --android
 
       # Behind the last step that resolves Gradle artifacts, so lint's are
-      # frozen too, and only after both Gradle steps passed. Unlike the other
-      # caches, main writes this one: the nightly runs on main and cannot read
-      # an entry saved on dev, while dev can read one saved on main. Maven
-      # Central has answered a cold nightly with HTTP 429 (#1451).
+      # frozen too, and only after both Gradle steps passed. Maven Central has
+      # answered a cold run with HTTP 429 (#1451).
       - name: Save Gradle downloads
         if: >-
-          github.ref == 'refs/heads/main' &&
+          github.ref == 'refs/heads/dev' &&
           steps.gradle_downloads.outputs.cache-hit != 'true' &&
           steps.android_quality.outcome == 'success'
         uses: actions/cache/save@v6

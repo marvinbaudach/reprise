@@ -2,7 +2,8 @@
 # Pins who writes CI caches. Pull requests only read them, and only the run that
 # the policy below names writes them: dev for ci.yml and cross-target.yml, a push
 # for release.yml (which pushes on main alone). A pull request's own entries are
-# readable by nothing else, so writing them only evicts what dev reads. The one
+# readable by nothing else, so writing them only evicts what dev reads. The suites
+# run on pull requests, so a manual run on dev is what refreshes these caches. A
 # save with its own writer is named in SAVE_WRITERS below.
 #
 # Every explicit save sits directly behind the step that fills its path and hangs
@@ -34,7 +35,6 @@ import sys
 import yaml
 
 DEV = "github.ref == 'refs/heads/dev'"
-MAIN = "github.ref == 'refs/heads/main'"
 PUSH = "github.event_name == 'push'"
 
 # The one condition each workflow's saves may run under. A workflow that is not
@@ -45,14 +45,8 @@ WRITERS = {
     "release.yml": PUSH,
 }
 
-# A save that runs under another condition than its workflow's. A run reads only
-# the caches of its own ref, its base and the default branch, main. The nightly
-# runs on main, so a Gradle cache saved on dev left it cold every night and Maven
-# Central answered it with HTTP 429 (#1451). Saved on main, both read it, and the
-# pool still holds one writer's Gradle caches.
-SAVE_WRITERS = {
-    ("ci.yml", "android-unit-suite", "Save Gradle downloads"): MAIN,
-}
+# A save that runs under another condition than its workflow's. None at present.
+SAVE_WRITERS = {}
 
 # The one stated exception to "only the writer writes": the built-in caches of
 # actions/setup-node and actions/setup-java have no save switch, so they write on

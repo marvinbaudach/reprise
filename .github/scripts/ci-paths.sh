@@ -76,7 +76,7 @@ case "${1:-}" in
         ref=$3
         base_sha=$4
         head_sha=$5
-        if [[ $event == schedule || $event == push && $ref == refs/heads/main ]]; then
+        if [[ $event == push && $ref == refs/heads/main ]]; then
             printf 'android=true\ngnome=false\ncore=true\ndisplay=true\n'
             exit 0
         fi
@@ -102,12 +102,11 @@ case "${1:-}" in
         repository_owner=$5
         head_sha=$6
         dev_sha=$7
-        # A pull request skips the expensive suites so review stays cheap;
-        # the real verification happens on the push to dev. Dependabot is the
-        # one author that never reaches that push consciously: its pull
-        # requests merge themselves as soon as the required check turns green,
-        # so for it the pull request IS the only opportunity to test the diff.
-        if [[ $event == pull_request && $actor != "dependabot[bot]" ]]; then
+        # The suites run on the pull request, whoever wrote it. The dev ruleset
+        # demands a pull request that is up to date with dev, so its squash is
+        # the tree the pull request tested, and the push to dev only reports
+        # the required check.
+        if [[ $event == push && $ref == refs/heads/dev ]]; then
             echo true
         elif [[ $event == push && $ref == refs/heads/main \
             && -n $repository_owner && $actor == "$repository_owner" \
@@ -125,11 +124,9 @@ case "${1:-}" in
         event=$2
         sources_status=$3
         # A pull request whose Flatpak sources are stale is red anyway: dev would
-        # go red after the merge. A Dependabot bump would burn its suites on it,
-        # and keeps base-contracts, where the same check fails. A human pull
-        # request skips its suites and base-contracts as suite reuse, so without
-        # this verdict nothing would run the check and its Quality gate would be
-        # green. Either way the gate must be red until the sources match. This is
+        # go red after the merge. It would burn its suites on it, and keeps
+        # base-contracts, where the same check fails. The gate must be red until
+        # the sources match. This is
         # NOT suite reuse: reuse turns the Quality gate green, and an auto-merge
         # armed pull request would merge with broken sources.
         if [[ $event == pull_request && $sources_status != 0 ]]; then

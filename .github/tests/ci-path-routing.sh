@@ -79,20 +79,19 @@ expect_diff_routes() {
 }
 
 expect_diff_routes true false true true push refs/heads/main
-expect_diff_routes true false true true schedule refs/heads/main
 
 [[ $("$classifier" --suite-skip pull_request refs/pull/12/merge \
-    contributor marvinbaudach head dev) == true ]] || \
-    fail "a human pull request must skip the expensive external suites"
+    contributor marvinbaudach head dev) == false ]] || \
+    fail "a human pull request must run its selected suites"
 [[ $("$classifier" --suite-skip pull_request refs/pull/12/merge \
-    marvinbaudach marvinbaudach head dev) == true ]] || \
-    fail "an owner pull request must skip the expensive external suites too"
+    marvinbaudach marvinbaudach head dev) == false ]] || \
+    fail "an owner pull request must run its selected suites too"
 [[ $("$classifier" --suite-skip pull_request refs/pull/12/merge \
     'dependabot[bot]' marvinbaudach head dev) == false ]] || \
     fail "a dependabot pull request merges itself, so it must run its suites"
 [[ $("$classifier" --suite-skip push refs/heads/dev \
-    marvinbaudach marvinbaudach same same) == false ]] || \
-    fail "a dev push must always run its selected suites"
+    marvinbaudach marvinbaudach same same) == true ]] || \
+    fail "a dev push must reuse the evidence of its pull request"
 [[ $("$classifier" --suite-skip push refs/heads/main \
     marvinbaudach marvinbaudach same same) == true ]] || \
     fail "an exact owner promotion may reuse the dev evidence on main"
@@ -125,10 +124,9 @@ if "$aggregator" success success true false skipped false skipped false skipped 
 fi
 
 # --- Containment: a pull request with stale Flatpak sources. ---
-# A Dependabot bump loses its suites, keeps base-contracts, and the Quality gate
-# stays red. A human pull request skips base-contracts as suite reuse, so
-# nothing else would run the check: its verdict alone turns the gate red. Neither
-# is suite reuse: reuse skips base-contracts, and the aggregator turns green.
+# The pull request loses its suites, keeps base-contracts, and the Quality gate
+# stays red. That is not suite reuse: reuse skips base-contracts, and the
+# aggregator turns green.
 [[ $("$classifier" --contain pull_request 1) == true ]] || \
     fail "a pull request with red Flatpak sources must be contained, whoever wrote it"
 [[ $("$classifier" --contain pull_request 0) == false ]] || \
@@ -255,32 +253,19 @@ expect_output core true "Dependabot PR with green Flatpak sources must still run
     "$(output_of core)" success "$(output_of display)" success "$(output_of contained)" || \
     fail "Dependabot PR with green Flatpak sources and green suites must pass the gate"
 
-# A human pull request skips base-contracts as suite reuse, so the routing job is
-# the only place that can notice stale sources: the gate must go red there too.
+# A human pull request takes the same path as a Dependabot bump.
 run_step "$workflow" changes routes contributor 1
 case_name="human PR with red Flatpak sources"
 [[ $sources_check_ran == true ]] || fail "$case_name: the sources check never ran"
-expect_output suite_skip true "$case_name"
+expect_output suite_skip false "$case_name must keep base-contracts"
 expect_output contained true "$case_name must be contained"
 for surface in android gnome core display; do
     expect_output "$surface" false "$case_name must skip the $surface suite"
 done
-for base_result in skipped success; do
-    if "$aggregator" success "$base_result" "$(output_of suite_skip)" \
-        "$(output_of android)" skipped "$(output_of gnome)" skipped \
-        "$(output_of core)" skipped "$(output_of display)" skipped \
-        "$(output_of contained)" 2>/dev/null; then
-        fail "$case_name must end with a red Quality gate (base-contracts: $base_result)"
-    fi
-done
 run_step "$workflow" changes routes contributor 0
-expect_output suite_skip true "human PR with green Flatpak sources"
+expect_output suite_skip false "human PR with green Flatpak sources"
 expect_output contained false "human PR with green Flatpak sources"
-[[ $sources_check_ran == true ]] || fail "a human pull request must run the sources check in the routing job"
-"$aggregator" success skipped "$(output_of suite_skip)" \
-    "$(output_of android)" skipped "$(output_of gnome)" skipped \
-    "$(output_of core)" skipped "$(output_of display)" skipped "$(output_of contained)" || \
-    fail "a human PR with green Flatpak sources must keep its green, skipped gate"
+expect_output core true "human PR with green Flatpak sources must run its suites"
 
 # cross-target.yml: the same decision, and its compilation job honours it.
 run_step "$cross_target" suite-skip containment 'dependabot[bot]' 1 false
@@ -379,9 +364,12 @@ rg --quiet 'ci-paths\.sh --diff' "$workflow" || \
 rg --multiline --quiet \
     '"\$EVENT_NAME"\s+"\$REF_NAME" "\$BASE_SHA" "\$HEAD_SHA"' "$workflow" || \
     fail "the workflow does not pass the tested ref to diff routing"
-rg --multiline --quiet \
-    "schedule:\n    - cron: '17 3 \* \* \*'" "$workflow" || \
-    fail "the nightly full-suite schedule is missing"
+if rg --quiet '^  schedule:' "$workflow" "$cross_target"; then
+    fail "the suites run on pull requests, not on a schedule"
+fi
+if rg --quiet '^  push:' "$cross_target"; then
+    fail "cross-target compilation runs on pull requests, not on pushes"
+fi
 rg --quiet 'require-ci-results\.sh' "$workflow" || \
     fail "the Quality gate does not use the tested result aggregator"
 rg --quiet '^          scripts/check-repository-contracts\.sh$' "$workflow" || \
