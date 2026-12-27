@@ -13,14 +13,36 @@ use super::panic_phrases::{phrase_sources, phrases};
 /// A phrase's real panic and what its message reduces to.
 struct Case {
     reduced: &'static str,
+    /// The wording of an older toolchain that a build may still use.
+    older: Option<&'static str>,
     trigger: fn(),
     /// Arithmetic overflow only panics in a build with overflow checks.
     needs_overflow_checks: bool,
 }
 
+impl Case {
+    /// The wording the running toolchain uses, given what its panic matched.
+    fn expected(&self, found: Option<&str>) -> &'static str {
+        match self.older {
+            Some(older) if found == Some(older) => older,
+            _ => self.reduced,
+        }
+    }
+}
+
 const fn case(reduced: &'static str, trigger: fn()) -> Case {
     Case {
         reduced,
+        older: None,
+        trigger,
+        needs_overflow_checks: false,
+    }
+}
+
+const fn reworded_case(reduced: &'static str, older: &'static str, trigger: fn()) -> Case {
+    Case {
+        reduced,
+        older: Some(older),
         trigger,
         needs_overflow_checks: false,
     }
@@ -29,6 +51,7 @@ const fn case(reduced: &'static str, trigger: fn()) -> Case {
 const fn overflow_case(reduced: &'static str, trigger: fn()) -> Case {
     Case {
         reduced,
+        older: None,
         trigger,
         needs_overflow_checks: true,
     }
@@ -204,12 +227,20 @@ fn cases() -> Vec<Case> {
                 target.copy_from_slice(&black_box([1u8, 2, 3])[..]);
             },
         ),
-        case("overflow when adding durations", || {
-            let _ = black_box(Duration::MAX) + black_box(Duration::from_secs(1));
-        }),
-        case("overflow when subtracting durations", || {
-            let _ = black_box(Duration::ZERO) - black_box(Duration::from_secs(1));
-        }),
+        reworded_case(
+            "adding durations should not exceed u64::MAX",
+            "overflow when adding durations",
+            || {
+                let _ = black_box(Duration::MAX) + black_box(Duration::from_secs(1));
+            },
+        ),
+        reworded_case(
+            "subtracting durations should not be negative",
+            "overflow when subtracting durations",
+            || {
+                let _ = black_box(Duration::ZERO) - black_box(Duration::from_secs(1));
+            },
+        ),
         case("window size must be non-zero", || {
             let _ = black_box(vec![1u8]).windows(black_box(0)).count();
         }),
@@ -233,7 +264,7 @@ fn every_phrase_matches_the_message_of_its_real_panic() {
 
         assert_eq!(
             found.as_deref(),
-            Some(case.reduced),
+            Some(case.expected(found.as_deref())),
             "the toolchain's panic text {text:?} no longer matches its phrase"
         );
     }
@@ -249,14 +280,22 @@ fn the_hook_shows_each_real_panic_as_its_phrase_and_nothing_of_the_values() {
 
         let shown = reduce_message(&payload, None);
 
-        assert_eq!(shown, escaped(case.reduced), "{:?}", text_of(&payload));
+        let expected = [Some(case.reduced), case.older]
+            .into_iter()
+            .flatten()
+            .any(|phrase| shown == escaped(phrase));
+        assert!(expected, "{shown:?} for {:?}", text_of(&payload));
         assert!(!shown.to_lowercase().contains("zqx"), "{shown}");
     }
 }
 
 #[test]
 fn the_table_holds_exactly_the_phrases_a_real_panic_is_tested_for() {
-    let tested: Vec<&str> = cases().iter().map(|case| case.reduced).collect();
+    let tested: Vec<&str> = cases()
+        .iter()
+        .flat_map(|case| [Some(case.reduced), case.older])
+        .flatten()
+        .collect();
     let table: Vec<String> = phrases().iter().map(LogTemplate::reduced).collect();
 
     assert_eq!(

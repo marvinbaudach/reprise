@@ -64,7 +64,7 @@ fn stored_rate(conn: &rusqlite::Connection, key: &str) -> Result<Option<f64>, ru
 
 fn measured_rate(checked_tracks: usize, elapsed: Duration) -> Option<f64> {
     let minutes = elapsed.as_secs_f64() / 60.0;
-    (minutes > 0.0).then(|| checked_tracks as f64 / minutes)
+    (minutes > 0.0).then_some(checked_tracks as f64 / minutes)
 }
 
 pub fn remote_suggestion_preference(db: &Db) -> Result<RemoteSuggestionPreference, CoreError> {

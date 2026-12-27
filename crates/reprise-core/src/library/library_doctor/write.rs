@@ -115,7 +115,7 @@ pub(super) fn decoded(field: DoctorField, value: Option<String>) -> DoctorValue 
         (DoctorField::Year, None) => DoctorValue::Empty,
         (DoctorField::Year, Some(value)) => value
             .parse()
-            .map_or_else(|_| DoctorValue::Text(value), DoctorValue::Year),
+            .map_or(DoctorValue::Text(value), DoctorValue::Year),
         (_, None) => DoctorValue::Empty,
         (_, Some(value)) if value.is_empty() => DoctorValue::Empty,
         (_, Some(value)) => DoctorValue::Text(value),
