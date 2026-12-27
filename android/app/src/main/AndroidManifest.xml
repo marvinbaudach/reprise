@@ -8,8 +8,8 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
     <!--
         Artist portraits use Rust's bundled rustls + webpki-roots certificate
-        chain, so they do not depend on Android's certificate store. On Android,
-        artwork downloads are always on, with no switch or off state.
+        chain, so they do not depend on Android's certificate store. Artwork
+        downloads are on by default; Settings has the switch.
     -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />

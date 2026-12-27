@@ -54,6 +54,7 @@ internal fun SettingsNavigation(
     setGaplessEnabled: (Boolean) -> Unit,
     selectTheme: (MobileTheme) -> Unit,
     setVolumeKeySkipGestureEnabled: (Boolean) -> Unit = {},
+    setArtworkDownloadsEnabled: (Boolean) -> Unit = {},
     setReplayGainMode: (AndroidReplayGainMode) -> Unit = {},
     draftResetKey: Int = 0,
 ) {
@@ -136,6 +137,8 @@ internal fun SettingsNavigation(
                 albumCount = albumCount,
                 artistCount = artistCount,
                 folderName = folderName,
+                artworkDownloadsEnabled = state.artworkDownloadsEnabled,
+                setArtworkDownloadsEnabled = setArtworkDownloadsEnabled,
                 back = { navController.navigateUp() },
                 // Both of these hand the library a new catalogue, and the
                 // screen that reports on it replaces the one this overlay is
