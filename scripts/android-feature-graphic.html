@@ -1,0 +1,40 @@
+<!doctype html>
+<!-- Template for the Android store header (fastlane .../images/featureGraphic.png).
+     Rendered by scripts/render-android-feature-graphic.sh, which fills {{ROOT}}. It shows the
+     store's own phone screenshots, never the desktop app. No network access: every file is read
+     from the working tree. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<style>
+@font-face {
+  font-family: "Archivo"; font-weight: 300 900; font-stretch: 62% 125%;
+  src: url("{{ROOT}}/showroom/public/brand/fonts/archivo-latin.woff2") format("woff2");
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body { width: 1024px; height: 500px; overflow: hidden; }
+.card { position: relative; width: 1024px; height: 500px; overflow: hidden; background: oklch(13% 0.014 269); color: oklch(96% 0.004 269); font-family: "Archivo", sans-serif; }
+.name { position: absolute; left: 56px; top: 158px; display: flex; align-items: center; gap: 16px; }
+/* The mark's artwork sits inside a 96-unit box with margins; crop to the ink. */
+.mark { width: 47px; height: 60px; overflow: hidden; position: relative; }
+.mark img { position: absolute; width: 107px; height: 107px; left: -27px; top: -22px; }
+h1 { font-size: 76px; line-height: 1; font-weight: 800; font-variation-settings: "wdth" 112, "wght" 800; letter-spacing: -0.025em; }
+.line { position: absolute; left: 58px; top: 254px; width: 360px; font-size: 30px; line-height: 1.25; font-variation-settings: "wdth" 96, "wght" 450; color: oklch(80% 0.008 269); }
+.phone { position: absolute; border: 4px solid oklch(34% 0.018 269); border-radius: 26px; overflow: hidden; background: #000; box-shadow: 0 16px 44px rgba(0, 0, 0, 0.6); }
+.phone img { display: block; width: 100%; height: 100%; }
+.side { width: 184px; height: 368px; top: 92px; }
+.titles { left: 474px; }
+.visualizer { left: 806px; }
+.cover { width: 220px; height: 440px; left: 622px; top: 30px; }
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="name"><div class="mark"><img src="{{ROOT}}/showroom/public/brand/reprise-mark.svg" alt=""></div><h1>Reprise</h1></div>
+  <p class="line">Plays the music you&nbsp;already&nbsp;own.</p>
+  <div class="phone side titles"><img src="{{ROOT}}/fastlane/metadata/android/en-US/images/phoneScreenshots/1.png" alt=""></div>
+  <div class="phone side visualizer"><img src="{{ROOT}}/fastlane/metadata/android/en-US/images/phoneScreenshots/3.png" alt=""></div>
+  <div class="phone cover"><img src="{{ROOT}}/fastlane/metadata/android/en-US/images/phoneScreenshots/2.png" alt=""></div>
+</div>
+</body>
+</html>
