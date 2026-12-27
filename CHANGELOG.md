@@ -4,6 +4,19 @@ Reprise release notes are curated from the changes that reached the stable
 branch. They describe user-visible changes rather than reproducing commit
 messages.
 
+## [0.1.428] - 2026-12-27
+
+### Android
+
+- Artwork downloads can be turned off under Settings, Library & scan folder,
+  Download artwork. The switch is on by default.
+
+### Desktop
+
+- The D-Bus library is updated to close RUSTSEC-2026-0724: a message with an
+  unknown header field could cut Reprise off from the desktop session, which
+  media keys and desktop media controls rely on.
+
 ## [0.1.426] - 2026-12-25
 
 ### Playlists
