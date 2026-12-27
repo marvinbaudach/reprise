@@ -4218,7 +4218,7 @@ property is set and yet nothing happens.
   stays off and the desktop keeps the wizard of `NET-4a`; the platform
   decision lives at the FFI boundary. Settings → Online sources remains the
   page that names what leaves the phone and shows a running artwork pass.
-- **NET-4d** [active] [core] — On Android the artwork download is always on
+- **NET-4d** [replaced by NET-4e] — On Android the artwork download is always on
   and there is no question to settle: no banner, no switch, no off state.
   `MusicLibrary::open` reads the global online-sources gate and the Artwork
   module and, when either is off, turns both on through core's own setters —
@@ -4226,6 +4226,20 @@ property is set and yet nothing happens.
   database that already has both on is not written again. Core's default
   stays off and the desktop keeps the wizard of `NET-4a`; the platform
   decision lives at the FFI boundary.
+- **NET-4e** [active] [core] — On Android the artwork download is on by default
+  and the listener can turn it off. `MusicLibrary::open` applies the default
+  once per database, on a fresh one and on one that still stores an "off" from
+  before the switch existed alike, and never writes it again: a choice made
+  with the switch survives every later start. Off means no artwork request
+  leaves the phone; artwork already downloaded stays. Core's default stays off
+  and the desktop keeps the wizard of `NET-4a`; the platform decision lives at
+  the FFI boundary.
+- **NET-4f** [active] [android] — The switch of NET-4e is "Download artwork" in
+  Settings → Library & scan folder, and it names the services and what is sent
+  to them. There is no banner and no question. Turning it off stops a running
+  artwork pass. Turning it on starts one at once, or on the network's return
+  when offline, even after the last pass was stopped by hand, and visible
+  surfaces that still show a generated cover ask again.
 - **NET-5** [active] [gtk] — Enabling Artwork while the global online-sources
   gate is open and the device is online immediately starts exactly one fresh
   cover pass through the same Preferences transition used by Plugins and the

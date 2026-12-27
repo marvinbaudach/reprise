@@ -53,6 +53,9 @@ internal data class MainActivitySurfaceDependencies(
     val setVolumeKeySkipGestureEnabled: (Boolean) -> PlaybackSettingsUiState = {
         loadPlaybackSettings()
     },
+    val setArtworkDownloadsEnabled: (Boolean) -> PlaybackSettingsUiState = {
+        loadPlaybackSettings()
+    },
     val setReplayGainMode: (AndroidReplayGainMode) -> PlaybackSettingsUiState = {
         loadPlaybackSettings()
     },

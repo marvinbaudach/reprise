@@ -130,6 +130,8 @@ pub struct AndroidPlaybackSettings {
     pub gapless_enabled: bool,
     pub replay_gain_mode: AndroidReplayGainMode,
     pub volume_key_skip_gesture_enabled: bool,
+    /// Not about playback, but shown and written by the same settings surface.
+    pub artwork_downloads_enabled: bool,
 }
 
 impl AndroidPlaybackSettings {
@@ -144,6 +146,7 @@ impl AndroidPlaybackSettings {
             gapless_enabled: settings::get_gapless_enabled(db),
             replay_gain_mode: settings::get_replay_gain_mode(db).into(),
             volume_key_skip_gesture_enabled: settings::get_volume_key_skip_gesture_enabled(db),
+            artwork_downloads_enabled: crate::online_sources::artwork_downloads_enabled(db),
         }
     }
 }

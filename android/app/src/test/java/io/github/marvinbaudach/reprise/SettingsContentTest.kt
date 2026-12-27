@@ -3,6 +3,7 @@ package io.github.marvinbaudach.reprise
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -171,6 +172,18 @@ class SettingsContentTest {
         assertEquals(listOf("close", "rescan"), closes)
     }
 
+    @Test
+    fun net_4f_theLibraryPageCarriesTheArtworkSwitchAndNamesTheServices() {
+        val changes = mutableListOf<Boolean>()
+        showSettings(onArtworkDownloadsChanged = { changes += it })
+
+        compose.onNodeWithContentDescription("Open Library & scan folder").performClick()
+        compose.onNodeWithText("Deezer", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("Download artwork").assertIsOn().performClick()
+
+        assertEquals(listOf(false), changes)
+    }
+
     private fun showSettings(
         dynamicAvailable: Boolean = false,
         folderName: String? = "Music",
@@ -184,6 +197,7 @@ class SettingsContentTest {
         equalizerPresets: List<EqualizerPresetUi> = emptyList(),
         onReplaceEqualizerCurve: (List<EqualizerCurvePoint>) -> Unit = {},
         onVolumeKeySkipGestureChanged: (Boolean) -> Unit = {},
+        onArtworkDownloadsChanged: (Boolean) -> Unit = {},
     ) {
         val theme = MobileThemeSelection(
             palette = MobileTheme.NOCTURNE,
@@ -212,6 +226,7 @@ class SettingsContentTest {
                     replaceEqualizerCurve = onReplaceEqualizerCurve,
                     setGaplessEnabled = {},
                     setVolumeKeySkipGestureEnabled = onVolumeKeySkipGestureChanged,
+                    setArtworkDownloadsEnabled = onArtworkDownloadsChanged,
                     selectTheme = {},
                 )
             }

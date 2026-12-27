@@ -44,6 +44,7 @@ internal fun LibraryScreen(
     themeSelection: MobileThemeSelection,
     selectTheme: (MobileTheme) -> Unit,
     setVolumeKeySkipGestureEnabled: (Boolean) -> PlaybackSettingsUiState,
+    setArtworkDownloadsEnabled: (Boolean) -> PlaybackSettingsUiState = { loadPlaybackSettings() },
     setReplayGainMode: (AndroidReplayGainMode) -> PlaybackSettingsUiState = {
         loadPlaybackSettings()
     },
@@ -97,6 +98,7 @@ internal fun LibraryScreen(
             replaceEqualizerCurve = replaceEqualizerCurve,
             setGaplessEnabled = setGaplessEnabled,
             setVolumeKeySkipGestureEnabled = setVolumeKeySkipGestureEnabled,
+            setArtworkDownloadsEnabled = setArtworkDownloadsEnabled,
             setReplayGainMode = setReplayGainMode,
             themeSelection = themeSelection,
             selectTheme = selectTheme,

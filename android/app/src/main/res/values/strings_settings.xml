@@ -19,6 +19,9 @@
     <string name="settings_about_versions">Versions</string>
     <string name="settings_appearance_theme">Theme</string>
     <string name="settings_appearance_title">Appearance</string>
+    <string name="settings_artwork_download">Download artwork</string>
+    <string name="settings_artwork_download_supporting">Looks up missing album covers and artist photos on MusicBrainz, the Cover Art Archive, Wikidata, Wikimedia Commons and Deezer. This sends artist and album names to these services.</string>
+    <string name="settings_artwork_section">Artwork</string>
     <string name="settings_audio_gapless">Gapless playback</string>
     <string name="settings_audio_gapless_supporting">Move between supported tracks without an added pause.</string>
     <string name="settings_audio_loading">Reading playback settings…</string>
