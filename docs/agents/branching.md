@@ -220,9 +220,9 @@ Two consequences worth stating plainly:
 
 ## What CI enforces
 
-The suites run on pull requests, for every author. `.github/workflows/ci.yml`
-runs base contracts plus the path-selected Android, GNOME, Core/workspace and
-display suites, and `cross-target.yml` runs when its paths changed. A new push
+Every pull request runs `.github/workflows/ci.yml`, whoever wrote it: base
+contracts plus the path-selected Android, GNOME, Core/workspace and display
+suites. `cross-target.yml` runs when its paths changed. A new push
 to the pull request cancels the run before it. The Showroom does not build
 before merge.
 
