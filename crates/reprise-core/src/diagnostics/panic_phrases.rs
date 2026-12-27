@@ -9,6 +9,8 @@
 //!
 //! The wording is the toolchain's. A toolchain that rewords a phrase makes the
 //! tests in `panic_phrases_tests` fail, each of which triggers the real panic.
+//! The old wording stays beside the new one while a build may still use the
+//! older toolchain.
 
 use std::sync::OnceLock;
 
@@ -51,6 +53,9 @@ const PHRASES: &[&str] = &[
     "swap_remove index (is {}) should be < len (is {})",
     "`at` split index (is {}) should be <= len (is {})",
     "copy_from_slice: source slice length ({}) does not match destination slice length ({})",
+    "adding durations should not exceed u64::MAX",
+    "subtracting durations should not be negative",
+    // The wording before Rust 1.101.
     "overflow when adding durations",
     "overflow when subtracting durations",
     "window size must be non-zero",
