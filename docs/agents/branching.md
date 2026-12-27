@@ -181,11 +181,9 @@ Three repository rulesets enforce the branch boundary:
   updates and requires `Quality gate` plus `From dev` on the promoted SHA.
   Neither check can be bypassed.
 
-The pull-request `Quality gate` is intentionally quick. It proves routing and
-reports the check context the `dev` ruleset requires, but it does not claim the
-product suites ran. After the squash merge creates the authoritative `dev` SHA,
-the `dev` push runs every path-selected suite and emits both promotion checks.
-That is the evidence `main` accepts.
+The pull-request `Quality gate` is the evidence: it is green only after every
+path-selected suite passed. After the squash merge, the push to `dev` emits both
+promotion checks on the new SHA without repeating the suites.
 
 The local gate remains mandatory before commit and before asking GitHub to
 merge:
@@ -196,7 +194,7 @@ MERGE_READINESS_BASE_REF=origin/dev scripts/check-merge-readiness.sh
 
 Run it on the branch, against the branch you are merging into, after merging
 the latest target branch in. It refuses to run on a dirty worktree and on a
-branch that is behind its base. The fast pull-request check does not replace
+branch that is behind its base. The pull-request check does not replace
 this local evidence.
 
 Two consequences worth stating plainly:
@@ -222,18 +220,22 @@ Two consequences worth stating plainly:
 
 ## What CI enforces
 
-Every pull request runs `.github/workflows/ci.yml`, but only its routing
-job and always-reporting `Quality gate`; base contracts and product suites are
-skipped for every author. Relevant cross-target compilation is skipped on pull
-requests too, and the Showroom no longer builds before merge.
+The suites run on pull requests, for every author. `.github/workflows/ci.yml`
+runs base contracts plus the path-selected Android, GNOME, Core/workspace and
+display suites, and `cross-target.yml` runs when its paths changed. A new push
+to the pull request cancels the run before it. The Showroom does not build
+before merge.
 
-Every push to `dev` ignores all skip intent. It runs base contracts plus the
-path-selected Android, GNOME, Core/workspace and cross-target suites. The
-resulting squash SHA receives the authoritative `Quality gate`; the separate
-dev-only workflow supplies `From dev`.
+A push to `dev` runs no suite. The `dev` ruleset requires a pull request that is
+up to date with `dev`, so the squash is the tree the pull request tested. The
+push reports a short `Quality gate` on the squash SHA, which the promotion to
+`main` needs; the separate dev-only workflow supplies `From dev`.
+
+Nothing runs on a schedule. Start `CI` by hand on `dev` to test it against a new
+toolchain or to refresh the caches, which only runs on `dev` may write.
 
 An exact fast-forward of that same SHA to `main` by the repository owner reuses
-the dev evidence and reports a short `Quality gate` instead of recompiling the
+that evidence and reports a short `Quality gate` instead of recompiling the
 same tree. Reuse requires all of: a push event, `refs/heads/main`, the repository
 owner as actor, and exact equality with `origin/dev`. A non-owner or non-equal
 main push fails the reuse predicate and runs the selected suites. The Showroom
