@@ -57,10 +57,9 @@ Create `fastlane/metadata/android/en-US/` at the repo root (where IzzyOnDroid an
   fictional demo library, taken with the reshoot kit in a separate `.reshoot` package and cropped
   from 1080x2404 to 1080x2160 (status and gesture bars removed). Order: titles, cover, visualizer,
   artists, queue.
-- `images/featureGraphic.png` — 1024×500, optional for Izzy, required for Play. Compose it from
-  the brand mark on the brand ground colour (`showroom/DESIGN.md` tokens). If that cannot be made
-  to look intentional with available tooling, skip it and say so in the summary (decided in the
-  grill: compose it, skip only if it does not look intentional).
+- `images/featureGraphic.png` — 1024×500, optional for Izzy, required for Play. It shows the brand
+  mark beside the phone screenshots, never the desktop app. Render it with
+  `scripts/render-android-feature-graphic.sh` after replacing a screenshot.
 
 Verification: a small `scripts/check-fastlane-metadata.sh` that checks presence and the length
 limits (title ≤ 50, short ≤ 80, full ≤ 4000 chars), PNG dimensions of icon (512×512) and that
