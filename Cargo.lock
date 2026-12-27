@@ -2711,7 +2711,7 @@ checksum = "d902046e6a28a1e4c3cab97258a0ce11e994903f01c2d97a9447a0b3df85f4f6"
 
 [[package]]
 name = "reprise-android-ffi"
-version = "0.1.427"
+version = "0.1.428"
 dependencies = [
  "reprise-core",
  "reprise-view",
@@ -2727,7 +2727,7 @@ dependencies = [
 
 [[package]]
 name = "reprise-cli"
-version = "0.1.427"
+version = "0.1.428"
 dependencies = [
  "clap",
  "reprise-core",
@@ -2742,7 +2742,7 @@ dependencies = [
 
 [[package]]
 name = "reprise-core"
-version = "0.1.427"
+version = "0.1.428"
 dependencies = [
  "async-channel",
  "dirs",
@@ -2772,7 +2772,7 @@ dependencies = [
 
 [[package]]
 name = "reprise-gnome"
-version = "0.1.427"
+version = "0.1.428"
 dependencies = [
  "async-channel",
  "futures-lite",
@@ -2798,7 +2798,7 @@ dependencies = [
 
 [[package]]
 name = "reprise-platform-linux"
-version = "0.1.427"
+version = "0.1.428"
 dependencies = [
  "async-channel",
  "futures-lite",
@@ -2819,7 +2819,7 @@ dependencies = [
 
 [[package]]
 name = "reprise-runtime-protocol"
-version = "0.1.427"
+version = "0.1.428"
 dependencies = [
  "serde",
  "serde_json",
@@ -2828,7 +2828,7 @@ dependencies = [
 
 [[package]]
 name = "reprise-stems"
-version = "0.1.427"
+version = "0.1.428"
 dependencies = [
  "flacenc",
  "ort",
@@ -2842,7 +2842,7 @@ dependencies = [
 
 [[package]]
 name = "reprise-view"
-version = "0.1.427"
+version = "0.1.428"
 dependencies = [
  "reprise-core",
 ]
@@ -4443,9 +4443,9 @@ dependencies = [
 
 [[package]]
 name = "zbus"
-version = "6.7.0"
+version = "6.9.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "2a8c461d636f331358562cc0c05910b6d63ab7303b60924a0700519c8897b12e"
+checksum = "e4adc72f1c326825fe21d3f56b348c70f0c300910f33154204b9b661f0803142"
 dependencies = [
  "async-trait",
  "bitflags 2.13.2",
@@ -4460,20 +4460,21 @@ dependencies = [
  "tracing",
  "uds_windows",
  "uuid",
- "windows-sys 0.61.2",
+ "windows-sys 0.101.0",
  "winnow",
  "zbus_macros",
  "zbus_utils",
  "zcheapstr",
  "zocket",
+ "zoter",
  "zruntime",
 ]
 
 [[package]]
 name = "zbus_macros"
-version = "6.8.0"
+version = "6.9.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "1dfa059ddc1df07102fa4990cce0fa04b784ed11da0633e4ef77b0fdf088b9e8"
+checksum = "20a1d9475002d1c9c4384c132dc115c530a26780472885d271202e1c7366e375"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -4644,6 +4645,17 @@ checksum = "5c1011bb7a399425406a26c6f596feccb54832e0aa26faec7281561a5c514cc1"
 dependencies = [
  "libc",
  "windows-sys 0.61.2",
+]
+
+[[package]]
+name = "zoter"
+version = "0.3.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "f443372a23cd604c033c0ada0ac496fab76f72d77bc994ab6a25b71a293bb71b"
+dependencies = [
+ "libc",
+ "tracing",
+ "zocket",
 ]
 
 [[package]]
