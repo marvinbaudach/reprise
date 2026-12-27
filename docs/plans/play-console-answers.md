@@ -96,10 +96,9 @@ Evidence base: `android/app/src/main/AndroidManifest.xml`, `android/app/build.gr
   `tracing-android`).
 - Network: HTTPS only. `usesCleartextTraffic="false"` in the manifest; the Rust client uses
   rustls with bundled webpki roots (manifest comment; `crates/reprise-core` `ureq`).
-- The network gate is opened on every start with no switch
-  (`crates/reprise-android-ffi/src/online_sources.rs`, `open_artwork_gate`). Therefore the
-  transmission is **required, not optional**: the user cannot decline it inside the app. This
-  corrects the "optional" that one might assume from the desktop app.
+- The artwork download is on by default and Settings has a switch for it
+  (`crates/reprise-android-ffi/src/online_sources.rs`, `apply_artwork_default`). Therefore the
+  transmission is **optional**: the user can decline it inside the app.
 
 ### 5.2 Hosts contacted by Android-reachable code
 
@@ -150,7 +149,7 @@ Wikidata, Wikimedia Commons, Cover Art Archive and the Internet Archive.
 
 - Collected: Yes. Shared: Yes (third parties that are not service providers acting for the
   developer).
-- Required or optional: **Required** (no switch on Android).
+- Required or optional: **Optional** (on by default, with a switch in Settings).
 - Purposes: **App functionality** only. Not analytics, advertising, personalization or
   account management.
 - Owner decision on the category: the Play list has no "track metadata" type. "Audio files >
@@ -240,7 +239,7 @@ Play Console > App content > Foreground service permissions.
 - Contact email for the store listing: the contact address on the privacy page.
 - Category: Music and Audio. Price (the repo is GPL, no billing code): free. Owner decision: the
   optional website field.
-- The full description says Android has no switch for artwork downloads and names all five
+- The full description says artwork downloads can be turned off and names all five
   hosts, which matches section 5.
 
 ## 8. Closed testing requirement
@@ -254,10 +253,10 @@ in to a closed test for 14 continuous days before it can apply for production ac
 - Deezer also receives a Deezer artist ID for the album list (`release_cover.rs`). The page
   says only "artist name". The ID comes from Deezer's own answer, so no new user data leaves,
   but the page could say so.
-- Transmission is required, not optional (no switch). Fill "required" in section 5.4.
+- Transmission is optional (a switch in Settings). Fill "optional" in section 5.4.
 - Podcasts, radio and YouTube are unreachable on Android, so the content rating needs no
   streaming-content answers. Handoff assumptions to the contrary are wrong for Android.
-- `open_artwork_gate` writes `module.radio.enabled = true` into the Android database on first
+- `apply_artwork_default` writes `module.radio.enabled = true` into the Android database on first
   start (`online_sources.rs`, doc comment). No Android code reads it and no request follows,
   so it is harmless for the Play forms.
 - Merged permissions were checked against the v0.1.391 APK (section 6.1): only `WAKE_LOCK` and an internal signature permission are added.

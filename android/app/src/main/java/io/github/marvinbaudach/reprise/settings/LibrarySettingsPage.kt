@@ -28,6 +28,8 @@ internal fun LibrarySettingsPage(
     albumCount: Long,
     artistCount: Long,
     folderName: String?,
+    artworkDownloadsEnabled: Boolean,
+    setArtworkDownloadsEnabled: (Boolean) -> Unit,
     back: () -> Unit,
     chooseFolder: () -> Unit,
     rescan: () -> Unit,
@@ -84,6 +86,15 @@ internal fun LibrarySettingsPage(
                         MaterialSymbol("refresh", stringResource(R.string.settings_library_rescan))
                     }
                 }
+            }
+            item { SettingsSectionTitle(stringResource(R.string.settings_artwork_section)) }
+            item {
+                SettingsSwitchRow(
+                    title = stringResource(R.string.settings_artwork_download),
+                    supporting = stringResource(R.string.settings_artwork_download_supporting),
+                    checked = artworkDownloadsEnabled,
+                    onCheckedChange = setArtworkDownloadsEnabled,
+                )
             }
         }
     }
