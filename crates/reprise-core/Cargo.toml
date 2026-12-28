@@ -61,7 +61,7 @@ rustls = { version = "0.23.48", default-features = false, features = ["ring", "s
 url = "2"
 # Streaming, pure-Rust reader for the user-triggered, read-only Rhythmbox
 # `rhythmdb.xml` statistics import.
-quick-xml = "0.42"
+quick-xml = "0.43"
 # Pure-Rust civil dates, instants and time zones behind `reprise_core::time`.
 # The default features stay on: `tz-system` and `tzdb-concatenated` are what
 # resolve the local zone and its rules on Android, and `tzdb-zoneinfo` does it
