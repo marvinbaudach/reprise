@@ -148,12 +148,12 @@ dependencies {
     implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.material3:material3-window-size-class")
     implementation("androidx.compose.ui:ui")
-    implementation("androidx.activity:activity-compose:1.13.0")
+    implementation("androidx.activity:activity-compose:1.13.1")
     implementation("androidx.core:core-ktx:1.20.0")
-    implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.11.0")
-    implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.11.0")
-    implementation("androidx.media3:media3-exoplayer:1.11.1")
-    implementation("androidx.media3:media3-session:1.11.1")
+    implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.11.1")
+    implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.11.1")
+    implementation("androidx.media3:media3-exoplayer:1.11.2")
+    implementation("androidx.media3:media3-session:1.11.2")
     // 1.2.0 is the newest stable Glance (1.3.0 is still alpha). It was built
     // against Compose runtime 1.7 and Kotlin 2.0, both older than this project's
     // BOM and Kotlin 2.4 plugin, so Gradle resolves the project's newer versions.
@@ -170,7 +170,7 @@ dependencies {
     testImplementation("net.java.dev.jna:jna:5.19.1")
     testImplementation(platform("androidx.compose:compose-bom:2026.12.00"))
     testImplementation("androidx.compose.ui:ui-test-junit4")
-    testImplementation("androidx.media3:media3-test-utils-robolectric:1.11.1")
+    testImplementation("androidx.media3:media3-test-utils-robolectric:1.11.2")
     testImplementation("org.robolectric:robolectric:4.18.1")
     debugImplementation("androidx.compose.ui:ui-test-manifest")
 }
