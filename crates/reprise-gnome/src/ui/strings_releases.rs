@@ -63,7 +63,12 @@ fn gap_count_line(shown: &str, total: usize) -> String {
 }
 
 pub fn release_total_line(total: usize) -> String {
-    formatted(N_!("{total} gaps"), &[("total", &total.to_string())])
+    plural(
+        "{total} gap",
+        "{total} gaps",
+        total,
+        &[("total", &total.to_string())],
+    )
 }
 
 pub fn show_all_releases(total: usize) -> String {

@@ -438,8 +438,10 @@ pub fn youtube_filtered_count_markup(visible: usize, total: usize) -> String {
 }
 
 fn filtered_episode_count(visible: &str, total: usize) -> String {
-    formatted(
-        N_!("{visible} of {total} episodes"),
+    plural(
+        "{visible} of {total} episode",
+        "{visible} of {total} episodes",
+        total,
         &[("visible", visible), ("total", &total.to_string())],
     )
 }

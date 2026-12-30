@@ -44,7 +44,7 @@ fn every_plural_form_reaches_xgettext_as_a_pair() {
             }
         }
 
-        for name in ["plural", "ngettext", "counted"] {
+        for name in ["plural", "ngettext", "counted", "counted_in"] {
             for (offset, arguments) in calls_of(name, source, code) {
                 calls += 1;
                 let accepted = if name == "counted" {
@@ -52,6 +52,12 @@ fn every_plural_form_reaches_xgettext_as_a_pair() {
                     arguments.len() == 3
                         && arguments[1].ends_with(".0")
                         && arguments[2].ends_with(".1")
+                } else if name == "counted_in" {
+                    // The same, with the msgctxt of a `context_plural()` triple.
+                    arguments.len() == 4
+                        && arguments[1].ends_with(".0")
+                        && arguments[2].ends_with(".1")
+                        && arguments[3].ends_with(".2")
                 } else {
                     arguments.len() >= 2
                         && (arguments[..2].iter().all(|argument| is_literal(argument))

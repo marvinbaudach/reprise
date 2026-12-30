@@ -45,7 +45,7 @@ fn mtp_1_connected_devices_appear_without_automatic_navigation() {
     let feedback = ui_source("device_sync/device_sync_feedback.rs");
     let section = ui_source("sidebar/sidebar_device_section.rs");
 
-    assert!(feedback.contains("format!(\"{} connected\", device.name)"));
+    assert!(feedback.contains("device_sync_strings::device_connected(&device.name)"));
     // The section sorts, it never drops: a connected device always lands in
     // the open half, and only history goes behind the heading (`MTP-50`).
     assert!(section.contains("devices.iter().partition(|device| device.connected)"));

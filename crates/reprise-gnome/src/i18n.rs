@@ -124,11 +124,22 @@ pub fn npgettext(context: &str, singular: &str, plural: &str, count: u32) -> Str
 
 /// The template a plural [`Message`] selects, under its msgctxt when it has one.
 pub fn plural_template(message: &Message, plural: &Plural) -> String {
+    plural_template_with(message, plural, ngettext, npgettext)
+}
+
+/// The lookup seam lets a test see whether the msgctxt arrives: without a
+/// catalog both lookups return the same English.
+fn plural_template_with(
+    message: &Message,
+    plural: &Plural,
+    plain: impl FnOnce(&str, &str, u32) -> String,
+    contextual: impl FnOnce(&str, &str, &str, u32) -> String,
+) -> String {
     // `ngettext` takes the count as a `u32`.
     let count = u32::try_from(plural.count).unwrap_or(u32::MAX);
     match plural.context {
-        Some(context) => npgettext(context, message.id, plural.id, count),
-        None => ngettext(message.id, plural.id, count),
+        Some(context) => contextual(context, message.id, plural.id, count),
+        None => plain(message.id, plural.id, count),
     }
 }
 
@@ -180,6 +191,31 @@ mod tests {
 
         assert_eq!(new(1), "{count} new track");
         assert_eq!(new(2), "{count} new tracks");
+    }
+
+    #[test]
+    fn a_plural_message_is_looked_up_under_its_context() {
+        let looked_up = |context| {
+            let message = Message {
+                id: "{count} new track",
+                plural: None,
+                args: Vec::new(),
+            };
+            let plural = Plural {
+                id: "{count} new tracks",
+                count: 2,
+                context,
+            };
+            plural_template_with(
+                &message,
+                &plural,
+                |_, _, _| "no context".to_owned(),
+                |context, _, _, _| context.to_owned(),
+            )
+        };
+
+        assert_eq!(looked_up(Some("device sync")), "device sync");
+        assert_eq!(looked_up(None), "no context");
     }
 
     #[test]

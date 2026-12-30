@@ -4,7 +4,7 @@ macro_rules! N_ {
     };
 }
 
-use super::formatted;
+use super::{formatted, plural};
 
 pub const CONCERTS: &str = N_!("Concerts");
 pub const CONCERTS_DESCRIPTION: &str =
@@ -80,7 +80,12 @@ fn concert_count(shown: &str, total: usize) -> String {
 }
 
 pub fn concert_total_line(total: usize) -> String {
-    formatted(N_!("{total} concerts"), &[("total", &total.to_string())])
+    plural(
+        "{total} concert",
+        "{total} concerts",
+        total,
+        &[("total", &total.to_string())],
+    )
 }
 
 pub fn concerts_location_radius(city: &str, radius: u32) -> String {

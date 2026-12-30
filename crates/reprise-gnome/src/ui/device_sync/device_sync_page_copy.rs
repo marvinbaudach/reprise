@@ -115,9 +115,9 @@ pub(super) fn verification_summary(device: &DeviceView) -> String {
 pub(super) fn blocker_summary(blockers: &[MirrorBlocker]) -> Option<String> {
     match projection::blocker_summary(blockers)? {
         projection::BlockerCopy::Standalone(message) => Some(render(&message)),
-        projection::BlockerCopy::Reasons(reasons) => {
-            Some(format!("Cannot synchronize: {}.", render_joined(&reasons)))
-        }
+        projection::BlockerCopy::Reasons(reasons) => Some(
+            super::device_sync_strings::cannot_synchronize(&render_joined(&reasons)),
+        ),
     }
 }
 

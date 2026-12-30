@@ -35,7 +35,6 @@ pub const MISSING_DELETED_ICON: &str = "🗑";
 pub const MISSING_DELETED_TITLE: &str = N_!("Deleted from disk");
 pub const MISSING_DELETED_META: &str = N_!("folder still exists");
 pub const MISSING_REMOVE: &str = N_!("Remove");
-pub const MISSING_REMOVE_ALL: &str = N_!("Remove all {count} from library");
 pub const MISSING_REMOVE_HEADING: &str = N_!("Remove from library?");
 pub const MISSING_UNDO: &str = N_!("Undo");
 pub const MISSING_AUTO_CLEAN_OFF: &str = N_!("Auto-clean: off ▾");
@@ -48,7 +47,6 @@ pub const MISSING_AUTO_CLEAN_REMOVE_NOW: &str = N_!("Remove now");
 pub const MISSING_AUTO_CLEAN_START_TODAY: &str = N_!("Start counting from today");
 pub const MISSING_RELINK_INFO: &str =
     N_!("Reprise automatically reconnects moved tracks when it can identify them.");
-pub const MISSING_LAST_RELINKED: &str = N_!("Last scan relinked {count} tracks");
 pub const MISSING_AUTO_CLEAN_HINT: &str = N_!("Tracks deleted from disk stay listed until you remove them — enable auto-clean to do this automatically.");
 pub const MISSING_FOOTNOTE: &str = N_!("Remove only removes library entries — never files.");
 pub const MISSING_SINCE: &str = N_!("since {date}");
@@ -68,8 +66,7 @@ pub const MISSING_OUTSIDE_LIBRARY: &str =
     N_!("This file is outside your library folder — it won't be watched or rescanned.");
 pub const MISSING_RELINK_PROGRESS_TITLE: &str = N_!("Searching for missing tracks");
 pub const MISSING_RELINK_PROGRESS_DETAIL: &str =
-    N_!("{processed} of {total} files checked · {count} tracks to relink");
-pub const MISSING_RELINK_RESULT: &str = N_!("{relinked} of {count} tracks relinked");
+    N_!("Files checked: {processed} of {total} · Tracks to relink: {count}");
 pub const MISSING_RELINK_FAILED: &str = N_!("Could not relink the selected track");
 pub const MISSING_RELINK_ALREADY_RUNNING: &str = N_!("A folder search is already running");
 pub const MISSING_NO_READABLE_TITLE: &str = N_!("no readable title");
@@ -85,7 +82,12 @@ pub fn missing_tracks(count: u32) -> String {
 }
 
 pub fn missing_remove_all(count: usize) -> String {
-    formatted(MISSING_REMOVE_ALL, &[("count", &count.to_string())])
+    plural(
+        "Remove {count} track from library",
+        "Remove all {count} from library",
+        count,
+        &[("count", &count.to_string())],
+    )
 }
 
 pub fn missing_remove_body(count: usize) -> String {
@@ -129,8 +131,13 @@ pub fn missing_auto_clean_body(count: usize, days: u32) -> String {
     )
 }
 
-pub fn missing_last_relinked(count: &str) -> String {
-    formatted(MISSING_LAST_RELINKED, &[("count", count)])
+pub fn missing_last_relinked(count: u32) -> String {
+    plural(
+        "Last scan relinked {count} track",
+        "Last scan relinked {count} tracks",
+        usize::try_from(count).unwrap_or(usize::MAX),
+        &[("count", &count.to_string())],
+    )
 }
 
 pub fn missing_since(date: &str) -> String {
@@ -161,8 +168,10 @@ pub fn missing_relink_progress_detail(processed: u32, total: u32, count: u32) ->
 }
 
 pub fn missing_relink_result(relinked: u32, count: u32) -> String {
-    formatted(
-        MISSING_RELINK_RESULT,
+    plural(
+        "{relinked} of {count} track relinked",
+        "{relinked} of {count} tracks relinked",
+        usize::try_from(count).unwrap_or(usize::MAX),
         &[
             ("relinked", &relinked.to_string()),
             ("count", &count.to_string()),

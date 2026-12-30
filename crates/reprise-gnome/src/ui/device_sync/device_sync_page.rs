@@ -119,8 +119,12 @@ impl DeviceSyncPage {
 
         let disconnected = adw::StatusPage::builder()
             .icon_name("phone-symbolic")
-            .title("Device disconnected")
-            .description("Reconnect the device to continue synchronization.")
+            .title(device_sync_strings::text(
+                device_sync_strings::DEVICE_DISCONNECTED,
+            ))
+            .description(device_sync_strings::text(
+                device_sync_strings::RECONNECT_TO_CONTINUE,
+            ))
             .build();
         let root = gtk4::Stack::new();
         root.add_named(&dashboard.root, Some("connected"));
@@ -204,7 +208,9 @@ impl DeviceSyncPage {
                 } else {
                     self.dashboard
                         .connection
-                        .set_label(&crate::i18n::gettext("MTP connected"));
+                        .set_label(&device_sync_strings::text(
+                            device_sync_strings::MTP_CONNECTED,
+                        ));
                     self.dashboard.connection.add_css_class("success");
                 }
             }

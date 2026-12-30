@@ -114,15 +114,18 @@ fn show_transitions(
         .collect::<HashMap<_, _>>();
     for device in state.devices.iter().filter(|device| device.connected) {
         match old.get(&device.id) {
-            None => super::toasts::show(overlay, &format!("{} connected", device.name)),
+            None => super::toasts::show(
+                overlay,
+                &super::device_sync_strings::device_connected(&device.name),
+            ),
             Some(before) if before.syncing && !is_syncing(device) => {
                 let text = if device.last_sync != before.last_sync {
                     let copied = before.progress.map_or(0, |(_, total)| total);
-                    format!("Sync complete · {copied} copied")
+                    super::device_sync_strings::sync_complete(copied)
                 } else if let Some(error) = &device.sync_error {
-                    format!("Sync finished with errors · {}", error.message)
+                    super::device_sync_strings::sync_finished_with_errors(&error.message)
                 } else {
-                    "Sync cancelled".to_string()
+                    super::device_sync_strings::text(super::device_sync_strings::SYNC_CANCELLED)
                 };
                 super::toasts::show(overlay, &text);
             }
@@ -133,10 +136,10 @@ fn show_transitions(
         if current.contains_key(id) {
             continue;
         }
-        let suffix = before.progress.map_or_else(String::new, |(done, total)| {
-            format!(" — sync incomplete ({done} of {total})")
-        });
-        super::toasts::show(overlay, &format!("{} disconnected{suffix}", before.name));
+        super::toasts::show(
+            overlay,
+            &super::device_sync_strings::device_disconnected(&before.name, before.progress),
+        );
     }
     previous.replace(current);
 }
@@ -201,7 +204,10 @@ mod tests {
     #[test]
     fn mtp_6_finishing_is_reported_as_complete_progress() {
         assert_eq!(phase_percent(&PlannedSyncPhase::Finishing), 100);
-        assert!(include_str!("device_sync_feedback.rs").contains("Sync complete"));
+        assert_eq!(
+            crate::ui::device_sync::device_sync_strings::sync_complete(82),
+            "Sync complete · 82 copied"
+        );
         assert!(
             include_str!("../sidebar/sidebar_device_card_text.rs").contains("Up to date"),
             "the sidebar must project the completed idle state (design 7c/`MTP-29`)"

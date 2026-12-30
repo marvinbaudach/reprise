@@ -583,6 +583,54 @@ pub fn short_scan(doubtful: usize, recovered: usize) -> String {
     )
 }
 
+pub const MTP_CONNECTED: &str = N_!("MTP connected");
+pub const DEVICE_DISCONNECTED: &str = N_!("Device disconnected");
+pub const RECONNECT_TO_CONTINUE: &str = N_!("Reconnect the device to continue synchronization.");
+pub const SYNC_CANCELLED: &str = N_!("Sync cancelled");
+const DEVICE_CONNECTED_TOAST: &str = N_!("{name} connected");
+const DEVICE_DISCONNECTED_TOAST: &str = N_!("{name} disconnected");
+const DEVICE_DISCONNECTED_MID_SYNC: &str =
+    N_!("{name} disconnected — sync incomplete ({done} of {total})");
+const SYNC_ERRORS: &str = N_!("Sync finished with errors · {error}");
+const CANNOT_SYNCHRONIZE: &str = N_!("Cannot synchronize: {reasons}.");
+
+pub fn device_connected(name: &str) -> String {
+    formatted(DEVICE_CONNECTED_TOAST, &[("name", name)])
+}
+
+/// `progress` is the copy position of a sync the unplug cut short.
+pub fn device_disconnected(name: &str, progress: Option<(u32, u32)>) -> String {
+    let Some((done, total)) = progress else {
+        return formatted(DEVICE_DISCONNECTED_TOAST, &[("name", name)]);
+    };
+    formatted(
+        DEVICE_DISCONNECTED_MID_SYNC,
+        &[
+            ("name", name),
+            ("done", &done.to_string()),
+            ("total", &total.to_string()),
+        ],
+    )
+}
+
+/// English reads the same for every count; other languages inflect "copied".
+pub fn sync_complete(copied: u32) -> String {
+    plural(
+        "Sync complete · {copied} copied",
+        "Sync complete · {copied} copied",
+        usize::try_from(copied).unwrap_or(usize::MAX),
+        &[("copied", &copied.to_string())],
+    )
+}
+
+pub fn sync_finished_with_errors(error: &str) -> String {
+    formatted(SYNC_ERRORS, &[("error", error)])
+}
+
+pub fn cannot_synchronize(reasons: &str) -> String {
+    formatted(CANNOT_SYNCHRONIZE, &[("reasons", reasons)])
+}
+
 pub fn legacy_media_notice(path: &str) -> String {
     formatted(LEGACY_MEDIA_NOTICE, &[("path", path)])
 }
