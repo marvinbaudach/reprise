@@ -2057,8 +2057,11 @@ result.
 - **FB-3** [active] [core] — Errors: individual errors during a run are
   collected, never toasted individually. At the end, ONE toast with
   "N failed · Details" → Details opens the relevant view/dialog.
+  Library Doctor Undo failure toasts are the exception: they omit Details
+  because no review page remains to open (DOC-8a).
   Persistent problems live as a badge + ISSUES entry, not as recurring
-  toasts.
+  toasts. *Amended 2026-12-30:* the Undo exception is covered by
+  `doc_8a_a_refused_undo_offers_neither_an_applied_fix_nor_details`.
 - **FB-4** [active] [core] — Badges only count entries newer than the
   last time the respective view was opened (`last_viewed` timestamp per
   view in the settings store): Missing counts
@@ -6701,6 +6704,15 @@ means deterministic and high-confidence, never „without review".
   `doc_8d_the_estimate_comes_from_the_last_measured_rate`,
   `doc_8d_without_a_measurement_the_estimate_names_no_duration`,
   `doc_8d_the_estimate_accounts_for_the_remote_switch`.
+
+<!-- REVIEW: rule proposal -->
+- **DOC-8e** [planned] [gtk] — **An older cleanup and a recovered Undo stay
+  visible.** A newer scan that writes no fixes does not hide the latest
+  cleanup from "Revert Last Cleanup". When write recovery finishes an
+  interrupted Undo, the result page, review session and sidebar badge reload
+  from the recovered journal state without requiring another scan. *Tests:*
+  `doc_8e_an_older_cleanup_remains_available_after_a_scan_without_writes`,
+  `doc_8e_recovery_finishing_an_undo_refreshes_result_and_badge`.
 
 - **DOC-9a** [active] [gtk] — **Three cards, no zero anywhere, and a
   fixed order of emphasis.** The applied, review, and conflict blocks follow
