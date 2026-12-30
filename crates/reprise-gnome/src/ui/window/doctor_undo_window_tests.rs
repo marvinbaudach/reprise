@@ -65,6 +65,34 @@ fn wait_for_button(window: &adw::ApplicationWindow, text: &str) -> gtk4::Button 
     panic!("no mapped button says {text:?}");
 }
 
+/// Whether some mapped label says `text`, a toast's title included.
+fn says_on_screen(root: &gtk4::Widget, text: &str) -> bool {
+    if root
+        .downcast_ref::<gtk4::Label>()
+        .is_some_and(|label| label.is_mapped() && label.text() == text)
+    {
+        return true;
+    }
+    let mut child = root.first_child();
+    while let Some(current) = child {
+        if says_on_screen(&current, text) {
+            return true;
+        }
+        child = current.next_sibling();
+    }
+    false
+}
+
+fn wait_for_text(window: &adw::ApplicationWindow, text: &str) {
+    for _ in 0..WAIT_STEPS {
+        if says_on_screen(window.upcast_ref(), text) {
+            return;
+        }
+        pause(WAIT_STEP_MILLISECONDS);
+    }
+    panic!("nothing on screen says {text:?}");
+}
+
 fn activate(window: &adw::ApplicationWindow, action: &str) {
     gtk4::prelude::WidgetExt::activate_action(window, action, None)
         .unwrap_or_else(|error| panic!("{action}: {error}"));
@@ -76,7 +104,7 @@ struct QuietlyFixedLibrary<H> {
     window: adw::ApplicationWindow,
     db: std::rc::Rc<reprise_core::db::Db>,
     _app: adw::Application,
-    _music: tempfile::TempDir,
+    music: tempfile::TempDir,
     _handler: H,
 }
 
@@ -146,7 +174,7 @@ fn quietly_fixed_library(tracks: usize) -> QuietlyFixedLibrary<impl Sized> {
         window,
         db,
         _app: app,
-        _music: music,
+        music,
         _handler: handler,
     }
 }
@@ -207,6 +235,37 @@ fn doc_9a_an_undo_that_fails_half_way_shows_what_it_took_back() {
     assert!(
         button_labelled(window.upcast_ref(), "Undo").is_none(),
         "both files are back, so nothing is left to undo"
+    );
+    window.close();
+}
+
+/// An Undo that somebody else's edit refuses has nothing of the Doctor's left to
+/// report, and its failure toast has no review page to lead to.
+#[test]
+#[ignore = "requires a display; run via xvfb-run"]
+fn doc_8a_a_refused_undo_offers_neither_an_applied_fix_nor_details() {
+    let library = quietly_fixed_library(1);
+    let window = library.window.clone();
+    apply_patch_to_file(
+        &library.music.path().join("padded-0.flac"),
+        &TagPatch {
+            artist: Some("Somebody".into()),
+            ..TagPatch::default()
+        },
+    )
+    .expect("edit the file behind the Doctor's back");
+    activate(&window, "win.library-doctor");
+
+    revert_last_cleanup(&window);
+
+    wait_for_text(&window, "0 updated, 1 failed");
+    assert!(
+        button_labelled(window.upcast_ref(), "Undo").is_none(),
+        "what is on disk now is not the Doctor's"
+    );
+    assert!(
+        button_labelled(window.upcast_ref(), "Details").is_none(),
+        "there is no review page to open"
     );
     window.close();
 }

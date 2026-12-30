@@ -290,15 +290,18 @@ impl LibraryDoctorCoordinator {
                 failed,
             ));
             toast.set_priority(adw::ToastPriority::High);
-            toast.set_button_label(Some(&crate::ui::strings::text(
-                crate::ui::strings::DOCTOR_DETAILS,
-            )));
-            let weak = Rc::downgrade(self);
-            toast.connect_button_clicked(move |_| {
-                if let Some(coordinator) = weak.upgrade() {
-                    coordinator.open_review_page();
-                }
-            });
+            // An Undo has no review page that could list its failures.
+            if kind != DoctorJobKind::Revert {
+                toast.set_button_label(Some(&crate::ui::strings::text(
+                    crate::ui::strings::DOCTOR_DETAILS,
+                )));
+                let weak = Rc::downgrade(self);
+                toast.connect_button_clicked(move |_| {
+                    if let Some(coordinator) = weak.upgrade() {
+                        coordinator.open_review_page();
+                    }
+                });
+            }
             self.toast_overlay.add_toast(toast);
         }
     }
