@@ -69,13 +69,11 @@ enum WhileResolving {
     /// a different track's cover, not a stale version of this one. It must go
     /// at once, before anything is known.
     ShowPlaceholder,
-    /// A now-playing surface shows one track at a time, and the next track is
-    /// usually from the same album. Blanking up front turns a shared-file hit
-    /// into a placeholder flash
-    /// between two identical covers. The placeholder still goes up the moment
-    /// the *local* answer comes back empty — before the network is asked,
-    /// which may take seconds or never answer — so a track without artwork
-    /// never keeps its predecessor's cover on screen.
+    /// Player surfaces show one track at a time, and realized list cells keep
+    /// one row while its metadata is refreshed. Keeping the current image
+    /// avoids a placeholder flash while a replacement resolves. If the local
+    /// answer is empty, the placeholder goes up before any network request, so
+    /// a track without artwork never keeps its predecessor's cover on screen.
     KeepPreviousCover,
 }
 
@@ -278,13 +276,34 @@ impl CoverLoader {
         );
     }
 
+    /// Refreshes a realized list cover while retaining its current image until
+    /// the replacement resolves. The generation token still rejects stale row
+    /// work when the cell is recycled during the refresh.
+    pub fn refresh_track_cover(
+        self: &Rc<Self>,
+        cover: &TrackCover,
+        track_path: &str,
+        size: ThumbnailSize,
+        token: u64,
+        current: &Rc<Cell<u64>>,
+    ) {
+        self.load_target(
+            cover,
+            track_path,
+            size,
+            RequestGuard { token, current },
+            WhileResolving::KeepPreviousCover,
+            |_| {},
+        );
+    }
+
     /// Loads the cover of the track a now-playing surface currently shows —
     /// the player bar, the mini-player, the Now Playing panel — and reports
     /// both successful and empty resolutions while `token` is current.
     ///
     /// These surfaces keep the cover they have until the next one is known;
-    /// see `WhileResolving::KeepPreviousCover` for why they, and only they,
-    /// get that treatment.
+    /// list covers use the same policy when a metadata-only save refreshes a
+    /// realized cell.
     pub fn load_into_now_playing(
         self: &Rc<Self>,
         image: &gtk4::Image,
@@ -361,10 +380,11 @@ impl CoverLoader {
             }
             if cache_path.is_none() {
                 // The local answer is in, and it is empty. Whatever a
-                // now-playing surface still shows belongs to the previous
-                // track and is wrong from here on — so the placeholder goes up
-                // now, ahead of the network question below, which may take
-                // seconds or never answer. A list row is already showing it.
+                // target still shows belongs to the previous track and is
+                // wrong from here on — so the placeholder goes up now, ahead
+                // of the network question below, which may take seconds or
+                // never answer. This covers player surfaces and list cells
+                // being refreshed after a tag save.
                 if while_resolving == WhileResolving::KeepPreviousCover {
                     target.show_placeholder();
                 }

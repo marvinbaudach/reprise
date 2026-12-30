@@ -7,7 +7,6 @@ use std::cell::RefCell;
 use std::collections::HashMap;
 use std::rc::Rc;
 
-use gtk4::glib;
 use gtk4::prelude::*;
 use reprise_core::queries::QueueItemMetadata;
 
@@ -102,52 +101,30 @@ pub(in crate::ui) fn append_title_column(
             tracing::warn!("title column bind: missing tooltip state");
             return;
         };
-        let Some(boxed) = item
-            .item()
-            .and_then(|object| object.downcast::<glib::BoxedAnyObject>().ok())
+        let Some(metadata) = super::track_list_columns::current_metadata(&shared_for_bind, item)
         else {
             tracing::warn!("title column bind: item is not typed queue metadata");
             return;
         };
-        let metadata = boxed.borrow::<QueueItemMetadata>();
-        let track = queue_item_presentation::track(&metadata);
-        if let Some(track) = track.filter(|track| track.is_missing()) {
-            label.set_text(&track.title);
-            apply_missing_title(&label, &missing_tooltip, track);
-        } else if let Some(track) = track {
-            apply_missing_title(&label, &missing_tooltip, track);
-            match search_highlight::highlight_from_filter(&track.title, &shared_for_bind.filter, {
+        render_title_cell(&label, &metadata, &missing_tooltip, &shared_for_bind);
+        apply_title_marker(&row, &eq, &label, &metadata, &shared_for_bind);
+        now_playing_marker::register_metadata_cell(
+            &shared_for_bind,
+            item,
+            metadata,
+            {
                 let label = label.clone();
-                move || search_highlight::accent_palette(&label)
-            }) {
-                Some(markup) => label.set_markup(&markup),
-                None => label.set_text(&track.title),
-            }
-        } else {
-            clear_missing_title(&label, &missing_tooltip);
-            label.set_text(queue_item_presentation::title(&metadata));
-        }
-        let playing = apply_now_playing_item(&row, &metadata, &shared_for_bind, false);
-        let row_shared = Rc::downgrade(&shared_for_bind);
-        sync_now_playing_row(&row, &metadata, row_shared.clone());
-        eq.set_visible(playing);
-        toggle_class(&label, NOW_PLAYING_TITLE_CLASS, playing);
-        if let Some(ai_badge) = label.next_sibling() {
-            ai_badge.set_visible(track.is_some_and(|track| ai_badge_visible(track.is_ai)));
-        }
-        let rendered_metadata = boxed.clone();
-        now_playing_marker::register_cell(&shared_for_bind, item, {
-            let row = row.clone();
-            let eq = eq.clone();
-            let label = label.clone();
-            move |shared| {
-                let metadata = rendered_metadata.borrow::<QueueItemMetadata>();
-                let playing = apply_now_playing_item(&row, &metadata, shared, false);
-                sync_now_playing_row(&row, &metadata, row_shared.clone());
-                eq.set_visible(playing);
-                toggle_class(&label, NOW_PLAYING_TITLE_CLASS, playing);
-            }
-        });
+                let missing_tooltip = missing_tooltip.clone();
+                move |shared, metadata| {
+                    render_title_cell(&label, metadata, &missing_tooltip, shared);
+                }
+            },
+            {
+                let eq = eq.clone();
+                let label = label.clone();
+                move |shared, metadata| apply_title_marker(&row, &eq, &label, metadata, shared)
+            },
+        );
     });
 
     factory.connect_unbind(move |_, obj| {
@@ -174,4 +151,46 @@ pub(in crate::ui) fn append_title_column(
     column.set_sorter(Some(&never_sorts));
     column_view.append_column(&column);
     column
+}
+
+fn render_title_cell(
+    label: &gtk4::Label,
+    metadata: &QueueItemMetadata,
+    missing_tooltip: &crate::ui::lazy_tooltip::LazyTooltip,
+    shared: &Shared,
+) {
+    let track = queue_item_presentation::track(metadata);
+    if let Some(track) = track.filter(|track| track.is_missing()) {
+        label.set_text(&track.title);
+        apply_missing_title(label, missing_tooltip, track);
+    } else if let Some(track) = track {
+        apply_missing_title(label, missing_tooltip, track);
+        match search_highlight::highlight_from_filter(&track.title, &shared.filter, {
+            let label = label.clone();
+            move || search_highlight::accent_palette(&label)
+        }) {
+            Some(markup) => label.set_markup(&markup),
+            None => label.set_text(&track.title),
+        }
+    } else {
+        clear_missing_title(label, missing_tooltip);
+        label.set_text(queue_item_presentation::title(metadata));
+    }
+    let ai_visible = track.is_some_and(|track| ai_badge_visible(track.is_ai));
+    if let Some(ai_badge) = label.next_sibling() {
+        ai_badge.set_visible(ai_visible);
+    }
+}
+
+fn apply_title_marker(
+    row: &gtk4::Box,
+    eq: &gtk4::Widget,
+    label: &gtk4::Label,
+    metadata: &QueueItemMetadata,
+    shared: &Rc<Shared>,
+) {
+    let playing = apply_now_playing_item(row, metadata, shared, false);
+    sync_now_playing_row(row, metadata, Rc::downgrade(shared));
+    eq.set_visible(playing);
+    toggle_class(label, NOW_PLAYING_TITLE_CLASS, playing);
 }
