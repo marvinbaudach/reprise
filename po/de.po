@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Reprise 0.1.1\n"
 "Report-Msgid-Bugs-To: Marvin Baudach\n"
-"POT-Creation-Date: 2026-12-30 14:01+0100\n"
+"POT-Creation-Date: 2026-12-30 14:06+0100\n"
 "PO-Revision-Date: 2026-07-26 14:47+0200\n"
 "Last-Translator: Marvin Baudach\n"
 "Language-Team: German\n"
@@ -2680,7 +2680,7 @@ msgid "Change in Location →"
 msgstr "Unter „Ort“ ändern →"
 
 #: crates/reprise-gnome/src/ui/strings_location.rs:40
-#: crates/reprise-gnome/src/ui/strings_concerts.rs:194
+#: crates/reprise-gnome/src/ui/strings_concerts.rs:202
 #, rust-format
 msgid "{radius} km"
 msgstr "{radius} km"
@@ -2854,7 +2854,7 @@ msgid "{date} · {city} · {venue}"
 msgstr "{date} · {city} · {venue}"
 
 #: crates/reprise-gnome/src/ui/strings_news.rs:97
-#: crates/reprise-gnome/src/ui/strings_concerts.rs:131
+#: crates/reprise-gnome/src/ui/strings_concerts.rs:133
 #, rust-format
 msgid "Opens {source}"
 msgstr "Öffnet {source}"
@@ -3315,34 +3315,47 @@ msgstr "{radius} km · aus"
 
 #: crates/reprise-gnome/src/ui/strings_concerts.rs:121
 #, rust-format
-msgid "No location set — showing all {total} concerts worldwide"
-msgstr "Kein Standort gesetzt — alle {total} Konzerte weltweit"
+msgid "No location set — showing {total} concert worldwide"
+msgid_plural "No location set — showing all {total} concerts worldwide"
+msgstr[0] "Kein Standort gesetzt — {total} Konzert weltweit"
+msgstr[1] "Kein Standort gesetzt — alle {total} Konzerte weltweit"
 
-#: crates/reprise-gnome/src/ui/strings_concerts.rs:127
+#: crates/reprise-gnome/src/ui/strings_concerts.rs:129
 #, rust-format
 msgid "similar to {artist}"
 msgstr "ähnlich zu {artist}"
 
-#: crates/reprise-gnome/src/ui/strings_concerts.rs:161
+#: crates/reprise-gnome/src/ui/strings_concerts.rs:163
 #, rust-format
 msgid "Show {total} concert"
 msgid_plural "Show all {total} concerts"
 msgstr[0] "{total} Konzert anzeigen"
 msgstr[1] "Alle {total} Konzerte anzeigen"
 
-#: crates/reprise-gnome/src/ui/strings_concerts.rs:178
+#: crates/reprise-gnome/src/ui/strings_concerts.rs:180
 #, rust-format
-msgid "End of results — {hidden} concerts hidden by the {radius} km radius"
-msgstr ""
+msgid "End of results — {hidden} concert hidden by the {radius} km radius"
+msgid_plural ""
+"End of results — {hidden} concerts hidden by the {radius} km radius"
+msgstr[0] ""
+"Ende der Ergebnisse — {hidden} Konzert durch den Radius von {radius} km "
+"verborgen"
+msgstr[1] ""
 "Ende der Ergebnisse — {hidden} Konzerte durch den Radius von {radius} km "
 "verborgen"
 
-#: crates/reprise-gnome/src/ui/strings_concerts.rs:185
+#: crates/reprise-gnome/src/ui/strings_concerts.rs:188
 #, rust-format
 msgid ""
+"End of results — {hidden} concert hidden by the {radius} km radius around "
+"{city}"
+msgid_plural ""
 "End of results — {hidden} concerts hidden by the {radius} km radius around "
 "{city}"
-msgstr ""
+msgstr[0] ""
+"Ende der Ergebnisse — {hidden} Konzert durch den Radius von {radius} km um "
+"{city} verborgen"
+msgstr[1] ""
 "Ende der Ergebnisse — {hidden} Konzerte durch den Radius von {radius} km um "
 "{city} verborgen"
 

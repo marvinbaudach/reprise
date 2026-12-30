@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Reprise 0.1.0\n"
 "Report-Msgid-Bugs-To: Marvin Baudach\n"
-"POT-Creation-Date: 2026-12-30 14:01+0100\n"
+"POT-Creation-Date: 2026-12-30 14:06+0100\n"
 "PO-Revision-Date: 2026-07-20 11:38+0200\n"
 "Last-Translator: Reprise contributors\n"
 "Language-Team: Simplified Chinese\n"
@@ -2540,7 +2540,7 @@ msgid "Change in Location →"
 msgstr ""
 
 #: crates/reprise-gnome/src/ui/strings_location.rs:40
-#: crates/reprise-gnome/src/ui/strings_concerts.rs:194
+#: crates/reprise-gnome/src/ui/strings_concerts.rs:202
 #, rust-format
 msgid "{radius} km"
 msgstr "{radius} 公里"
@@ -2710,7 +2710,7 @@ msgid "{date} · {city} · {venue}"
 msgstr ""
 
 #: crates/reprise-gnome/src/ui/strings_news.rs:97
-#: crates/reprise-gnome/src/ui/strings_concerts.rs:131
+#: crates/reprise-gnome/src/ui/strings_concerts.rs:133
 #, rust-format
 msgid "Opens {source}"
 msgstr ""
@@ -3140,31 +3140,37 @@ msgstr ""
 
 #: crates/reprise-gnome/src/ui/strings_concerts.rs:121
 #, rust-format
-msgid "No location set — showing all {total} concerts worldwide"
-msgstr ""
+msgid "No location set — showing {total} concert worldwide"
+msgid_plural "No location set — showing all {total} concerts worldwide"
+msgstr[0] ""
 
-#: crates/reprise-gnome/src/ui/strings_concerts.rs:127
+#: crates/reprise-gnome/src/ui/strings_concerts.rs:129
 #, rust-format
 msgid "similar to {artist}"
 msgstr "与 {artist} 相似"
 
-#: crates/reprise-gnome/src/ui/strings_concerts.rs:161
+#: crates/reprise-gnome/src/ui/strings_concerts.rs:163
 #, rust-format
 msgid "Show {total} concert"
 msgid_plural "Show all {total} concerts"
 msgstr[0] "显示全部 {total} 场演唱会"
 
-#: crates/reprise-gnome/src/ui/strings_concerts.rs:178
+#: crates/reprise-gnome/src/ui/strings_concerts.rs:180
 #, rust-format
-msgid "End of results — {hidden} concerts hidden by the {radius} km radius"
-msgstr ""
+msgid "End of results — {hidden} concert hidden by the {radius} km radius"
+msgid_plural ""
+"End of results — {hidden} concerts hidden by the {radius} km radius"
+msgstr[0] ""
 
-#: crates/reprise-gnome/src/ui/strings_concerts.rs:185
+#: crates/reprise-gnome/src/ui/strings_concerts.rs:188
 #, rust-format
 msgid ""
+"End of results — {hidden} concert hidden by the {radius} km radius around "
+"{city}"
+msgid_plural ""
 "End of results — {hidden} concerts hidden by the {radius} km radius around "
 "{city}"
-msgstr ""
+msgstr[0] ""
 
 #: crates/reprise-gnome/src/ui/strings_diagnostics.rs:10
 msgid "Copy Diagnostics"
