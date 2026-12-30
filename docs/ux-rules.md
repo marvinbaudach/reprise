@@ -4068,6 +4068,15 @@ property is set and yet nothing happens.
   same command. Sidebar, list, and grid are each **one** tab stop; arrows
   move the active entry within them. Merely focusing/selecting triggers no
   navigation, playback, or other action — only activation does.
+  *Amended 2026-12-30: in the sidebar, "one tab stop" holds for each of its
+  lists, the navigation list and the pinned Issues list; the device card
+  between them is its own stop. The add buttons in the section headers belong
+  to the navigation list's stop and are reached with the arrows. Tab enters
+  the list on a row even when no row marks the shown page
+  (`acc_3_each_sidebar_list_is_one_tab_stop`,
+  `acc_3_arrows_reach_the_sidebar_add_buttons`,
+  `acc_3_tab_enters_an_unmarked_sidebar_list_before_the_device_card`,
+  `acc_3_tab_still_enters_the_unmarked_list_after_a_rebuild_took_its_focused_row`).*
 - **ACC-4** [replaced by ACC-4a] — Standard keys apply consistently
   everywhere; the global Space exception for the left sidebar toggle is now
   made explicit in ACC-4a.
