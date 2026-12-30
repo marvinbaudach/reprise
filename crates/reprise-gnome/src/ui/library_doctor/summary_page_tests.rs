@@ -404,6 +404,27 @@ fn doc_9a_a_partly_undone_cleanup_still_reports_what_is_applied() {
     );
     assert!(page.undo_button().is_mapped());
     assert!(page.undo_button().is_sensitive());
-    assert_eq!(page.quiet_change_count(), 1, "the post-apply page names it");
+    assert!(
+        !any_label_contains(page.result_cards().upcast_ref(), "casing"),
+        "what is left cannot be told apart, so no kind is claimed for it"
+    );
+    assert_eq!(page.quiet_change_count(), 0);
     window.close();
+}
+
+fn any_label_contains(root: &gtk4::Widget, part: &str) -> bool {
+    if root
+        .downcast_ref::<gtk4::Label>()
+        .is_some_and(|label| label.text().contains(part))
+    {
+        return true;
+    }
+    let mut child = root.first_child();
+    while let Some(current) = child {
+        if any_label_contains(&current, part) {
+            return true;
+        }
+        child = current.next_sibling();
+    }
+    false
 }

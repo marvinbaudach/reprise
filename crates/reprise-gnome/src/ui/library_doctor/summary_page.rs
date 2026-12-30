@@ -411,7 +411,7 @@ impl LibraryDoctorPage {
     /// Like [`Self::mark_reverted`], for an undo that may have left fixes on
     /// disk: those are still reported, and `Undo` still has them to undo.
     pub(in crate::ui) fn mark_reverted_keeping(&self, still_applied: &[DoctorField]) {
-        let Some(block) = AppliedBlock::from_fields(still_applied) else {
+        let Some(block) = AppliedBlock::left_after_undo(still_applied) else {
             self.mark_reverted();
             return;
         };
@@ -448,7 +448,6 @@ impl LibraryDoctorPage {
     pub(in crate::ui) fn quiet_change_count(&self) -> usize {
         match &*self.quiet.borrow() {
             QuietOutcome::Applied(Some(report)) => applied_change_count(report),
-            QuietOutcome::PartlyReverted(still_applied) => still_applied.changes,
             _ => 0,
         }
     }

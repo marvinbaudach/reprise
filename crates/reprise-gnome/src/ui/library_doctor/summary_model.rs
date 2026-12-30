@@ -143,6 +143,15 @@ impl AppliedBlock {
             recording_mbids,
         })
     }
+
+    /// What a partial Undo leaves. The journal does not say which of these were
+    /// spacing or casing corrections, so no line claims it.
+    pub(super) fn left_after_undo(fields: &[DoctorField]) -> Option<Self> {
+        Self::from_fields(fields).map(|block| Self {
+            spacing_casing: 0,
+            ..block
+        })
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
