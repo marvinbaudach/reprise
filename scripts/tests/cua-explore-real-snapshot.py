@@ -505,5 +505,23 @@ class NoAccessibleActionFindingTests(unittest.TestCase):
         self.assertIn("suspected-no-handler", codes)
 
 
+class RatingStarStateTests(unittest.TestCase):
+    """The star buttons keep their names when the rating changes (#1528)."""
+
+    def _signature(self, glyphs: str, playing: str = "Track A"):
+        raw = recorded_raw()
+        lines = [f'- label = "{glyph}" @(1280,238) 14x20' for glyph in glyphs]
+        raw["tree_markdown"] = "\n".join([*lines, f'- label = "{playing}"'])
+        return normalize_snapshot(raw, state_id="s", captured_ms=0).state_signature
+
+    def test_a_changed_rating_changes_the_state(self) -> None:
+        self.assertNotEqual(self._signature("★★★★☆"), self._signature("★★☆☆☆"))
+
+    def test_the_next_track_starting_is_not_an_effect(self) -> None:
+        self.assertEqual(
+            self._signature("★★☆☆☆"), self._signature("★★☆☆☆", "Track B")
+        )
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=1)

@@ -12,6 +12,8 @@ from ui_vocabulary import (
     unknown_action_names as classify_unknown_action_names,
 )
 
+STAR_GLYPHS = frozenset({"★", "☆"})
+
 
 def element_flag(element: Mapping[str, Any], key: str, default: bool = False) -> bool:
     """Read a boolean element state from whatever shape the driver reports.
@@ -151,7 +153,11 @@ class Snapshot:
 
     @property
     def state_signature(self) -> tuple[tuple[Any, ...], ...]:
-        return tuple(
+        # A rating star is named after its track and value; whether it is filled
+        # stands only in the unindexed glyph inside it. The other unindexed
+        # labels stay out: the playing track changes without any action.
+        stars = tuple(label for label in self.tree_labels if label in STAR_GLYPHS)
+        return (stars,) + tuple(
             sorted(
                 (
                     element.stable_key,
