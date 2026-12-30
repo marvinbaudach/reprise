@@ -7297,7 +7297,14 @@ available. The player plays only finished files.
   activation of this offer switches to the compact view via the same
   path as Ctrl+M; Reprise never switches on its own. If no player is
   available or the compact view is already active, the offer does not
-  appear.
+  appear. *Amended 2026-12-30: "so small" means a window at most 680 px
+  wide or at most 580 px high, read from the window's actual size once it has
+  one, whether it opened small or was shrunk later. It is deliberately not a
+  window breakpoint, of which only one applies at a time.* *Tests:*
+  `mini_5_a_small_library_window_offers_compact_mode`,
+  `mini_5_shrinking_a_library_window_offers_compact_mode`,
+  `mini_5_a_wide_short_library_window_offers_compact_mode`,
+  `mini_5_both_offer_thresholds_are_reachable_above_the_window_minimum`.
 - **MINI-6** [active] [gtk] — **A file-open cold start goes straight to
   the song.** When a desktop audio-file association starts Reprise and
   at least one requested file is a playable library track, the first
