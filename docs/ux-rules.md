@@ -7307,6 +7307,8 @@ available. The player plays only finished files.
   `mini_5_a_small_library_window_offers_compact_mode`,
   `mini_5_shrinking_a_library_window_offers_compact_mode`,
   `mini_5_a_wide_short_library_window_offers_compact_mode`,
+  `mini_5_no_offer_appears_while_compact_mode_is_active`,
+  `mini_5_shrinking_a_second_time_offers_nothing_again`,
   `mini_5_both_offer_thresholds_are_reachable_above_the_window_minimum`.
 - **MINI-6** [active] [gtk] — **A file-open cold start goes straight to
   the song.** When a desktop audio-file association starts Reprise and

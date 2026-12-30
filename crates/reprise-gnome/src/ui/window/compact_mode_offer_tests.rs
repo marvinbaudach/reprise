@@ -144,9 +144,11 @@ fn mini_5_a_small_library_window_offers_compact_mode() {
     );
 }
 
-/// Control in the same production window: once only the offer's own condition
-/// matches (wide, and shorter than the minimum a user can reach), the offer
-/// does appear. The player, the wiring and the watcher are therefore sound.
+/// Control in the same production window: the player, the wiring and the watcher
+/// are sound. It isolates nothing since the offer watches the window size: the
+/// window is born about 630px wide on this screen, so the offer is already there
+/// before the resize to wide and short. The height arm alone is covered by
+/// `mini_5_a_wide_short_library_window_offers_compact_mode`.
 #[test]
 #[ignore = "requires a display; run via xvfb-run"]
 fn mini_5_control_the_production_offer_appears_when_no_other_breakpoint_matches() {
@@ -284,5 +286,94 @@ fn mini_5_control_the_width_arm_works_without_the_side_panel_breakpoint() {
         "the offer must appear here: {}",
         describe(&window)
     );
+    window.close();
+}
+
+/// The offer installed alone over a small window, in the given view mode.
+fn install_offer_alone(
+    id: &str,
+    view_mode: WindowViewMode,
+) -> (adw::ApplicationWindow, Rc<MinimalView>) {
+    let app = application(id);
+    let overlay = adw::ToastOverlay::new();
+    let window = adw::ApplicationWindow::builder()
+        .application(&app)
+        .default_width(SMALL_WIDTH)
+        .default_height(SMALL_HEIGHT)
+        .width_request(super::window_bootstrap::MIN_WIDTH)
+        .height_request(super::window_bootstrap::MIN_HEIGHT)
+        .content(&overlay)
+        .build();
+    let compact = CompactPlayer::new();
+    let mode = MinimalView::new(
+        &window,
+        Some(&compact),
+        Rc::new(crate::test_db::open().unwrap()),
+        ViewTransition {
+            mode: view_mode,
+            layout: CompactLayout::Card,
+        },
+        Rc::new(|_| {}),
+    );
+    crate::ui::compact_mode_suggestion::install(&window, &overlay, &mode, true);
+    window.present();
+    (window, mode)
+}
+
+#[test]
+#[ignore = "requires a display; run via xvfb-run"]
+fn mini_5_no_offer_appears_while_compact_mode_is_active() {
+    let _main_context = crate::ui::test_main_context::lock_main_context();
+    gtk4::init().expect("GTK test display");
+    let offered = watch_for_offer();
+    let (window, mode) = install_offer_alone(
+        "de.reprise.Reprise.CompactOfferWhileCompact",
+        WindowViewMode::Compact,
+    );
+    assert!(!mode.is_library_mode());
+    wait_for_window_state("the small window is laid out", || {
+        window.is_mapped() && window.width() > 0
+    });
+
+    settle_until(OFFER_DEADLINE, || offered.get());
+
+    assert!(
+        !offered.get(),
+        "Compact Mode must not be offered while active"
+    );
+    window.close();
+}
+
+#[test]
+#[ignore = "requires a display; run via xvfb-run"]
+fn mini_5_shrinking_a_second_time_offers_nothing_again() {
+    let _main_context = crate::ui::test_main_context::lock_main_context();
+    gtk4::init().expect("GTK test display");
+    let offered = watch_for_offer();
+    let (window, _mode) = install_offer_alone(
+        "de.reprise.Reprise.CompactOfferTwice",
+        WindowViewMode::Library,
+    );
+    settle_until(OFFER_DEADLINE, || offered.get());
+    assert!(offered.get(), "precondition: the first offer");
+    assert!(
+        settle_until(OFFER_DEADLINE, || {
+            !gtk4::Window::list_toplevels().iter().any(shows_offer)
+        }),
+        "the first offer must be gone before a second one could be seen"
+    );
+    xdotool(&["windowsize", &x11_window_id(&window), "1100", "800"]);
+    wait_for_window_state("the window grows past both thresholds", || {
+        window.width() > 680 && window.height() > 580
+    });
+    // The offer looks at the size in an idle callback: let it see this one.
+    crate::ui::test_settle::settle_for(Duration::from_millis(500));
+
+    let offered_again = watch_for_offer();
+    xdotool(&["windowsize", &x11_window_id(&window), "640", "560"]);
+    wait_for_window_state("the window shrinks a second time", || window.width() <= 680);
+    settle_until(OFFER_DEADLINE, || offered_again.get());
+
+    assert!(!offered_again.get(), "the offer comes once per session");
     window.close();
 }
