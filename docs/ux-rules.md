@@ -4068,17 +4068,19 @@ property is set and yet nothing happens.
   same command. Sidebar, list, and grid are each **one** tab stop; arrows
   move the active entry within them. Merely focusing/selecting triggers no
   navigation, playback, or other action — only activation does.
-  *Amended 2026-12-30: in the sidebar, "one tab stop" holds for each of its
-  lists, the navigation list and the pinned Issues list; the device card
-  between them is its own stop. The add buttons in the section headers belong
-  to the navigation list's stop and are reached with the arrows. Tab enters
-  the list on a row even when no row marks the shown page
-  (`acc_3_each_sidebar_list_is_one_tab_stop`,
+  For the sidebar, ACC-3a says what counts as one stop.
+- **ACC-3a** [active] [gtk] — *2026-12-30.* In the sidebar each list is its
+  own Tab stop, the navigation list and the pinned Issues list, and so is the
+  device section between them: Tab moves through the section's own controls
+  and never into either list's rows. The add buttons in the section headers
+  belong to the navigation list's stop and are reached with the arrows,
+  keypad arrows included, whatever the lock keys say. Tab enters the
+  navigation list on a row even when no row marks the shown page
+  (`acc_3a_each_sidebar_list_is_one_tab_stop`,
   `acc_3_arrows_reach_the_sidebar_add_buttons`,
+  `acc_3_arrows_reach_the_add_buttons_with_lock_keys_and_the_keypad`,
   `acc_3_tab_enters_an_unmarked_sidebar_list_before_the_device_card`,
   `acc_3_tab_still_enters_the_unmarked_list_after_a_rebuild_took_its_focused_row`).
-  Lock keys do not stop the arrows, and the keypad arrows count too
-  (`acc_3_arrows_reach_the_add_buttons_with_lock_keys_and_the_keypad`).*
 - **ACC-4** [replaced by ACC-4a] — Standard keys apply consistently
   everywhere; the global Space exception for the left sidebar toggle is now
   made explicit in ACC-4a.

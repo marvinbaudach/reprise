@@ -1,4 +1,4 @@
-//! `ACC-3` in the sidebar: each list is one Tab stop, arrows move inside it.
+//! `ACC-3` and `ACC-3a` in the sidebar: each list is one Tab stop, arrows move inside it.
 
 use std::cell::Cell;
 use std::rc::Rc;
@@ -139,7 +139,7 @@ impl Page {
 
 #[test]
 #[ignore = "requires a display; run via xvfb-run"]
-fn acc_3_each_sidebar_list_is_one_tab_stop() {
+fn acc_3a_each_sidebar_list_is_one_tab_stop() {
     let _guard = crate::ui::test_main_context::lock_main_context();
     let page = page();
     let queue = page.row(&ViewSource::Queue);
@@ -147,6 +147,11 @@ fn acc_3_each_sidebar_list_is_one_tab_stop() {
     assert!(queue.grab_focus());
     let forward = page.tab(gtk4::DirectionType::TabForward);
     assert!(!page.in_main_list(&forward), "Tab leaves the main list");
+    assert!(
+        forward.is_ancestor(page.sidebar.activity_slot.widget()),
+        "the device section is the next stop"
+    );
+    assert!(page.in_issues(&page.tab(gtk4::DirectionType::TabForward)));
     assert!(queue.grab_focus());
     assert_eq!(
         page.tab(gtk4::DirectionType::TabBackward),
