@@ -70,6 +70,9 @@ STALE_ELEMENT_TOKEN_CODE = "stale_element_token"
 UNDELIVERED_TARGET_CODES = frozenset(
     {"element_bounds_unavailable", STALE_ELEMENT_TOKEN_CODE}
 )
+# Both effects say that nothing arrived: 0.33.3 wrote "none", 0.88.2 writes
+# "refused" next to a nested `refusal` object.
+UNDELIVERED_EFFECTS = frozenset({"none", "refused"})
 KEY_TOOLS = frozenset({"press_key", "hotkey"})
 POINTER_OR_TEXT_TOOLS = frozenset({"click", "scroll", "type_text"})
 ELEMENT_ADDRESS_KEYS = ("element_token", "element_index")
@@ -510,7 +513,7 @@ def _undelivered_refusal(tool: str, text: str) -> dict[str, Any] | None:
     if (
         not isinstance(parsed, dict)
         or parsed.get("code") not in UNDELIVERED_TARGET_CODES
-        or parsed.get("effect") != "none"
+        or parsed.get("effect") not in UNDELIVERED_EFFECTS
     ):
         return None
     return {

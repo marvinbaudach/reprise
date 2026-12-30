@@ -211,6 +211,31 @@ class RawInputDeliveryTests(unittest.TestCase):
             self.assertEqual(transport.transport_faults, 1)
             self.assertEqual(len(transport.commands), 1)
 
+    def test_a_refused_stale_token_is_undelivered_not_fatal(self) -> None:
+        # The 0.88 shape: `effect: refused` and the message in a `refusal`.
+        refusal = json.dumps(
+            {
+                "code": "stale_element_token",
+                "effect": "refused",
+                "refusal": {
+                    "code": "stale_element_token",
+                    "message": "element [19] is gone. Nothing was done.",
+                },
+                "status": "refused",
+            }
+        )
+        with tempfile.TemporaryDirectory() as directory:
+            transport = CommandScriptTransport(
+                [completed(refusal, returncode=1)],
+                evidence_dir=pathlib.Path(directory),
+            )
+
+            response = transport.call("click", {"element_token": "s00000001:46"})
+
+            self.assertFalse(response_dispatched(response))
+            self.assertEqual(response["code"], "stale_element_token")
+            self.assertEqual(transport.transport_faults, 1)
+
     def test_a_click_that_failed_after_aiming_is_unverifiable_and_never_resent(
         self,
     ) -> None:

@@ -193,6 +193,32 @@ if ! rg --quiet '^[^#]*="\$stub_root:\$\{XDG_DATA_DIRS' scripts/cua-common/sessi
   echo "private session must prepend the stub root to XDG_DATA_DIRS" >&2
   exit 1
 fi
+# cua-driver 0.88 takes an empty WAYLAND_DISPLAY for a Wayland session and then
+# refuses every foreground click on the private X11 display. The daemon must
+# start without the variable.
+daemon_probe=$(mktemp -d)
+cat >"$daemon_probe/driver" <<'EOF'
+#!/usr/bin/env bash
+if [[ $1 == serve ]]; then
+  echo "WAYLAND_DISPLAY ${WAYLAND_DISPLAY+is set}" >"$DAEMON_PROBE_FILE"
+fi
+EOF
+chmod +x "$daemon_probe/driver"
+(
+  export WAYLAND_DISPLAY= DAEMON_PROBE_FILE="$daemon_probe/seen"
+  export CUA_DRIVER_BIN="$daemon_probe/driver" CUA_DRIVER_SOCKET="$daemon_probe/socket"
+  source scripts/cua-common/session.sh
+  cua_driver() { "$CUA_DRIVER_BIN" "$@"; }
+  cua_common_start_daemon "$daemon_probe" probe
+  wait "$CUA_COMMON_DAEMON_PID"
+)
+daemon_saw=$(<"$daemon_probe/seen")
+rm -r -- "$daemon_probe"
+if [[ $daemon_saw != "WAYLAND_DISPLAY " ]]; then
+  echo "cua-driver daemon must start without WAYLAND_DISPLAY: $daemon_saw" >&2
+  exit 1
+fi
+
 # The stub must make activation fail immediately instead of waiting out the
 # bus timeout. Measured on a developer host: 25s without it, 18ms with it.
 stub_root=$(mktemp -d)
