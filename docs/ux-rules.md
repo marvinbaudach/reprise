@@ -7592,7 +7592,10 @@ listening statistics.
   group header. The existing episode, new, latest and download facts line stays
   unchanged. The add dialogs show real source images, group YouTube hits by
   channel, and hide podcasts, channels and stations that are already
-  subscribed.
+  subscribed. *Amended 2026-12-30: the add dialog's URL preview names a YouTube
+  channel as the added source will be named: its channel name, else the
+  listing's title, and the URL only when yt-dlp sends neither
+  (`src_5_channel_preview_carries_the_name_the_added_source_will_get`).*
 - **SRC-3a** [active] [gtk] — Every source has exactly one add dialog with
   exactly one input field for search terms or a URL. Search yields results with
   row actions; a recognized URL **of the dialog's own source** leads through
