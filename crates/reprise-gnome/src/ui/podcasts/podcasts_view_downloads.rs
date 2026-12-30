@@ -136,6 +136,9 @@ impl PodcastsView {
         (self.callbacks.on_subscription_removed)(subscription_id);
         (self.callbacks.on_sidebar_refresh)();
         self.refresh();
+        if self.runtime.failures.forget_subscription(subscription_id) {
+            self.show_recorded_failures();
+        }
 
         let Some(overlay) = self.toast_overlay.upgrade() else {
             self.kept_downloads.borrow_mut().add(subscription_id, paths);

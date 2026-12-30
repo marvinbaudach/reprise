@@ -1,5 +1,9 @@
 mod active_content_focus;
+#[cfg(test)]
+mod compact_mode_offer_tests;
 pub(in crate::ui) mod content_stack;
+#[cfg(test)]
+mod cover_double_click_tests;
 pub(in crate::ui) mod focus_evidence;
 pub(in crate::ui) mod library_chrome;
 pub(in crate::ui) mod library_chrome_css;

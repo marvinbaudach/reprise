@@ -26,6 +26,7 @@ mod podcasts_model;
 mod podcasts_playback;
 mod podcasts_presentation;
 mod podcasts_refresh_decision;
+mod podcasts_refresh_failures;
 mod podcasts_removal;
 mod podcasts_rendered_order;
 mod podcasts_reveal;
