@@ -655,8 +655,9 @@ fn preview(
                         .map(|entry| entry.id.clone())
                         .collect();
                     let source_url = playlist.source_url.clone();
-                    // SRC-5: name the channel through the projection a refresh
-                    // uses, so the preview matches the added source.
+                    // SRC-5: name the channel by core's fallback (channel, then
+                    // title); adding stores that name. A later refresh may
+                    // replace it with the one in YouTube's own feed.
                     let feed = podcasts::pipeline::project_youtube_feed(
                         podcasts::youtube::project_playlist(playlist),
                         count,

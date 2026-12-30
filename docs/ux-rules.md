@@ -7610,7 +7610,7 @@ listening statistics.
   unchanged. The add dialogs show real source images, group YouTube hits by
   channel, and hide podcasts, channels and stations that are already
   subscribed. *Amended 2026-12-30: the add dialog's URL preview names a YouTube
-  channel as the added source will be named: its channel name, else the
+  channel with the name the source is added under: its channel name, else the
   listing's title, and the URL only when yt-dlp sends neither
   (`src_5_channel_preview_carries_the_name_the_added_source_will_get`).*
 - **SRC-3a** [active] [gtk] — Every source has exactly one add dialog with
