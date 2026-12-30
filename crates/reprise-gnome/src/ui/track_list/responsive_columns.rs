@@ -66,15 +66,22 @@ impl ResponsiveColumns {
             .collect::<Vec<_>>();
         let fold = Rc::new(Cell::new(Fold::default()));
         track_list_column_widths::install(view, &fold);
+        // A changed layout (column editor, header drag, reset) writes every
+        // column's visibility; the fold outlives it, the preference is kept.
+        for column in &secondary {
+            let fold = fold.clone();
+            column.connect_visible_notify(move |column| {
+                if fold.get() == Fold::Folded && column.is_visible() {
+                    column.set_visible(false);
+                }
+            });
+        }
         let on_folded: Rc<RefCell<Option<OnFolded>>> = Rc::new(RefCell::new(None));
         {
             let fold = fold.clone();
             let secondary = secondary.clone();
             let on_folded = on_folded.clone();
             breakpoint.connect_apply(move |_| {
-                if fold.get() == Fold::Restored {
-                    return;
-                }
                 fold.set(Fold::Folded);
                 for column in &secondary {
                     column.set_visible(false);
@@ -89,10 +96,8 @@ impl ResponsiveColumns {
             let fold = fold.clone();
             let secondary = secondary.clone();
             breakpoint.connect_unapply(move |_| {
-                if fold.get() == Fold::Folded {
-                    fold.set(Fold::Fitted);
-                    show_preferred(&secondary);
-                }
+                fold.set(Fold::Fitted);
+                show_preferred(&secondary);
             });
         }
 
@@ -156,7 +161,7 @@ impl ResponsiveColumns {
     }
 
     fn show_all(&self) {
-        if self.fold.get() == Fold::Restored {
+        if self.fold.get() != Fold::Folded {
             return;
         }
         self.fold.set(Fold::Restored);

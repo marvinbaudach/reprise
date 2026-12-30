@@ -184,11 +184,10 @@ fn fit_once(
     fitting: &Cell<bool>,
     viewport_width: i32,
 ) {
-    let narrow = viewport_width <= super::responsive_columns::FOLD_BREAKPOINT_WIDTH;
     let available_width = match fold.get() {
         Fold::Folded => return,
-        Fold::Restored if narrow => i32::MAX,
-        Fold::Fitted | Fold::Restored => viewport_width,
+        Fold::Restored => i32::MAX,
+        Fold::Fitted => viewport_width,
     };
     if fitting.replace(true) {
         return;
