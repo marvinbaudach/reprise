@@ -451,12 +451,11 @@ fn terminal_failure(
     if file_written {
         if let Some(source) = source_job_id {
             for change in &file.changes {
-                let changed = transaction.execute(
-                    "UPDATE tag_write_journal SET outcome='reverted' \
-                     WHERE file_id=(SELECT id FROM tag_write_job_files \
-                       WHERE job_id=?1 AND track_id=?2) \
-                       AND field=?3 AND outcome='applied'",
-                    params![source, file.track_id, change.field.as_str()],
+                let changed = super::journal_state::mark_source_reverted(
+                    &transaction,
+                    source,
+                    file.track_id,
+                    change.field.as_str(),
                 )?;
                 if changed != 1 {
                     return Err(DoctorError::InvalidStoredData(
@@ -536,12 +535,11 @@ fn terminal_success(
     )?;
     if let Some(source) = source_job_id {
         for field in &outcome.applied {
-            let changed = transaction.execute(
-                "UPDATE tag_write_journal SET outcome='reverted' \
-                 WHERE file_id=(SELECT id FROM tag_write_job_files \
-                   WHERE job_id=?1 AND track_id=?2) \
-                   AND field=?3 AND outcome='applied'",
-                params![source, file.track_id, field.as_str()],
+            let changed = super::journal_state::mark_source_reverted(
+                &transaction,
+                source,
+                file.track_id,
+                field.as_str(),
             )?;
             if changed != 1 {
                 return Err(DoctorError::InvalidStoredData(

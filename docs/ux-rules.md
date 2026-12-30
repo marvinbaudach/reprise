@@ -6620,6 +6620,15 @@ means deterministic and high-confidence, never „without review".
   `doc_8a_auto_tier_write_conflict_does_not_produce_a_pending_count`,
   `doc_8a_done_marks_the_scan_reviewed_and_clears_the_sidebar_entry`,
   `doc_8a_skip_all_marks_the_scan_reviewed`.
+  *Amended 2026-12-30: a fix the user has undone is an open finding of the
+  scan on the page again at once, also after a restart. The result page counts it as a review change, the
+  review session lists it and the badge counts it, and the three agree. An Undo
+  therefore lifts an earlier acknowledgement of the same scan. After a partial
+  or cancelled Undo, what is still on disk stays outside the finding set.*
+  *Tests:*
+  `doc_8a_an_undone_quiet_finding_is_reviewable_and_can_be_applied_again`,
+  `doc_8a_a_cancelled_undo_keeps_the_rest_applied_and_reopens_the_undone_part`,
+  `doc_8a_an_undo_brings_an_acknowledged_scan_back_to_the_badge`.
 
 - **DOC-8b** [active] [core] — **Two tiers, and exactly one predicate
   decides.** A proposal is applied without asking when it is a MusicBrainz
@@ -6647,6 +6656,15 @@ means deterministic and high-confidence, never „without review".
   the two DOC-4c exceptions: specificity-reducing rows and rows below 50% start
   unselected. The single predicate that decides initial selection is
   `starts_selected`.*
+  *Amended 2026-12-30: a proposal whose write the user has undone is a review
+  finding, a recording ID and a preselected local one included, so "Recording
+  IDs never appear in the review list" does not hold for it. Nothing writes it
+  again from that scan without the user applying it in review. This also holds
+  for the local fallback shown in place of an undone remote proposal. The next
+  scan classes it as any other finding.* *Tests:*
+  `doc_8b_undo_reopens_quiet_and_reviewed_writes_of_one_track_for_review`,
+  `doc_8b_a_local_fallback_of_an_undone_proposal_is_not_quiet_again`,
+  `doc_8b_the_next_scan_classes_an_undone_fix_as_before_the_undo`.
 
 - **DOC-8c** [active] [gtk] — **The start page owns the run.** Scope is a
   segmented control with three always-visible options. The remote toggle
@@ -6720,6 +6738,12 @@ means deterministic and high-confidence, never „without review".
   `doc_9a_the_conflict_count_is_a_property_of_the_scanned_scope`,
   `doc_9a_a_written_fix_does_not_come_back_as_a_finding_after_a_reload`,
   `doc_9a_an_undone_fix_is_a_finding_again`.
+  *Amended 2026-12-30: an Undo never brings the applied card back for what it
+  undid. One that was cancelled or stopped part way keeps the card, with `Undo`,
+  for what is still on disk.* *Tests:*
+  `doc_9a_after_undo_the_result_page_lists_quiet_fixes_for_review`,
+  `doc_9a_a_partly_undone_cleanup_still_reports_what_is_applied`,
+  `doc_9a_an_undo_that_fails_half_way_shows_what_it_took_back`.
   Two defects this rule's own screenshot pass caught, both older than it:
   `emblem-ok-symbolic` is not in the installed Adwaita symbolic set and drew the
   missing-image box — every call site now reads `ui::icons::DONE`, which is one
@@ -6784,6 +6808,15 @@ means deterministic and high-confidence, never „without review".
   while a row manually marked `Stale` after construction retains the row-level
   reason required by DOC-3a. The removed aggregate banner and out-of-date album
   wording must not be restored.*
+  *Amended 2026-12-30: an Undo is a successful Doctor write too: it refreshes
+  the scan snapshot of a file that still matched it, so what it reopened has a
+  row. A file somebody else changed stays stale. A review page built before the
+  Undo is discarded.* *Tests:*
+  `doc_9b_a_reloaded_scan_announces_exactly_the_rows_the_review_lists`,
+  `doc_9b_after_an_undo_the_summary_announces_exactly_the_rows_the_review_lists`,
+  `doc_9b_an_undo_returns_the_snapshot_to_what_the_scan_read`,
+  `doc_9b_an_undo_does_not_adopt_a_file_somebody_else_changed`,
+  `doc_9b_after_an_undo_the_window_offers_the_reopened_fix_for_review`.
 
 - **DOC-9d** [active] [gtk] — **An active filter limits everything.** Apply
   writes only the filtered set and counts that set in its label. `All` and

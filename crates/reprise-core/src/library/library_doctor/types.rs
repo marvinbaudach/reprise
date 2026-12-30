@@ -232,6 +232,9 @@ pub struct DoctorProposal {
     pub source: ProposalSource,
     pub confidence: u8,
     pub preselected: bool,
+    /// This scan's Doctor write of this field was undone, so the finding is
+    /// open again. Read from the tag-write journal, never persisted.
+    pub reverted: bool,
     pub never_preselect: bool,
     pub problem_class: ProblemClass,
     /// The single album release that justified an album-wide remote value.

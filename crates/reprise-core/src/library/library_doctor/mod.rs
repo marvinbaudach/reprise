@@ -2,6 +2,7 @@ mod album_grouping;
 mod cleanup;
 mod fingerprint_phase;
 mod grouping;
+mod journal_state;
 mod local_rules;
 mod preferences;
 mod presentation;
@@ -20,12 +21,13 @@ mod write_types;
 
 pub use crate::library::tag_write_job::TagWriteJobKind;
 pub use grouping::*;
+pub use journal_state::{reverted_pairs, written_pairs};
 pub use preferences::*;
 pub use presentation::*;
 pub use remote::{RemoteEvidence, RemoteEvidenceSource, RemoteTrackMetadata};
 pub use review::*;
 pub use scan::{DoctorScanCompletion, LibraryDoctor};
-pub use store::{reviewed_scan_id, set_reviewed_scan, stale_flags, written_pairs};
+pub use store::{reviewed_scan_id, set_reviewed_scan, stale_flags};
 pub use types::*;
 pub use write_slot::{TagWriteSlotOwner, TagWriteSlotStatus};
 pub use write_types::*;
@@ -48,5 +50,7 @@ mod snapshot_refresh_tests;
 mod tag_write_slot_tests;
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod undo_tests;
 #[cfg(test)]
 mod write_tests;

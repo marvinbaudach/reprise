@@ -1,5 +1,7 @@
 mod active_content_focus;
 pub(in crate::ui) mod content_stack;
+#[cfg(test)]
+mod doctor_undo_window_tests;
 pub(in crate::ui) mod focus_evidence;
 pub(in crate::ui) mod library_chrome;
 pub(in crate::ui) mod library_chrome_css;

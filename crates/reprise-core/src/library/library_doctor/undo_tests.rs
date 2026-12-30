@@ -1,0 +1,331 @@
+//! What an Undo leaves behind: the fixes it took back are open findings again,
+//! and whatever it did not take back still counts as applied.
+
+use std::path::{Path, PathBuf};
+
+use lofty::prelude::*;
+
+use super::remote::{RemoteProviderError, RemoteResolution, RemoteResolver};
+use super::*;
+use crate::db::Db;
+use crate::fingerprint::FingerprintBackend;
+
+const PADDED_ARTIST: &str = " Artist ";
+const RECORDING_MBID: &str = "123e4567-e89b-12d3-a456-426614174000";
+const FILLED_TITLE: &str = "Filled";
+
+fn fixture(dir: &Path, name: &str, title: &str, artist: &str) -> PathBuf {
+    let source = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/sine.flac");
+    let path = dir.join(name);
+    std::fs::copy(source, &path).unwrap();
+    write_tags(&path, title, artist, "Rock");
+    path
+}
+
+fn write_tags(path: &Path, title: &str, artist: &str, genre: &str) {
+    let mut tagged = lofty::read_from_path(path).unwrap();
+    let tag = tagged.primary_tag_mut().unwrap();
+    tag.set_title(title.to_owned());
+    tag.set_artist(artist.to_owned());
+    tag.set_album("Album".into());
+    tag.insert_text(lofty::tag::ItemKey::AlbumArtist, artist.trim().to_owned());
+    tag.set_genre(genre.to_owned());
+    tagged
+        .primary_tag()
+        .unwrap()
+        .save_to_path(path, lofty::config::WriteOptions::default())
+        .unwrap();
+}
+
+fn scan_library(db: &Db, resolver: Option<&mut dyn RemoteResolver>) -> DoctorScan {
+    let request = DoctorScanRequest {
+        scope: DoctorScopeRequest::WholeLibrary,
+        options: DoctorScanOptions {
+            remote_enabled: resolver.is_some(),
+        },
+    };
+    let mut offline = remote::ProviderRemoteResolver::new(remote::NoNetworkProvider);
+    let outcome = match resolver {
+        Some(resolver) => {
+            LibraryDoctor::new(db)
+                .scan_with_resolver(&request, None, resolver, &mut |_| ScanControl::Continue)
+        }
+        None => {
+            LibraryDoctor::new(db)
+                .scan_with_resolver(&request, None, &mut offline, &mut |_| ScanControl::Continue)
+        }
+    }
+    .unwrap();
+    let DoctorScanOutcome::Completed(scan) = outcome else {
+        panic!("scan must complete")
+    };
+    scan
+}
+
+fn reload(db: &Db) -> DoctorScan {
+    LibraryDoctor::new(db)
+        .last_complete_scan()
+        .unwrap()
+        .unwrap()
+}
+
+fn auto_apply(db: &Db, scan: &DoctorScan) -> DoctorWriteReport {
+    LibraryDoctor::new(db)
+        .apply_auto_tier(scan, |_| DoctorWriteControl::Continue)
+        .unwrap()
+        .unwrap()
+}
+
+fn undo(db: &Db) -> DoctorCleanupReport {
+    LibraryDoctor::new(db)
+        .revert_last_cleanup(|_| DoctorWriteControl::Continue)
+        .unwrap()
+        .expect("there is a cleanup to revert")
+}
+
+fn session(scan: &DoctorScan, filter: DoctorReviewFilter) -> DoctorReviewSession {
+    DoctorReviewSession::from_scan(scan.clone(), filter)
+}
+
+/// Summary, review session and sidebar badge have to name the same number, and
+/// nothing undone may sit in the tier that writes without asking.
+fn assert_open_findings(db: &Db, scan: &DoctorScan, expected: usize) {
+    let summary = scan_summary(scan, scan.options.remote_enabled);
+    assert_eq!(summary.review_changes, expected, "summary");
+    assert_eq!(
+        session(scan, DoctorReviewFilter::NeedsReview).rows().len(),
+        expected,
+        "review session"
+    );
+    assert_eq!(
+        crate::queries::count_pending_doctor_findings(db).unwrap(),
+        u32::try_from(expected).unwrap(),
+        "sidebar badge"
+    );
+}
+
+/// Offers one quiet change (a recording ID) and one the user has to confirm (a
+/// title for an untitled file).
+#[derive(Default)]
+struct TwoTierResolver;
+
+impl RemoteResolver for TwoTierResolver {
+    fn resolve_track(
+        &mut self,
+        _: &RemoteTrackMetadata,
+        _: &Path,
+        _: Option<&dyn FingerprintBackend>,
+        _: Option<&remote::AlbumMatch>,
+        _: &mut dyn FnMut() -> ScanControl,
+    ) -> Result<RemoteResolution, RemoteProviderError> {
+        let proposal = |field, proposed: &str, problem_class| DoctorProposal {
+            track_id: 0,
+            field,
+            current: DoctorValue::Empty,
+            proposed: DoctorValue::Text(proposed.into()),
+            source: ProposalSource::MusicBrainz,
+            confidence: 91,
+            preselected: false,
+            reverted: false,
+            never_preselect: false,
+            problem_class,
+            resolved_release_mbid: None,
+            evidence: Vec::new(),
+            local_fallback: None,
+        };
+        Ok(RemoteResolution {
+            proposals: vec![
+                proposal(
+                    DoctorField::RecordingMbid,
+                    RECORDING_MBID,
+                    ProblemClass::MissingRecordingMbid,
+                ),
+                proposal(
+                    DoctorField::Title,
+                    FILLED_TITLE,
+                    ProblemClass::CasingWhitespace,
+                ),
+            ],
+            groups: Vec::new(),
+        })
+    }
+}
+
+/// An untitled file whose quiet and reviewed changes are both on disk.
+fn written_in_both_tiers() -> (tempfile::TempDir, Db, DoctorScan) {
+    let dir = tempfile::tempdir().unwrap();
+    fixture(dir.path(), "both.flac", "", "Artist");
+    let db = Db::open_in_memory().unwrap();
+    crate::online_sources::set_enabled(&db, true).unwrap();
+    crate::library::scanner::scan_folder(&db, dir.path()).unwrap();
+    let scan = scan_library(&db, Some(&mut TwoTierResolver));
+    assert_eq!(auto_apply(&db, &scan).updated_tracks, 1);
+    let review = session(&scan, DoctorReviewFilter::NeedsReview);
+    let report = LibraryDoctor::new(&db)
+        .apply_review_plan(&review.freeze_plan(), |_| DoctorWriteControl::Continue)
+        .unwrap();
+    assert_eq!(report.updated_tracks, 1);
+    (dir, db, scan)
+}
+
+#[test]
+fn doc_8b_undo_reopens_quiet_and_reviewed_writes_of_one_track_for_review() {
+    let (_dir, db, scan) = written_in_both_tiers();
+
+    assert_eq!(undo(&db).reverted_tracks, 2, "one per job");
+    let reopened = reload(&db);
+
+    assert_open_findings(&db, &reopened, 2);
+    assert!(session(&reopened, DoctorReviewFilter::AutoApply)
+        .rows()
+        .is_empty());
+    assert_eq!(scan_summary(&reopened, true).auto_applied_changes, 0);
+    assert!(LibraryDoctor::new(&db)
+        .fields_still_applied(scan.id)
+        .unwrap()
+        .is_empty());
+    assert!(!LibraryDoctor::new(&db).cleanup_available().unwrap());
+}
+
+/// `DOC-9b`: the Doctor's own write refreshes the snapshot, an Undo included.
+#[test]
+fn doc_9b_an_undo_returns_the_snapshot_to_what_the_scan_read() {
+    let (_dir, db, scan) = written_in_both_tiers();
+
+    undo(&db);
+    let reopened = reload(&db);
+
+    assert_eq!(reopened.tracks[0].tags.as_ref().unwrap().title, "");
+    assert_eq!(reopened.tracks[0].tags, scan.tracks[0].tags);
+    assert!(!reopened.tracks[0].stale);
+}
+
+/// The next scan treats an undone fix like any other finding, also when it
+/// reuses the previous scan's reading and remote answer.
+#[test]
+fn doc_8b_the_next_scan_classes_an_undone_fix_as_before_the_undo() {
+    let (_dir, db, scan) = written_in_both_tiers();
+    undo(&db);
+
+    let next = scan_library(&db, Some(&mut TwoTierResolver));
+
+    assert!(next.proposals.iter().all(|proposal| !proposal.reverted));
+    assert_eq!(
+        session(&next, DoctorReviewFilter::AutoApply).rows().len(),
+        session(&scan, DoctorReviewFilter::AutoApply).rows().len(),
+    );
+    assert_open_findings(
+        &db,
+        &next,
+        session(&scan, DoctorReviewFilter::NeedsReview).rows().len(),
+    );
+}
+
+#[test]
+fn doc_8a_a_cancelled_undo_keeps_the_rest_applied_and_reopens_the_undone_part() {
+    let dir = tempfile::tempdir().unwrap();
+    fixture(dir.path(), "first.flac", "First", PADDED_ARTIST);
+    fixture(dir.path(), "second.flac", "Second", PADDED_ARTIST);
+    let db = Db::open_in_memory().unwrap();
+    crate::library::scanner::scan_folder(&db, dir.path()).unwrap();
+    let scan = scan_library(&db, None);
+    let applied = auto_apply(&db, &scan).rows.len();
+
+    let report = LibraryDoctor::new(&db)
+        .revert_last_cleanup(|progress| {
+            if progress.completed_tracks == 0 {
+                DoctorWriteControl::Continue
+            } else {
+                DoctorWriteControl::Cancel
+            }
+        })
+        .unwrap()
+        .unwrap();
+    assert!(report.cancelled);
+    assert_eq!(report.reverted_tracks, 1);
+    let undone = report.reports[0]
+        .rows
+        .iter()
+        .filter(|row| row.state == DoctorWriteRowState::Reverted)
+        .count();
+    let remaining = applied - undone;
+    assert!(undone > 0 && remaining > 0);
+
+    let reopened = reload(&db);
+
+    assert_open_findings(&db, &reopened, undone);
+    assert_eq!(
+        LibraryDoctor::new(&db)
+            .fields_still_applied(scan.id)
+            .unwrap()
+            .len(),
+        remaining
+    );
+}
+
+#[test]
+fn doc_8a_an_undo_brings_an_acknowledged_scan_back_to_the_badge() {
+    let dir = tempfile::tempdir().unwrap();
+    fixture(dir.path(), "done.flac", "Track", PADDED_ARTIST);
+    let db = Db::open_in_memory().unwrap();
+    crate::library::scanner::scan_folder(&db, dir.path()).unwrap();
+    let scan = scan_library(&db, None);
+    auto_apply(&db, &scan);
+    LibraryDoctor::new(&db).set_reviewed_scan(scan.id).unwrap();
+
+    undo(&db);
+
+    assert_eq!(LibraryDoctor::new(&db).reviewed_scan_id().unwrap(), None);
+    assert_open_findings(&db, &reload(&db), scan.proposals.len());
+}
+
+/// An Undo refreshes the snapshot only over a file that still matched it. One
+/// somebody else changed in between stays excluded until the next scan.
+#[test]
+fn doc_9b_an_undo_does_not_adopt_a_file_somebody_else_changed() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = fixture(dir.path(), "external.flac", "Track", PADDED_ARTIST);
+    let db = Db::open_in_memory().unwrap();
+    crate::library::scanner::scan_folder(&db, dir.path()).unwrap();
+    let scan = scan_library(&db, None);
+    auto_apply(&db, &scan);
+    write_tags(&path, "Track", "Artist", "Somebody else's genre");
+    std::fs::File::options()
+        .write(true)
+        .open(&path)
+        .unwrap()
+        .set_modified(std::time::SystemTime::now() + std::time::Duration::from_secs(10))
+        .unwrap();
+    crate::library::scanner::scan_folder(&db, dir.path()).unwrap();
+
+    assert_eq!(undo(&db).reverted_tracks, 1);
+    let reopened = reload(&db);
+
+    assert!(reopened.tracks[0].stale);
+    assert_open_findings(&db, &reopened, 0);
+    assert_eq!(scan_summary(&reopened, false).auto_applied_changes, 0);
+}
+
+/// With online sources off, an undone remote proposal shows as its local
+/// fallback. That fallback was undone with it.
+#[test]
+fn doc_8b_a_local_fallback_of_an_undone_proposal_is_not_quiet_again() {
+    let dir = tempfile::tempdir().unwrap();
+    fixture(dir.path(), "fallback.flac", "Track", PADDED_ARTIST);
+    let db = Db::open_in_memory().unwrap();
+    crate::library::scanner::scan_folder(&db, dir.path()).unwrap();
+    let mut scan = scan_library(&db, None);
+    let proposal = &mut scan.proposals[0];
+    proposal.source = ProposalSource::MusicBrainz;
+    proposal.local_fallback = Some(DoctorLocalFallback::Proposal {
+        proposed: proposal.proposed.clone(),
+        confidence: 100,
+        problem_class: proposal.problem_class,
+    });
+    proposal.reverted = true;
+
+    let summary = scan_summary(&scan, false);
+
+    assert_eq!(summary.auto_applied_changes, 0);
+    assert_eq!(summary.review_changes, 1);
+}

@@ -5,7 +5,8 @@ use gtk4::prelude::*;
 use libadwaita as adw;
 use reprise_core::db::Db;
 use reprise_core::library_doctor::{
-    DoctorScan, DoctorScanPhase, DoctorScanSummary, DoctorWriteReport, DoctorWriteRowState,
+    DoctorField, DoctorScan, DoctorScanPhase, DoctorScanSummary, DoctorWriteReport,
+    DoctorWriteRowState,
 };
 
 use super::progress_card::DoctorJobKind;
@@ -14,7 +15,7 @@ use super::running_page::DoctorRunningPanel;
 use super::start_page::DoctorStartPage;
 use super::summary_cards;
 use super::summary_model::{
-    problem_title, DoctorPageState, LiveCounters, QuietOutcome, SummaryBlocks,
+    problem_title, AppliedBlock, DoctorPageState, LiveCounters, QuietOutcome, SummaryBlocks,
 };
 use crate::ui::strings;
 
@@ -407,6 +408,17 @@ impl LibraryDoctorPage {
         self.settle(QuietOutcome::Reverted);
     }
 
+    /// Like [`Self::mark_reverted`], for an undo that may have left fixes on
+    /// disk: those are still reported, and `Undo` still has them to undo.
+    pub(in crate::ui) fn mark_reverted_keeping(&self, still_applied: &[DoctorField]) {
+        let Some(block) = AppliedBlock::from_fields(still_applied) else {
+            self.mark_reverted();
+            return;
+        };
+        self.undo_available.set(true);
+        self.settle(QuietOutcome::PartlyReverted(block));
+    }
+
     /// A job ended without producing a new result — cancelled, failed to start,
     /// or a revert that is already accounted for. Fall back to whatever the
     /// page legitimately knows.
@@ -436,6 +448,7 @@ impl LibraryDoctorPage {
     pub(in crate::ui) fn quiet_change_count(&self) -> usize {
         match &*self.quiet.borrow() {
             QuietOutcome::Applied(Some(report)) => applied_change_count(report),
+            QuietOutcome::PartlyReverted(still_applied) => still_applied.changes,
             _ => 0,
         }
     }

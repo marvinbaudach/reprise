@@ -2,6 +2,7 @@ use std::collections::{HashMap, HashSet};
 
 use rusqlite::{params, Connection, OptionalExtension};
 
+use super::journal_state::{reverted_pairs, written_pairs};
 use super::{
     DoctorCandidate, DoctorError, DoctorField, DoctorGroupMember, DoctorProposal, DoctorScan,
     DoctorScanOptions, DoctorTrackRef, DoctorTrackSnapshot, DoctorUnresolvedGroup, DoctorValue,
@@ -296,7 +297,7 @@ pub(super) fn refresh_snapshot_after_successful_doctor_write(
             "SELECT j.scan_id FROM tag_write_jobs j
              JOIN tag_write_job_files f ON f.job_id=j.id
              WHERE j.id=?1 AND f.id=?2 AND f.track_id=?3
-               AND j.kind='doctor_apply' AND j.state='running'
+               AND j.kind IN ('doctor_apply', 'doctor_revert') AND j.state='running'
                AND f.state='running'",
             params![job_id, file_id, track_id],
             |row| row.get::<_, Option<i64>>(0),
@@ -481,34 +482,6 @@ fn load_tracks(conn: &Connection, scan_id: i64) -> Result<Vec<DoctorTrackSnapsho
     Ok(tracks)
 }
 
-/// The `(track, field)` pairs this scan's own tag-write job has on disk.
-///
-/// The one place that SQL lives. `queries::doctor` used to carry its own copy,
-/// and the sidebar count and the result page drifted apart as a result. A
-/// revert sets these rows back to `reverted`, so an undone fix leaves this set
-/// and becomes a finding again.
-pub fn written_pairs(
-    conn: &Connection,
-    scan_id: i64,
-) -> Result<HashSet<(i64, DoctorField)>, rusqlite::Error> {
-    let mut statement = conn.prepare(
-        "SELECT f.track_id, v.field FROM tag_write_journal v \
-         JOIN tag_write_job_files f ON v.file_id = f.id \
-         JOIN tag_write_jobs j ON j.id = f.job_id \
-         WHERE j.scan_id = ?1 AND j.kind = 'doctor_apply' AND v.outcome = 'applied'",
-    )?;
-    let pairs = statement
-        .query_map([scan_id], |row| {
-            let raw_field = row.get::<_, String>(1)?;
-            let field = DoctorField::parse(&raw_field).ok_or_else(|| {
-                rusqlite::Error::InvalidColumnType(1, raw_field, rusqlite::types::Type::Text)
-            })?;
-            Ok((row.get::<_, i64>(0)?, field))
-        })?
-        .collect::<Result<HashSet<_>, _>>()?;
-    Ok(pairs)
-}
-
 /// Per snapshotted track: does it still look the way the scan read it?
 ///
 /// Compared with the same `DoctorTrackRef` equality `load_tracks` uses, so
@@ -608,6 +581,7 @@ fn load_proposals(conn: &Connection, scan_id: i64) -> Result<Vec<DoctorProposal>
                 source,
                 confidence: row.get(5)?,
                 preselected: row.get(6)?,
+                reverted: false,
                 never_preselect: row.get(7)?,
                 problem_class,
                 resolved_release_mbid: row.get(9)?,
@@ -639,9 +613,14 @@ fn load_proposals(conn: &Connection, scan_id: i64) -> Result<Vec<DoctorProposal>
     // mtime and a moved mtime reads as "changed under us", i.e. as stale, and
     // stale rows fall out of the quiet tier into review.
     let written = written_pairs(conn, scan_id)?;
+    let reverted = reverted_pairs(conn, scan_id)?;
     Ok(proposals
         .into_iter()
         .filter(|proposal| !written.contains(&(proposal.track_id, proposal.field)))
+        .map(|proposal| DoctorProposal {
+            reverted: reverted.contains(&(proposal.track_id, proposal.field)),
+            ..proposal
+        })
         .collect())
 }
 
@@ -730,6 +709,7 @@ mod tests {
             source: ProposalSource::MusicBrainz,
             confidence: 49,
             preselected: false,
+            reverted: false,
             never_preselect: true,
             problem_class: ProblemClass::CasingWhitespace,
             resolved_release_mbid: None,
@@ -767,6 +747,7 @@ mod tests {
             source: ProposalSource::MusicBrainz,
             confidence: 88,
             preselected: false,
+            reverted: false,
             never_preselect: false,
             problem_class: ProblemClass::CasingWhitespace,
             resolved_release_mbid: Some("123e4567-e89b-12d3-a456-426614174001".into()),
