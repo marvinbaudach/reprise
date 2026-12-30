@@ -8,6 +8,8 @@ use std::time::Instant;
 use reprise_core::db::Db;
 use reprise_core::podcasts;
 
+use super::podcasts_refresh_failures::RefreshFailures;
+
 #[path = "podcasts_lanes.rs"]
 mod lanes;
 use lanes::{lane_for, spawn_lane, LaneExecutor, PodcastsLane};
@@ -132,6 +134,8 @@ pub(in crate::ui) struct PodcastsRuntime {
     downloads: async_channel::Sender<QueuedRequest>,
     subscribers: RefCell<Vec<OnEnabled>>,
     fill_request: Cell<FillRequestState>,
+    /// What the source pages announce as failed to refresh.
+    pub(super) failures: RefreshFailures,
 }
 
 fn any_source_dispatchable(conn: &Db) -> bool {
@@ -161,6 +165,7 @@ impl PodcastsRuntime {
             downloads: spawn_lane(PodcastsLane::Downloads, database_path, executor),
             subscribers: RefCell::new(Vec::new()),
             fill_request: Cell::new(FillRequestState::default()),
+            failures: RefreshFailures::default(),
         })
     }
 
@@ -172,6 +177,7 @@ impl PodcastsRuntime {
             downloads: spawn_lane(PodcastsLane::Downloads, None, executor),
             subscribers: RefCell::new(Vec::new()),
             fill_request: Cell::new(FillRequestState::default()),
+            failures: RefreshFailures::default(),
         })
     }
 

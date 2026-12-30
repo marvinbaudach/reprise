@@ -7049,7 +7049,10 @@ means deterministic and high-confidence, never „without review".
   are neither claimed nor activated by the link. A row without an unambiguous
   album target exposes its cover as an image, with none of the link affordance
   or activation. Rebinding or unbinding a recycled cell clears the previous
-  target. The unchanged context-menu route continues to follow CTX-4.
+  target. The unchanged context-menu route continues to follow CTX-4. *Amended 2026-12-30: without
+  a target the cover takes no part in the click at all, so a double-click on it
+  plays the row (PLAY-2).* *Tests:*
+  `play_2_double_clicking_the_cover_of_a_track_without_an_album_plays_it`.
 
 - **BROWSE-14** [active] [core] — **Revealing a track removes restrictions,
   not context.** `RevealTrack` keeps the origin's collection and sorting while
@@ -7320,7 +7323,16 @@ available. The player plays only finished files.
   activation of this offer switches to the compact view via the same
   path as Ctrl+M; Reprise never switches on its own. If no player is
   available or the compact view is already active, the offer does not
-  appear.
+  appear. *Amended 2026-12-30: "so small" means a window at most 680 px
+  wide or at most 580 px high, read from the window's actual size once it has
+  one, whether it opened small or was shrunk later. It is deliberately not a
+  window breakpoint, of which only one applies at a time.* *Tests:*
+  `mini_5_a_small_library_window_offers_compact_mode`,
+  `mini_5_shrinking_a_library_window_offers_compact_mode`,
+  `mini_5_a_wide_short_library_window_offers_compact_mode`,
+  `mini_5_no_offer_appears_while_compact_mode_is_active`,
+  `mini_5_shrinking_a_second_time_offers_nothing_again`,
+  `mini_5_both_offer_thresholds_are_reachable_above_the_window_minimum`.
 - **MINI-6** [active] [gtk] — **A file-open cold start goes straight to
   the song.** When a desktop audio-file association starts Reprise and
   at least one requested file is a playable library track, the first
@@ -7615,6 +7627,17 @@ listening statistics.
   channel with the name the source is added under: its channel name, else the
   listing's title, and the URL only when yt-dlp sends neither
   (`src_5_channel_preview_carries_the_name_the_added_source_will_get`).*
+  *Amended 2026-12-30: a refresh failure is announced only on the
+  page of its source's kind, whichever page or scheduled pass ran the refresh
+  and also when that page is built afterwards. A switched-off source announces
+  no failure.* *Tests:*
+  `pod_19_the_podcasts_page_does_not_announce_youtube_failures`,
+  `pod_19_the_youtube_page_announces_a_failure_from_the_scheduled_pass`,
+  `pod_19_a_youtube_page_built_after_the_scheduled_pass_announces_its_failures`,
+  `src_5_a_switched_off_youtube_source_announces_no_failure`,
+  `src_5_a_switched_off_kind_records_nothing`,
+  `src_5_switching_a_source_off_drops_what_it_had_failed_with`,
+  `src_5_a_page_built_after_its_source_was_switched_off_announces_nothing`.
 - **SRC-3a** [active] [gtk] — Every source has exactly one add dialog with
   exactly one input field for search terms or a URL. Search yields results with
   row actions; a recognized URL **of the dialog's own source** leads through
@@ -8325,7 +8348,28 @@ listening statistics.
   banner keeps its copy, actions, Details toggle and labelled close control in
   one compact summary row; only the technical Details expand below it. Closing
   the banner clears the current failure notice without claiming that a refresh
-  succeeded, and a later provider failure may appear as a new notice.
+  succeeded, and a later provider failure may appear as a new notice. *Amended
+  2026-12-30: a failure is kept per subscription. It is removed only when a
+  refresh or a single-source sync reaches that source again, the source is
+  unsubscribed, the notice is closed, or, for a failure recorded offline, the
+  connection returns. A refresh
+  that skips the source keeps it, and a superseded refresh still contributes
+  what it learned about failures.* *Tests:*
+  `pod_19_opening_the_page_announces_a_failed_podcast_despite_the_scheduler_pass`,
+  `pod_19_a_scheduled_pass_that_fetches_nothing_keeps_the_announced_failure`,
+  `pod_19_a_due_pass_that_skips_a_removed_feed_keeps_the_announced_failure`,
+  `pod_19_a_closed_failure_returns_only_when_the_source_fails_again`,
+  `pod_19_a_refresh_that_reaches_the_source_again_removes_the_failure`,
+  `pod_19_unsubscribing_the_failed_podcast_removes_its_failure`,
+  `pod_19_a_successful_sync_of_the_failed_source_removes_its_failure`,
+  `pod_19_a_late_failure_of_a_removed_subscription_is_not_recorded`,
+  `pod_19_a_youtube_page_built_offline_says_so_until_the_connection_returns`,
+  `pod_19_an_answer_from_the_source_is_not_blamed_on_the_connection`,
+  `pod_19_reconnecting_recounts_the_failures_that_remain`,
+  `pod_19_a_failure_found_before_the_first_rows_loaded_stays_announced`,
+  `pod_19_a_failure_is_announced_when_the_next_visit_loads_the_first_rows`,
+  `pod_19_only_a_source_reached_again_loses_its_failure`,
+  `pod_19_a_removed_subscription_leaves_no_failure`.
 - **POD-20** [active] [gtk] — The loaded episode carries the shared
   playback marker in every episode surface it appears in, and that marker
   tells running from paused. Activating the loaded row toggles pause and

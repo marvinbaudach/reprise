@@ -695,6 +695,7 @@ crates/reprise-gnome/src/ui/podcasts/podcasts_view_downloads.rs	could not trash 
 crates/reprise-gnome/src/ui/podcasts/podcasts_view_downloads.rs	podcast download failed
 crates/reprise-gnome/src/ui/podcasts/podcasts_view_marker.rs	invariant broken: reveal_outcome accepted a target that is not present
 crates/reprise-gnome/src/ui/podcasts/podcasts_view_requests.rs	could not inspect podcast network permission for a tab-open refresh
+crates/reprise-gnome/src/ui/podcasts/podcasts_view_requests.rs	could not inspect podcast subscriptions after a refresh
 crates/reprise-gnome/src/ui/podcasts/podcasts_view_requests.rs	could not inspect podcast subscriptions for a tab-open refresh
 crates/reprise-gnome/src/ui/podcasts/podcasts_view_requests.rs	podcast download fill-up failed
 crates/reprise-gnome/src/ui/podcasts/podcasts_view_requests.rs	podcast download fill-up finished
