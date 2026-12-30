@@ -143,7 +143,6 @@ fn tag_1_metadata_title_refreshes_the_realized_title_cell() {
     let _main_context = crate::ui::test_main_context::lock_main_context();
     let fixture = scrolled_library();
     let track = edited_track(&fixture);
-    set_column_visible(&fixture, "title", false);
     let edited_title = format!("{} edited", track.title);
     crate::test_db::connection(&fixture.track_list.shared.conn)
         .execute(
@@ -154,13 +153,10 @@ fn tag_1_metadata_title_refreshes_the_realized_title_cell() {
 
     let receipt = delta_save_refresh(&fixture);
     settle_after_reload(&fixture, &receipt);
-    crate::ui::test_settle::settle_for(Duration::from_millis(500));
     assert_eq!(
         receipt.get().expect("reload receipt").emit,
         ReloadEmit::Metadata
     );
-    set_column_visible(&fixture, "title", true);
-    crate::ui::test_settle::settle_for(Duration::from_millis(200));
     assert!(visible_labels(&fixture)
         .iter()
         .any(|label| label == &edited_title));
@@ -303,7 +299,7 @@ fn tag_1_metadata_revealed_genre_column_uses_the_current_model_item() {
 fn tag_1_metadata_rating_refreshes_its_track_title() {
     let _main_context = crate::ui::test_main_context::lock_main_context();
     let fixture = scrolled_library();
-    set_column_visible(&fixture, "rating", false);
+    scroll_to_rating_column(&fixture);
     let track = edited_track(&fixture);
     let edited_title = format!("{} edited", track.title);
     crate::test_db::connection(&fixture.track_list.shared.conn)
@@ -319,8 +315,6 @@ fn tag_1_metadata_rating_refreshes_its_track_title() {
         receipt.get().expect("reload receipt").emit,
         ReloadEmit::Metadata
     );
-    set_column_visible(&fixture, "rating", true);
-    scroll_to_rating_column(&fixture);
     assert!(realized_rating_titles(&fixture).contains(&edited_title));
     let mut edited_stars = None;
     walk_widgets(

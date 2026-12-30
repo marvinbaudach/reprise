@@ -314,8 +314,6 @@ pub struct PlayerController {
     /// separately delivered loaded-track snapshot.
     pub(in crate::ui) now_playing_panel_state_changed:
         RefCell<Option<OnNowPlayingPanelStateChanged>>,
-    /// Refreshes the side panel's independent Up Next model after tag saves.
-    pub(in crate::ui) edited_metadata_saved: RefCell<Option<Rc<dyn Fn()>>>,
     /// Bounded live-spectrum feed for the optional Now Playing visualizer.
     pub(in crate::ui) song_visual_spectrum_changed: RefCell<Option<OnSongVisualSpectrumChanged>>,
     /// The persisted module switch; the external state combines it with the

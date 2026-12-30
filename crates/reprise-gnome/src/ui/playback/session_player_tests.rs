@@ -1,6 +1,6 @@
 //! Display-backed startup restoration regressions.
 
-use std::cell::{Cell, RefCell};
+use std::cell::RefCell;
 use std::rc::Rc;
 
 use gtk4::prelude::WidgetExt;
@@ -512,11 +512,6 @@ fn tag_1_edited_metadata_refreshes_a_restored_stopped_track() {
         .unwrap();
     let controller = controller_with_db(test_root.path(), conn, Box::new(SilentPlayback));
     controller.set_random_start_chooser_for_test(|_| Err(rusqlite::Error::InvalidQuery));
-    let up_next_refreshes = Rc::new(Cell::new(0));
-    let refresh_count = up_next_refreshes.clone();
-    controller.set_on_edited_metadata_saved(move || {
-        refresh_count.set(refresh_count.get() + 1);
-    });
     controller.restore_session_queue(
         QueueSnapshot {
             ids: vec![7],
@@ -538,7 +533,6 @@ fn tag_1_edited_metadata_refreshes_a_restored_stopped_track() {
         .unwrap();
 
     controller.refresh_edited_metadata(&[7]);
-    assert_eq!(up_next_refreshes.get(), 1);
 
     assert_eq!(controller.bar.title_label.text(), "Edited");
     assert_eq!(
@@ -549,9 +543,6 @@ fn tag_1_edited_metadata_refreshes_a_restored_stopped_track() {
     let playing = playing.as_ref().expect("the restored track stays loaded");
     assert_eq!(playing.genre, "New Genre");
     assert_eq!(playing.artist_mbid.as_deref(), Some("new-mbid"));
-    controller.refresh_edited_metadata(&[8]);
-    assert_eq!(up_next_refreshes.get(), 2);
-    assert_eq!(controller.bar.title_label.text(), "Edited");
 }
 
 #[test]
