@@ -21,6 +21,7 @@ import pathlib
 import sys
 import tempfile
 import unittest
+from dataclasses import replace
 
 
 REPO_ROOT = pathlib.Path(__file__).resolve().parents[2]
@@ -408,6 +409,62 @@ class RestartWorkloadTests(unittest.TestCase):
         first = self.explorer._next_workload_action("state", elsewhere)
 
         self.assertEqual((first["kind"], first["target"]["label"]), ("activate", "Music"))
+
+
+class CollapsedSidebarWorkloadTests(unittest.TestCase):
+    """Free exploration may have collapsed the sidebar, which hides every section."""
+
+    def setUp(self) -> None:
+        self.mission = load_mission(EXPLORE_ROOT / "missions" / "first-time-exploration.json")
+        self.open = observe(load(LANDING))
+        self.collapsed = {
+            **self.open,
+            "actionable_labels": [
+                label for label in self.open["actionable_labels"] if label != "Music"
+            ],
+            "elements": [e for e in self.open["elements"] if e["label"] != "Music"],
+        }
+
+    def _labels(self, workload_index: int, *observations: dict) -> list[tuple]:
+        explorer = DeterministicExplorer(self.mission, 11)
+        explorer._workload_index = workload_index
+        actions = [explorer._next_workload_action("state", item) for item in observations]
+        return [(item["kind"], item.get("target", {}).get("label")) for item in actions]
+
+    def test_the_sidebar_is_opened_before_the_section_is_asked_for(self) -> None:
+        elsewhere = copy.deepcopy(self.open)
+        for element in elsewhere["elements"]:
+            element["selected"] = element["selected"] and element["label"] != "Music"
+        for index in (0, 1):  # scroll-sweep, restart
+            with self.subTest(workload=self.mission.workloads[index]["kind"]):
+                self.assertEqual(
+                    self._labels(index, self.collapsed, elsewhere),
+                    [("activate", "Toggle sidebar"), ("activate", "Music")],
+                )
+
+    def test_a_section_already_showing_is_not_activated_after_the_sidebar_opened(self) -> None:
+        self.assertEqual(
+            self._labels(0, self.collapsed, self.open),
+            [("activate", "Toggle sidebar"), ("scroll", None)],
+        )
+
+    def test_the_toggle_is_tried_once_per_workload(self) -> None:
+        self.assertEqual(
+            self._labels(0, self.collapsed, self.collapsed),
+            [("activate", "Toggle sidebar"), ("activate", "Music")],
+        )
+
+    def test_a_hover_sweep_opens_the_sidebar_before_it_counts_its_sections(self) -> None:
+        workload = {"kind": "hover-sweep", "sections": ["Music"], "min_targets_per_section": 1}
+        explorer = DeterministicExplorer(replace(self.mission, workloads=(workload,)), 11)
+
+        first = explorer._next_workload_action("state", self.collapsed)
+        explorer._next_workload_action("state", self.open)
+
+        self.assertEqual(
+            (first["kind"], first["target"]["label"]), ("activate", "Toggle sidebar")
+        )
+        self.assertEqual(explorer._hover_planned_sections, 2)
 
 
 class ActionVocabularyTests(unittest.TestCase):

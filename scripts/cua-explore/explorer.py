@@ -11,6 +11,7 @@ from section_handles import section_handle
 from ui_vocabulary import (
     SEARCH_ENTRY_LABEL,
     SEARCH_TOGGLE_LABEL,
+    SIDEBAR_TOGGLE_LABEL,
     canonical_role,
     hover_strictness,
     invocable_actions,
@@ -62,6 +63,8 @@ class DeterministicExplorer:
         self._pending_status_probe = False
         self._proposal_count = 0
         self._workload_index = 0
+        # The last workload the sidebar was checked for, so it is toggled once at most.
+        self._sidebar_checked_index = -1
         self._workload_queue: list[dict[str, Any]] = []
         self._hover_section_index = 0
         self._hover_pending_section: str | None = None
@@ -216,6 +219,8 @@ class DeterministicExplorer:
         self._drop_vanished_hovers(observation)
         if not self._workload_queue and self._workload_index < len(self.mission.workloads):
             workload = self.mission.workloads[self._workload_index]
+            if self._sidebar_hides_sections(observation, workload):
+                return self._activate(state_id, SIDEBAR_TOGGLE_LABEL)
             kind = workload.get("kind")
             if kind == "scroll-sweep":
                 # Free exploration may have left the list page; Queue and My Stats
@@ -308,6 +313,35 @@ class DeterministicExplorer:
                 "reason": "Bounded deterministic workload coverage is complete",
             }
         return None
+
+    def _sidebar_hides_sections(
+        self, observation: Mapping[str, Any], workload: Mapping[str, Any]
+    ) -> bool:
+        """True once per workload, when none of the sections it opens is on offer.
+
+        Free exploration presses the sidebar toggle like any other button, and a
+        collapsed sidebar takes every section out of the tree.
+        """
+        if self._sidebar_checked_index == self._workload_index:
+            return False
+        self._sidebar_checked_index = self._workload_index
+        kind = workload.get("kind")
+        if kind == "scroll-sweep":
+            sections = [SCROLL_PAGE_LABEL]
+        elif kind == "hover-sweep":
+            sections = [
+                self._handle(workload, str(item)) for item in workload.get("sections", [])
+            ]
+        else:
+            sections = [str(workload["section"])] if workload.get("section") else []
+        offered = observation.get("actionable_labels", [])
+        return (
+            bool(sections)
+            and SIDEBAR_TOGGLE_LABEL in offered
+            and not any(
+                label in offered or self._selected(observation, label) for label in sections
+            )
+        )
 
     @staticmethod
     def _selected(observation: Mapping[str, Any], label: str) -> bool:
