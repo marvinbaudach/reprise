@@ -310,6 +310,7 @@ fn remote_merge_keeps_one_active_row_and_preserves_the_local_fallback() {
             proposed: DoctorValue::Text("Local title".into()),
             confidence: 100,
             problem_class: ProblemClass::CasingWhitespace,
+            reverted: false,
         })
     );
     assert!(!scan.unresolved_groups.iter().any(|group| {

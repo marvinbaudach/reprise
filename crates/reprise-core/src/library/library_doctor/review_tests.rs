@@ -379,6 +379,7 @@ fn doc_7c_review_remote_toggle_removes_selection_and_restores_local_result() {
         proposed: DoctorValue::Text("local-title".into()),
         confidence: 100,
         problem_class: ProblemClass::CasingWhitespace,
+        reverted: false,
     });
     let mut source = scan(vec![remote]);
     source.options.remote_enabled = true;

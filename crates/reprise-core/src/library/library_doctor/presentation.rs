@@ -161,6 +161,7 @@ fn restore_fallback(
             proposed,
             confidence,
             problem_class,
+            reverted: fallback_reverted,
         } => {
             let exists = projected.proposals.iter().any(|proposal| {
                 proposal.track_id == track_id
@@ -176,7 +177,7 @@ fn restore_fallback(
                     source: ProposalSource::Local,
                     confidence: *confidence,
                     preselected: true,
-                    reverted,
+                    reverted: reverted || *fallback_reverted,
                     never_preselect: false,
                     problem_class: *problem_class,
                     resolved_release_mbid: None,
@@ -263,6 +264,7 @@ mod tests {
                         proposed: DoctorValue::Text("old".into()),
                         confidence: 100,
                         problem_class: ProblemClass::CasingWhitespace,
+                        reverted: false,
                     }),
                 },
                 DoctorProposal {

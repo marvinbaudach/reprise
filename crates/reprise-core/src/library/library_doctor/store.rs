@@ -641,6 +641,8 @@ fn load_groups(conn: &Connection, scan_id: i64) -> Result<Vec<DoctorUnresolvedGr
             ))
         })?
         .collect::<Result<Vec<_>, _>>()?;
+    let written = written_pairs(conn, scan_id)?;
+    let reverted_before = reverted_pairs(conn, scan_id)?;
     groups
         .into_iter()
         .map(|(group_id, field_text, group_key, local_fallback_json)| {
@@ -683,14 +685,23 @@ fn load_groups(conn: &Connection, scan_id: i64) -> Result<Vec<DoctorUnresolvedGr
                     })
                 })?
                 .collect::<Result<Vec<_>, _>>()?;
+            let mut local_fallback =
+                serde_json::from_str(&local_fallback_json).map_err(|error| {
+                    DoctorError::InvalidStoredData(format!("local fallback: {error}"))
+                })?;
+            if let Some(super::DoctorLocalFallback::Proposal { reverted, .. }) = &mut local_fallback
+            {
+                *reverted = members.first().is_some_and(|member| {
+                    let pair = (member.track_id, field);
+                    reverted_before.contains(&pair) && !written.contains(&pair)
+                });
+            }
             Ok(DoctorUnresolvedGroup {
                 field,
                 group_key,
                 candidates,
                 members,
-                local_fallback: serde_json::from_str(&local_fallback_json).map_err(|error| {
-                    DoctorError::InvalidStoredData(format!("local fallback: {error}"))
-                })?,
+                local_fallback,
             })
         })
         .collect()

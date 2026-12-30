@@ -326,6 +326,7 @@ fn doc_8b_a_local_fallback_of_an_undone_proposal_is_not_quiet_again() {
         proposed: proposal.proposed.clone(),
         confidence: 100,
         problem_class: proposal.problem_class,
+        reverted: false,
     });
     proposal.reverted = true;
 
@@ -421,4 +422,82 @@ fn doc_8a_a_refused_undo_reports_nothing_as_still_applied() {
         );
         assert!(LibraryDoctor::new(&db).cleanup_available().unwrap());
     }
+}
+
+/// A resolver that answers every track with the same findings.
+#[derive(Default)]
+struct FixedAnswer {
+    proposals: Vec<DoctorProposal>,
+    groups: Vec<DoctorUnresolvedGroup>,
+}
+
+impl RemoteResolver for FixedAnswer {
+    fn resolve_track(
+        &mut self,
+        _: &RemoteTrackMetadata,
+        _: &Path,
+        _: Option<&dyn FingerprintBackend>,
+        _: Option<&remote::AlbumMatch>,
+        _: &mut dyn FnMut() -> ScanControl,
+    ) -> Result<RemoteResolution, RemoteProviderError> {
+        Ok(RemoteResolution {
+            proposals: self.proposals.clone(),
+            groups: self.groups.clone(),
+        })
+    }
+}
+
+fn online_library(dir: &Path) -> Db {
+    let db = Db::open_in_memory().unwrap();
+    crate::online_sources::set_enabled(&db, true).unwrap();
+    crate::library::scanner::scan_folder(&db, dir).unwrap();
+    db
+}
+
+/// With online sources off, an unresolved remote group shows as the local
+/// proposal it displaced. A choice the user undid is not "applied" through it.
+#[test]
+fn doc_8b_an_undone_conflict_choice_is_not_counted_as_applied() {
+    let dir = tempfile::tempdir().unwrap();
+    fixture(dir.path(), "choice.flac", "Track", " Old ");
+    let db = online_library(dir.path());
+    let candidate = |value: &str| DoctorCandidate {
+        value: DoctorValue::Text(value.into()),
+        count: 1,
+        evidence: Vec::new(),
+    };
+    let scan = scan_library(
+        &db,
+        Some(&mut FixedAnswer {
+            groups: vec![DoctorUnresolvedGroup {
+                field: DoctorField::Artist,
+                group_key: "artist".into(),
+                candidates: vec![candidate("One"), candidate("Two")],
+                members: vec![DoctorGroupMember {
+                    track_id: 0,
+                    current: DoctorValue::Text(" Old ".into()),
+                }],
+                local_fallback: None,
+            }],
+            ..FixedAnswer::default()
+        }),
+    );
+    let mut review = session(&scan, DoctorReviewFilter::NeedsReview);
+    let group = review.groups()[0].id;
+    review
+        .choose_candidate(group, &DoctorValue::Text("One".into()))
+        .unwrap();
+    for row in review.rows().iter().map(|row| row.id).collect::<Vec<_>>() {
+        review.set_selected(row, true).unwrap();
+    }
+    let report = LibraryDoctor::new(&db)
+        .apply_review_plan(&review.freeze_plan(), |_| DoctorWriteControl::Continue)
+        .unwrap();
+    assert_eq!(report.updated_tracks, 1);
+
+    undo(&db);
+    let summary = scan_summary(&reload(&db), false);
+
+    assert_eq!(summary.auto_applied_changes, 0);
+    assert_eq!(summary.review_changes, 1);
 }

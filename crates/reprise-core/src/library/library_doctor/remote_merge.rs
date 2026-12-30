@@ -130,6 +130,7 @@ fn take_local_fallback(
             proposed: proposal.proposed,
             confidence: proposal.confidence,
             problem_class: proposal.problem_class,
+            reverted: false,
         }
     });
     let mut manual_fallback = None;

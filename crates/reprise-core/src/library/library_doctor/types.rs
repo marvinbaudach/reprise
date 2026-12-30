@@ -253,6 +253,9 @@ pub enum DoctorLocalFallback {
         proposed: DoctorValue,
         confidence: u8,
         problem_class: ProblemClass,
+        /// Not stored: the journal says whether an Undo took this change back.
+        #[serde(skip)]
+        reverted: bool,
     },
     Manual {
         group_key: String,
