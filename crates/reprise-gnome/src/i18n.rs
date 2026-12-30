@@ -114,8 +114,22 @@ pub fn pgettext(context: &str, message: &str) -> String {
     pgettext_message(context, message)
 }
 
+#[cfg(test)]
+thread_local! {
+    static LAST_PLURAL_COUNT: std::cell::Cell<Option<u32>> = const { std::cell::Cell::new(None) };
+}
+
 pub fn ngettext(singular: &str, plural: &str, count: u32) -> String {
+    #[cfg(test)]
+    LAST_PLURAL_COUNT.set(Some(count));
     ngettext_message(singular, plural, count)
+}
+
+/// The count of this thread's latest [`ngettext`] lookup, cleared by reading it
+/// so that every assertion needs a lookup of its own.
+#[cfg(test)]
+pub fn take_last_plural_count() -> Option<u32> {
+    LAST_PLURAL_COUNT.take()
 }
 
 pub fn npgettext(context: &str, singular: &str, plural: &str, count: u32) -> String {

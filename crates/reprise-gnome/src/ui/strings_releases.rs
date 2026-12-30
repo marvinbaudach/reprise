@@ -56,8 +56,10 @@ pub fn release_count_line_markup(shown: usize, total: usize) -> String {
 }
 
 fn gap_count_line(shown: &str, total: usize) -> String {
-    formatted(
-        N_!("{shown} of {total} gaps"),
+    plural(
+        "{shown} of {total} gap",
+        "{shown} of {total} gaps",
+        total,
         &[("shown", shown), ("total", &total.to_string())],
     )
 }
@@ -72,8 +74,10 @@ pub fn release_total_line(total: usize) -> String {
 }
 
 pub fn show_all_releases(total: usize) -> String {
-    formatted(
-        N_!("Show all {total} gaps"),
+    plural(
+        "Show {total} gap",
+        "Show all {total} gaps",
+        total,
         &[("total", &total.to_string())],
     )
 }
@@ -139,10 +143,14 @@ mod tests {
     #[test]
     fn release_count_line_formats_shown_and_total() {
         assert_eq!(release_count_line(8, 19), "8 of 19 gaps");
+        assert_eq!(release_count_line(0, 1), "0 of 1 gap");
+        assert_eq!(release_count_line(1, 2), "1 of 2 gaps");
+        assert_eq!(release_total_line(1), "1 gap");
     }
 
     #[test]
     fn show_all_releases_formats_count() {
+        assert_eq!(show_all_releases(1), "Show 1 gap");
         assert_eq!(show_all_releases(19), "Show all 19 gaps");
     }
 

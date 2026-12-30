@@ -73,8 +73,10 @@ pub fn concert_count_line_markup(shown: usize, total: usize) -> String {
 }
 
 fn concert_count(shown: &str, total: usize) -> String {
-    formatted(
-        N_!("{shown} of {total} concerts"),
+    plural(
+        "{shown} of {total} concert",
+        "{shown} of {total} concerts",
+        total,
         &[("shown", shown), ("total", &total.to_string())],
     )
 }
@@ -155,8 +157,10 @@ pub(in crate::ui) fn concerts_feed_footer_copy() -> crate::ui::feed_footer::Feed
 }
 
 pub fn show_all_concerts(total: usize) -> String {
-    formatted(
-        N_!("Show all {total} concerts"),
+    plural(
+        "Show {total} concert",
+        "Show all {total} concerts",
+        total,
         &[("total", &total.to_string())],
     )
 }
@@ -197,6 +201,9 @@ mod tests {
     #[test]
     fn concert_count_line_formats_shown_and_total() {
         assert_eq!(concert_count_line(5, 23), "5 of 23 concerts");
+        assert_eq!(concert_count_line(0, 1), "0 of 1 concert");
+        assert_eq!(concert_count_line(1, 2), "1 of 2 concerts");
+        assert_eq!(concert_total_line(1), "1 concert");
     }
 
     #[test]
@@ -209,6 +216,7 @@ mod tests {
 
     #[test]
     fn show_all_concerts_formats_count() {
+        assert_eq!(show_all_concerts(1), "Show 1 concert");
         assert_eq!(show_all_concerts(14), "Show all 14 concerts");
     }
 

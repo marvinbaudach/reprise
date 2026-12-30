@@ -101,8 +101,10 @@ pub fn radio_filtered_count_markup(visible: usize, total: usize) -> String {
 }
 
 fn filtered_station_count(visible: &str, total: usize) -> String {
-    formatted(
-        N_!("{visible} of {total} stations"),
+    plural(
+        "{visible} of {total} station",
+        "{visible} of {total} stations",
+        total,
         &[("visible", visible), ("total", &total.to_string())],
     )
 }
@@ -129,6 +131,8 @@ mod tests {
     fn station_count_uses_singular_and_plural_copy() {
         assert_eq!(radio_station_count(1), "1 station");
         assert_eq!(radio_station_count(12), "12 stations");
+        assert_eq!(radio_filtered_count_markup(0, 1), "<b>0</b> of 1 station");
+        assert_eq!(radio_filtered_count_markup(1, 2), "<b>1</b> of 2 stations");
     }
 
     #[test]

@@ -255,6 +255,16 @@ mod tests {
     use super::*;
 
     #[test]
+    fn missing_counts_select_the_form_by_their_total() {
+        assert_eq!(missing_relink_result(1, 2), "1 of 2 tracks relinked");
+        assert_eq!(missing_relink_result(0, 1), "0 of 1 track relinked");
+        assert_eq!(missing_remove_all(1), "Remove 1 track from library");
+        assert_eq!(missing_remove_all(2), "Remove all 2 from library");
+        assert_eq!(missing_last_relinked(1), "Last scan relinked 1 track");
+        assert_eq!(missing_last_relinked(2), "Last scan relinked 2 tracks");
+    }
+
+    #[test]
     fn missing_removal_bodies_agree_with_their_track_count() {
         assert!(missing_remove_body(1).starts_with(
             "This removes 1 track from the library, including its rating, playlist entries,"

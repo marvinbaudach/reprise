@@ -222,3 +222,31 @@ fn mtp_50_remembered_status_words_every_age() {
         assert_eq!(remembered_status(age), expected);
     }
 }
+
+/// Without a catalog both forms read the same English, so only the recorded
+/// count shows which number selected the form.
+#[test]
+fn mtp_29_count_lines_select_the_form_by_their_own_count() {
+    use crate::i18n::take_last_plural_count;
+
+    for count in [1_u32, 2] {
+        card_to_copy(count as usize);
+        assert_eq!(take_last_plural_count(), Some(count));
+        to_remove(count as usize);
+        assert_eq!(take_last_plural_count(), Some(count));
+        removal_only(count as usize, 1_024);
+        assert_eq!(take_last_plural_count(), Some(count));
+        sync_complete(count);
+        assert_eq!(take_last_plural_count(), Some(count));
+    }
+}
+
+#[test]
+fn device_toasts_name_the_device_and_the_progress() {
+    assert_eq!(device_disconnected("Pixel", None), "Pixel disconnected");
+    assert_eq!(
+        device_disconnected("Pixel", Some((1, 2))),
+        "Pixel disconnected — sync incomplete (1 of 2)"
+    );
+    assert_eq!(sync_complete(1), "Sync complete · 1 copied");
+}
