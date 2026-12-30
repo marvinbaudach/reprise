@@ -6810,12 +6810,16 @@ means deterministic and high-confidence, never „without review".
   wording must not be restored.*
   *Amended 2026-12-30: an Undo is a successful Doctor write too: it refreshes
   the scan snapshot of a file that still matched it, so what it reopened has a
-  row. A file somebody else changed stays stale. A review page built before the
-  Undo is discarded.* *Tests:*
+  row. A file somebody else changed stays stale: an Undo counts a file as
+  matching only when its mtime and size on disk are still the ones the stored
+  reading carries, whether or not the library has read the change. A review page
+  built before the Undo is discarded.* *Tests:*
   `doc_9b_a_reloaded_scan_announces_exactly_the_rows_the_review_lists`,
   `doc_9b_after_an_undo_the_summary_announces_exactly_the_rows_the_review_lists`,
   `doc_9b_an_undo_returns_the_snapshot_to_what_the_scan_read`,
   `doc_9b_an_undo_does_not_adopt_a_file_somebody_else_changed`,
+  `doc_9b_an_undo_does_not_adopt_an_edit_the_library_has_not_seen`,
+  `doc_9b_an_undo_refreshes_the_snapshot_of_an_untouched_file`,
   `doc_9b_after_an_undo_the_window_offers_the_reopened_fix_for_review`.
 
 - **DOC-9d** [active] [gtk] — **An active filter limits everything.** Apply

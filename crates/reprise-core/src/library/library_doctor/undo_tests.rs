@@ -37,6 +37,16 @@ fn write_tags(path: &Path, title: &str, artist: &str, genre: &str) {
         .unwrap();
 }
 
+/// Moves the mtime on, as an edit made any later second would.
+fn touch_later(path: &Path) {
+    std::fs::File::options()
+        .write(true)
+        .open(path)
+        .unwrap()
+        .set_modified(std::time::SystemTime::now() + std::time::Duration::from_secs(10))
+        .unwrap();
+}
+
 fn scan_library(db: &Db, resolver: Option<&mut dyn RemoteResolver>) -> DoctorScan {
     let request = DoctorScanRequest {
         scope: DoctorScopeRequest::WholeLibrary,
@@ -290,12 +300,7 @@ fn doc_9b_an_undo_does_not_adopt_a_file_somebody_else_changed() {
     let scan = scan_library(&db, None);
     auto_apply(&db, &scan);
     write_tags(&path, "Track", "Artist", "Somebody else's genre");
-    std::fs::File::options()
-        .write(true)
-        .open(&path)
-        .unwrap()
-        .set_modified(std::time::SystemTime::now() + std::time::Duration::from_secs(10))
-        .unwrap();
+    touch_later(&path);
     crate::library::scanner::scan_folder(&db, dir.path()).unwrap();
 
     assert_eq!(undo(&db).reverted_tracks, 1);
@@ -328,4 +333,65 @@ fn doc_8b_a_local_fallback_of_an_undone_proposal_is_not_quiet_again() {
 
     assert_eq!(summary.auto_applied_changes, 0);
     assert_eq!(summary.review_changes, 1);
+}
+
+/// A library of one file the quiet tier has written: the title is trimmed and
+/// the missing album artist filled from the artist.
+fn filled_album_artist() -> (tempfile::TempDir, Db, PathBuf) {
+    let dir = tempfile::tempdir().unwrap();
+    let path = fixture(dir.path(), "filled.flac", " Track ", "Old");
+    let mut tagged = lofty::read_from_path(&path).unwrap();
+    let tag = tagged.primary_tag_mut().unwrap();
+    tag.remove_key(lofty::tag::ItemKey::AlbumArtist);
+    tagged
+        .primary_tag()
+        .unwrap()
+        .save_to_path(&path, lofty::config::WriteOptions::default())
+        .unwrap();
+    let db = Db::open_in_memory().unwrap();
+    crate::library::scanner::scan_folder(&db, dir.path()).unwrap();
+    auto_apply(&db, &scan_library(&db, None));
+    (dir, db, path)
+}
+
+/// Another tagger changed the artist and the library has not read it yet. An
+/// Undo that adopted the file would leave the next scan working from the old
+/// artist, and its quiet tier would write that into the album artist.
+#[test]
+fn doc_9b_an_undo_does_not_adopt_an_edit_the_library_has_not_seen() {
+    let (dir, db, path) = filled_album_artist();
+    write_tags(&path, "Track", "New", "Rock");
+    let mut tagged = lofty::read_from_path(&path).unwrap();
+    let tag = tagged.primary_tag_mut().unwrap();
+    tag.insert_text(lofty::tag::ItemKey::AlbumArtist, "Old".into());
+    tagged
+        .primary_tag()
+        .unwrap()
+        .save_to_path(&path, lofty::config::WriteOptions::default())
+        .unwrap();
+    touch_later(&path);
+
+    undo(&db);
+    let adopted = !reload(&db).tracks[0].stale;
+    crate::library::scanner::scan_folder(&db, dir.path()).unwrap();
+    auto_apply(&db, &scan_library(&db, None));
+
+    let tags = crate::library::tag_edit::read_editable_tags(&path).unwrap();
+    assert_eq!(tags.artist, "New");
+    assert_eq!(tags.album_artist, "New");
+    assert!(!adopted, "the Undo leaves the edited file stale");
+}
+
+/// The same library without the other tagger: the Undo's own write is not a
+/// foreign edit.
+#[test]
+fn doc_9b_an_undo_refreshes_the_snapshot_of_an_untouched_file() {
+    let (_dir, db, _path) = filled_album_artist();
+
+    undo(&db);
+    let reopened = reload(&db);
+
+    assert!(!reopened.tracks[0].stale);
+    assert_eq!(reopened.tracks[0].tags.as_ref().unwrap().album_artist, "");
+    assert_open_findings(&db, &reopened, 2);
 }

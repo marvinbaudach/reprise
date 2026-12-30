@@ -356,16 +356,17 @@ pub(super) fn refresh_snapshot_after_successful_doctor_write(
 }
 
 /// Compare this job's snapshot row with the current `tracks` row immediately
-/// before its per-file write.
+/// before its per-file write, and return the mtime and size the snapshot holds
+/// if the two agree.
 ///
 /// This deliberately reuses the same `DoctorTrackRef` equality as
 /// [`stale_flags`].
-pub(super) fn doctor_snapshot_matches_current_track(
+pub(super) fn current_snapshot_stamp(
     conn: &Connection,
     job_id: i64,
     file_id: i64,
     track_id: i64,
-) -> Result<bool, DoctorError> {
+) -> Result<Option<(i64, i64)>, DoctorError> {
     let references = conn
         .query_row(
             &format!(
@@ -405,7 +406,8 @@ pub(super) fn doctor_snapshot_matches_current_track(
         )
         .optional()?;
     Ok(references
-        .is_some_and(|(snapshot, current)| !track_ref_is_stale(&snapshot, current.as_ref())))
+        .filter(|(snapshot, current)| !track_ref_is_stale(snapshot, current.as_ref()))
+        .map(|(snapshot, _)| (snapshot.file_mtime, snapshot.file_size)))
 }
 
 pub fn set_reviewed_scan(conn: &Connection, scan_id: i64) -> Result<(), DoctorError> {
