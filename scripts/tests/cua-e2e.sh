@@ -492,167 +492,8 @@ if assert_snapshot_absent "$tmp_root/tree-only-status.json" "No results" 2>/dev/
   exit 1
 fi
 
-cat >"$tmp_root/bin/cua-driver" <<'FAKE'
-#!/usr/bin/env bash
-set -euo pipefail
-
-tool=$1
-payload=${2:-'{}'}
-if [[ ${3:-} != --socket || ${4:-} != "$CUA_DRIVER_SOCKET" ]]; then
-  echo "CUA calls must target the private daemon socket" >&2
-  exit 2
-fi
-printf '%s\t%s\n' "$tool" "$payload" >>"$CUA_E2E_CALL_LOG"
-
-# An element_index only means something against the snapshot that produced it,
-# so every indexed action must quote that snapshot's id -- the most recent one,
-# because the helpers snapshot immediately before they act.
-assert_index_quotes_current_snapshot() {
-  local expected="snapshot-$(<"$CUA_E2E_SNAPSHOT_COUNT")"
-  if ! jq -e --arg id "$expected" '.snapshot_id == $id' <<<"$payload" >/dev/null; then
-    echo "indexed $tool did not quote $expected: $payload" >&2
-    exit 2
-  fi
-}
-
-case "$tool" in
-  get_window_state)
-    screenshot_path=$(jq -r '.screenshot_out_file' <<<"$payload")
-    printf 'fake screenshot\n' >"$screenshot_path"
-    count=0
-    if [[ -f "$CUA_E2E_SNAPSHOT_COUNT" ]]; then
-      count=$(<"$CUA_E2E_SNAPSHOT_COUNT")
-    fi
-    count=$((count + 1))
-    printf '%s' "$count" >"$CUA_E2E_SNAPSHOT_COUNT"
-    # cua-driver >= 0.17 stamps every reply with the id an element_index is
-    # only valid against. The fake mints one per snapshot so the indexed
-    # actions below can insist on the id of the snapshot that produced them.
-    snapshot_id="snapshot-$count"
-    case "$count" in
-      1)
-        label="Skip for Now"
-        index=2
-        ;;
-      2)
-        label="No music yet"
-        index=3
-        ;;
-      3)
-        label="Show search"
-        index=4
-        ;;
-      4|5)
-        label="Search all fields"
-        index=5
-        ;;
-      6)
-        label="No results"
-        index=6
-        ;;
-      7|8|9|14|15)
-        jq -n --arg snapshot_id "$snapshot_id" --argjson focused "$([[ "$count" == 8 || "$count" == 9 || "$count" == 14 || "$count" == 15 ]] && echo true || echo false)" '{
-          degraded: false,
-          snapshot_id: $snapshot_id,
-          structuredContent: {
-            elements: [
-              {element_index: 9, role: "panel", label: "Library", parent_index: null, depth: 0},
-              {element_index: 10, role: "list item", label: "sine_01", parent_index: 9,
-               depth: 1, focused: $focused,
-               states: (if $focused then ["focused"] else [] end)}
-            ]
-          },
-          tree_markdown: "Library > sine_01"
-        }'
-        exit 0
-        ;;
-      10|11|12|13)
-        jq -n --arg snapshot_id "$snapshot_id" --argjson show_no_results "$([[ "$count" == 12 || "$count" == 13 ]] && echo true || echo false)" '{
-          degraded: false,
-          snapshot_id: $snapshot_id,
-          structuredContent: {
-            elements: ([
-              {element_index: 9, role: "panel", label: "Library", parent_index: null, depth: 0},
-              {element_index: 11, role: "entry", label: "Search all fields", parent_index: 9,
-               depth: 1, focused: true, states: ["focused"]}
-            ] + if $show_no_results then [
-              {element_index: 12, role: "label", label: "No results", parent_index: 9, depth: 1}
-            ] else [] end)
-          },
-          tree_markdown: "Library > Search all fields"
-        }'
-        exit 0
-        ;;
-    esac
-    jq -n --arg label "$label" --arg snapshot_id "$snapshot_id" \
-      --argjson index "$index" '{
-      degraded: false,
-      snapshot_id: $snapshot_id,
-      structuredContent: {
-        elements: [{element_index: $index, role: "button", label: $label,
-          frame: {x: 10, y: 20, w: 100, h: 30}}]
-      },
-      tree_markdown: ("[element_index " + ($index | tostring) + "] " + $label)
-    }'
-    ;;
-  click)
-    if jq -e '.element_index == 2' <<<"$payload" >/dev/null; then
-      assert_index_quotes_current_snapshot
-      jq -n '{effect: "suspected_noop", verified: false,
-        escalation: {recommended: "px", reason: "test fallback"}}'
-    elif jq -e '.element_index == 4' <<<"$payload" >/dev/null; then
-      assert_index_quotes_current_snapshot
-      jq -n '{effect: "confirmed", verified: true}'
-    elif jq -e '.x == 60 and .y == 35' <<<"$payload" >/dev/null; then
-      jq -n '{effect: "unverifiable", verified: false}'
-    else
-      echo "unexpected click payload: $payload" >&2
-      exit 2
-    fi
-    jq -e '.pid == 42 and .window_id == 7' <<<"$payload" >/dev/null
-    ;;
-  type_text)
-    if jq -e '.element_index == 5 and .text == "nomatch"' <<<"$payload" >/dev/null; then
-      assert_index_quotes_current_snapshot
-      jq -n '{effect: "confirmed", verified: true}'
-    elif jq -e '(.element_index | not) and .text == "nomatch"
-      and .delivery_mode == "foreground"' <<<"$payload" >/dev/null; then
-      jq -n '{delivery_mode: "foreground", verified: false}'
-    else
-      echo "unexpected type_text payload: $payload" >&2
-      exit 2
-    fi
-    jq -e '.pid == 42 and .window_id == 7' <<<"$payload" >/dev/null
-    ;;
-  press_key)
-    if jq -e '.element_index == 10 and .key == "enter"' <<<"$payload" >/dev/null; then
-      assert_index_quotes_current_snapshot
-      if jq -e '.delivery_mode == "foreground"' <<<"$payload" >/dev/null; then
-        jq -n '{delivery_mode: "foreground", verified: false}'
-      else
-        jq -n '{code: "background_unavailable",
-          detail: "the remaining XTest/X11 route needs the target window focused",
-          suggestion: "Retry with delivery_mode foreground"}'
-      fi
-    elif jq -e '(.element_index | not) and .key == "escape"' <<<"$payload" >/dev/null; then
-      jq -n '{effect: "confirmed", verified: true}'
-    elif jq -e '(.element_index | not) and .key == "f" and .modifiers == ["ctrl"]
-      and .delivery_mode == "foreground"' <<<"$payload" >/dev/null; then
-      # Recorded from cua-driver 0.88.2 on a private Xvfb.
-      jq -n '{delivery: {mode: "foreground"}, effect: "unverifiable", route: "global_input",
-        summary: "Sent, effect not verified: pressed ctrl+f in window 7 of pid 42, in the foreground."}'
-    else
-      echo "unexpected press_key payload: $payload" >&2
-      exit 2
-    fi
-    jq -e '.pid == 42 and .window_id == 7' <<<"$payload" >/dev/null
-    ;;
-  *)
-    echo "unexpected fake cua-driver tool: $tool" >&2
-    exit 2
-    ;;
-esac
-FAKE
+cp "$repo_root/scripts/tests/fixtures/cua-e2e-fake-driver.sh" \
+  "$tmp_root/bin/cua-driver"
 chmod +x "$tmp_root/bin/cua-driver"
 export CUA_DRIVER_BIN="$tmp_root/bin/cua-driver"
 
@@ -671,7 +512,7 @@ assert_snapshot_contains \
   "$CUA_E2E_OUT_DIR/populated-search-after.json" \
   "No results"
 
-cua_press_key_label 42 7 "sine_01" enter "keyboard-enter"
+cua_press_key_focused 42 7 enter "keyboard-enter"
 track_focused="$CUA_E2E_OUT_DIR/keyboard-enter-after.json"
 assert_focused_label "$track_focused" "sine_01"
 assert_focus_within "$track_focused" "Library"
@@ -749,8 +590,27 @@ if ! assert_focus_evidence_label "$tmp_root/focus-fallback.json" Music; then
   exit 1
 fi
 
-if cua_press_key_label 99 7 "Albums" enter "wrong-pid" 2>/dev/null; then
+if cua_press_key_focused 99 7 enter "wrong-pid" 2>/dev/null; then
   echo "keyboard delivery to the wrong PID must fail" >&2
+  exit 1
+fi
+
+# Activating a row is one call: foreground from the first attempt.
+cua_double_click_label 42 7 "sine_01" "row-activation"
+
+# Recorded from cua-driver 0.88.2: a password entry took the text and reads back
+# as bullets. Any other read-back without the text is a real no-op.
+jq -n '{effect: "suspected_noop", escalation: {reason: "suspected_noop", target: "foreground"},
+  evidence: [{kind: "value_readback",
+    detail: "element [9] reads back \u0027●●\u0027, which does not contain the typed text"}]}' \
+  >"$tmp_root/masked-text.json"
+if ! assert_type_text_landed "$tmp_root/masked-text.json"; then
+  echo "text typed into a password entry must be accepted" >&2
+  exit 1
+fi
+sed 's/●●/●a/' "$tmp_root/masked-text.json" >"$tmp_root/unmasked-text.json"
+if assert_type_text_landed "$tmp_root/unmasked-text.json" 2>/dev/null; then
+  echo "text an ordinary entry did not take must fail closed" >&2
   exit 1
 fi
 
@@ -768,7 +628,6 @@ expected=(
   get_window_state
   get_window_state
   press_key
-  press_key
   get_window_state
   get_window_state
   press_key
@@ -781,6 +640,9 @@ expected=(
   get_window_state
   get_window_state
   press_key
+  get_window_state
+  click
+  get_window_state
 )
 if [[ "${calls[*]}" != "${expected[*]}" ]]; then
   echo "CUA actions must be bracketed by fresh before/after snapshots" >&2
