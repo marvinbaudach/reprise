@@ -63,15 +63,13 @@ pub(in crate::ui) fn register_metadata_cell(
     apply: impl Fn(&Rc<Shared>, &QueueItemMetadata) + 'static,
 ) {
     let rendered_generation = Rc::new(Cell::new(shared.model.metadata_generation()));
-    let rendered_metadata = Rc::new(RefCell::new(Some(initial_metadata)));
+    let rendered_metadata = Rc::new(RefCell::new(Rc::new(initial_metadata)));
     let weak_item = item.downgrade();
     register_cell(shared, item, move |shared| {
         let metadata_generation = shared.model.metadata_generation();
         if metadata_generation == rendered_generation.get() {
             let metadata = rendered_metadata.borrow().clone();
-            if let Some(metadata) = metadata {
-                apply(shared, &metadata);
-            }
+            apply(shared, &metadata);
             return;
         }
         let Some(item) = weak_item.upgrade() else {
@@ -86,7 +84,7 @@ pub(in crate::ui) fn register_metadata_cell(
         };
         render(shared, &metadata);
         apply(shared, &metadata);
-        *rendered_metadata.borrow_mut() = Some(metadata);
+        *rendered_metadata.borrow_mut() = Rc::new(metadata);
         rendered_generation.set(metadata_generation);
     });
 }

@@ -103,6 +103,7 @@ impl PlayerController {
             bass_changed: RefCell::new(Vec::new()),
             now_playing_panel_track_changed: RefCell::new(None),
             now_playing_panel_state_changed: RefCell::new(None),
+            edited_metadata_saved: RefCell::new(None),
             song_visual_spectrum_changed: RefCell::new(None),
             song_visuals_module: Cell::new(false),
             view_refill_ids: RefCell::new(None),

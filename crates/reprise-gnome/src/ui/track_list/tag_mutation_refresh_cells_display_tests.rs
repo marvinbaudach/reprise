@@ -1,6 +1,7 @@
 use super::super::ReloadEmit;
 use super::*;
 use gtk4::glib::translate::IntoGlib;
+use gtk4::subclass::prelude::ObjectSubclassIsExt;
 use std::cell::RefCell;
 use std::rc::Rc;
 
@@ -123,12 +124,26 @@ fn scroll_to_rating_column(fixture: &Fixture) {
     }
 }
 
+fn set_column_visible(fixture: &Fixture, id: &str, visible: bool) {
+    let columns = fixture.track_list.shared.column_view.columns();
+    for index in 0..columns.n_items() {
+        if let Some(column) = columns.item(index).and_downcast::<gtk4::ColumnViewColumn>() {
+            if column.id().as_deref() == Some(id) {
+                column.set_visible(visible);
+                return;
+            }
+        }
+    }
+    panic!("column {id:?} must exist");
+}
+
 #[test]
 #[ignore = "requires a display; run via xvfb-run"]
 fn tag_1_metadata_title_refreshes_the_realized_title_cell() {
     let _main_context = crate::ui::test_main_context::lock_main_context();
     let fixture = scrolled_library();
     let track = edited_track(&fixture);
+    set_column_visible(&fixture, "title", false);
     let edited_title = format!("{} edited", track.title);
     crate::test_db::connection(&fixture.track_list.shared.conn)
         .execute(
@@ -139,10 +154,13 @@ fn tag_1_metadata_title_refreshes_the_realized_title_cell() {
 
     let receipt = delta_save_refresh(&fixture);
     settle_after_reload(&fixture, &receipt);
+    crate::ui::test_settle::settle_for(Duration::from_millis(500));
     assert_eq!(
         receipt.get().expect("reload receipt").emit,
         ReloadEmit::Metadata
     );
+    set_column_visible(&fixture, "title", true);
+    crate::ui::test_settle::settle_for(Duration::from_millis(200));
     assert!(visible_labels(&fixture)
         .iter()
         .any(|label| label == &edited_title));
@@ -158,8 +176,26 @@ fn tag_1_metadata_title_refreshes_the_realized_title_cell() {
 #[ignore = "requires a display; run via xvfb-run"]
 fn tag_1_metadata_cover_refreshes_the_album_link_payload() {
     let _main_context = crate::ui::test_main_context::lock_main_context();
-    let fixture = scrolled_library();
+    let cover_dir = tempfile::tempdir().unwrap();
+    let fixture = scrolled_library_with_anchor_path(Some(cover_dir.path()));
     let track = edited_track(&fixture);
+    let track_path = std::path::Path::new(&track.path);
+    std::fs::write(
+        cover_dir.path().join("cover.png"),
+        [
+            0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48,
+            0x44, 0x52, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01, 0x08, 0x06, 0x00, 0x00,
+            0x00, 0x1f, 0x15, 0xc4, 0x89, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x44, 0x41, 0x54, 0x08,
+            0xd7, 0x63, 0xf8, 0xcf, 0xc0, 0xf0, 0x1f, 0x00, 0x05, 0x00, 0x01, 0xff, 0x72, 0x9c,
+            0x52, 0x67, 0x00, 0x00, 0x00, 0x00, 0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
+        ],
+    )
+    .unwrap();
+    assert!(reprise_core::cover::thumbnail_for_track(
+        track_path,
+        reprise_core::cover::ThumbnailSize::List,
+    )
+    .is_some());
     let album = "Edited Album";
     let album_artist = "Edited Album Artist";
     crate::test_db::connection(&fixture.track_list.shared.conn)
@@ -185,6 +221,50 @@ fn tag_1_metadata_cover_refreshes_the_album_link_payload() {
     let cover = realized_cover_for_title(&fixture, &track.title)
         .expect("the anchor row cover cell must be realized");
     assert!(cover.is_mapped(), "the target cover cell must be mapped");
+    assert_eq!(
+        fixture
+            .track_list
+            .shared
+            .model
+            .track_at(ANCHOR_ROW)
+            .expect("the edited row remains loaded")
+            .path,
+        track.path
+    );
+    for _ in 0..20 {
+        let is_fixture_image = cover
+            .imp()
+            .paintable
+            .borrow()
+            .as_ref()
+            .is_some_and(|paintable| paintable.intrinsic_width() == 1);
+        if is_fixture_image {
+            break;
+        }
+        crate::ui::test_settle::settle_for(Duration::from_millis(100));
+    }
+    let paintable = cover
+        .imp()
+        .paintable
+        .borrow()
+        .clone()
+        .expect("the cover cell has a paintable");
+    assert_eq!(
+        paintable.intrinsic_width(),
+        1,
+        "the metadata refresh loads the fixture image instead of the placeholder"
+    );
+    assert_eq!(
+        crate::ui::test_accessible_label::accessible_label_mismatch(
+            &cover,
+            &crate::ui::strings::formatted(
+                crate::ui::strings::GO_TO_ALBUM_NAMED,
+                &[("album", album)],
+            ),
+        ),
+        None,
+        "the cover exposes its edited album in the accessible label"
+    );
     activate_cover_link(&cover);
     assert_eq!(
         target.borrow().as_ref(),
@@ -195,10 +275,35 @@ fn tag_1_metadata_cover_refreshes_the_album_link_payload() {
 
 #[test]
 #[ignore = "requires a display; run via xvfb-run"]
+fn tag_1_metadata_revealed_genre_column_uses_the_current_model_item() {
+    let _main_context = crate::ui::test_main_context::lock_main_context();
+    let fixture = scrolled_library();
+    let track = edited_track(&fixture);
+    set_column_visible(&fixture, "genre", false);
+    crate::test_db::connection(&fixture.track_list.shared.conn)
+        .execute(
+            "UPDATE tracks SET genre = 'Edited Genre' WHERE id = ?1",
+            [track.id],
+        )
+        .unwrap();
+
+    let receipt = delta_save_refresh(&fixture);
+    settle_after_reload(&fixture, &receipt);
+    set_column_visible(&fixture, "genre", true);
+    crate::ui::test_settle::settle_for(Duration::from_millis(200));
+
+    assert!(visible_labels(&fixture)
+        .iter()
+        .any(|label| label == "Edited Genre"));
+    fixture.window.close();
+}
+
+#[test]
+#[ignore = "requires a display; run via xvfb-run"]
 fn tag_1_metadata_rating_refreshes_its_track_title() {
     let _main_context = crate::ui::test_main_context::lock_main_context();
     let fixture = scrolled_library();
-    scroll_to_rating_column(&fixture);
+    set_column_visible(&fixture, "rating", false);
     let track = edited_track(&fixture);
     let edited_title = format!("{} edited", track.title);
     crate::test_db::connection(&fixture.track_list.shared.conn)
@@ -214,6 +319,38 @@ fn tag_1_metadata_rating_refreshes_its_track_title() {
         receipt.get().expect("reload receipt").emit,
         ReloadEmit::Metadata
     );
+    set_column_visible(&fixture, "rating", true);
+    scroll_to_rating_column(&fixture);
     assert!(realized_rating_titles(&fixture).contains(&edited_title));
+    let mut edited_stars = None;
+    walk_widgets(
+        fixture.track_list.shared.column_view.upcast_ref(),
+        &mut |widget| {
+            if let Some(rating) =
+                widget.downcast_ref::<crate::ui::track_list::rating::RatingWidget>()
+            {
+                let stars = rating.imp().stars.borrow().clone();
+                let filled = stars
+                    .iter()
+                    .filter(|(_, label)| label.text() == "★")
+                    .count();
+                if rating.track_title().as_deref() == Some(edited_title.as_str()) {
+                    edited_stars = Some(filled);
+                    assert_eq!(
+                        crate::ui::test_accessible_label::accessible_label_mismatch(
+                            &stars[0].0,
+                            &crate::ui::strings::rate_track_n_stars(&edited_title, 1),
+                        ),
+                        None
+                    );
+                }
+            }
+        },
+    );
+    assert_eq!(
+        edited_stars,
+        Some(5),
+        "the edited track shows five filled stars"
+    );
     fixture.window.close();
 }

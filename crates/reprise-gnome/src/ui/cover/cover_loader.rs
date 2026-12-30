@@ -69,13 +69,11 @@ enum WhileResolving {
     /// a different track's cover, not a stale version of this one. It must go
     /// at once, before anything is known.
     ShowPlaceholder,
-    /// A now-playing surface shows one track at a time, and the next track is
-    /// usually from the same album. Blanking up front turns a shared-file hit
-    /// into a placeholder flash
-    /// between two identical covers. The placeholder still goes up the moment
-    /// the *local* answer comes back empty — before the network is asked,
-    /// which may take seconds or never answer — so a track without artwork
-    /// never keeps its predecessor's cover on screen.
+    /// Player surfaces show one track at a time, and realized list cells keep
+    /// one row while its metadata is refreshed. Keeping the current image
+    /// avoids a placeholder flash while a replacement resolves. If the local
+    /// answer is empty, the placeholder goes up before any network request, so
+    /// a track without artwork never keeps its predecessor's cover on screen.
     KeepPreviousCover,
 }
 
@@ -382,10 +380,11 @@ impl CoverLoader {
             }
             if cache_path.is_none() {
                 // The local answer is in, and it is empty. Whatever a
-                // now-playing surface still shows belongs to the previous
-                // track and is wrong from here on — so the placeholder goes up
-                // now, ahead of the network question below, which may take
-                // seconds or never answer. A list row is already showing it.
+                // target still shows belongs to the previous track and is
+                // wrong from here on — so the placeholder goes up now, ahead
+                // of the network question below, which may take seconds or
+                // never answer. This covers player surfaces and list cells
+                // being refreshed after a tag save.
                 if while_resolving == WhileResolving::KeepPreviousCover {
                     target.show_placeholder();
                 }

@@ -90,6 +90,24 @@ pub(in crate::ui) fn install(
         |refresh| player.add_on_external_changed(move |_| refresh()),
         refresh.clone() as RefreshCallback,
     );
+    let player_weak = Rc::downgrade(player);
+    let panel_weak = Rc::downgrade(panel);
+    let queue_model_weak = Rc::downgrade(queue_model);
+    let context_window_for_tags = context_window.clone();
+    player.set_on_edited_metadata_saved(move || {
+        let (Some(player), Some(panel), Some(queue_model)) = (
+            player_weak.upgrade(),
+            panel_weak.upgrade(),
+            queue_model_weak.upgrade(),
+        ) else {
+            return;
+        };
+        let snapshot = player.queue_view_model();
+        *queue_model.borrow_mut() = snapshot.clone();
+        if panel.is_up_next_visible() {
+            panel.set_up_next_model(&snapshot, &context_window_for_tags);
+        }
+    });
     panel.set_on_up_next_refresh(move || refresh());
 
     let player_for_jump = Rc::downgrade(player);

@@ -41,6 +41,21 @@ pub(super) const NOW_PLAYING_TITLE_CLASS: &str = playing_marker::PLAYING_TITLE_C
 /// Class on a missing track's title label; set and cleared on every bind.
 const MISSING_TRACK_TITLE_CLASS: &str = "missing-track-title";
 
+pub(super) fn current_metadata(
+    shared: &Shared,
+    item: &gtk4::ListItem,
+) -> Option<QueueItemMetadata> {
+    let position = item.position();
+    if position == gtk4::INVALID_LIST_POSITION {
+        return None;
+    }
+    shared
+        .model
+        .item(position)
+        .and_then(|object| object.downcast::<glib::BoxedAnyObject>().ok())
+        .map(|boxed| boxed.borrow::<QueueItemMetadata>().clone())
+}
+
 /// Adds or removes `class` on `widget` to match `present` (idempotent, so a
 /// recycled cell rebound to a different row always ends in the right state).
 pub(super) fn toggle_class(
@@ -386,14 +401,10 @@ pub(in crate::ui) fn append_column(
             tracing::warn!("track list column bind: list item child is not a Label");
             return;
         };
-        let Some(boxed) = item
-            .item()
-            .and_then(|o| o.downcast::<glib::BoxedAnyObject>().ok())
-        else {
+        let Some(metadata) = current_metadata(&shared_for_bind, item) else {
             tracing::warn!("track list column bind: item is not typed queue metadata");
             return;
         };
-        let metadata = boxed.borrow::<QueueItemMetadata>().clone();
         render_text_cell(
             &label,
             &metadata,
@@ -534,14 +545,10 @@ pub(in crate::ui) fn append_cover_column(
                 tracing::warn!("cover column bind: list item child is not a TrackCover");
                 return;
             };
-            let Some(boxed) = item
-                .item()
-                .and_then(|o| o.downcast::<glib::BoxedAnyObject>().ok())
-            else {
+            let Some(metadata) = current_metadata(&shared, item) else {
                 tracing::warn!("cover column bind: item is not typed queue metadata");
                 return;
             };
-            let metadata = boxed.borrow::<QueueItemMetadata>().clone();
             let key = item.as_ptr() as usize;
             let cell_state = cell_states
                 .borrow_mut()

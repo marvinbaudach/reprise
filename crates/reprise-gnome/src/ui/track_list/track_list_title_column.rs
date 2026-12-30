@@ -7,7 +7,6 @@ use std::cell::RefCell;
 use std::collections::HashMap;
 use std::rc::Rc;
 
-use gtk4::glib;
 use gtk4::prelude::*;
 use reprise_core::queries::QueueItemMetadata;
 
@@ -102,14 +101,11 @@ pub(in crate::ui) fn append_title_column(
             tracing::warn!("title column bind: missing tooltip state");
             return;
         };
-        let Some(boxed) = item
-            .item()
-            .and_then(|object| object.downcast::<glib::BoxedAnyObject>().ok())
+        let Some(metadata) = super::track_list_columns::current_metadata(&shared_for_bind, item)
         else {
             tracing::warn!("title column bind: item is not typed queue metadata");
             return;
         };
-        let metadata = boxed.borrow::<QueueItemMetadata>().clone();
         render_title_cell(&label, &metadata, &missing_tooltip, &shared_for_bind);
         apply_title_marker(&row, &eq, &label, &metadata, &shared_for_bind);
         now_playing_marker::register_metadata_cell(

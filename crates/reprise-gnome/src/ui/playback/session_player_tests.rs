@@ -1,6 +1,6 @@
 //! Display-backed startup restoration regressions.
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 use gtk4::prelude::WidgetExt;
@@ -512,6 +512,11 @@ fn tag_1_edited_metadata_refreshes_a_restored_stopped_track() {
         .unwrap();
     let controller = controller_with_db(test_root.path(), conn, Box::new(SilentPlayback));
     controller.set_random_start_chooser_for_test(|_| Err(rusqlite::Error::InvalidQuery));
+    let up_next_refreshes = Rc::new(Cell::new(0));
+    let refresh_count = up_next_refreshes.clone();
+    controller.set_on_edited_metadata_saved(move || {
+        refresh_count.set(refresh_count.get() + 1);
+    });
     controller.restore_session_queue(
         QueueSnapshot {
             ids: vec![7],
@@ -527,52 +532,26 @@ fn tag_1_edited_metadata_refreshes_a_restored_stopped_track() {
     assert!(controller.current_track.get().is_none());
     crate::test_db::connection(&controller.conn)
         .execute(
-            "UPDATE tracks SET title = 'Edited', artist = 'New Artist', album = 'New Album', album_artist = 'New Album Artist' WHERE id = 7",
+            "UPDATE tracks SET title = 'Edited', artist = 'New Artist', album = 'New Album', album_artist = 'New Album Artist', genre = 'New Genre', artist_mbid = 'new-mbid' WHERE id = 7",
             [],
         )
         .unwrap();
 
     controller.refresh_edited_metadata(&[7]);
+    assert_eq!(up_next_refreshes.get(), 1);
 
     assert_eq!(controller.bar.title_label.text(), "Edited");
     assert_eq!(
         controller.current_album_identity(),
         Some(("New Album".to_owned(), "New Album Artist".to_owned()))
     );
-}
-
-#[test]
-#[ignore = "requires a display; run via xvfb-run"]
-fn tag_1_edited_metadata_ignores_an_unedited_bar_track() {
-    let _main_context = crate::ui::test_main_context::lock_main_context();
-    gtk4::init().unwrap();
-    let test_root = tempfile::tempdir().unwrap();
-    let conn = Rc::new(crate::test_db::open().unwrap());
-    crate::test_db::connection(&conn)
-        .execute(
-            "INSERT INTO tracks (id, path, title, artist, duration_ms, added_at) \
-             VALUES (7, '/music/restored.flac', 'Restored', 'Artist', 120000, 0)",
-            [],
-        )
-        .unwrap();
-    let controller = controller_with_db(test_root.path(), conn, Box::new(SilentPlayback));
-    controller.set_random_start_chooser_for_test(|_| Err(rusqlite::Error::InvalidQuery));
-    controller.restore_session_queue(
-        QueueSnapshot {
-            ids: vec![7],
-            order: vec![0],
-            position: Some(0),
-            repeat: Repeat::Off,
-            shuffled: false,
-        },
-        UpNextQueue::default(),
-        None,
-        Some(super::play_origin::PlayOrigin::library()),
-    );
-
-    controller.refresh_edited_metadata(&[99]);
-
-    assert_eq!(controller.bar.title_label.text(), "Restored");
+    let playing = controller.now_playing.borrow();
+    let playing = playing.as_ref().expect("the restored track stays loaded");
+    assert_eq!(playing.genre, "New Genre");
+    assert_eq!(playing.artist_mbid.as_deref(), Some("new-mbid"));
+    controller.refresh_edited_metadata(&[8]);
+    assert_eq!(up_next_refreshes.get(), 2);
+    assert_eq!(controller.bar.title_label.text(), "Edited");
 }
 
 #[test]
@@ -620,6 +599,9 @@ fn next_discards_the_greeting_and_advances_the_restored_queue() {
     assert_eq!(played_paths.borrow().as_slice(), ["/music/second.flac"]);
     assert_eq!(controller.bar.title_label.text(), "Second");
 }
+
+#[path = "session_player_metadata_tests.rs"]
+mod metadata_tests;
 
 #[test]
 #[ignore = "requires a display; run via xvfb-run"]

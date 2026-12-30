@@ -5,7 +5,6 @@ use std::rc::Rc;
 use gtk4::glib;
 use gtk4::prelude::*;
 use reprise_core::library::stats;
-use reprise_core::queries::QueueItemMetadata;
 use reprise_core::up_next::QueueItem;
 
 use super::now_playing_marker;
@@ -77,14 +76,10 @@ fn bind(obj: &glib::Object, shared: &Rc<Shared>) {
         tracing::warn!("rating column bind: list item child is not a RatingWidget");
         return;
     };
-    let Some(boxed) = item
-        .item()
-        .and_then(|o| o.downcast::<glib::BoxedAnyObject>().ok())
-    else {
+    let Some(metadata) = super::track_list_columns::current_metadata(shared, item) else {
         tracing::warn!("rating column bind: item is not typed queue metadata");
         return;
     };
-    let metadata = boxed.borrow::<QueueItemMetadata>().clone();
     let track = super::queue_item_presentation::track(&metadata);
     let binding_changed = rating_widget.set_bound_track(track.map(|track| track.id));
     rating_widget.set_on_changed(|_| {});
