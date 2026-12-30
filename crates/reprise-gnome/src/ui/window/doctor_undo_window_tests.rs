@@ -192,9 +192,8 @@ fn doc_9a_an_undo_that_fails_half_way_shows_what_it_took_back() {
     crate::test_db::connection(&library.db)
         .execute_batch(
             "CREATE TRIGGER doctor_undo_stops_at_the_second_file
-             BEFORE UPDATE OF outcome ON tag_write_journal
-             WHEN NEW.outcome='reverted' AND EXISTS (
-               SELECT 1 FROM tag_write_job_files WHERE id=NEW.file_id AND position=1)
+             BEFORE UPDATE ON library_doctor_scan_tracks
+             WHEN NEW.position=1
              BEGIN SELECT RAISE(ABORT, 'the second file does not come back'); END",
         )
         .expect("arm the failing revert");
@@ -202,7 +201,12 @@ fn doc_9a_an_undo_that_fails_half_way_shows_what_it_took_back() {
 
     revert_last_cleanup(&window);
 
+    // The second file is back on disk too; only its bookkeeping failed, and
+    // the recovery of the job reads that from the file.
     wait_for_button(&window, "Review 1 change");
-    wait_for_button(&window, "Undo");
+    assert!(
+        button_labelled(window.upcast_ref(), "Undo").is_none(),
+        "both files are back, so nothing is left to undo"
+    );
     window.close();
 }

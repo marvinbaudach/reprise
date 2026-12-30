@@ -238,7 +238,10 @@ impl LibraryDoctorCoordinator {
         self.page.mark_reverted_keeping(&still_applied);
     }
 
-    fn show_failed_revert(&self) {
+    fn show_failed_revert(self: &Rc<Self>) {
+        // The job that failed is still marked as running. Recovering it first
+        // brings the journal in line with what is on disk.
+        self.refresh_tag_write_slot();
         self.show_reverted_result();
         self.sidebar.refresh("Library Doctor revert failed");
     }
