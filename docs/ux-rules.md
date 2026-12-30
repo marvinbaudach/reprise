@@ -6217,7 +6217,13 @@ means deterministic and high-confidence, never „without review".
   `doc_1h_a_written_field_is_remembered_as_the_file_now_reads_it`,
   `doc_1h_an_empty_title_write_is_remembered_as_empty`,
   `doc_1h_an_untitled_file_keeps_an_empty_title_in_the_snapshot`,
-  `doc_1h_a_split_the_doctor_created_is_found_by_the_next_scan`.
+  `doc_1h_a_split_the_doctor_created_is_found_by_the_next_scan`,
+  `doc_1h_an_undone_year_stays_empty_beside_a_second_tag`.
+  *Amended 2026-12-30: an Undo's write refreshes the reading in the same way. It
+  does so only when the file's mtime and size on disk, read just before the
+  write, are still the ones the stored reading carries. An applied year comes
+  from the write journal, like an empty title, because the scanner fills an
+  absent year from another tag.*
   *Amended 2026-10-01: the refresh happens only when the library's current
   `tracks` identity still matches the identity its stored reading carried when
   the write began; see DOC-1i. When an intervening change is already registered
@@ -6620,15 +6626,20 @@ means deterministic and high-confidence, never „without review".
   `doc_8a_auto_tier_write_conflict_does_not_produce_a_pending_count`,
   `doc_8a_done_marks_the_scan_reviewed_and_clears_the_sidebar_entry`,
   `doc_8a_skip_all_marks_the_scan_reviewed`.
-  *Amended 2026-12-30: a fix the user has undone is an open finding of the
-  scan on the page again at once, also after a restart. The result page counts it as a review change, the
-  review session lists it and the badge counts it, and the three agree. An Undo
-  therefore lifts an earlier acknowledgement of the same scan. After a partial
-  or cancelled Undo, what is still on disk stays outside the finding set.*
+  *Amended 2026-12-30: a fix the user has undone is an open finding again at
+  once, also after a restart. The result page, the review session and the badge
+  count it alike, as a review change. An Undo therefore lifts an earlier
+  acknowledgement of the same scan. After a partial or cancelled Undo, what is
+  still on disk stays outside the finding set. A field whose Undo was refused,
+  because the file no longer holds the written value, is not reported as
+  applied. The failure toast of an Undo offers no "Details", having no review
+  page to lead to.*
   *Tests:*
   `doc_8a_an_undone_quiet_finding_is_reviewable_and_can_be_applied_again`,
   `doc_8a_a_cancelled_undo_keeps_the_rest_applied_and_reopens_the_undone_part`,
-  `doc_8a_an_undo_brings_an_acknowledged_scan_back_to_the_badge`.
+  `doc_8a_an_undo_brings_an_acknowledged_scan_back_to_the_badge`,
+  `doc_8a_a_refused_undo_reports_nothing_as_still_applied`,
+  `doc_8a_a_refused_undo_offers_neither_an_applied_fix_nor_details`.
 
 - **DOC-8b** [active] [core] — **Two tiers, and exactly one predicate
   decides.** A proposal is applied without asking when it is a MusicBrainz
@@ -6664,6 +6675,7 @@ means deterministic and high-confidence, never „without review".
   scan classes it as any other finding.* *Tests:*
   `doc_8b_undo_reopens_quiet_and_reviewed_writes_of_one_track_for_review`,
   `doc_8b_a_local_fallback_of_an_undone_proposal_is_not_quiet_again`,
+  `doc_8b_an_undone_conflict_choice_is_not_counted_as_applied`,
   `doc_8b_the_next_scan_classes_an_undone_fix_as_before_the_undo`.
 
 - **DOC-8c** [active] [gtk] — **The start page owns the run.** Scope is a
@@ -6740,7 +6752,8 @@ means deterministic and high-confidence, never „without review".
   `doc_9a_an_undone_fix_is_a_finding_again`.
   *Amended 2026-12-30: an Undo never brings the applied card back for what it
   undid. One that was cancelled or stopped part way keeps the card, with `Undo`,
-  for what is still on disk.* *Tests:*
+  for what is still on disk. That card carries no spacing-and-casing line,
+  because what is left is not told apart by kind.* *Tests:*
   `doc_9a_after_undo_the_result_page_lists_quiet_fixes_for_review`,
   `doc_9a_a_partly_undone_cleanup_still_reports_what_is_applied`,
   `doc_9a_an_undo_that_fails_half_way_shows_what_it_took_back`.
@@ -6857,6 +6870,9 @@ means deterministic and high-confidence, never „without review".
   `doc_9c_post_apply_names_the_quiet_fixes_and_the_unresolved_conflicts`,
   `doc_9c_post_apply_reports_the_write_report_not_the_plan`,
   `doc_9c_nothing_to_fix_is_distinct_from_the_pre_scan_state`.
+  *Amended 2026-12-30: the quiet fixes are named only when there are some to
+  name. After a partial Undo they are not counted, and the line is left out.*
+  *Tests:* `doc_9c_post_apply_leaves_out_the_quiet_line_without_quiet_fixes`.
 
 - **DOC-10a** [active] [core] — **Undo is one bracket per scan.** The job
   applied without asking and the reviewed job of the same scan revert together
