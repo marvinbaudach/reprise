@@ -691,13 +691,13 @@ mod tests {
             source
                 .matches("set_track_title(Some(&track.title))")
                 .count(),
-            1,
-            "bind names the stars after the row's track"
+            2,
+            "bind and the metadata refresh name the stars after the row's track"
         );
         assert_eq!(
             source.matches("set_track_title(None)").count(),
-            2,
-            "a row without a track and an unbound cell drop the previous title"
+            3,
+            "a row without a track, a refresh to none and an unbound cell drop the previous title"
         );
     }
 
