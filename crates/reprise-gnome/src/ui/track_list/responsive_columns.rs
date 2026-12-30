@@ -9,6 +9,8 @@ use libadwaita as adw;
 use libadwaita::prelude::*;
 
 use super::column_layout::{ColumnId, ColumnLayout, ColumnRegistry};
+use super::track_list_column_widths::{self, Fold};
+use crate::ui::table_columns::registry::preferred_visibility;
 
 const ALWAYS_REACHABLE: [ColumnId; 3] = [ColumnId::Cover, ColumnId::Title, ColumnId::Artist];
 pub(in crate::ui) const FOLD_BREAKPOINT_WIDTH: i32 = 760;
@@ -25,17 +27,26 @@ fn secondary_columns(layout: &ColumnLayout) -> Vec<ColumnId> {
         .collect()
 }
 
+/// Gives the columns back the visibility the user chose for them.
+fn show_preferred(columns: &[gtk4::ColumnViewColumn]) {
+    for column in columns {
+        if let Some(visible) = preferred_visibility(column) {
+            column.set_visible(visible);
+        }
+    }
+}
+
 pub(super) struct ResponsiveColumns {
-    host: adw::BreakpointBin,
     breakpoint: adw::Breakpoint,
-    folded: Rc<Cell<bool>>,
-    expanded_by_user: Cell<bool>,
+    secondary: Vec<gtk4::ColumnViewColumn>,
+    fold: Rc<Cell<Fold>>,
     on_folded: Rc<RefCell<Option<OnFolded>>>,
 }
 
 impl ResponsiveColumns {
     pub(super) fn new(
         host: &adw::BreakpointBin,
+        view: &gtk4::ColumnView,
         registry: &ColumnRegistry,
         layout: &ColumnLayout,
     ) -> Rc<Self> {
@@ -45,23 +56,29 @@ impl ResponsiveColumns {
             adw::LengthUnit::Px,
         );
         let breakpoint = adw::Breakpoint::new(condition);
-        // Install setters for every secondary column, including columns that
-        // are hidden right now. BreakpointBin captures each live property
-        // value when applying and restores it when removed, so preferences
-        // changed after startup remain authoritative.
-        for id in secondary_columns(layout) {
-            if let Some(column) = registry.column(id) {
-                breakpoint.add_setter(column, "visible", Some(&false.to_value()));
-            }
-        }
-
-        let folded = Rc::new(Cell::new(false));
+        // Every secondary column, including those hidden right now, so
+        // preferences changed after startup remain authoritative. These are
+        // not breakpoint setters: a setter restores the live value it found,
+        // which may be a collapse by the width policy and not the preference.
+        let secondary = secondary_columns(layout)
+            .into_iter()
+            .filter_map(|id| registry.column(id).cloned())
+            .collect::<Vec<_>>();
+        let fold = Rc::new(Cell::new(Fold::default()));
+        track_list_column_widths::install(view, &fold);
         let on_folded: Rc<RefCell<Option<OnFolded>>> = Rc::new(RefCell::new(None));
         {
-            let folded = folded.clone();
+            let fold = fold.clone();
+            let secondary = secondary.clone();
             let on_folded = on_folded.clone();
             breakpoint.connect_apply(move |_| {
-                folded.set(true);
+                if fold.get() == Fold::Restored {
+                    return;
+                }
+                fold.set(Fold::Folded);
+                for column in &secondary {
+                    column.set_visible(false);
+                }
                 let callback = on_folded.borrow().clone();
                 if let Some(callback) = callback {
                     callback();
@@ -69,17 +86,22 @@ impl ResponsiveColumns {
             });
         }
         {
-            let folded = folded.clone();
-            breakpoint.connect_unapply(move |_| folded.set(false));
+            let fold = fold.clone();
+            let secondary = secondary.clone();
+            breakpoint.connect_unapply(move |_| {
+                if fold.get() == Fold::Folded {
+                    fold.set(Fold::Fitted);
+                    show_preferred(&secondary);
+                }
+            });
         }
 
         host.add_breakpoint(breakpoint.clone());
 
         Rc::new(Self {
-            host: host.clone(),
             breakpoint,
-            folded,
-            expanded_by_user: Cell::new(false),
+            secondary,
+            fold,
             on_folded,
         })
     }
@@ -128,19 +150,17 @@ impl ResponsiveColumns {
                 toast.dismiss();
             }
         });
-        if self.folded.get() && !self.expanded_by_user.get() {
+        if self.fold.get() == Fold::Folded {
             show_notice();
         }
     }
 
     fn show_all(&self) {
-        if self.expanded_by_user.replace(true) {
+        if self.fold.get() == Fold::Restored {
             return;
         }
-        // Removing an applied breakpoint restores the live values captured at
-        // apply time; do not overwrite them with the startup layout.
-        self.host.remove_breakpoint(&self.breakpoint);
-        self.folded.set(false);
+        self.fold.set(Fold::Restored);
+        show_preferred(&self.secondary);
     }
 }
 
