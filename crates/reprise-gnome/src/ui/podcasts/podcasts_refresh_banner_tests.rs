@@ -668,3 +668,40 @@ fn src_5_a_page_built_after_its_source_was_switched_off_announces_nothing() {
     youtube_window.close();
     harness.window.close();
 }
+
+/// A late page built offline holds a failure learned online and one learned
+/// offline; the reconnect leaves the first one only.
+#[test]
+#[ignore = "requires a display; run via xvfb-run"]
+fn pod_19_reconnecting_recounts_the_failures_that_remain() {
+    let _main_context = crate::ui::test_main_context::lock_main_context();
+    let harness = Harness::new(HEALTHY_FEED, 3);
+    harness.cache_an_upload();
+    harness.arm_scheduler();
+    harness.wait_for_refreshes(1);
+    subscribe(
+        &harness.conn,
+        PodcastKind::Youtube,
+        "Added later",
+        "https://www.youtube.com/@reprise-test-later".to_owned(),
+    );
+    harness.view.set_connectivity(Connectivity::Offline);
+    assert!(harness.view.request_refresh(false));
+    harness.wait_for_refreshes(2);
+    let (youtube, youtube_window) = harness.youtube_page();
+    youtube.set_connectivity(Connectivity::Offline);
+    assert_eq!(
+        announced_by(&youtube).as_deref(),
+        Some("Couldn't refresh 4 sources")
+    );
+
+    harness.view.set_connectivity(Connectivity::Online);
+    youtube.set_connectivity(Connectivity::Online);
+
+    assert_eq!(
+        announced_by(&youtube).as_deref(),
+        Some("Couldn't refresh 3 sources")
+    );
+    youtube_window.close();
+    harness.window.close();
+}

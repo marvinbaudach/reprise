@@ -50,8 +50,11 @@ impl PodcastsView {
             .borrow()
             .as_ref()
             .map(|error| error.kind().clone());
-        if should_clear_failure(previous, value, failure_kind.as_ref()) {
-            // An earlier provider failure is announced again.
+        // What remains is announced again: its count and names have changed.
+        let has_remaining = !self.runtime.failures.of_kind(self.kind).is_empty();
+        if should_clear_failure(previous, value, failure_kind.as_ref())
+            || (reconnected && has_remaining)
+        {
             self.show_recorded_failures();
         }
         self.render();

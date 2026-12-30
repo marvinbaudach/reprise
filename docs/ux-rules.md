@@ -8337,6 +8337,8 @@ listening statistics.
   `pod_19_a_successful_sync_of_the_failed_source_removes_its_failure`,
   `pod_19_a_late_failure_of_a_removed_subscription_is_not_recorded`,
   `pod_19_a_youtube_page_built_offline_says_so_until_the_connection_returns`,
+  `pod_19_an_answer_from_the_source_is_not_blamed_on_the_connection`,
+  `pod_19_reconnecting_recounts_the_failures_that_remain`,
   `pod_19_a_failure_found_before_the_first_rows_loaded_stays_announced`,
   `pod_19_a_failure_is_announced_when_the_next_visit_loads_the_first_rows`,
   `pod_19_only_a_source_reached_again_loses_its_failure`,

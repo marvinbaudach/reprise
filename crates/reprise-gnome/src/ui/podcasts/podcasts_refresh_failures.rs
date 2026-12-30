@@ -97,6 +97,9 @@ impl RefreshFailures {
                 continue;
             };
             let mut failure = failure.clone();
+            // The connection is read once, when the whole pass arrives. Only a
+            // source that could not be reached failed for lack of it.
+            let offline = offline && failure.kind == SourceErrorKind::Unreachable;
             // The cause the user can act on is the missing connection, also on
             // a page that is built later and does not know about it yet.
             if offline {
@@ -287,6 +290,24 @@ mod tests {
 
         assert_eq!(ids(&failures, PodcastKind::Rss), [1]);
         assert!(ids(&failures, PodcastKind::Youtube).is_empty());
+    }
+
+    /// The connection is read once, when the whole pass arrives. A source that
+    /// answered before it dropped did not fail for lack of it.
+    #[test]
+    fn pod_19_an_answer_from_the_source_is_not_blamed_on_the_connection() {
+        let failures = RefreshFailures::default();
+        let mut gone = summary(&[(1, PodcastKind::Rss, FAILED)]);
+        gone.failures[0].kind = SourceErrorKind::SourceGone;
+
+        record(&failures, &gone, true);
+        failures.forget_offline();
+
+        let kept = failures.of_kind(PodcastKind::Rss);
+        assert_eq!(
+            kept.iter().map(|failure| &failure.kind).collect::<Vec<_>>(),
+            [&SourceErrorKind::SourceGone]
+        );
     }
 
     #[test]
