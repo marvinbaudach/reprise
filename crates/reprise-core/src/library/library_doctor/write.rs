@@ -16,6 +16,9 @@ use crate::library::tag_mutation::{
 use crate::library::tag_write_job::TagWriteJobLock;
 use crate::library::TagWriteLockAttempt;
 
+#[path = "snapshot_reading.rs"]
+mod snapshot_reading;
+
 #[derive(Debug, Clone)]
 pub(super) struct InputChange {
     pub(super) row_id: Option<DoctorReviewRowId>,
@@ -608,7 +611,7 @@ pub(super) fn run_job(
         }
         claim_file(conn, job_id, file)?;
         let current_reading =
-            super::store::current_snapshot_stamp(conn, job_id, file.id, file.track_id)?;
+            snapshot_reading::current_snapshot_reading(conn, job_id, file.id, file.track_id)?;
         match commit_guarded_tag_changes(conn, file.track_id, &file.path, &file.changes, true) {
             Ok(outcome) => terminal_success(
                 conn,
@@ -618,7 +621,9 @@ pub(super) fn run_job(
                     // An Undo must not adopt a file edited behind the
                     // library's back, which the `tracks` row cannot show.
                     snapshot_was_current: current_reading.is_some_and(|reading| {
-                        source_job_id.is_none() || outcome.stamp_before_write == Some(reading)
+                        source_job_id.is_none()
+                            || (outcome.stamp_before_write == Some(reading.stamp)
+                                && outcome.tags_before_write.as_ref() == Some(&reading.tags))
                     }),
                     applied: outcome.applied,
                     conflicts: outcome.conflicts,

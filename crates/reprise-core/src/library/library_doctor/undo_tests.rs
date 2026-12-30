@@ -383,6 +383,48 @@ fn doc_9b_an_undo_does_not_adopt_an_edit_the_library_has_not_seen() {
     assert!(!adopted, "the Undo leaves the edited file stale");
 }
 
+/// A tagger can preserve both the stored mtime and size while changing a tag.
+/// The Undo must compare the read tags with the scan's stored reading too.
+#[test]
+fn doc_9b_an_undo_does_not_adopt_same_stamp_external_tags() {
+    let (dir, db, path) = filled_album_artist();
+    let stored_metadata = std::fs::metadata(&path).unwrap();
+    let stored_modified = stored_metadata.modified().unwrap();
+    let stored_size = stored_metadata.len();
+
+    write_tags(&path, "Track", "New", "Rock");
+    let mut tagged = lofty::read_from_path(&path).unwrap();
+    let tag = tagged.primary_tag_mut().unwrap();
+    tag.insert_text(lofty::tag::ItemKey::AlbumArtist, "Old".into());
+    tagged
+        .primary_tag()
+        .unwrap()
+        .save_to_path(&path, lofty::config::WriteOptions::default())
+        .unwrap();
+    std::fs::File::options()
+        .write(true)
+        .open(&path)
+        .unwrap()
+        .set_modified(stored_modified)
+        .unwrap();
+
+    let changed_metadata = std::fs::metadata(&path).unwrap();
+    assert_eq!(changed_metadata.len(), stored_size);
+    assert_eq!(changed_metadata.modified().unwrap(), stored_modified);
+
+    undo(&db);
+    assert!(
+        reload(&db).tracks[0].stale,
+        "the Undo leaves changed tags stale"
+    );
+    crate::library::scanner::scan_folder(&db, dir.path()).unwrap();
+    auto_apply(&db, &scan_library(&db, None));
+
+    let tags = crate::library::tag_edit::read_editable_tags(&path).unwrap();
+    assert_eq!(tags.artist, "New");
+    assert_eq!(tags.album_artist, "New");
+}
+
 /// The same library without the other tagger: the Undo's own write is not a
 /// foreign edit.
 #[test]

@@ -65,6 +65,8 @@ pub(crate) struct GuardedTagCommit {
     pub(crate) applied: Vec<GuardedTagField>,
     pub(crate) conflicts: Vec<GuardedTagField>,
     pub(crate) post_write_failure: Option<TagMutationFailure>,
+    /// Editable tags read from the same file image as the guarded values.
+    pub(crate) tags_before_write: Option<super::tag_edit::EditableTags>,
     /// The file's mtime and size as read just before it was saved, `None` when
     /// nothing was saved.
     pub(crate) stamp_before_write: Option<(i64, i64)>,
@@ -243,9 +245,11 @@ pub(crate) fn commit_guarded_tag_changes(
             applied: Vec::new(),
             conflicts,
             post_write_failure: None,
+            tags_before_write: None,
             stamp_before_write: None,
         });
     }
+    let tags_before_write = super::tag_mutation::editable_tags_from_tagged(&tagged);
     let tag = ensure_writable_tag(&mut tagged).map_err(|error| TagMutationFailure {
         kind: classify_write_error(&error),
         error: crate::library::import_errors::error_detail(&error),
@@ -277,6 +281,7 @@ pub(crate) fn commit_guarded_tag_changes(
         applied: valid.iter().map(|change| change.field).collect(),
         conflicts,
         post_write_failure,
+        tags_before_write: Some(tags_before_write),
         stamp_before_write,
     })
 }

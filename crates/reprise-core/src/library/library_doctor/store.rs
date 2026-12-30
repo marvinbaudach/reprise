@@ -360,61 +360,6 @@ pub(super) fn refresh_snapshot_after_successful_doctor_write(
     Ok(())
 }
 
-/// Compare this job's snapshot row with the current `tracks` row immediately
-/// before its per-file write, and return the mtime and size the snapshot holds
-/// if the two agree.
-///
-/// This deliberately reuses the same `DoctorTrackRef` equality as
-/// [`stale_flags`].
-pub(super) fn current_snapshot_stamp(
-    conn: &Connection,
-    job_id: i64,
-    file_id: i64,
-    track_id: i64,
-) -> Result<Option<(i64, i64)>, DoctorError> {
-    let references = conn
-        .query_row(
-            &format!(
-                "SELECT s.track_id, s.path, s.file_mtime, s.file_size, s.device, s.inode, \
-                        t.id, t.path, t.file_mtime, t.file_size, t.device, t.inode \
-                 FROM tag_write_jobs j \
-                 JOIN tag_write_job_files f ON f.job_id=j.id \
-                 JOIN library_doctor_scan_tracks s \
-                   ON s.scan_id=j.scan_id AND s.track_id=f.track_id \
-                 LEFT JOIN tracks t ON t.id=s.track_id AND {} \
-                 WHERE j.id=?1 AND f.id=?2 AND f.track_id=?3",
-                qualified_present("t")
-            ),
-            params![job_id, file_id, track_id],
-            |row| {
-                let snapshot = DoctorTrackRef {
-                    track_id: row.get(0)?,
-                    path: std::path::PathBuf::from(row.get::<_, String>(1)?),
-                    file_mtime: row.get(2)?,
-                    file_size: row.get(3)?,
-                    device: row.get(4)?,
-                    inode: row.get(5)?,
-                };
-                let current = match row.get::<_, Option<i64>>(6)? {
-                    Some(track_id) => Some(DoctorTrackRef {
-                        track_id,
-                        path: std::path::PathBuf::from(row.get::<_, String>(7)?),
-                        file_mtime: row.get(8)?,
-                        file_size: row.get(9)?,
-                        device: row.get(10)?,
-                        inode: row.get(11)?,
-                    }),
-                    None => None,
-                };
-                Ok((snapshot, current))
-            },
-        )
-        .optional()?;
-    Ok(references
-        .filter(|(snapshot, current)| !track_ref_is_stale(snapshot, current.as_ref()))
-        .map(|(snapshot, _)| (snapshot.file_mtime, snapshot.file_size)))
-}
-
 pub fn set_reviewed_scan(conn: &Connection, scan_id: i64) -> Result<(), DoctorError> {
     conn.execute(
         "UPDATE library_doctor_state SET reviewed_scan_id=?1 WHERE singleton=1",
@@ -536,11 +481,14 @@ pub fn stale_flags(conn: &Connection, scan_id: i64) -> Result<HashMap<i64, bool>
     Ok(stale)
 }
 
-fn track_ref_is_stale(snapshot: &DoctorTrackRef, current: Option<&DoctorTrackRef>) -> bool {
+pub(super) fn track_ref_is_stale(
+    snapshot: &DoctorTrackRef,
+    current: Option<&DoctorTrackRef>,
+) -> bool {
     current.is_none_or(|current| current != snapshot)
 }
 
-fn qualified_present(alias: &str) -> String {
+pub(super) fn qualified_present(alias: &str) -> String {
     crate::queries::PRESENT
         .replace("missing_since", &format!("{alias}.missing_since"))
         .replace("removed_at", &format!("{alias}.removed_at"))
