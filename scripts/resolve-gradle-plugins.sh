@@ -10,7 +10,9 @@
 # ::warning:: annotation.
 #
 # Maven Central answers HTTP 429 to a cold release build, and Gradle does not
-# fall through to the plugin portal on a 429. A 429, seen in the --info log or
+# fall through to the plugin portal on a 429. android/settings.gradle.kts asks
+# Google's mirror of Maven Central first, so Central only sees what the mirror
+# lacks. A 429, seen in the --info log or
 # in a probe, is therefore retried with longer, escalating pauses (and a
 # Retry-After the probe saw, capped), for more attempts than any other failure.
 # Every other failure keeps three attempts with short pauses.
@@ -36,6 +38,7 @@ readonly BUILD_FILE="$repo_root/android/build.gradle.kts"
 # The repositories of android/settings.gradle.kts pluginManagement, in order.
 readonly PLUGIN_REPOSITORIES=(
   "Google|https://dl.google.com/dl/android/maven2"
+  "Maven Central mirror|https://maven-central.storage-download.googleapis.com/maven2"
   "MavenRepo|https://repo.maven.apache.org/maven2"
   "Gradle Central Plugin Repository|https://plugins.gradle.org/m2"
 )
@@ -178,7 +181,7 @@ while true; do
         pause=$advised
       fi
     fi
-    echo "Maven Central answered HTTP 429 (rate limit); retrying in ${pause}s."
+    echo "A repository answered HTTP 429 (rate limit); retrying in ${pause}s."
   else
     other_failures=$((other_failures + 1))
     if ((other_failures >= MAX_ATTEMPTS)); then
