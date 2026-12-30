@@ -217,12 +217,14 @@ impl DeviceSyncPage {
                 self.dashboard.connection.add_css_class("warning");
             }
             reprise_core::device_sync::DeviceSessionState::Remembered => {
-                self.dashboard.connection.set_label(
-                    &reprise_core::device_sync::remembered_device_status(
-                        device.last_sync,
-                        reprise_core::time::now(),
-                    ),
-                );
+                self.dashboard
+                    .connection
+                    .set_label(&device_sync_strings::remembered_status(
+                        reprise_core::device_sync::remembered_device_age(
+                            device.last_sync,
+                            reprise_core::time::now(),
+                        ),
+                    ));
                 self.dashboard.connection.add_css_class("dim-label");
             }
         }

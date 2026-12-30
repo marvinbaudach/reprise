@@ -4,9 +4,11 @@ use std::sync::OnceLock;
 
 use gettextrs::{
     bind_textdomain_codeset, bindtextdomain, gettext as gettext_message,
-    ngettext as ngettext_message, pgettext as pgettext_message, textdomain,
+    ngettext as ngettext_message, npgettext as npgettext_message, pgettext as pgettext_message,
+    textdomain,
 };
 use reprise_core::format::initialize_system_locale;
+use reprise_view::strings::{Message, Plural};
 
 const DEFAULT_PACKAGE: &str = "reprise";
 const DEFAULT_LOCALE_DIR: &str = "/usr/share/locale";
@@ -116,6 +118,20 @@ pub fn ngettext(singular: &str, plural: &str, count: u32) -> String {
     ngettext_message(singular, plural, count)
 }
 
+pub fn npgettext(context: &str, singular: &str, plural: &str, count: u32) -> String {
+    npgettext_message(context, singular, plural, count)
+}
+
+/// The template a plural [`Message`] selects, under its msgctxt when it has one.
+pub fn plural_template(message: &Message, plural: &Plural) -> String {
+    // `ngettext` takes the count as a `u32`.
+    let count = u32::try_from(plural.count).unwrap_or(u32::MAX);
+    match plural.context {
+        Some(context) => npgettext(context, message.id, plural.id, count),
+        None => ngettext(message.id, plural.id, count),
+    }
+}
+
 pub fn format_message(message: &str, values: &[(&str, &str)]) -> String {
     let mut formatted = message.to_string();
     for (name, value) in values {
@@ -149,6 +165,21 @@ mod tests {
             ),
             "2 of 2: Mix / {unknown}"
         );
+    }
+
+    #[test]
+    fn an_untranslated_context_plural_never_shows_its_context() {
+        let new = |count| {
+            npgettext(
+                "device sync",
+                "{count} new track",
+                "{count} new tracks",
+                count,
+            )
+        };
+
+        assert_eq!(new(1), "{count} new track");
+        assert_eq!(new(2), "{count} new tracks");
     }
 
     #[test]

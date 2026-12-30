@@ -362,14 +362,6 @@ pub const NOTHING_HERE_DESCRIPTION: &str = N_!("This view has no tracks right no
 // Scan flow (src/ui/scan_flow.rs and src/ui/scan_progress.rs).
 pub const SCAN_CARD_TITLE: &str = N_!("Scanning library");
 
-pub fn scan_complete_toast(new_tracks: u32, failed: u32) -> String {
-    if failed > 0 {
-        format!("Scan complete · {new_tracks} new, {failed} failed")
-    } else {
-        format!("Scan complete · {new_tracks} new tracks")
-    }
-}
-
 pub const SCAN_DIALOG_TITLE: &str = N_!("Select Music Folder");
 pub const SCANNING: &str = N_!("Scanning…");
 pub const SCAN_DISCOVERING: &str = N_!("Finding music files…");
@@ -760,19 +752,6 @@ mod plural_source_tests;
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn scan_complete_toast_without_failures() {
-        assert_eq!(scan_complete_toast(38, 0), "Scan complete · 38 new tracks");
-    }
-
-    #[test]
-    fn scan_complete_toast_with_failures() {
-        assert_eq!(
-            scan_complete_toast(38, 3),
-            "Scan complete · 38 new, 3 failed"
-        );
-    }
 
     #[test]
     fn que_4_footer_uses_the_shared_thousands_format() {

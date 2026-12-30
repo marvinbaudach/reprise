@@ -37,8 +37,6 @@ pub const MISSING_DELETED_META: &str = N_!("folder still exists");
 pub const MISSING_REMOVE: &str = N_!("Remove");
 pub const MISSING_REMOVE_ALL: &str = N_!("Remove all {count} from library");
 pub const MISSING_REMOVE_HEADING: &str = N_!("Remove from library?");
-pub const MISSING_REMOVE_BODY: &str = N_!("This removes {count} tracks from the library, including their ratings, playlist entries, and device sync state. Listening history stays in My Stats. Files are never touched.");
-pub const MISSING_UNLOCATABLE_REMOVE_BODY: &str = N_!("These files may still exist, but Reprise no longer knows where they are. This removes {count} tracks from the library, including their ratings, playlist entries, and device sync state. Listening history stays in My Stats. Files are never touched.");
 pub const MISSING_UNDO: &str = N_!("Undo");
 pub const MISSING_AUTO_CLEAN_OFF: &str = N_!("Auto-clean: off ▾");
 pub const MISSING_AUTO_CLEAN_DAYS: &str = N_!("Auto-clean: {days} days ▾");
@@ -46,7 +44,6 @@ pub const MISSING_AUTO_CLEAN_OPTION_OFF: &str = N_!("Off");
 pub const MISSING_AUTO_CLEAN_OPTION_30: &str = N_!("30 days");
 pub const MISSING_AUTO_CLEAN_OPTION_90: &str = N_!("90 days");
 pub const MISSING_AUTO_CLEAN_HEADING: &str = N_!("Enable auto-clean?");
-pub const MISSING_AUTO_CLEAN_BODY: &str = N_!("This will remove {count} tracks now (deleted more than {days} days ago), including their ratings, playlist entries, and device sync state. Listening history stays in My Stats.");
 pub const MISSING_AUTO_CLEAN_REMOVE_NOW: &str = N_!("Remove now");
 pub const MISSING_AUTO_CLEAN_START_TODAY: &str = N_!("Start counting from today");
 pub const MISSING_RELINK_INFO: &str =
@@ -92,12 +89,19 @@ pub fn missing_remove_all(count: usize) -> String {
 }
 
 pub fn missing_remove_body(count: usize) -> String {
-    formatted(MISSING_REMOVE_BODY, &[("count", &count.to_string())])
+    plural(
+        "This removes {count} track from the library, including its rating, playlist entries, and device sync state. Listening history stays in My Stats. Files are never touched.",
+        "This removes {count} tracks from the library, including their ratings, playlist entries, and device sync state. Listening history stays in My Stats. Files are never touched.",
+        count,
+        &[("count", &count.to_string())],
+    )
 }
 
 pub fn missing_unlocatable_remove_body(count: usize) -> String {
-    formatted(
-        MISSING_UNLOCATABLE_REMOVE_BODY,
+    plural(
+        "This file may still exist, but Reprise no longer knows where it is. This removes {count} track from the library, including its rating, playlist entries, and device sync state. Listening history stays in My Stats. Files are never touched.",
+        "These files may still exist, but Reprise no longer knows where they are. This removes {count} tracks from the library, including their ratings, playlist entries, and device sync state. Listening history stays in My Stats. Files are never touched.",
+        count,
         &[("count", &count.to_string())],
     )
 }
@@ -117,8 +121,10 @@ pub fn missing_auto_clean_label(days: u32) -> String {
 }
 
 pub fn missing_auto_clean_body(count: usize, days: u32) -> String {
-    formatted(
-        MISSING_AUTO_CLEAN_BODY,
+    plural(
+        "This will remove {count} track now (deleted more than {days} days ago), including its rating, playlist entries, and device sync state. Listening history stays in My Stats.",
+        "This will remove {count} tracks now (deleted more than {days} days ago), including their ratings, playlist entries, and device sync state. Listening history stays in My Stats.",
+        count,
         &[("count", &count.to_string()), ("days", &days.to_string())],
     )
 }
@@ -234,3 +240,34 @@ pub fn import_issue_failed(count: u32) -> String {
 
 /// FB-6's single exception to silent background missing-file feedback.
 pub const TRACK_UNAVAILABLE_SKIPPED: &str = N_!("Track unavailable — skipped");
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn missing_removal_bodies_agree_with_their_track_count() {
+        assert!(missing_remove_body(1).starts_with(
+            "This removes 1 track from the library, including its rating, playlist entries,"
+        ));
+        assert!(missing_remove_body(2).starts_with(
+            "This removes 2 tracks from the library, including their ratings, playlist entries,"
+        ));
+        assert!(missing_unlocatable_remove_body(1).starts_with(
+            "This file may still exist, but Reprise no longer knows where it is. This removes 1 track "
+        ));
+        assert!(missing_unlocatable_remove_body(2).starts_with(
+            "These files may still exist, but Reprise no longer knows where they are. This removes 2 tracks "
+        ));
+    }
+
+    #[test]
+    fn auto_clean_body_agrees_with_its_track_count() {
+        assert!(missing_auto_clean_body(1, 30).starts_with(
+            "This will remove 1 track now (deleted more than 30 days ago), including its rating,"
+        ));
+        assert!(missing_auto_clean_body(2, 90).starts_with(
+            "This will remove 2 tracks now (deleted more than 90 days ago), including their ratings,"
+        ));
+    }
+}

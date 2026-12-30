@@ -164,3 +164,61 @@ fn mtp_22_detailed_balance_keeps_its_wording_for_several_and_none() {
 fn picker_footer_counts_selected_playlists_and_their_tracks() {
     assert_eq!(picker_footer(1, 1, 1_024), "1 selected · 1 track · 1.0 KiB");
 }
+
+/// English reads alike for every count, so this stands in a catalog that does
+/// not, the way German, Spanish, French and Italian catalogs do not.
+#[test]
+fn picker_footer_inflects_by_the_selected_playlists_not_their_tracks() {
+    let inflecting = |_: &str, _: &str, count: usize, _: &[(&str, &str)]| {
+        String::from(if count == 1 { "one" } else { "several" })
+    };
+
+    assert_eq!(picker_footer_with(inflecting, 1, 2, 0), "one");
+    assert_eq!(picker_footer_with(inflecting, 2, 1, 0), "several");
+}
+
+#[test]
+fn failed_item_count_names_one_item_in_the_singular() {
+    assert_eq!(sync_items_failed(1), "1 synchronization item failed");
+    assert_eq!(sync_items_failed(2), "2 synchronization items failed");
+}
+
+#[test]
+fn mtp_29_card_counts_read_the_same_for_one_and_several() {
+    assert_eq!(card_to_copy(1), "1 to copy");
+    assert_eq!(card_to_copy(2), "2 to copy");
+    assert_eq!(to_remove(1), "1 to remove");
+    assert_eq!(to_remove(2), "2 to remove");
+    assert_eq!(removal_only(1, 1_024), "1 to remove · frees 1.0 KiB");
+    assert_eq!(removal_only(2, 1_024), "2 to remove · frees 1.0 KiB");
+}
+
+#[test]
+fn mtp_50_remembered_status_words_every_age() {
+    use reprise_core::device_sync::RememberedAge;
+
+    for (age, expected) in [
+        (
+            RememberedAge::NeverVerified,
+            "Not connected · never verified",
+        ),
+        (RememberedAge::JustNow, "Not connected · synced just now"),
+        (
+            RememberedAge::Minutes(1),
+            "Not connected · synced 1 min ago",
+        ),
+        (
+            RememberedAge::Minutes(2),
+            "Not connected · synced 2 min ago",
+        ),
+        (RememberedAge::Hours(1), "Not connected · synced 1 hour ago"),
+        (
+            RememberedAge::Hours(2),
+            "Not connected · synced 2 hours ago",
+        ),
+        (RememberedAge::Days(1), "Not connected · synced 1 day ago"),
+        (RememberedAge::Days(2), "Not connected · synced 2 days ago"),
+    ] {
+        assert_eq!(remembered_status(age), expected);
+    }
+}

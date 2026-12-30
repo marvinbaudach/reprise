@@ -35,6 +35,7 @@ pub fn moved_files_relinked(count: u32) -> Message {
         plural: Some(Plural {
             id: MOVED_FILES_RELINKED.1,
             count: u64::from(count),
+            context: None,
         }),
         args: vec![("count", count.to_string())],
     }
@@ -46,6 +47,7 @@ pub fn failed_files_imported(count: u32) -> Message {
         plural: Some(Plural {
             id: FAILED_FILES_IMPORTED.1,
             count: u64::from(count),
+            context: None,
         }),
         args: vec![("count", count.to_string())],
     }
@@ -80,6 +82,7 @@ mod tests {
                 plural: Some(Plural {
                     id: "{count} moved files relinked",
                     count: 2,
+                    context: None,
                 }),
                 args: vec![("count", "2".to_owned())],
             }
@@ -91,6 +94,7 @@ mod tests {
                 plural: Some(Plural {
                     id: "{count} previously failed files imported",
                     count: 3,
+                    context: None,
                 }),
                 args: vec![("count", "3".to_owned())],
             }

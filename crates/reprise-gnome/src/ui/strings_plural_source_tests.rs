@@ -32,6 +32,18 @@ fn every_plural_form_reaches_xgettext_as_a_pair() {
             format!("{}:{line}", file.display())
         };
 
+        // `context_plural(context, singular, plural)`: xgettext reads all three.
+        for (offset, arguments) in calls_of("context_plural", source, code) {
+            calls += 1;
+            if arguments.len() != 3 || !arguments.iter().all(|argument| is_literal(argument)) {
+                offenders.push(format!(
+                    "{} context_plural({})",
+                    at(offset),
+                    arguments.join(", ")
+                ));
+            }
+        }
+
         for name in ["plural", "ngettext", "counted"] {
             for (offset, arguments) in calls_of(name, source, code) {
                 calls += 1;

@@ -99,6 +99,7 @@ pub fn result_count(filtered: usize, total: usize) -> Message {
             plural: Some(Plural {
                 id: TOTAL_TRACKS.1,
                 count: u64::from(plural_count),
+                context: None,
             }),
             args: vec![("total", total_text)],
         };
@@ -108,6 +109,7 @@ pub fn result_count(filtered: usize, total: usize) -> Message {
         plural: Some(Plural {
             id: FILTERED_TRACKS.1,
             count: u64::from(plural_count),
+            context: None,
         }),
         args: vec![(FILTERED_ARG, filtered_text), ("total", total_text)],
     }
@@ -215,6 +217,7 @@ mod tests {
                 plural: Some(Plural {
                     id: "{total} tracks",
                     count: 1,
+                    context: None,
                 }),
                 args: vec![("total", "1".to_owned())],
             }
@@ -226,6 +229,7 @@ mod tests {
                 plural: Some(Plural {
                     id: "{filtered} of {total} tracks",
                     count: 96,
+                    context: None,
                 }),
                 args: vec![("filtered", "7".to_owned()), ("total", "96".to_owned()),],
             }

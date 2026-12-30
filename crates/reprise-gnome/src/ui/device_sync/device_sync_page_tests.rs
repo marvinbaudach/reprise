@@ -260,7 +260,7 @@ fn the_dock_detail_distinguishes_removing_from_copying() {
             panic!("syncing device must have a running dock reading");
         };
         device_sync_strings::sync_activity(
-            device_sync_strings::step_glyph(&step),
+            &device_sync_strings::step_glyph(&step),
             current_track.as_deref().unwrap_or(""),
         )
     }

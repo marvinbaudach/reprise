@@ -123,26 +123,36 @@ pub fn project_device_presence(
     projection
 }
 
+/// How long ago a remembered device was last verified, in the unit its card
+/// states. The frontend words it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum RememberedAge {
+    NeverVerified,
+    JustNow,
+    Minutes(u64),
+    Hours(u64),
+    Days(u64),
+}
+
 /// The only honest sidebar reading for absent hardware. No copy/remove
 /// balance is accepted here because it would be a guess after unplugging.
 #[must_use]
-pub fn remembered_device_status(last_verified: Option<Timestamp>, now: Timestamp) -> String {
+pub fn remembered_device_age(last_verified: Option<Timestamp>, now: Timestamp) -> RememberedAge {
     let Some(verified) = last_verified else {
-        return "Not connected · never verified".to_string();
+        return RememberedAge::NeverVerified;
     };
-    let minutes = crate::time::minutes_between(verified, now).max(0);
-    let age = if minutes < 1 {
-        "just now".to_string()
+    let minutes = crate::time::minutes_between(verified, now)
+        .max(0)
+        .unsigned_abs();
+    if minutes < 1 {
+        RememberedAge::JustNow
     } else if minutes < 60 {
-        format!("{minutes} min ago")
+        RememberedAge::Minutes(minutes)
     } else if minutes < 24 * 60 {
-        let hours = minutes / 60;
-        format!("{hours} {} ago", if hours == 1 { "hour" } else { "hours" })
+        RememberedAge::Hours(minutes / 60)
     } else {
-        let days = minutes / (24 * 60);
-        format!("{days} {} ago", if days == 1 { "day" } else { "days" })
-    };
-    format!("Not connected · synced {age}")
+        RememberedAge::Days(minutes / (24 * 60))
+    }
 }
 
 #[cfg(test)]
@@ -263,13 +273,28 @@ mod tests {
         assert!(!projected[2].state.offers_sync());
         assert!(!projected[2].state.shows_diff());
         assert_eq!(
-            remembered_device_status(None, crate::time::now()),
-            "Not connected · never verified"
+            remembered_device_age(None, crate::time::now()),
+            RememberedAge::NeverVerified
         );
         let now = Timestamp::from_second(1_753_612_496).unwrap();
         assert_eq!(
-            remembered_device_status(Some(crate::time::shift_days(now, -3)), now),
-            "Not connected · synced 3 days ago"
+            remembered_device_age(Some(crate::time::shift_days(now, -3)), now),
+            RememberedAge::Days(3)
         );
+    }
+
+    #[test]
+    fn a_remembered_age_switches_unit_at_the_minute_hour_and_day_marks() {
+        let now = Timestamp::from_second(1_753_612_496).unwrap();
+        let age = |seconds: u64| {
+            remembered_device_age(Some(now - std::time::Duration::from_secs(seconds)), now)
+        };
+
+        assert_eq!(age(59), RememberedAge::JustNow);
+        assert_eq!(age(60), RememberedAge::Minutes(1));
+        assert_eq!(age(60 * 60 - 1), RememberedAge::Minutes(59));
+        assert_eq!(age(60 * 60), RememberedAge::Hours(1));
+        assert_eq!(age(24 * 60 * 60 - 1), RememberedAge::Hours(23));
+        assert_eq!(age(24 * 60 * 60), RememberedAge::Days(1));
     }
 }

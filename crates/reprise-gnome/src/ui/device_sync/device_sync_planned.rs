@@ -320,7 +320,7 @@ fn finish_sync(runtime: &Rc<DeviceSyncRuntime>, work: &PlannedWork, outcome: Syn
         .or_else(|| runtime.recompute_delta_silent(&work.device_id).err())
         .or_else(|| {
             (!failed_tracks.is_empty())
-                .then(|| format!("{} synchronization items failed", failed_tracks.len()))
+                .then(|| super::device_sync_strings::sync_items_failed(failed_tracks.len()))
         });
     let failure = message.map(|message| SyncFailure {
         message,

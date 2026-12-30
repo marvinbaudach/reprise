@@ -1,6 +1,6 @@
 //! Translatable copy and compact formatting for Android synchronization.
 
-use reprise_core::device_sync::SyncStep;
+use reprise_core::device_sync::{RememberedAge, SyncStep};
 
 macro_rules! N_ {
     ($message:literal) => {
@@ -175,15 +175,15 @@ pub fn sync_activity(step: &str, current_track: &str) -> String {
     format!("{step} {current_track}")
 }
 
-pub(in crate::ui) fn step_glyph(step: &SyncStep) -> &'static str {
+pub(in crate::ui) fn step_glyph(step: &SyncStep) -> String {
     match step {
-        SyncStep::Transcoding => "⟳ transcoding ·",
-        SyncStep::Copying => "↑",
-        SyncStep::WritingAnalysis => "↑ analysis ·",
-        SyncStep::WritingLyrics => "↑ lyrics ·",
-        SyncStep::Removing => "− removing ·",
-        SyncStep::WritingPlaylists => "≡",
-        SyncStep::WritingTrackMetadata => "≡ metadata ·",
+        SyncStep::Transcoding => text(N_!("⟳ transcoding ·")),
+        SyncStep::Copying => "↑".to_string(),
+        SyncStep::WritingAnalysis => text(N_!("↑ analysis ·")),
+        SyncStep::WritingLyrics => text(N_!("↑ lyrics ·")),
+        SyncStep::Removing => text(N_!("− removing ·")),
+        SyncStep::WritingPlaylists => "≡".to_string(),
+        SyncStep::WritingTrackMetadata => text(N_!("≡ metadata ·")),
     }
 }
 
@@ -230,6 +230,16 @@ pub fn picker_content(count: usize) -> String {
 
 /// English reads the same for every count; other languages inflect "selected".
 pub fn picker_footer(selected: usize, tracks: usize, size_bytes: u64) -> String {
+    picker_footer_with(plural, selected, tracks, size_bytes)
+}
+
+/// The `plural` seam lets a test see which count selects the form.
+fn picker_footer_with(
+    plural: impl Fn(&str, &str, usize, &[(&str, &str)]) -> String,
+    selected: usize,
+    tracks: usize,
+    size_bytes: u64,
+) -> String {
     plural(
         "{selected} selected · {content} · {size}",
         "{selected} selected · {content} · {size}",
@@ -343,10 +353,7 @@ fn plan_balance_parts(
         parts.push(file_size(bytes_to_copy));
     }
     if files_to_remove > 0 {
-        parts.push(formatted(
-            N_!("{count} to remove"),
-            &[("count", &files_to_remove.to_string())],
-        ));
+        parts.push(to_remove(files_to_remove));
     }
     if playlists_rewritten > 0 {
         parts.push(plural(
@@ -468,6 +475,101 @@ const NEXT_CONNECTION_PREVIEW: &str =
     N_!("Next connection: {copies} · {replacements} · {playlists} · {size} to transfer");
 const OFFLINE_REMOVAL_NOTE: &str =
     N_!("Files to remove are settled when the device is next inspected.");
+
+pub fn sync_items_failed(count: usize) -> String {
+    plural(
+        "{count} synchronization item failed",
+        "{count} synchronization items failed",
+        count,
+        &[("count", &count.to_string())],
+    )
+}
+
+// The sidebar device card (`MTP-29`, `MTP-50`).
+pub const TAP_TO_SCAN: &str = N_!("Tap to scan device contents");
+pub const UP_TO_DATE: &str = N_!("Up to date");
+pub const CARD_FINISHING: &str = N_!("Finishing…");
+pub const NEEDS_ATTENTION: &str = N_!("Needs attention");
+pub const PLAYLISTS_UPDATING: &str = N_!("Playlists updating");
+pub const FINISHING_SYNC_TOOLTIP: &str = N_!("Finishing synchronization");
+
+pub fn up_to_date_synced(time: &str) -> String {
+    formatted(N_!("Up to date · synced {time}"), &[("time", time)])
+}
+
+pub fn syncing_device(name: &str) -> String {
+    formatted(N_!("Syncing {name}"), &[("name", name)])
+}
+
+pub fn card_to_copy(count: usize) -> String {
+    plural(
+        "{count} to copy",
+        "{count} to copy",
+        count,
+        &[("count", &count.to_string())],
+    )
+}
+
+pub fn to_remove(count: usize) -> String {
+    plural(
+        "{count} to remove",
+        "{count} to remove",
+        count,
+        &[("count", &count.to_string())],
+    )
+}
+
+pub fn removal_only(count: usize, bytes_freed: u64) -> String {
+    plural(
+        "{count} to remove · frees {size}",
+        "{count} to remove · frees {size}",
+        count,
+        &[
+            ("count", &count.to_string()),
+            ("size", &file_size(bytes_freed)),
+        ],
+    )
+}
+
+pub fn remembered_status(age: RememberedAge) -> String {
+    let selector = |count: u64| {
+        (
+            usize::try_from(count).unwrap_or(usize::MAX),
+            count.to_string(),
+        )
+    };
+    match age {
+        RememberedAge::NeverVerified => text(N_!("Not connected · never verified")),
+        RememberedAge::JustNow => text(N_!("Not connected · synced just now")),
+        RememberedAge::Minutes(minutes) => {
+            let (count, shown) = selector(minutes);
+            plural(
+                "Not connected · synced {count} min ago",
+                "Not connected · synced {count} min ago",
+                count,
+                &[("count", &shown)],
+            )
+        }
+        RememberedAge::Hours(hours) => {
+            let (count, shown) = selector(hours);
+            plural(
+                "Not connected · synced {count} hour ago",
+                "Not connected · synced {count} hours ago",
+                count,
+                &[("count", &shown)],
+            )
+        }
+        RememberedAge::Days(days) => {
+            let (count, shown) = selector(days);
+            plural(
+                "Not connected · synced {count} day ago",
+                "Not connected · synced {count} days ago",
+                count,
+                &[("count", &shown)],
+            )
+        }
+    }
+}
 
 pub fn short_scan(doubtful: usize, recovered: usize) -> String {
     plural(
