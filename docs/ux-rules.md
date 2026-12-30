@@ -4068,6 +4068,19 @@ property is set and yet nothing happens.
   same command. Sidebar, list, and grid are each **one** tab stop; arrows
   move the active entry within them. Merely focusing/selecting triggers no
   navigation, playback, or other action — only activation does.
+  For the sidebar, ACC-3a says what counts as one stop.
+- **ACC-3a** [active] [gtk] — *2026-12-30.* In the sidebar each list is its
+  own Tab stop, the navigation list and the pinned Issues list, and so is the
+  device section between them: Tab passes through the section's own controls
+  before it reaches the Issues list. The add buttons in the section headers
+  belong to the navigation list's stop and are reached with the arrows,
+  keypad arrows included, whatever the lock keys say. Tab enters the
+  navigation list on a row even when no row marks the shown page
+  (`acc_3a_each_sidebar_list_is_one_tab_stop`,
+  `acc_3_arrows_reach_the_sidebar_add_buttons`,
+  `acc_3_arrows_reach_the_add_buttons_with_lock_keys_and_the_keypad`,
+  `acc_3_tab_enters_an_unmarked_sidebar_list_before_the_device_card`,
+  `acc_3_tab_still_enters_the_unmarked_list_after_a_rebuild_took_its_focused_row`).
 - **ACC-4** [replaced by ACC-4a] — Standard keys apply consistently
   everywhere; the global Space exception for the left sidebar toggle is now
   made explicit in ACC-4a.
@@ -4095,6 +4108,16 @@ property is set and yet nothing happens.
   finally to the stable container. Filtering, re-sorting, view rebuild,
   track changes, scan/sync/mount, and asynchronous card updates never move
   focus to another target unasked.
+  *Amended 2026-12-30: a row that goes insensitive while its own check runs
+  gets the focus back when the check ends, whatever its outcome, unless the
+  user has moved the focus elsewhere meanwhile
+  (`acc_6_listenbrainz_row_gets_its_focus_back_after_the_check`). The same
+  holds for the button in that row once the status answers; a button that
+  stays insensitive hands the focus to its row, and switching the service off
+  keeps the focus in the expander
+  (`acc_6_listenbrainz_button_gets_its_focus_back_when_the_status_answers`,
+  `acc_6_listenbrainz_rejected_token_leaves_the_focus_on_the_status_row`,
+  `acc_6_listenbrainz_disconnect_keeps_the_focus_in_the_expander`).*
 - **ACC-7** [planned] [manual] — Focus is always visible and unambiguous:
   every keyboard-reachable element shows a persistent focus indicator in
   both the normal and high-contrast theme, one that cannot be confused with
@@ -7600,7 +7623,11 @@ listening statistics.
   group header. The existing episode, new, latest and download facts line stays
   unchanged. The add dialogs show real source images, group YouTube hits by
   channel, and hide podcasts, channels and stations that are already
-  subscribed. *Amended 2026-12-30: a refresh failure is announced only on the
+  subscribed. *Amended 2026-12-30: the add dialog's URL preview names a YouTube
+  channel with the name the source is added under: its channel name, else the
+  listing's title, and the URL only when yt-dlp sends neither
+  (`src_5_channel_preview_carries_the_name_the_added_source_will_get`).*
+  *Amended 2026-12-30: a refresh failure is announced only on the
   page of its source's kind, whichever page or scheduled pass ran the refresh
   and also when that page is built afterwards. A switched-off source announces
   no failure.* *Tests:*
