@@ -323,8 +323,13 @@ impl PodcastsView {
             summary,
             self.connectivity.get() == Connectivity::Offline,
             active.as_ref(),
-            |kind| podcasts::config::source_network_allowed(&self.conn, kind).unwrap_or(true),
+            |kind| self.source_announces(kind),
         );
+    }
+
+    /// A switched-off source has no failure to announce.
+    fn source_announces(&self, kind: PodcastKind) -> bool {
+        podcasts::config::source_network_allowed(&self.conn, kind).unwrap_or(true)
     }
 
     /// Announces the failures of this page's own kind, also those another
@@ -345,6 +350,9 @@ impl PodcastsView {
 
     /// Without any failure left this removes the notice.
     pub(super) fn show_recorded_failures(self: &Rc<Self>) {
+        if !self.source_announces(self.kind) {
+            self.runtime.failures.forget_kind(self.kind);
+        }
         let failures = self.runtime.failures.of_kind(self.kind);
         self.show_refresh_failures(&failures);
     }

@@ -7606,7 +7606,9 @@ listening statistics.
   `pod_19_the_youtube_page_announces_a_failure_from_the_scheduled_pass`,
   `pod_19_a_youtube_page_built_after_the_scheduled_pass_announces_its_failures`,
   `src_5_a_switched_off_youtube_source_announces_no_failure`,
-  `src_5_a_switched_off_kind_records_nothing`.
+  `src_5_a_switched_off_kind_records_nothing`,
+  `src_5_switching_a_source_off_drops_what_it_had_failed_with`,
+  `src_5_a_page_built_after_its_source_was_switched_off_announces_nothing`.
 - **SRC-3a** [active] [gtk] — Every source has exactly one add dialog with
   exactly one input field for search terms or a URL. Search yields results with
   row actions; a recognized URL **of the dialog's own source** leads through

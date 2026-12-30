@@ -41,7 +41,8 @@ impl RefreshFailures {
     /// source it skipped keeps its failure.
     ///
     /// `announces` is false for a kind whose source is switched off: the
-    /// pipeline reports each of its subscriptions as failed.
+    /// pipeline reports each of its subscriptions as failed, and whatever it
+    /// had failed with before is dropped.
     pub(super) fn record(
         &self,
         summary: &RefreshSummary,
@@ -113,15 +114,15 @@ impl RefreshFailures {
                 None => entries.push(entry),
             }
         }
-        if let Some(active) = active {
-            entries.retain(|entry| {
-                let keep = active.contains(&entry.failure.subscription_id);
-                if !keep {
-                    touched.push(entry.kind);
-                }
-                keep
-            });
-        }
+        entries.retain(|entry| {
+            let subscribed =
+                active.is_none_or(|active| active.contains(&entry.failure.subscription_id));
+            let keep = subscribed && announces(entry.kind);
+            if !keep {
+                touched.push(entry.kind);
+            }
+            keep
+        });
         touched
     }
 
@@ -265,6 +266,24 @@ mod tests {
             None,
             |kind| kind == PodcastKind::Rss,
         );
+
+        assert_eq!(ids(&failures, PodcastKind::Rss), [1]);
+        assert!(ids(&failures, PodcastKind::Youtube).is_empty());
+    }
+
+    #[test]
+    fn src_5_switching_a_source_off_drops_what_it_had_failed_with() {
+        let failures = RefreshFailures::default();
+        record(
+            &failures,
+            &summary(&[
+                (1, PodcastKind::Rss, FAILED),
+                (2, PodcastKind::Youtube, FAILED),
+            ]),
+            false,
+        );
+
+        failures.record(&summary(&[]), false, None, |kind| kind == PodcastKind::Rss);
 
         assert_eq!(ids(&failures, PodcastKind::Rss), [1]);
         assert!(ids(&failures, PodcastKind::Youtube).is_empty());

@@ -646,3 +646,25 @@ fn pod_19_a_failure_is_announced_when_the_next_visit_loads_the_first_rows() {
     youtube_window.close();
     harness.window.close();
 }
+
+#[test]
+#[ignore = "requires a display; run via xvfb-run"]
+fn src_5_a_page_built_after_its_source_was_switched_off_announces_nothing() {
+    let _main_context = crate::ui::test_main_context::lock_main_context();
+    let harness = Harness::new(HEALTHY_FEED, 3);
+    harness.cache_an_upload();
+    harness.arm_scheduler();
+    harness.wait_for_refreshes(1);
+    reprise_core::modules::set_enabled(
+        &harness.conn,
+        &reprise_core::modules::YOUTUBE_MODULE,
+        false,
+    )
+    .unwrap();
+
+    let (youtube, youtube_window) = harness.youtube_page();
+
+    assert_eq!(announced_by(&youtube), None);
+    youtube_window.close();
+    harness.window.close();
+}
