@@ -501,3 +501,64 @@ fn doc_8b_an_undone_conflict_choice_is_not_counted_as_applied() {
     assert_eq!(summary.auto_applied_changes, 0);
     assert_eq!(summary.review_changes, 1);
 }
+
+/// An MPEG file of silent frames, long enough for the tag reader to accept.
+fn write_silent_mp3(path: &Path) {
+    let mut frame = vec![0xFF, 0xFB, 0x90, 0x00];
+    frame.resize(417, 0);
+    std::fs::write(path, frame.repeat(40)).unwrap();
+}
+
+/// The scanner falls back to a date in a second tag, the Doctor's reading does
+/// not. Undoing a filled year has to return the reading, not the fallback.
+#[test]
+fn doc_1h_an_undone_year_stays_empty_beside_a_second_tag() {
+    use lofty::tag::{Tag, TagType};
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("two-tags.mp3");
+    write_silent_mp3(&path);
+    let mut id3 = Tag::new(TagType::Id3v2);
+    id3.set_title("Track".into());
+    id3.set_artist("Artist".into());
+    id3.set_album("Album".into());
+    id3.insert_text(lofty::tag::ItemKey::AlbumArtist, "Artist".into());
+    id3.save_to_path(&path, lofty::config::WriteOptions::default())
+        .unwrap();
+    let mut ape = Tag::new(TagType::Ape);
+    ape.set_date("1985".parse().unwrap());
+    ape.save_to_path(&path, lofty::config::WriteOptions::default())
+        .unwrap();
+    let db = online_library(dir.path());
+    let scan = scan_library(
+        &db,
+        Some(&mut FixedAnswer {
+            proposals: vec![DoctorProposal {
+                track_id: 0,
+                field: DoctorField::Year,
+                current: DoctorValue::Empty,
+                proposed: DoctorValue::Year(2001),
+                source: ProposalSource::MusicBrainz,
+                confidence: 95,
+                preselected: false,
+                reverted: false,
+                never_preselect: false,
+                problem_class: ProblemClass::MissingWrongYear,
+                resolved_release_mbid: None,
+                evidence: Vec::new(),
+                local_fallback: None,
+            }],
+            ..FixedAnswer::default()
+        }),
+    );
+    assert_eq!(scan.tracks[0].tags.as_ref().unwrap().year, None);
+    let review = session(&scan, DoctorReviewFilter::NeedsReview);
+    let report = LibraryDoctor::new(&db)
+        .apply_review_plan(&review.freeze_plan(), |_| DoctorWriteControl::Continue)
+        .unwrap();
+    assert_eq!(report.updated_tracks, 1);
+
+    undo(&db);
+    let reopened = reload(&db);
+
+    assert_eq!(reopened.tracks[0].tags.as_ref().unwrap().year, None);
+}

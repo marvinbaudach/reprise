@@ -269,19 +269,21 @@ pub(super) fn last_complete_scan(conn: &Connection) -> Result<Option<DoctorScan>
     }))
 }
 
-/// Keep a scan's file identity and this Apply file's written tag fields aligned
+/// Keep a scan's file identity and this job file's written tag fields aligned
 /// with the post-write file state produced by its own successful write, but
-/// only when that file still matched the stored reading as the write began.
+/// only when that file still matched the stored reading as the write began. An
+/// Undo also requires the file on disk to match that reading.
 ///
 /// The write path calls this only after Lofty saved the file and the scanner
 /// reconciled `tracks` from the file it just read. The exact current job, file,
-/// and track must still be running and must belong to `doctor_apply`; a crashed
+/// and track must still be running and must belong to `doctor_apply` or
+/// `doctor_revert`; a crashed
 /// job therefore cannot authorize a later watcher or Tag Editor write. Failed
 /// writes and failed reconciliations never reach this function. A file changed
 /// by another actor leaves the complete stored reading untouched so the next
-/// scan re-reads it. An applied empty title comes from the journal because the
-/// scanner's reconciled `tracks.title` contains the display-name fallback
-/// rather than that empty tag.
+/// scan re-reads it. An applied empty title and an applied year come from the
+/// journal because the scanner's reconciled `tracks` row carries a fallback
+/// there, the file name or a date in another tag.
 pub(super) fn refresh_snapshot_after_successful_doctor_write(
     conn: &Connection,
     job_id: i64,
@@ -336,7 +338,10 @@ pub(super) fn refresh_snapshot_after_successful_doctor_write(
                       CASE WHEN EXISTS (
                         SELECT 1 FROM tag_write_journal v
                         WHERE v.file_id=?3 AND v.field='year' AND v.outcome='applied'
-                      ) THEN t.year ELSE library_doctor_scan_tracks.year END,
+                      ) THEN (
+                        SELECT CAST(v.after_value AS INTEGER) FROM tag_write_journal v
+                        WHERE v.file_id=?3 AND v.field='year' AND v.outcome='applied'
+                      ) ELSE library_doctor_scan_tracks.year END,
                       CASE WHEN EXISTS (
                         SELECT 1 FROM tag_write_journal v
                         WHERE v.file_id=?3 AND v.field='track_no' AND v.outcome='applied'
