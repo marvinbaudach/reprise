@@ -37,7 +37,8 @@ const LAST_SYNCED: &str = N_!("Last synced {timestamp}");
 const SIZE_ON_DEVICE: &str = N_!("{size} on device when last verified");
 const NEW: &str = N_!("{count} new");
 const UPDATED: &str = N_!("{count} updated");
-const REMOVED: &str = N_!("{count} removed");
+// Both forms read alike in English; the catalog shares this entry with the issue lists.
+const REMOVED: (&str, &str) = plural("{count} removed", "{count} removed");
 const UNAVAILABLE_KEPT: &str = N_!("{count} unavailable kept");
 const PLAYLISTS_WRITTEN: (&str, &str) =
     plural("{count} playlist written", "{count} playlists written");
@@ -220,7 +221,7 @@ pub fn change_summary(changes: &SyncChangeSummary) -> Vec<Message> {
     vec![
         count_message(NEW, changes.additions),
         count_message(UPDATED, changes.replacements),
-        count_message(REMOVED, changes.removals),
+        counted(changes.removals, REMOVED.0, REMOVED.1),
         count_message(UNAVAILABLE_KEPT, changes.retained_unavailable),
         counted(
             changes.playlist_writes,

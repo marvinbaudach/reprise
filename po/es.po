@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Reprise 0.1.1\n"
 "Report-Msgid-Bugs-To: Marvin Baudach\n"
-"POT-Creation-Date: 2026-12-23 02:03+0100\n"
+"POT-Creation-Date: 2026-12-30 11:33+0100\n"
 "PO-Revision-Date: 2026-07-26 14:47+0200\n"
 "Last-Translator: Reprise contributors\n"
 "Language-Team: Spanish\n"
@@ -72,7 +72,7 @@ msgid "The info panel was closed to fit the window"
 msgstr "El panel de información se cerró para ajustarse a la ventana"
 
 #: crates/reprise-gnome/src/ui/strings.rs:153
-#: crates/reprise-gnome/src/ui/strings_issues.rs:47
+#: crates/reprise-gnome/src/ui/strings_issues.rs:42
 #: crates/reprise-gnome/src/ui/strings_library_doctor.rs:106
 #: crates/reprise-gnome/src/ui/strings_podcasts.rs:170
 #: crates/reprise-gnome/src/ui/strings_radio.rs:61
@@ -221,7 +221,7 @@ msgstr "Normalización del volumen"
 
 #: crates/reprise-gnome/src/ui/strings.rs:199
 #: crates/reprise-gnome/src/ui/strings.rs:205
-#: crates/reprise-gnome/src/ui/strings_issues.rs:50
+#: crates/reprise-gnome/src/ui/strings_issues.rs:45
 #: crates/reprise-gnome/src/ui/strings_notifications.rs:12
 #: crates/reprise-gnome/src/ui/strings_concerts.rs:50
 msgid "Off"
@@ -532,7 +532,7 @@ msgstr "carátulas y letras…"
 
 #: crates/reprise-gnome/src/ui/strings.rs:395
 #: crates/reprise-gnome/src/ui/strings_smart_playlist.rs:51
-#: crates/reprise-gnome/src/ui/strings_tag_edit.rs:165
+#: crates/reprise-gnome/src/ui/strings_tag_edit.rs:149
 msgid "Title"
 msgstr "Título"
 
@@ -550,7 +550,7 @@ msgstr "Estado"
 #: crates/reprise-gnome/src/ui/strings_smart_playlist.rs:52
 #: crates/reprise-gnome/src/ui/strings_concerts.rs:13
 #: crates/reprise-gnome/src/ui/strings_releases.rs:12
-#: crates/reprise-gnome/src/ui/strings_tag_edit.rs:166
+#: crates/reprise-gnome/src/ui/strings_tag_edit.rs:150
 #: crates/reprise-view/src/strings/browse.rs:13
 msgid "Artist"
 msgstr "Artista"
@@ -559,7 +559,7 @@ msgstr "Artista"
 #: crates/reprise-gnome/src/ui/strings_app_shell.rs:25
 #: crates/reprise-gnome/src/ui/strings_smart_playlist.rs:53
 #: crates/reprise-gnome/src/ui/strings_releases.rs:22
-#: crates/reprise-gnome/src/ui/strings_tag_edit.rs:167
+#: crates/reprise-gnome/src/ui/strings_tag_edit.rs:151
 #: crates/reprise-view/src/strings/browse.rs:14
 msgid "Album"
 msgstr "Álbum"
@@ -575,7 +575,7 @@ msgstr "Pista"
 #: crates/reprise-gnome/src/ui/strings_library_doctor.rs:113
 #: crates/reprise-gnome/src/ui/strings_radio.rs:13
 #: crates/reprise-gnome/src/ui/strings_radio.rs:20
-#: crates/reprise-gnome/src/ui/strings_tag_edit.rs:171
+#: crates/reprise-gnome/src/ui/strings_tag_edit.rs:155
 #: crates/reprise-view/src/strings/browse.rs:12
 msgid "Genre"
 msgstr "Género"
@@ -583,7 +583,7 @@ msgstr "Género"
 #: crates/reprise-gnome/src/ui/strings.rs:402
 #: crates/reprise-gnome/src/ui/strings_smart_playlist.rs:55
 #: crates/reprise-gnome/src/ui/strings_library_doctor.rs:112
-#: crates/reprise-gnome/src/ui/strings_tag_edit.rs:169
+#: crates/reprise-gnome/src/ui/strings_tag_edit.rs:153
 #: crates/reprise-view/src/strings/browse.rs:15
 msgid "Year"
 msgstr "Año"
@@ -780,10 +780,11 @@ msgstr ""
 
 #: crates/reprise-gnome/src/ui/strings.rs:641
 #: crates/reprise-gnome/src/ui/strings_app_shell.rs:88
+#: crates/reprise-gnome/src/ui/strings_issues.rs:83
 #: crates/reprise-gnome/src/ui/strings_library_doctor.rs:158
 #: crates/reprise-gnome/src/ui/strings_rhythmbox.rs:140
 #: crates/reprise-gnome/src/ui/strings_filter.rs:32
-#: crates/reprise-gnome/src/ui/strings_tag_edit.rs:233
+#: crates/reprise-gnome/src/ui/strings_tag_edit.rs:214
 #, rust-format
 msgid "{count} track"
 msgid_plural "{count} tracks"
@@ -1462,66 +1463,64 @@ msgstr "Foto: {author} · {license} · Wikimedia Commons"
 msgid "Open image source"
 msgstr "Abrir fuente de la imagen"
 
-#: crates/reprise-gnome/src/ui/strings_issues.rs:10
-msgid "Show 1 more"
-msgstr "Mostrar 1 más"
-
-#: crates/reprise-gnome/src/ui/strings_issues.rs:11
+#: crates/reprise-gnome/src/ui/strings_issues.rs:14
 #, rust-format
 msgid "Show {count} more"
-msgstr "Mostrar {count} más"
+msgid_plural "Show {count} more"
+msgstr[0] "Mostrar {count} más"
+msgstr[1] "Mostrar {count} más"
 
-#: crates/reprise-gnome/src/ui/strings_issues.rs:24
+#: crates/reprise-gnome/src/ui/strings_issues.rs:21
 msgid "No missing files ✓"
 msgstr "No hay archivos ausentes ✓"
 
-#: crates/reprise-gnome/src/ui/strings_issues.rs:25
+#: crates/reprise-gnome/src/ui/strings_issues.rs:22
 msgid "Your library has no missing file entries."
 msgstr "La biblioteca no contiene entradas de archivos ausentes."
 
-#: crates/reprise-gnome/src/ui/strings_issues.rs:27
+#: crates/reprise-gnome/src/ui/strings_issues.rs:24
 msgid "On unavailable drive"
 msgstr "En una unidad no disponible"
 
-#: crates/reprise-gnome/src/ui/strings_issues.rs:28
+#: crates/reprise-gnome/src/ui/strings_issues.rs:25
 msgid "not mounted"
 msgstr "no montado"
 
-#: crates/reprise-gnome/src/ui/strings_issues.rs:30
+#: crates/reprise-gnome/src/ui/strings_issues.rs:27
 msgid "return automatically when the drive is mounted"
 msgstr "volverán automáticamente cuando se monte la unidad"
 
-#: crates/reprise-gnome/src/ui/strings_issues.rs:35
+#: crates/reprise-gnome/src/ui/strings_issues.rs:32
 msgid "Location unknown"
 msgstr "Ubicación desconocida"
 
-#: crates/reprise-gnome/src/ui/strings_issues.rs:36
+#: crates/reprise-gnome/src/ui/strings_issues.rs:33
 msgid "files may still exist"
 msgstr "los archivos aún pueden existir"
 
-#: crates/reprise-gnome/src/ui/strings_issues.rs:38
+#: crates/reprise-gnome/src/ui/strings_issues.rs:35
 msgid "Deleted from disk"
 msgstr "Eliminados del disco"
 
-#: crates/reprise-gnome/src/ui/strings_issues.rs:39
+#: crates/reprise-gnome/src/ui/strings_issues.rs:36
 msgid "folder still exists"
 msgstr "la carpeta aún existe"
 
-#: crates/reprise-gnome/src/ui/strings_issues.rs:40
+#: crates/reprise-gnome/src/ui/strings_issues.rs:37
 #: crates/reprise-gnome/src/ui/sidebar/sidebar_issue_strings.rs:28
 msgid "Remove"
 msgstr "Eliminar"
 
-#: crates/reprise-gnome/src/ui/strings_issues.rs:41
+#: crates/reprise-gnome/src/ui/strings_issues.rs:38
 #, rust-format
 msgid "Remove all {count} from library"
 msgstr "Quitar los {count} de la biblioteca"
 
-#: crates/reprise-gnome/src/ui/strings_issues.rs:42
+#: crates/reprise-gnome/src/ui/strings_issues.rs:39
 msgid "Remove from library?"
 msgstr "¿Quitar de la biblioteca?"
 
-#: crates/reprise-gnome/src/ui/strings_issues.rs:43
+#: crates/reprise-gnome/src/ui/strings_issues.rs:40
 #, rust-format
 msgid ""
 "This removes {count} tracks from the library, including their ratings, "
@@ -1533,7 +1532,7 @@ msgstr ""
 "dispositivo. El historial de escucha permanece en Mis estadísticas. Los "
 "archivos nunca se modifican."
 
-#: crates/reprise-gnome/src/ui/strings_issues.rs:44
+#: crates/reprise-gnome/src/ui/strings_issues.rs:41
 #, rust-format
 msgid ""
 "These files may still exist, but Reprise no longer knows where they are. "
@@ -1547,38 +1546,28 @@ msgstr ""
 "dispositivo. El historial de escucha permanece en Mis estadísticas. Los "
 "archivos nunca se modifican."
 
-#: crates/reprise-gnome/src/ui/strings_issues.rs:45
-msgid "1 removed"
-msgstr "1 quitada"
-
-#: crates/reprise-gnome/src/ui/strings_issues.rs:46
-#: crates/reprise-view/src/device_sync.rs:40
-#, rust-format
-msgid "{count} removed"
-msgstr "{count} quitadas"
-
-#: crates/reprise-gnome/src/ui/strings_issues.rs:48
+#: crates/reprise-gnome/src/ui/strings_issues.rs:43
 msgid "Auto-clean: off ▾"
 msgstr "Limpieza automática: desactivada ▾"
 
-#: crates/reprise-gnome/src/ui/strings_issues.rs:49
+#: crates/reprise-gnome/src/ui/strings_issues.rs:44
 #, rust-format
 msgid "Auto-clean: {days} days ▾"
 msgstr "Limpieza automática: {days} días ▾"
 
-#: crates/reprise-gnome/src/ui/strings_issues.rs:51
+#: crates/reprise-gnome/src/ui/strings_issues.rs:46
 msgid "30 days"
 msgstr "30 días"
 
-#: crates/reprise-gnome/src/ui/strings_issues.rs:52
+#: crates/reprise-gnome/src/ui/strings_issues.rs:47
 msgid "90 days"
 msgstr "90 días"
 
-#: crates/reprise-gnome/src/ui/strings_issues.rs:53
+#: crates/reprise-gnome/src/ui/strings_issues.rs:48
 msgid "Enable auto-clean?"
 msgstr "¿Activar la limpieza automática?"
 
-#: crates/reprise-gnome/src/ui/strings_issues.rs:54
+#: crates/reprise-gnome/src/ui/strings_issues.rs:49
 #, rust-format
 msgid ""
 "This will remove {count} tracks now (deleted more than {days} days ago), "
@@ -1590,27 +1579,27 @@ msgstr ""
 "estado de sincronización con el dispositivo. El historial de escucha "
 "permanece en Mis estadísticas."
 
-#: crates/reprise-gnome/src/ui/strings_issues.rs:55
+#: crates/reprise-gnome/src/ui/strings_issues.rs:50
 msgid "Remove now"
 msgstr "Quitar ahora"
 
-#: crates/reprise-gnome/src/ui/strings_issues.rs:56
+#: crates/reprise-gnome/src/ui/strings_issues.rs:51
 msgid "Start counting from today"
 msgstr "Empezar a contar desde hoy"
 
-#: crates/reprise-gnome/src/ui/strings_issues.rs:58
+#: crates/reprise-gnome/src/ui/strings_issues.rs:53
 msgid ""
 "Reprise automatically reconnects moved tracks when it can identify them."
 msgstr ""
 "Reprise vuelve a vincular automáticamente las pistas movidas cuando puede "
 "identificarlas."
 
-#: crates/reprise-gnome/src/ui/strings_issues.rs:59
+#: crates/reprise-gnome/src/ui/strings_issues.rs:54
 #, rust-format
 msgid "Last scan relinked {count} tracks"
 msgstr "El último análisis volvió a vincular {count} pistas"
 
-#: crates/reprise-gnome/src/ui/strings_issues.rs:60
+#: crates/reprise-gnome/src/ui/strings_issues.rs:55
 msgid ""
 "Tracks deleted from disk stay listed until you remove them — enable auto-"
 "clean to do this automatically."
@@ -1618,253 +1607,245 @@ msgstr ""
 "Las pistas eliminadas del disco siguen en la lista hasta que las quites; "
 "activa la limpieza automática para hacerlo automáticamente."
 
-#: crates/reprise-gnome/src/ui/strings_issues.rs:61
+#: crates/reprise-gnome/src/ui/strings_issues.rs:56
 msgid "Remove only removes library entries — never files."
 msgstr "Quitar solo elimina entradas de la biblioteca, nunca archivos."
 
-#: crates/reprise-gnome/src/ui/strings_issues.rs:62
-msgid "1 track"
-msgstr "1 pista"
-
-#: crates/reprise-gnome/src/ui/strings_issues.rs:63
-#: crates/reprise-gnome/src/ui/device_sync/device_sync_strings.rs:113
-#: crates/reprise-gnome/src/ui/device_sync/device_sync_strings.rs:285
-#, rust-format
-msgid "{count} tracks"
-msgstr "{count} pistas"
-
-#: crates/reprise-gnome/src/ui/strings_issues.rs:64
+#: crates/reprise-gnome/src/ui/strings_issues.rs:57
 #, rust-format
 msgid "since {date}"
 msgstr "desde {date}"
 
-#: crates/reprise-gnome/src/ui/strings_issues.rs:65
+#: crates/reprise-gnome/src/ui/strings_issues.rs:58
 msgid "On unavailable drive — returns when mounted"
 msgstr "En una unidad no disponible; volverá al montarla"
 
-#: crates/reprise-gnome/src/ui/strings_issues.rs:66
+#: crates/reprise-gnome/src/ui/strings_issues.rs:59
 #, rust-format
 msgid "File missing since {date}"
 msgstr "Archivo ausente desde {date}"
 
-#: crates/reprise-gnome/src/ui/strings_issues.rs:67
+#: crates/reprise-gnome/src/ui/strings_issues.rs:60
 #: crates/reprise-gnome/src/ui/strings_track_menu.rs:11
 msgid "Show in Missing files"
 msgstr "Mostrar en Archivos ausentes"
 
-#: crates/reprise-gnome/src/ui/strings_issues.rs:68
+#: crates/reprise-gnome/src/ui/strings_issues.rs:61
 msgid "Locate…"
 msgstr "Localizar…"
 
-#: crates/reprise-gnome/src/ui/strings_issues.rs:69
+#: crates/reprise-gnome/src/ui/strings_issues.rs:62
 msgid "Locate replacement file"
 msgstr "Localizar el archivo de sustitución"
 
-#: crates/reprise-gnome/src/ui/strings_issues.rs:70
+#: crates/reprise-gnome/src/ui/strings_issues.rs:63
 msgid "Search folder…"
 msgstr "Buscar en una carpeta…"
 
-#: crates/reprise-gnome/src/ui/strings_issues.rs:71
+#: crates/reprise-gnome/src/ui/strings_issues.rs:64
 msgid "Search folder for missing tracks"
 msgstr "Buscar pistas ausentes en una carpeta"
 
-#: crates/reprise-gnome/src/ui/strings_issues.rs:72
+#: crates/reprise-gnome/src/ui/strings_issues.rs:65
 msgid "This looks like a different recording"
 msgstr "Parece una grabación diferente"
 
-#: crates/reprise-gnome/src/ui/strings_issues.rs:73
+#: crates/reprise-gnome/src/ui/strings_issues.rs:66
 msgid "Outside library folder"
 msgstr "Fuera de la carpeta de la biblioteca"
 
-#: crates/reprise-gnome/src/ui/strings_issues.rs:74
+#: crates/reprise-gnome/src/ui/strings_issues.rs:67
 msgid "Relink anyway"
 msgstr "Volver a vincular de todos modos"
 
-#: crates/reprise-gnome/src/ui/strings_issues.rs:75
+#: crates/reprise-gnome/src/ui/strings_issues.rs:68
 #, rust-format
 msgid "Duration: {old} → {new}"
 msgstr "Duración: {old} → {new}"
 
-#: crates/reprise-gnome/src/ui/strings_issues.rs:76
+#: crates/reprise-gnome/src/ui/strings_issues.rs:69
 #, rust-format
 msgid "Title: {old} → {new}"
 msgstr "Título: {old} → {new}"
 
-#: crates/reprise-gnome/src/ui/strings_issues.rs:78
+#: crates/reprise-gnome/src/ui/strings_issues.rs:71
 msgid ""
 "This file is outside your library folder — it won't be watched or rescanned."
 msgstr ""
 "Este archivo está fuera de la carpeta de la biblioteca; no se supervisará ni "
 "se volverá a analizar."
 
-#: crates/reprise-gnome/src/ui/strings_issues.rs:79
+#: crates/reprise-gnome/src/ui/strings_issues.rs:72
 msgid "Searching for missing tracks"
 msgstr "Buscando pistas ausentes"
 
-#: crates/reprise-gnome/src/ui/strings_issues.rs:81
+#: crates/reprise-gnome/src/ui/strings_issues.rs:74
 #, rust-format
 msgid "{processed} of {total} files checked · {count} tracks to relink"
 msgstr ""
 "{processed} de {total} archivos comprobados · {count} pistas por volver a "
 "vincular"
 
-#: crates/reprise-gnome/src/ui/strings_issues.rs:82
+#: crates/reprise-gnome/src/ui/strings_issues.rs:75
 #, rust-format
 msgid "{relinked} of {count} tracks relinked"
 msgstr "{relinked} de {count} pistas vinculadas de nuevo"
 
-#: crates/reprise-gnome/src/ui/strings_issues.rs:83
+#: crates/reprise-gnome/src/ui/strings_issues.rs:76
 msgid "Could not relink the selected track"
 msgstr "No se pudo volver a vincular la pista seleccionada"
 
-#: crates/reprise-gnome/src/ui/strings_issues.rs:84
+#: crates/reprise-gnome/src/ui/strings_issues.rs:77
 msgid "A folder search is already running"
 msgstr "Ya hay una búsqueda de carpeta en curso"
 
-#: crates/reprise-gnome/src/ui/strings_issues.rs:85
+#: crates/reprise-gnome/src/ui/strings_issues.rs:78
 msgid "no readable title"
 msgstr "sin título legible"
 
-#: crates/reprise-gnome/src/ui/strings_issues.rs:179
+#: crates/reprise-gnome/src/ui/strings_issues.rs:108
+#: crates/reprise-view/src/device_sync.rs:41
+#, rust-format
+msgid "{count} removed"
+msgid_plural "{count} removed"
+msgstr[0] "{count} quitada"
+msgstr[1] "{count} quitadas"
+
+#: crates/reprise-gnome/src/ui/strings_issues.rs:172
 msgid "Unreadable tags"
 msgstr "Etiquetas ilegibles"
 
-#: crates/reprise-gnome/src/ui/strings_issues.rs:181
+#: crates/reprise-gnome/src/ui/strings_issues.rs:174
 msgid "Tags unreadable — the file itself can usually still be played"
 msgstr ""
 "No se pueden leer las etiquetas; normalmente el archivo sí se puede "
 "reproducir"
 
-#: crates/reprise-gnome/src/ui/strings_issues.rs:183
+#: crates/reprise-gnome/src/ui/strings_issues.rs:176
 msgid "Permission denied"
 msgstr "Permiso denegado"
 
-#: crates/reprise-gnome/src/ui/strings_issues.rs:184
+#: crates/reprise-gnome/src/ui/strings_issues.rs:177
 msgid "Reprise cannot read this file"
 msgstr "Reprise no puede leer este archivo"
 
-#: crates/reprise-gnome/src/ui/strings_issues.rs:186
+#: crates/reprise-gnome/src/ui/strings_issues.rs:179
 msgid "Unsupported format"
 msgstr "Formato no compatible"
 
-#: crates/reprise-gnome/src/ui/strings_issues.rs:187
+#: crates/reprise-gnome/src/ui/strings_issues.rs:180
 msgid "This audio format is not supported"
 msgstr "Este formato de audio no es compatible"
 
-#: crates/reprise-gnome/src/ui/strings_issues.rs:189
+#: crates/reprise-gnome/src/ui/strings_issues.rs:182
 msgid "Read error"
 msgstr "Error de lectura"
 
-#: crates/reprise-gnome/src/ui/strings_issues.rs:190
+#: crates/reprise-gnome/src/ui/strings_issues.rs:183
 msgid "The file could not be read"
 msgstr "No se pudo leer el archivo"
 
-#: crates/reprise-gnome/src/ui/strings_issues.rs:192
+#: crates/reprise-gnome/src/ui/strings_issues.rs:185
 msgid "CUE sheet not applied"
 msgstr "Hoja CUE no aplicada"
 
-#: crates/reprise-gnome/src/ui/strings_issues.rs:193
+#: crates/reprise-gnome/src/ui/strings_issues.rs:186
 msgid "The sheet beside this file could not be applied to it"
 msgstr "La hoja CUE junto a este archivo no se pudo aplicar"
 
-#: crates/reprise-gnome/src/ui/strings_issues.rs:195
+#: crates/reprise-gnome/src/ui/strings_issues.rs:188
 msgid "Unclassified"
 msgstr "Desclasificado"
 
-#: crates/reprise-gnome/src/ui/strings_issues.rs:196
+#: crates/reprise-gnome/src/ui/strings_issues.rs:189
 msgid "The error could not be classified"
 msgstr "No se pudo clasificar el error"
 
-#: crates/reprise-gnome/src/ui/strings_issues.rs:197
-msgid "1 file"
-msgstr "1 archivo"
-
-#: crates/reprise-gnome/src/ui/strings_issues.rs:198
-#, rust-format
-msgid "{count} files"
-msgstr "{count} archivos"
-
-#: crates/reprise-gnome/src/ui/strings_issues.rs:199
-msgid "seen in 1 scan"
-msgstr "detectado en 1 análisis"
-
-#: crates/reprise-gnome/src/ui/strings_issues.rs:200
-#, rust-format
-msgid "seen in {count} scans"
-msgstr "detectado en {count} análisis"
-
-#: crates/reprise-gnome/src/ui/strings_issues.rs:201
+#: crates/reprise-gnome/src/ui/strings_issues.rs:190
 msgid "Imported without metadata"
 msgstr "Importado sin metadatos"
 
-#: crates/reprise-gnome/src/ui/strings_issues.rs:202
+#: crates/reprise-gnome/src/ui/strings_issues.rs:191
 msgid "Open in Tag Editor"
 msgstr "Abrir en el editor de etiquetas"
 
-#: crates/reprise-gnome/src/ui/strings_issues.rs:203
+#: crates/reprise-gnome/src/ui/strings_issues.rs:192
 #: crates/reprise-gnome/src/ui/strings_track_menu.rs:10
 msgid "Show in Files"
 msgstr "Mostrar en Archivos"
 
-#: crates/reprise-gnome/src/ui/strings_issues.rs:204
+#: crates/reprise-gnome/src/ui/strings_issues.rs:193
 msgid "Retry all"
 msgstr "Reintentar todo"
 
-#: crates/reprise-gnome/src/ui/strings_issues.rs:205
+#: crates/reprise-gnome/src/ui/strings_issues.rs:194
 msgid "Dismiss all"
 msgstr "Descartar todo"
 
-#: crates/reprise-gnome/src/ui/strings_issues.rs:206
+#: crates/reprise-gnome/src/ui/strings_issues.rs:195
 msgid "Export list…"
 msgstr "Exportar lista…"
 
-#: crates/reprise-gnome/src/ui/strings_issues.rs:207
+#: crates/reprise-gnome/src/ui/strings_issues.rs:196
 msgid "Export import errors"
 msgstr "Exportar errores de importación"
 
-#: crates/reprise-gnome/src/ui/strings_issues.rs:208
+#: crates/reprise-gnome/src/ui/strings_issues.rs:197
 msgid "Restore"
 msgstr "Restaurar"
 
-#: crates/reprise-gnome/src/ui/strings_issues.rs:209
+#: crates/reprise-gnome/src/ui/strings_issues.rs:198
 #, rust-format
 msgid "{count} dismissed · Show"
 msgstr "{count} descartados · Mostrar"
 
-#: crates/reprise-gnome/src/ui/strings_issues.rs:210
+#: crates/reprise-gnome/src/ui/strings_issues.rs:199
 msgid "Hide dismissed"
 msgstr "Ocultar los descartados"
 
-#: crates/reprise-gnome/src/ui/strings_issues.rs:211
+#: crates/reprise-gnome/src/ui/strings_issues.rs:200
 msgid "Could not dismiss — the file is unavailable"
 msgstr "No se pudo descartar; el archivo no está disponible"
 
-#: crates/reprise-gnome/src/ui/strings_issues.rs:212
+#: crates/reprise-gnome/src/ui/strings_issues.rs:201
 msgid "Could not retry all import errors"
 msgstr "No se pudieron reintentar todos los errores de importación"
 
-#: crates/reprise-gnome/src/ui/strings_issues.rs:213
+#: crates/reprise-gnome/src/ui/strings_issues.rs:202
 msgid "Could not export the import-error list"
 msgstr "No se pudo exportar la lista de errores de importación"
 
-#: crates/reprise-gnome/src/ui/strings_issues.rs:214
-msgid "1 failed"
-msgstr "1 fallido"
-
-#: crates/reprise-gnome/src/ui/strings_issues.rs:215
-#, rust-format
-msgid "{count} failed"
-msgstr "{count} fallidos"
-
-#: crates/reprise-gnome/src/ui/strings_issues.rs:216
+#: crates/reprise-gnome/src/ui/strings_issues.rs:203
 #: crates/reprise-gnome/src/ui/strings_library_doctor.rs:79
 #: crates/reprise-gnome/src/ui/strings_sources.rs:17
-#: crates/reprise-gnome/src/ui/strings_tag_edit.rs:154
+#: crates/reprise-gnome/src/ui/strings_tag_edit.rs:138
 #: crates/reprise-gnome/src/ui/preferences/preference_visual_strings.rs:26
 msgid "Details"
 msgstr "Detalles"
 
-#: crates/reprise-gnome/src/ui/strings_issues.rs:254
+#: crates/reprise-gnome/src/ui/strings_issues.rs:207
+#: crates/reprise-gnome/src/ui/strings_library_doctor.rs:508
+#, rust-format
+msgid "{count} file"
+msgid_plural "{count} files"
+msgstr[0] "{count} archivo"
+msgstr[1] "{count} archivos"
+
+#: crates/reprise-gnome/src/ui/strings_issues.rs:214
+#, rust-format
+msgid "seen in {count} scan"
+msgid_plural "seen in {count} scans"
+msgstr[0] "detectado en {count} análisis"
+msgstr[1] "detectado en {count} análisis"
+
+#: crates/reprise-gnome/src/ui/strings_issues.rs:228
+#, rust-format
+msgid "{count} failed"
+msgid_plural "{count} failed"
+msgstr[0] "{count} fallido"
+msgstr[1] "{count} fallidos"
+
+#: crates/reprise-gnome/src/ui/strings_issues.rs:236
 msgid "Track unavailable — skipped"
 msgstr "Pista no disponible; se omitió"
 
@@ -2457,13 +2438,6 @@ msgid_plural "{count}"
 msgstr[0] "{count}"
 msgstr[1] "{count}"
 
-#: crates/reprise-gnome/src/ui/strings_library_doctor.rs:508
-#, rust-format
-msgid "{count} file"
-msgid_plural "{count} files"
-msgstr[0] "{count} archivo"
-msgstr[1] "{count} archivos"
-
 #: crates/reprise-gnome/src/ui/strings_library_doctor.rs:517
 #, rust-format
 msgid "{value} ({count})"
@@ -2551,12 +2525,9 @@ msgstr "Sin resultados para «{query}»"
 #: crates/reprise-gnome/src/ui/strings_library_doctor_search.rs:28
 #, rust-format
 msgid "{count} fix is hidden by this search."
-msgstr "Esta búsqueda oculta {count} corrección."
-
-#: crates/reprise-gnome/src/ui/strings_library_doctor_search.rs:29
-#, rust-format
-msgid "{count} fixes are hidden by this search."
-msgstr "Esta búsqueda oculta {count} correcciones."
+msgid_plural "{count} fixes are hidden by this search."
+msgstr[0] "Esta búsqueda oculta {count} corrección."
+msgstr[1] "Esta búsqueda oculta {count} correcciones."
 
 #: crates/reprise-gnome/src/ui/strings_library_doctor_search.rs:36
 #, rust-format
@@ -2566,12 +2537,9 @@ msgstr "Sin resultados en {category}"
 #: crates/reprise-gnome/src/ui/strings_library_doctor_search.rs:41
 #, rust-format
 msgid "{count} fix is hidden by the {category} filter."
-msgstr "El filtro {category} oculta {count} corrección."
-
-#: crates/reprise-gnome/src/ui/strings_library_doctor_search.rs:42
-#, rust-format
-msgid "{count} fixes are hidden by the {category} filter."
-msgstr "El filtro {category} oculta {count} correcciones."
+msgid_plural "{count} fixes are hidden by the {category} filter."
+msgstr[0] "El filtro {category} oculta {count} corrección."
+msgstr[1] "El filtro {category} oculta {count} correcciones."
 
 #: crates/reprise-gnome/src/ui/strings_library_doctor_search.rs:50
 #, rust-format
@@ -2581,13 +2549,11 @@ msgstr "Sin resultados para «{query}» en {category}"
 #: crates/reprise-gnome/src/ui/strings_library_doctor_search.rs:61
 #, rust-format
 msgid "{count} fix is hidden by search “{query}” and the {category} filter."
-msgstr ""
+msgid_plural ""
+"{count} fixes are hidden by search “{query}” and the {category} filter."
+msgstr[0] ""
 "La búsqueda «{query}» y el filtro {category} ocultan {count} corrección."
-
-#: crates/reprise-gnome/src/ui/strings_library_doctor_search.rs:62
-#, rust-format
-msgid "{count} fixes are hidden by search “{query}” and the {category} filter."
-msgstr ""
+msgstr[1] ""
 "La búsqueda «{query}» y el filtro {category} ocultan {count} correcciones."
 
 #: crates/reprise-gnome/src/ui/strings_location.rs:9
@@ -2843,12 +2809,9 @@ msgstr[1] "Reproduciendo desde {source} · {count} pistas"
 #: crates/reprise-gnome/src/ui/strings_news.rs:75
 #, rust-format
 msgid "In {days} day"
-msgstr "En {days} día"
-
-#: crates/reprise-gnome/src/ui/strings_news.rs:76
-#, rust-format
-msgid "In {days} days"
-msgstr "En {days} días"
+msgid_plural "In {days} days"
+msgstr[0] "En {days} día"
+msgstr[1] "En {days} días"
 
 #: crates/reprise-gnome/src/ui/strings_news.rs:84
 #, rust-format
@@ -2970,22 +2933,16 @@ msgstr "{artist} · {type} · sale hoy"
 #: crates/reprise-gnome/src/ui/strings_notifications.rs:27
 #, rust-format
 msgid "{count} release is out"
-msgstr "Ha salido {count} lanzamiento"
-
-#: crates/reprise-gnome/src/ui/strings_notifications.rs:28
-#, rust-format
-msgid "{count} releases are out"
-msgstr "Han salido {count} lanzamientos"
+msgid_plural "{count} releases are out"
+msgstr[0] "Ha salido {count} lanzamiento"
+msgstr[1] "Han salido {count} lanzamientos"
 
 #: crates/reprise-gnome/src/ui/strings_notifications.rs:36
 #, rust-format
 msgid "{count} new concert"
-msgstr "{count} concierto nuevo"
-
-#: crates/reprise-gnome/src/ui/strings_notifications.rs:37
-#, rust-format
-msgid "{count} new concerts"
-msgstr "{count} conciertos nuevos"
+msgid_plural "{count} new concerts"
+msgstr[0] "{count} concierto nuevo"
+msgstr[1] "{count} conciertos nuevos"
 
 #: crates/reprise-gnome/src/ui/strings_notifications.rs:45
 #, rust-format
@@ -3502,33 +3459,33 @@ msgstr "Mostrar los {total} faltantes"
 msgid "{local} of {total} tracks"
 msgstr "{local} de {total} pistas"
 
-#: crates/reprise-gnome/src/ui/strings_releases.rs:89
+#: crates/reprise-gnome/src/ui/strings_releases.rs:93
 #, rust-format
 msgid "Hide {count} releases"
-msgstr "Ocultar {count} lanzamientos"
+msgid_plural "Hide {count} releases"
+msgstr[0] "Ocultar {count} lanzamientos"
+msgstr[1] "Ocultar {count} lanzamientos"
 
-#: crates/reprise-gnome/src/ui/strings_releases.rs:96
+#: crates/reprise-gnome/src/ui/strings_releases.rs:105
 #, rust-format
 msgid "Show {count} releases again"
-msgstr "Mostrar de nuevo {count} lanzamientos"
+msgid_plural "Show {count} releases again"
+msgstr[0] "Mostrar de nuevo {count} lanzamientos"
+msgstr[1] "Mostrar de nuevo {count} lanzamientos"
 
-#: crates/reprise-gnome/src/ui/strings_releases.rs:103
-msgid "1 release hidden"
-msgstr "1 lanzamiento ocultado"
-
-#: crates/reprise-gnome/src/ui/strings_releases.rs:104
+#: crates/reprise-gnome/src/ui/strings_releases.rs:114
 #, rust-format
-msgid "{count} releases hidden"
-msgstr "{count} lanzamientos ocultados"
+msgid "{count} release hidden"
+msgid_plural "{count} releases hidden"
+msgstr[0] "{count} lanzamiento ocultado"
+msgstr[1] "{count} lanzamientos ocultados"
 
-#: crates/reprise-gnome/src/ui/strings_releases.rs:111
-msgid "1 release restored"
-msgstr "1 lanzamiento restaurado"
-
-#: crates/reprise-gnome/src/ui/strings_releases.rs:112
+#: crates/reprise-gnome/src/ui/strings_releases.rs:123
 #, rust-format
-msgid "{count} releases restored"
-msgstr "{count} lanzamientos restaurados"
+msgid "{count} release restored"
+msgid_plural "{count} releases restored"
+msgstr[0] "{count} lanzamiento restaurado"
+msgstr[1] "{count} lanzamientos restaurados"
 
 #: crates/reprise-gnome/src/ui/strings_podcasts.rs:9
 msgid "Podcasts"
@@ -5012,71 +4969,70 @@ msgid "Less than one minute in the previous {count} days"
 msgstr "Menos de un minuto en los {count} días anteriores"
 
 #: crates/reprise-gnome/src/ui/strings_stats.rs:34
-msgid "1 spelling merged — unify it in the tag editor?"
-msgstr "Se combinó 1 grafía; ¿quieres unificarla en el editor de etiquetas?"
-
-#: crates/reprise-gnome/src/ui/strings_stats.rs:36
-#, rust-format
-msgid "{count} spellings merged — unify them in the tag editor?"
-msgstr ""
-"Se combinaron {count} grafías; ¿quieres unificarlas en el editor de "
-"etiquetas?"
-
-#: crates/reprise-gnome/src/ui/strings_stats.rs:37
 msgid "by plays"
 msgstr "por reproducciones"
 
-#: crates/reprise-gnome/src/ui/strings_stats.rs:38
+#: crates/reprise-gnome/src/ui/strings_stats.rs:35
 msgid "by time"
 msgstr "por tiempo"
 
-#: crates/reprise-gnome/src/ui/strings_stats.rs:39
+#: crates/reprise-gnome/src/ui/strings_stats.rs:36
 msgid "Sort top artists"
 msgstr "Ordenar artistas principales"
 
-#: crates/reprise-gnome/src/ui/strings_stats.rs:40
+#: crates/reprise-gnome/src/ui/strings_stats.rs:37
 msgid "Show more top artists"
 msgstr "Mostrar más artistas principales"
 
-#: crates/reprise-gnome/src/ui/strings_stats.rs:41
+#: crates/reprise-gnome/src/ui/strings_stats.rs:38
 msgid "Hide more top artists"
 msgstr "Mostrar menos artistas principales"
 
-#: crates/reprise-gnome/src/ui/strings_stats.rs:42
+#: crates/reprise-gnome/src/ui/strings_stats.rs:39
 #, rust-format
 msgid "{plays} plays"
 msgstr "{plays} reproducciones"
 
-#: crates/reprise-gnome/src/ui/strings_stats.rs:43
+#: crates/reprise-gnome/src/ui/strings_stats.rs:40
 #, rust-format
 msgid "{plays} plays · {duration}"
 msgstr "{plays} reproducciones · {duration}"
 
-#: crates/reprise-gnome/src/ui/strings_stats.rs:45
+#: crates/reprise-gnome/src/ui/strings_stats.rs:42
 #, rust-format
 msgid "{plays} plays · {duration} · {percent}% of your artist listening"
 msgstr ""
 "{plays} reproducciones · {duration} · {percent}% de tu escucha de artistas"
 
-#: crates/reprise-gnome/src/ui/strings_stats.rs:46
+#: crates/reprise-gnome/src/ui/strings_stats.rs:43
 msgid "Start listening to see your stats"
 msgstr "Empieza a escuchar para ver tus estadísticas"
 
-#: crates/reprise-gnome/src/ui/strings_stats.rs:50
+#: crates/reprise-gnome/src/ui/strings_stats.rs:47
 msgid "Play this track"
 msgstr "Reproducir esta pista"
 
-#: crates/reprise-gnome/src/ui/strings_stats.rs:51
+#: crates/reprise-gnome/src/ui/strings_stats.rs:48
 msgid "Your stats could not be read"
 msgstr "No se pudieron leer tus estadísticas"
 
-#: crates/reprise-gnome/src/ui/strings_stats.rs:53
+#: crates/reprise-gnome/src/ui/strings_stats.rs:50
 msgid ""
 "Reading the listening history failed. Nothing is missing from it — this view "
 "just could not load it."
 msgstr ""
 "No se pudo leer el historial de escucha. No falta nada; esta vista "
 "simplemente no pudo cargarlo."
+
+#: crates/reprise-gnome/src/ui/strings_stats.rs:257
+#, rust-format
+msgid "{count} spelling merged — unify it in the tag editor?"
+msgid_plural "{count} spellings merged — unify them in the tag editor?"
+msgstr[0] ""
+"Se combinó {count} grafía; ¿quieres unificarla en el editor de etiquetas?"
+msgstr[1] ""
+"Se combinaron {count} grafías; ¿quieres unificarlas en el editor de "
+"etiquetas?"
 
 #: crates/reprise-gnome/src/ui/strings_autocomplete.rs:12
 msgid "FROM YOUR LIBRARY"
@@ -5193,23 +5149,19 @@ msgstr "Carpeta de la biblioteca no disponible"
 msgid "{root} not mounted"
 msgstr "{root} no montado"
 
-#: crates/reprise-view/src/strings/scan.rs:15
-msgid "1 moved file relinked"
-msgstr "1 archivo movido vinculado de nuevo"
-
 #: crates/reprise-view/src/strings/scan.rs:16
 #, rust-format
-msgid "{count} moved files relinked"
-msgstr "{count} archivos movidos vinculados de nuevo"
+msgid "{count} moved file relinked"
+msgid_plural "{count} moved files relinked"
+msgstr[0] "{count} archivo movido vinculado de nuevo"
+msgstr[1] "{count} archivos movidos vinculados de nuevo"
 
-#: crates/reprise-view/src/strings/scan.rs:17
-msgid "1 previously failed file imported"
-msgstr "1 archivo anteriormente fallido importado"
-
-#: crates/reprise-view/src/strings/scan.rs:18
+#: crates/reprise-view/src/strings/scan.rs:20
 #, rust-format
-msgid "{count} previously failed files imported"
-msgstr "{count} archivos anteriormente fallidos importados"
+msgid "{count} previously failed file imported"
+msgid_plural "{count} previously failed files imported"
+msgstr[0] "{count} archivo anteriormente fallido importado"
+msgstr[1] "{count} archivos anteriormente fallidos importados"
 
 #: crates/reprise-view/src/strings/playlists.rs:4
 msgid "Imported playlist"
@@ -5518,200 +5470,179 @@ msgstr "Un solo color"
 msgid "Review changes"
 msgstr "Revisar cambios"
 
-#: crates/reprise-gnome/src/ui/strings_tag_edit.rs:18
+#: crates/reprise-gnome/src/ui/strings_tag_edit.rs:25
 #, rust-format
 msgid "{fields} field"
-msgstr "{fields} campo"
+msgid_plural "{fields} fields"
+msgstr[0] "{fields} campo"
+msgstr[1] "{fields} campos"
 
-#: crates/reprise-gnome/src/ui/strings_tag_edit.rs:19
-#, rust-format
-msgid "{fields} fields"
-msgstr "{fields} campos"
-
-#: crates/reprise-gnome/src/ui/strings_tag_edit.rs:20
+#: crates/reprise-gnome/src/ui/strings_tag_edit.rs:31
 #, rust-format
 msgid "{tracks} track affected"
-msgstr "{tracks} pista afectada"
+msgid_plural "{tracks} tracks affected"
+msgstr[0] "{tracks} pista afectada"
+msgstr[1] "{tracks} pistas afectadas"
 
-#: crates/reprise-gnome/src/ui/strings_tag_edit.rs:21
-#, rust-format
-msgid "{tracks} tracks affected"
-msgstr "{tracks} pistas afectadas"
-
-#: crates/reprise-gnome/src/ui/strings_tag_edit.rs:47
+#: crates/reprise-gnome/src/ui/strings_tag_edit.rs:42
 msgid "No effective changes"
 msgstr "Sin cambios efectivos"
 
-#: crates/reprise-gnome/src/ui/strings_tag_edit.rs:52
+#: crates/reprise-gnome/src/ui/strings_tag_edit.rs:47
 msgid "No changes yet"
 msgstr "Aún no hay cambios"
 
 #: crates/reprise-gnome/src/ui/strings_tag_edit.rs:54
 #, rust-format
 msgid "{field}: {old} → {new} · {count} track"
-msgstr "{field}: {old} → {new} · {count} pista"
+msgid_plural "{field}: {old} → {new} · {count} tracks"
+msgstr[0] "{field}: {old} → {new} · {count} pista"
+msgstr[1] "{field}: {old} → {new} · {count} pistas"
 
-#: crates/reprise-gnome/src/ui/strings_tag_edit.rs:55
-#, rust-format
-msgid "{field}: {old} → {new} · {count} tracks"
-msgstr "{field}: {old} → {new} · {count} pistas"
-
-#: crates/reprise-gnome/src/ui/strings_tag_edit.rs:74
+#: crates/reprise-gnome/src/ui/strings_tag_edit.rs:66
 #, rust-format
 msgid "was: {value}"
 msgstr "antes: {value}"
 
-#: crates/reprise-gnome/src/ui/strings_tag_edit.rs:85
+#: crates/reprise-gnome/src/ui/strings_tag_edit.rs:83
 #, rust-format
 msgid "Save · {count} track"
-msgstr "Guardar · {count} pista"
+msgid_plural "Save · {count} tracks"
+msgstr[0] "Guardar · {count} pista"
+msgstr[1] "Guardar · {count} pistas"
 
-#: crates/reprise-gnome/src/ui/strings_tag_edit.rs:86
-#, rust-format
-msgid "Save · {count} tracks"
-msgstr "Guardar · {count} pistas"
-
-#: crates/reprise-gnome/src/ui/strings_tag_edit.rs:109
+#: crates/reprise-gnome/src/ui/strings_tag_edit.rs:98
 #, rust-format
 msgid "Saving… {done}/{total}"
 msgstr "Guardando… {done}/{total}"
 
-#: crates/reprise-gnome/src/ui/strings_tag_edit.rs:128
+#: crates/reprise-gnome/src/ui/strings_tag_edit.rs:117
 #, rust-format
 msgid "Tags updated · {count} track"
 msgid_plural "Tags updated · {count} tracks"
 msgstr[0] "Etiquetas actualizadas · {count} pista"
 msgstr[1] "Etiquetas actualizadas · {count} pistas"
 
-#: crates/reprise-gnome/src/ui/strings_tag_edit.rs:136
+#: crates/reprise-gnome/src/ui/strings_tag_edit.rs:131
 #, rust-format
 msgid "Tags updated · {updated} track · {failed} failed"
-msgstr "Etiquetas actualizadas · {updated} pista · {failed} fallidas"
+msgid_plural "Tags updated · {updated} tracks · {failed} failed"
+msgstr[0] "Etiquetas actualizadas · {updated} pista · {failed} fallidas"
+msgstr[1] "Etiquetas actualizadas · {updated} pistas · {failed} fallidas"
 
-#: crates/reprise-gnome/src/ui/strings_tag_edit.rs:138
-#, rust-format
-msgid "Tags updated · {updated} tracks · {failed} failed"
-msgstr "Etiquetas actualizadas · {updated} pistas · {failed} fallidas"
-
-#: crates/reprise-gnome/src/ui/strings_tag_edit.rs:155
+#: crates/reprise-gnome/src/ui/strings_tag_edit.rs:139
 msgid "Some tracks could not be updated"
 msgstr "No se pudieron actualizar algunas pistas"
 
-#: crates/reprise-gnome/src/ui/strings_tag_edit.rs:156
+#: crates/reprise-gnome/src/ui/strings_tag_edit.rs:140
 msgid "Edit failed tracks…"
 msgstr "Editar las pistas fallidas…"
 
-#: crates/reprise-gnome/src/ui/strings_tag_edit.rs:164
+#: crates/reprise-gnome/src/ui/strings_tag_edit.rs:148
 msgid "(multiple values)"
 msgstr "(varios valores)"
 
-#: crates/reprise-gnome/src/ui/strings_tag_edit.rs:168
+#: crates/reprise-gnome/src/ui/strings_tag_edit.rs:152
 msgid "Album artist"
 msgstr "Artista del álbum"
 
-#: crates/reprise-gnome/src/ui/strings_tag_edit.rs:170
+#: crates/reprise-gnome/src/ui/strings_tag_edit.rs:154
 msgid "Track number"
 msgstr "Número de pista"
 
-#: crates/reprise-gnome/src/ui/strings_tag_edit.rs:172
+#: crates/reprise-gnome/src/ui/strings_tag_edit.rs:156
 msgid "Year and track number must be positive whole numbers"
 msgstr "El año y el número de pista deben ser números enteros positivos"
 
-#: crates/reprise-gnome/src/ui/strings_tag_edit.rs:174
+#: crates/reprise-gnome/src/ui/strings_tag_edit.rs:158
 msgid "Could not open the library database for tag editing"
 msgstr ""
 "No se pudo abrir la base de datos de la biblioteca para editar etiquetas"
 
-#: crates/reprise-gnome/src/ui/strings_tag_edit.rs:175
+#: crates/reprise-gnome/src/ui/strings_tag_edit.rs:159
 msgid "Could not start the tag-edit worker"
 msgstr "No se pudo iniciar el proceso de edición de etiquetas"
 
-#: crates/reprise-gnome/src/ui/strings_tag_edit.rs:176
+#: crates/reprise-gnome/src/ui/strings_tag_edit.rs:160
 msgid "same on all"
 msgstr "igual en todas"
 
-#: crates/reprise-gnome/src/ui/strings_tag_edit.rs:180
+#: crates/reprise-gnome/src/ui/strings_tag_edit.rs:164
 msgid "Edit Tags"
 msgstr "Editar etiquetas"
 
-#: crates/reprise-gnome/src/ui/strings_tag_edit.rs:181
+#: crates/reprise-gnome/src/ui/strings_tag_edit.rs:165
 #, rust-format
 msgid "Edit {count} Tracks"
 msgstr "Editar {count} pistas"
 
-#: crates/reprise-gnome/src/ui/strings_tag_edit.rs:182
+#: crates/reprise-gnome/src/ui/strings_tag_edit.rs:166
 msgid "per track"
 msgstr "por pista"
 
-#: crates/reprise-gnome/src/ui/strings_tag_edit.rs:183
+#: crates/reprise-gnome/src/ui/strings_tag_edit.rs:167
 #, rust-format
 msgid "will be applied to all {count}"
 msgstr "se aplicará a las {count}"
 
-#: crates/reprise-gnome/src/ui/strings_tag_edit.rs:184
+#: crates/reprise-gnome/src/ui/strings_tag_edit.rs:168
 #: crates/reprise-gnome/src/ui/device_sync/device_sync_strings.rs:107
 msgid "Save"
 msgstr "Guardar"
 
-#: crates/reprise-gnome/src/ui/strings_tag_edit.rs:185
+#: crates/reprise-gnome/src/ui/strings_tag_edit.rs:169
 #, rust-format
 msgid "Save {count}"
 msgstr "Guardar {count}"
 
-#: crates/reprise-gnome/src/ui/strings_tag_edit.rs:186
+#: crates/reprise-gnome/src/ui/strings_tag_edit.rs:170
 msgid "Revert"
 msgstr "Revertir"
 
-#: crates/reprise-gnome/src/ui/strings_tag_edit.rs:187
+#: crates/reprise-gnome/src/ui/strings_tag_edit.rs:171
 msgid "Discard"
 msgstr "Descartar"
 
-#: crates/reprise-gnome/src/ui/strings_tag_edit.rs:189
+#: crates/reprise-gnome/src/ui/strings_tag_edit.rs:179
 #, rust-format
 msgid "Discard changes to {count} track?"
-msgstr "¿Descartar los cambios en {count} pista?"
+msgid_plural "Discard changes to {count} tracks?"
+msgstr[0] "¿Descartar los cambios en {count} pista?"
+msgstr[1] "¿Descartar los cambios en {count} pistas?"
 
-#: crates/reprise-gnome/src/ui/strings_tag_edit.rs:190
-#, rust-format
-msgid "Discard changes to {count} tracks?"
-msgstr "¿Descartar los cambios en {count} pistas?"
-
-#: crates/reprise-gnome/src/ui/strings_tag_edit.rs:206
+#: crates/reprise-gnome/src/ui/strings_tag_edit.rs:187
 msgid "Keep editing"
 msgstr "Seguir editando"
 
-#: crates/reprise-gnome/src/ui/strings_tag_edit.rs:211
+#: crates/reprise-gnome/src/ui/strings_tag_edit.rs:192
 msgid "Only changed fields will be written to all selected tracks"
 msgstr ""
 "Solo los campos modificados se aplicarán a todas las pistas seleccionadas"
 
-#: crates/reprise-gnome/src/ui/strings_tag_edit.rs:212
+#: crates/reprise-gnome/src/ui/strings_tag_edit.rs:193
 msgid "Per-track field — edit tracks individually"
 msgstr "Campo por pista — edita las pistas de forma individual"
 
-#: crates/reprise-gnome/src/ui/strings_tag_edit.rs:243
+#: crates/reprise-gnome/src/ui/strings_tag_edit.rs:224
 #, rust-format
 msgid "{count} cover"
 msgid_plural "{count} covers"
 msgstr[0] "{count} carátula"
 msgstr[1] "{count} carátulas"
 
-#: crates/reprise-gnome/src/ui/strings_tag_edit.rs:252
+#: crates/reprise-gnome/src/ui/strings_tag_edit.rs:233
 #, rust-format
 msgid "Track {position} of {total}"
 msgstr "Pista {position} de {total}"
 
-#: crates/reprise-gnome/src/ui/strings_tag_edit.rs:268
+#: crates/reprise-gnome/src/ui/strings_tag_edit.rs:253
 #, rust-format
 msgid "{count} value"
-msgstr "{count} valor"
+msgid_plural "{count} values"
+msgstr[0] "{count} valor"
+msgstr[1] "{count} valores"
 
-#: crates/reprise-gnome/src/ui/strings_tag_edit.rs:269
-#, rust-format
-msgid "{count} values"
-msgstr "{count} valores"
-
-#: crates/reprise-gnome/src/ui/strings_tag_edit.rs:289
+#: crates/reprise-gnome/src/ui/strings_tag_edit.rs:267
 #, rust-format
 msgid ""
 "This CUE track has no tags of its own to edit: its title and artist come "
@@ -5726,7 +5657,7 @@ msgstr[1] ""
 "Estas {count} pistas CUE no tienen etiquetas propias que editar: sus títulos "
 "y artistas vienen de sus hojas"
 
-#: crates/reprise-gnome/src/ui/strings_tag_edit.rs:300
+#: crates/reprise-gnome/src/ui/strings_tag_edit.rs:278
 #, rust-format
 msgid "{count} CUE track left out: its tags come from its sheet"
 msgid_plural "{count} CUE tracks left out: their tags come from their sheets"
@@ -5753,39 +5684,44 @@ msgstr "Lista de reproducción nueva…"
 msgid "Remove from playlist"
 msgstr "Quitar de la lista de reproducción"
 
-#: crates/reprise-gnome/src/ui/strings_track_menu.rs:20
+#: crates/reprise-gnome/src/ui/strings_track_menu.rs:21
 #, rust-format
 msgid "Remove {count} from playlist"
-msgstr "Quitar {count} de la lista de reproducción"
+msgid_plural "Remove {count} from playlist"
+msgstr[0] "Quitar {count} de la lista de reproducción"
+msgstr[1] "Quitar {count} de la lista de reproducción"
 
-#: crates/reprise-gnome/src/ui/strings_track_menu.rs:27
+#: crates/reprise-gnome/src/ui/strings_track_menu.rs:30
 msgid "Remove from queue"
 msgstr "Quitar de la cola"
 
-#: crates/reprise-gnome/src/ui/strings_track_menu.rs:28
+#: crates/reprise-gnome/src/ui/strings_track_menu.rs:33
 #, rust-format
 msgid "Remove {count} from queue"
-msgstr "Quitar {count} de la cola"
+msgid_plural "Remove {count} from queue"
+msgstr[0] "Quitar {count} de la cola"
+msgstr[1] "Quitar {count} de la cola"
 
-#: crates/reprise-gnome/src/ui/strings_track_menu.rs:36
+#: crates/reprise-gnome/src/ui/strings_track_menu.rs:45
 #, rust-format
 msgid "Remove {count} from library…"
-msgstr "Quitar {count} de la biblioteca…"
+msgid_plural "Remove {count} from library…"
+msgstr[0] "Quitar {count} de la biblioteca…"
+msgstr[1] "Quitar {count} de la biblioteca…"
 
-#: crates/reprise-gnome/src/ui/strings_track_menu.rs:41
+#: crates/reprise-gnome/src/ui/strings_track_menu.rs:57
 #, rust-format
 msgid "Move {count} to Trash…"
-msgstr "Mover {count} a la papelera…"
+msgid_plural "Move {count} to Trash…"
+msgstr[0] "Mover {count} a la papelera…"
+msgstr[1] "Mover {count} a la papelera…"
 
-#: crates/reprise-gnome/src/ui/strings_track_menu.rs:60
+#: crates/reprise-gnome/src/ui/strings_track_menu.rs:67
 #, rust-format
 msgid "Moved {count} track to top"
-msgstr "Se movió {count} pista al principio"
-
-#: crates/reprise-gnome/src/ui/strings_track_menu.rs:61
-#, rust-format
-msgid "Moved {count} tracks to top"
-msgstr "Se movieron {count} pistas al principio"
+msgid_plural "Moved {count} tracks to top"
+msgstr[0] "Se movió {count} pista al principio"
+msgstr[1] "Se movieron {count} pistas al principio"
 
 #: crates/reprise-gnome/src/ui/device_sync/device_sync_strings.rs:15
 msgid "Eject device"
@@ -5951,6 +5887,12 @@ msgstr "Lista no disponible"
 msgid "{selected} selected · {content} · {size}"
 msgstr "{selected} seleccionados · {content} · {size}"
 
+#: crates/reprise-gnome/src/ui/device_sync/device_sync_strings.rs:113
+#: crates/reprise-gnome/src/ui/device_sync/device_sync_strings.rs:285
+#, rust-format
+msgid "{count} tracks"
+msgstr "{count} pistas"
+
 #: crates/reprise-gnome/src/ui/device_sync/device_sync_strings.rs:128
 #, rust-format
 msgid "{size} available"
@@ -5977,7 +5919,7 @@ msgid "{done} of {total}"
 msgstr "{done} de {total}"
 
 #: crates/reprise-gnome/src/ui/device_sync/device_sync_strings.rs:226
-#: crates/reprise-view/src/device_sync.rs:70
+#: crates/reprise-view/src/device_sync.rs:71
 msgid "Finishing synchronization…"
 msgstr "Finishing synchronization…"
 
@@ -6050,7 +5992,7 @@ msgid "Scan the device to see what's already there before syncing."
 msgstr "Analiza el dispositivo para ver qué contiene antes de sincronizar."
 
 #: crates/reprise-gnome/src/ui/device_sync/device_sync_strings.rs:414
-#: crates/reprise-view/src/device_sync.rs:47
+#: crates/reprise-view/src/device_sync.rs:48
 msgid "Verifying device contents…"
 msgstr "Verificando el contenido del dispositivo…"
 
@@ -6547,64 +6489,64 @@ msgstr "{size} en el dispositivo durante la última verificación"
 msgid "{count} updated"
 msgstr "{count} actualizadas"
 
-#: crates/reprise-view/src/device_sync.rs:41
+#: crates/reprise-view/src/device_sync.rs:42
 #, rust-format
 msgid "{count} unavailable kept"
 msgstr "{count} no disponibles conservadas"
 
-#: crates/reprise-view/src/device_sync.rs:43
+#: crates/reprise-view/src/device_sync.rs:44
 #, rust-format
 msgid "{count} playlist written"
 msgid_plural "{count} playlists written"
 msgstr[0] "{count} lista de reproducción escrita"
 msgstr[1] "{count} listas de reproducción escritas"
 
-#: crates/reprise-view/src/device_sync.rs:45
+#: crates/reprise-view/src/device_sync.rs:46
 #, rust-format
 msgid "{count} playlist removed"
 msgid_plural "{count} playlists removed"
 msgstr[0] "{count} lista de reproducción eliminada"
 msgstr[1] "{count} listas de reproducción eliminadas"
 
-#: crates/reprise-view/src/device_sync.rs:46
+#: crates/reprise-view/src/device_sync.rs:47
 #, rust-format
 msgid "{size} transferred"
 msgstr "{size} transferidos"
 
-#: crates/reprise-view/src/device_sync.rs:49
+#: crates/reprise-view/src/device_sync.rs:50
 #, rust-format
 msgid "Verified · {count} Reprise track on device"
 msgid_plural "Verified · {count} Reprise tracks on device"
 msgstr[0] "Verificado · {count} pista de Reprise en el dispositivo"
 msgstr[1] "Verificado · {count} pistas de Reprise en el dispositivo"
 
-#: crates/reprise-view/src/device_sync.rs:52
+#: crates/reprise-view/src/device_sync.rs:53
 msgid "Verified after synchronization"
 msgstr "Verificado después de la sincronización"
 
-#: crates/reprise-view/src/device_sync.rs:53
+#: crates/reprise-view/src/device_sync.rs:54
 msgid "Not verified in this session"
 msgstr "No verificado en esta sesión"
 
-#: crates/reprise-view/src/device_sync.rs:54
+#: crates/reprise-view/src/device_sync.rs:55
 msgid "Select at least one playlist to synchronize."
 msgstr "Selecciona al menos una lista de reproducción para sincronizar."
 
-#: crates/reprise-view/src/device_sync.rs:56
+#: crates/reprise-view/src/device_sync.rs:57
 #, rust-format
 msgid "{count} selected playlist no longer exists"
 msgid_plural "{count} selected playlists no longer exist"
 msgstr[0] "{count} lista de reproducción seleccionada ya no existe"
 msgstr[1] "{count} listas de reproducción seleccionadas ya no existen"
 
-#: crates/reprise-view/src/device_sync.rs:60
+#: crates/reprise-view/src/device_sync.rs:61
 #, rust-format
 msgid "{count} playlist is selected twice"
 msgid_plural "{count} playlists are selected twice"
 msgstr[0] "{count} lista de reproducción está seleccionada dos veces"
 msgstr[1] "{count} listas de reproducción están seleccionadas dos veces"
 
-#: crates/reprise-view/src/device_sync.rs:64
+#: crates/reprise-view/src/device_sync.rs:65
 #, rust-format
 msgid ""
 "{count} track will be skipped because it is unavailable and not already on "
@@ -6619,53 +6561,53 @@ msgstr[1] ""
 "Se omitirán {count} pistas porque no están disponibles ni se encuentran ya "
 "en el dispositivo."
 
-#: crates/reprise-view/src/device_sync.rs:67
+#: crates/reprise-view/src/device_sync.rs:68
 msgid "An unsafe managed path will be left untouched."
 msgstr "Una ruta gestionada que no sea segura se dejará intacta."
 
-#: crates/reprise-view/src/device_sync.rs:68
+#: crates/reprise-view/src/device_sync.rs:69
 msgid "Checking device…"
 msgstr "Comprobando dispositivo…"
 
-#: crates/reprise-view/src/device_sync.rs:69
+#: crates/reprise-view/src/device_sync.rs:70
 msgid "Reading storage and preparing the mirror plan"
 msgstr "Leyendo el almacenamiento y preparando el plan de réplica"
 
-#: crates/reprise-view/src/device_sync.rs:71
+#: crates/reprise-view/src/device_sync.rs:72
 msgid "Refreshing the device inventory"
 msgstr "Actualizando el inventario del dispositivo"
 
-#: crates/reprise-view/src/device_sync.rs:72
+#: crates/reprise-view/src/device_sync.rs:73
 #, rust-format
 msgid "Removing · {done} of {total}"
 msgstr "Eliminando · {done} de {total}"
 
-#: crates/reprise-view/src/device_sync.rs:73
+#: crates/reprise-view/src/device_sync.rs:74
 #, rust-format
 msgid "Converting · {done} of {total}"
 msgstr "Convirtiendo · {done} de {total}"
 
-#: crates/reprise-view/src/device_sync.rs:74
+#: crates/reprise-view/src/device_sync.rs:75
 #, rust-format
 msgid "Copying · {done} of {total}"
 msgstr "Copiando · {done} de {total}"
 
-#: crates/reprise-view/src/device_sync.rs:75
+#: crates/reprise-view/src/device_sync.rs:76
 #, rust-format
 msgid "Writing analysis · {done} of {total}"
 msgstr "Escribiendo análisis · {done} de {total}"
 
-#: crates/reprise-view/src/device_sync.rs:76
+#: crates/reprise-view/src/device_sync.rs:77
 #, rust-format
 msgid "Writing lyrics · {done} of {total}"
 msgstr "Escribiendo letras · {done} de {total}"
 
-#: crates/reprise-view/src/device_sync.rs:77
+#: crates/reprise-view/src/device_sync.rs:78
 #, rust-format
 msgid "Writing playlists · {done} of {total}"
 msgstr "Escribiendo listas · {done} de {total}"
 
-#: crates/reprise-view/src/device_sync.rs:79
+#: crates/reprise-view/src/device_sync.rs:80
 #, rust-format
 msgid ""
 "This phone already holds {size} of music outside the Reprise folder. Those "
@@ -6676,7 +6618,7 @@ msgstr ""
 "Esos archivos no se tocan. Después de la sincronización, la aplicación "
 "Reprise del teléfono mostrará solo la música de este ordenador."
 
-#: crates/reprise-view/src/device_sync.rs:81
+#: crates/reprise-view/src/device_sync.rs:82
 #, rust-format
 msgid "Writing track metadata · {done} of {total}"
 msgstr "Escribiendo metadatos de pistas · {done} de {total}"

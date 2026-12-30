@@ -86,43 +86,44 @@ pub fn releases_cached_failure_description(time: &str) -> String {
 
 /// CTX-6: only the entry that removes rows from view carries the count.
 pub fn hide_releases_label(count: usize) -> String {
-    count_label(count, RELEASES_HIDE, N_!("Hide {count} releases"))
+    if count <= 1 {
+        return text(RELEASES_HIDE);
+    }
+    plural(
+        "Hide {count} releases",
+        "Hide {count} releases",
+        count,
+        &[("count", &count.to_string())],
+    )
 }
 
 pub fn show_releases_again_label(count: usize) -> String {
-    count_label(
+    if count <= 1 {
+        return text(RELEASES_SHOW_AGAIN);
+    }
+    plural(
+        "Show {count} releases again",
+        "Show {count} releases again",
         count,
-        RELEASES_SHOW_AGAIN,
-        N_!("Show {count} releases again"),
+        &[("count", &count.to_string())],
     )
 }
 
 pub fn releases_hidden_toast(count: usize) -> String {
-    count_label(
+    plural(
+        "{count} release hidden",
+        "{count} releases hidden",
         count,
-        N_!("1 release hidden"),
-        N_!("{count} releases hidden"),
+        &[("count", &count.to_string())],
     )
 }
 
 pub fn releases_restored_toast(count: usize) -> String {
-    count_label(
-        count,
-        N_!("1 release restored"),
-        N_!("{count} releases restored"),
-    )
-}
-
-fn count_label(count: usize, singular: &str, plural_message: &str) -> String {
-    if count <= 1 {
-        return text(singular);
-    }
-    let count_text = count.to_string();
     plural(
-        singular,
-        plural_message,
+        "{count} release restored",
+        "{count} releases restored",
         count,
-        &[("count", count_text.as_str())],
+        &[("count", &count.to_string())],
     )
 }
 

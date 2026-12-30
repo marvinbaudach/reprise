@@ -15,11 +15,6 @@ use super::{formatted, plural};
 
 pub const TAG_REVIEW_EXPANDER: &str = N_!("Review changes");
 
-const TAG_REVIEW_SUMMARY_FIELD: &str = N_!("{fields} field");
-const TAG_REVIEW_SUMMARY_FIELD_PLURAL: &str = N_!("{fields} fields");
-const TAG_REVIEW_SUMMARY_TRACKS: &str = N_!("{tracks} track affected");
-const TAG_REVIEW_SUMMARY_TRACKS_PLURAL: &str = N_!("{tracks} tracks affected");
-
 /// TAG-5's summary line, e.g. "2 fields · 30 tracks affected" — the same
 /// "tracks = real file writes" currency the save label, progress spinner,
 /// and toast all share.
@@ -27,14 +22,14 @@ pub fn tag_review_summary(fields: usize, tracks_affected: usize) -> String {
     let fields_text = fields.to_string();
     let tracks_text = tracks_affected.to_string();
     let fields_part = plural(
-        TAG_REVIEW_SUMMARY_FIELD,
-        TAG_REVIEW_SUMMARY_FIELD_PLURAL,
+        "{fields} field",
+        "{fields} fields",
         fields,
         &[("fields", &fields_text)],
     );
     let tracks_part = plural(
-        TAG_REVIEW_SUMMARY_TRACKS,
-        TAG_REVIEW_SUMMARY_TRACKS_PLURAL,
+        "{tracks} track affected",
+        "{tracks} tracks affected",
         tracks_affected,
         &[("tracks", &tracks_text)],
     );
@@ -51,16 +46,13 @@ pub const TAG_REVIEW_NO_EFFECTIVE_CHANGES: &str = N_!("No effective changes");
 /// zero) so the tooltip always tells the truth about *why* Save is dead.
 pub const TAG_SAVE_NO_CHANGES_YET: &str = N_!("No changes yet");
 
-const TAG_REVIEW_LINE: &str = N_!("{field}: {old} \u{2192} {new} \u{b7} {count} track");
-const TAG_REVIEW_LINE_PLURAL: &str = N_!("{field}: {old} \u{2192} {new} \u{b7} {count} tracks");
-
 /// One "Review changes" expander row, e.g. "Artist: Suicide → Suicide
 /// Silence · 30 tracks".
 pub fn tag_review_line(field: &str, old: &str, new: &str, tracks_affected: usize) -> String {
     let count_text = tracks_affected.to_string();
     plural(
-        TAG_REVIEW_LINE,
-        TAG_REVIEW_LINE_PLURAL,
+        "{field}: {old} \u{2192} {new} \u{b7} {count} track",
+        "{field}: {old} \u{2192} {new} \u{b7} {count} tracks",
         tracks_affected,
         &[
             ("field", field),
@@ -82,17 +74,14 @@ pub fn tag_old_value_line(value: &str) -> String {
 
 // --- TAG-5 save label: the "scattered pending" SingleNav case ---
 
-const TAG_SAVE_SCATTERED: &str = N_!("Save \u{b7} {count} track");
-const TAG_SAVE_SCATTERED_PLURAL: &str = N_!("Save \u{b7} {count} tracks");
-
 /// SingleNav's "pending on more than the current track" save label (TAG-5:
 /// "verstreut 'Save · 2 tracks'") — Multi mode's "Save N" reuses the
 /// existing `tag_save_count` in `strings.rs` instead.
 pub fn tag_save_scattered(count: usize) -> String {
     let count_text = count.to_string();
     plural(
-        TAG_SAVE_SCATTERED,
-        TAG_SAVE_SCATTERED_PLURAL,
+        "Save \u{b7} {count} track",
+        "Save \u{b7} {count} tracks",
         count,
         &[("count", &count_text)],
     )
@@ -132,11 +121,6 @@ pub fn tag_save_result_toast(updated: usize) -> String {
     )
 }
 
-const TAG_SAVE_RESULT_WITH_FAILURES: &str =
-    N_!("Tags updated \u{b7} {updated} track \u{b7} {failed} failed");
-const TAG_SAVE_RESULT_WITH_FAILURES_PLURAL: &str =
-    N_!("Tags updated \u{b7} {updated} tracks \u{b7} {failed} failed");
-
 /// FB-3's failure toast text (paired with a "Details" action button and a
 /// 10 s unverdrängbar timeout the caller sets directly on the `adw::Toast`,
 /// since `toasts::show` only covers the plain-message 4 s case).
@@ -144,8 +128,8 @@ pub fn tag_save_result_toast_with_failures(updated: usize, failed: usize) -> Str
     let updated_text = updated.to_string();
     let failed_text = failed.to_string();
     plural(
-        TAG_SAVE_RESULT_WITH_FAILURES,
-        TAG_SAVE_RESULT_WITH_FAILURES_PLURAL,
+        "Tags updated \u{b7} {updated} track \u{b7} {failed} failed",
+        "Tags updated \u{b7} {updated} tracks \u{b7} {failed} failed",
         updated,
         &[("updated", &updated_text), ("failed", &failed_text)],
     )
@@ -186,17 +170,14 @@ pub const TAG_SAVE_COUNT: &str = N_!("Save {count}");
 pub const TAG_REVERT: &str = N_!("Revert");
 pub const TAG_UNSAVED_DISCARD: &str = N_!("Discard");
 
-const TAG_DISCARD_PROMPT_TITLE: &str = N_!("Discard changes to {count} track?");
-const TAG_DISCARD_PROMPT_TITLE_PLURAL: &str = N_!("Discard changes to {count} tracks?");
-
 /// TAG-8's Esc-cascade stage-3 heading, e.g. "Discard changes to 30
 /// tracks?" — same "tracks = real writes" currency as the review footer,
 /// save label, progress spinner, and toast.
 pub fn tag_discard_prompt_title(pending_track_count: usize) -> String {
     let count_text = pending_track_count.to_string();
     plural(
-        TAG_DISCARD_PROMPT_TITLE,
-        TAG_DISCARD_PROMPT_TITLE_PLURAL,
+        "Discard changes to {count} track?",
+        "Discard changes to {count} tracks?",
         pending_track_count,
         &[("count", &count_text)],
     )
@@ -265,15 +246,12 @@ pub fn tag_track_position(position: usize, total: usize) -> String {
 
 // --- TAG-2: mixed-field distinct-value annotation ---
 
-const TAG_DISTINCT_VALUE_COUNT: &str = N_!("{count} value");
-const TAG_DISTINCT_VALUE_COUNT_PLURAL: &str = N_!("{count} values");
-
 /// The annotation beside a still-unarmed mixed field, e.g. "2 values".
 pub fn tag_distinct_value_count(count: usize) -> String {
     let count_text = count.to_string();
     plural(
-        TAG_DISTINCT_VALUE_COUNT,
-        TAG_DISTINCT_VALUE_COUNT_PLURAL,
+        "{count} value",
+        "{count} values",
         count,
         &[("count", &count_text)],
     )

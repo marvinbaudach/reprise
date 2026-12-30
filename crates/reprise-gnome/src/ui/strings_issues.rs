@@ -7,15 +7,12 @@ macro_rules! N_ {
 use super::plural;
 use super::{formatted, text};
 
-pub const ISSUE_SHOW_ONE_MORE: &str = N_!("Show 1 more");
-pub const ISSUE_SHOW_MORE: &str = N_!("Show {count} more");
-
 pub fn issue_show_more(count: u32) -> String {
     let count_text = count.to_string();
     let count = usize::try_from(count).unwrap_or(usize::MAX);
     plural(
-        ISSUE_SHOW_ONE_MORE,
-        ISSUE_SHOW_MORE,
+        "Show {count} more",
+        "Show {count} more",
         count,
         &[("count", &count_text)],
     )
@@ -42,8 +39,6 @@ pub const MISSING_REMOVE_ALL: &str = N_!("Remove all {count} from library");
 pub const MISSING_REMOVE_HEADING: &str = N_!("Remove from library?");
 pub const MISSING_REMOVE_BODY: &str = N_!("This removes {count} tracks from the library, including their ratings, playlist entries, and device sync state. Listening history stays in My Stats. Files are never touched.");
 pub const MISSING_UNLOCATABLE_REMOVE_BODY: &str = N_!("These files may still exist, but Reprise no longer knows where they are. This removes {count} tracks from the library, including their ratings, playlist entries, and device sync state. Listening history stays in My Stats. Files are never touched.");
-pub const MISSING_REMOVED_ONE: &str = N_!("1 removed");
-pub const MISSING_REMOVED: &str = N_!("{count} removed");
 pub const MISSING_UNDO: &str = N_!("Undo");
 pub const MISSING_AUTO_CLEAN_OFF: &str = N_!("Auto-clean: off ▾");
 pub const MISSING_AUTO_CLEAN_DAYS: &str = N_!("Auto-clean: {days} days ▾");
@@ -59,8 +54,6 @@ pub const MISSING_RELINK_INFO: &str =
 pub const MISSING_LAST_RELINKED: &str = N_!("Last scan relinked {count} tracks");
 pub const MISSING_AUTO_CLEAN_HINT: &str = N_!("Tracks deleted from disk stay listed until you remove them — enable auto-clean to do this automatically.");
 pub const MISSING_FOOTNOTE: &str = N_!("Remove only removes library entries — never files.");
-pub const MISSING_TRACKS_ONE: &str = N_!("1 track");
-pub const MISSING_TRACKS: &str = N_!("{count} tracks");
 pub const MISSING_SINCE: &str = N_!("since {date}");
 pub const MISSING_ROW_UNAVAILABLE: &str = N_!("On unavailable drive — returns when mounted");
 pub const MISSING_ROW_FILE_SINCE: &str = N_!("File missing since {date}");
@@ -87,8 +80,8 @@ pub const MISSING_NO_READABLE_TITLE: &str = N_!("no readable title");
 pub fn missing_tracks(count: u32) -> String {
     let value = count.to_string();
     plural(
-        MISSING_TRACKS_ONE,
-        MISSING_TRACKS,
+        "{count} track",
+        "{count} tracks",
         count as usize,
         &[("count", &value)],
     )
@@ -112,8 +105,8 @@ pub fn missing_unlocatable_remove_body(count: usize) -> String {
 pub fn missing_removed(count: usize) -> String {
     let value = count.to_string();
     plural(
-        MISSING_REMOVED_ONE,
-        MISSING_REMOVED,
+        "{count} removed",
+        "{count} removed",
         count,
         &[("count", &value)],
     )
@@ -194,10 +187,6 @@ pub const IMPORT_ISSUE_CUE_ROW: &str = N_!("The sheet beside this file could not
 pub const IMPORT_ISSUE_UNKNOWN_ICON: &str = "?";
 pub const IMPORT_ISSUE_UNKNOWN_TITLE: &str = N_!("Unclassified");
 pub const IMPORT_ISSUE_UNKNOWN_ROW: &str = N_!("The error could not be classified");
-pub const IMPORT_ISSUE_FILE_ONE: &str = N_!("1 file");
-pub const IMPORT_ISSUE_FILES: &str = N_!("{count} files");
-pub const IMPORT_ISSUE_SEEN_ONE: &str = N_!("seen in 1 scan");
-pub const IMPORT_ISSUE_SEEN: &str = N_!("seen in {count} scans");
 pub const IMPORT_ISSUE_HINT_PREFIX: &str = N_!("Imported without metadata");
 pub const IMPORT_ISSUE_EDIT_TAGS: &str = N_!("Open in Tag Editor");
 pub const IMPORT_ISSUE_SHOW_FILES: &str = N_!("Show in Files");
@@ -211,26 +200,19 @@ pub const IMPORT_ISSUE_HIDE_DISMISSED: &str = N_!("Hide dismissed");
 pub const IMPORT_ISSUE_DISMISS_FAILED: &str = N_!("Could not dismiss — the file is unavailable");
 pub const IMPORT_ISSUE_RETRY_ALL_FAILED: &str = N_!("Could not retry all import errors");
 pub const IMPORT_ISSUE_EXPORT_FAILED: &str = N_!("Could not export the import-error list");
-pub const IMPORT_ISSUE_FAILED_ONE: &str = N_!("1 failed");
-pub const IMPORT_ISSUE_FAILED: &str = N_!("{count} failed");
 pub const IMPORT_ISSUE_DETAILS: &str = N_!("Details");
 
 pub fn import_issue_file_count(count: usize) -> String {
     let value = count.to_string();
-    plural(
-        IMPORT_ISSUE_FILE_ONE,
-        IMPORT_ISSUE_FILES,
-        count,
-        &[("count", &value)],
-    )
+    plural("{count} file", "{count} files", count, &[("count", &value)])
 }
 
 pub fn import_issue_seen(count: i64) -> String {
     let count = usize::try_from(count.max(0)).unwrap_or(usize::MAX);
     let value = count.to_string();
     plural(
-        IMPORT_ISSUE_SEEN_ONE,
-        IMPORT_ISSUE_SEEN,
+        "seen in {count} scan",
+        "seen in {count} scans",
         count,
         &[("count", &value)],
     )
@@ -243,8 +225,8 @@ pub fn import_issue_dismissed(count: u32) -> String {
 pub fn import_issue_failed(count: u32) -> String {
     let value = count.to_string();
     plural(
-        IMPORT_ISSUE_FAILED_ONE,
-        IMPORT_ISSUE_FAILED,
+        "{count} failed",
+        "{count} failed",
         count as usize,
         &[("count", &value)],
     )

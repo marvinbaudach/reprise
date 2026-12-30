@@ -754,6 +754,10 @@ pub const LICENSE_PUBLIC_DOMAIN: &str = N_!("Public Domain");
 
 // Album view (library_views/album_view.rs, album_card.rs).
 #[cfg(test)]
+#[path = "strings_plural_source_tests.rs"]
+mod plural_source_tests;
+
+#[cfg(test)]
 mod tests {
     use super::*;
 

@@ -643,10 +643,6 @@ mod tests {
             doctor_conflicts_intro(4),
             "Your library spells these 4 names more than one way. Reprise will not guess. Pick one and the matching track changes appear above."
         );
-        assert!(
-            !include_str!("strings_library_doctor.rs").contains("plural(\n        N_!("),
-            "plural forms must remain bare so xgettext emits msgid_plural"
-        );
     }
 
     /// The review page's own counters. The header, the footer and the album

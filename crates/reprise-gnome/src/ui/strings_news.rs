@@ -72,8 +72,8 @@ pub fn queue_context_tail(source: &str, count: usize) -> String {
 pub fn new_releases_days_until(days: i64) -> String {
     let days_text = days.to_string();
     plural(
-        N_!("In {days} day"),
-        N_!("In {days} days"),
+        "In {days} day",
+        "In {days} days",
         usize::try_from(days).unwrap_or_default(),
         &[("days", &days_text)],
     )
