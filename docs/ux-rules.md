@@ -6223,10 +6223,10 @@ means deterministic and high-confidence, never „without review".
   `doc_1h_a_split_the_doctor_created_is_found_by_the_next_scan`,
   `doc_1h_an_undone_year_stays_empty_beside_a_second_tag`.
   *Amended 2026-12-30: an Undo's write refreshes the reading in the same way. It
-  does so only when the file's mtime and size on disk, read just before the
-  write, are still the ones the stored reading carries. An applied year comes
-  from the write journal, like an empty title, because the scanner fills an
-  absent year from another tag.*
+  does so only when the file's on-disk mtime, size and tags, read just before
+  the write, still match the stored reading. An applied year comes from the
+  write journal, like an empty title, because the scanner fills an absent year
+  from another tag.*
   *Amended 2026-10-01: the refresh happens only when the library's current
   `tracks` identity still matches the identity its stored reading carried when
   the write began; see DOC-1i. When an intervening change is already registered
@@ -6635,14 +6635,17 @@ means deterministic and high-confidence, never „without review".
   acknowledgement of the same scan. After a partial or cancelled Undo, what is
   still on disk stays outside the finding set. A field whose Undo was refused,
   because the file no longer holds the written value, is not reported as
-  applied. The failure toast of an Undo offers no "Details", having no review
-  page to lead to.*
+  applied. Two cases are exceptions to appearing at once: cleaning up an older
+  scan, and an Undo completed by write recovery. DOC-8e requires both cases to
+  show the undone fixes as open findings without another scan. The failure
+  toast of an Undo offers no "Details", having no review page to lead to.*
   *Tests:*
   `doc_8a_an_undone_quiet_finding_is_reviewable_and_can_be_applied_again`,
   `doc_8a_a_cancelled_undo_keeps_the_rest_applied_and_reopens_the_undone_part`,
   `doc_8a_an_undo_brings_an_acknowledged_scan_back_to_the_badge`,
   `doc_8a_a_refused_undo_reports_nothing_as_still_applied`,
-  `doc_8a_a_refused_undo_offers_neither_an_applied_fix_nor_details`.
+  `doc_8a_a_refused_undo_offers_neither_an_applied_fix_nor_details`,
+  `doc_8a_a_refused_undo_does_not_hide_a_reapplied_field_from_the_next_undo`.
 
 - **DOC-8b** [active] [core] — **Two tiers, and exactly one predicate
   decides.** A proposal is applied without asking when it is a MusicBrainz
@@ -6707,12 +6710,13 @@ means deterministic and high-confidence, never „without review".
 
 <!-- REVIEW: rule proposal -->
 - **DOC-8e** [planned] [gtk] — **An older cleanup and a recovered Undo stay
-  visible.** A newer scan that writes no fixes does not hide the latest
-  cleanup from "Revert Last Cleanup". When write recovery finishes an
-  interrupted Undo, the result page, review session and sidebar badge reload
-  from the recovered journal state without requiring another scan. *Tests:*
-  `doc_8e_an_older_cleanup_remains_available_after_a_scan_without_writes`,
-  `doc_8e_recovery_finishing_an_undo_refreshes_result_and_badge`.
+  visible.** When an Undo targets an older scan's cleanup, or write recovery
+  finishes an interrupted Undo, the undone fixes show again as open findings.
+  They count as review changes on the result page, appear as rows in the review
+  session, and count in the sidebar badge, without another scan. *Tests to add
+  when implemented:*
+  `doc_8e_an_older_cleanup_reopens_its_undone_fixes_without_a_scan`,
+  `doc_8e_recovery_reopens_undone_fixes_without_a_scan`.
 
 - **DOC-9a** [active] [gtk] — **Three cards, no zero anywhere, and a
   fixed order of emphasis.** The applied, review, and conflict blocks follow
@@ -6836,13 +6840,14 @@ means deterministic and high-confidence, never „without review".
   *Amended 2026-12-30: an Undo is a successful Doctor write too: it refreshes
   the scan snapshot of a file that still matched it, so what it reopened has a
   row. A file somebody else changed stays stale: an Undo counts a file as
-  matching only when its mtime and size on disk are still the ones the stored
-  reading carries, whether or not the library has read the change. A review page
-  built before the Undo is discarded.* *Tests:*
+  matching only when its on-disk mtime, size and tags still match the stored
+  reading, whether or not the library has read the change. A review page built
+  before the Undo is discarded.* *Tests:*
   `doc_9b_a_reloaded_scan_announces_exactly_the_rows_the_review_lists`,
   `doc_9b_after_an_undo_the_summary_announces_exactly_the_rows_the_review_lists`,
   `doc_9b_an_undo_returns_the_snapshot_to_what_the_scan_read`,
   `doc_9b_an_undo_does_not_adopt_a_file_somebody_else_changed`,
+  `doc_9b_an_undo_does_not_adopt_same_stamp_external_tags`,
   `doc_9b_an_undo_does_not_adopt_an_edit_the_library_has_not_seen`,
   `doc_9b_an_undo_refreshes_the_snapshot_of_an_untouched_file`,
   `doc_9b_after_an_undo_the_window_offers_the_reopened_fix_for_review`.
