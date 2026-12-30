@@ -5,7 +5,6 @@ use std::rc::Rc;
 use std::time::{Duration, Instant};
 
 use gtk4::glib::translate::IntoGlib;
-use gtk4::prelude::*;
 use libadwaita::prelude::*;
 
 use super::*;
