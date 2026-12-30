@@ -7598,7 +7598,9 @@ listening statistics.
   group header. The existing episode, new, latest and download facts line stays
   unchanged. The add dialogs show real source images, group YouTube hits by
   channel, and hide podcasts, channels and stations that are already
-  subscribed.
+  subscribed. *Amended 2026-12-30: a refresh failure is announced only on the
+  page of its source's kind.* *Tests:*
+  `pod_19_the_podcasts_page_does_not_announce_youtube_failures`.
 - **SRC-3a** [active] [gtk] — Every source has exactly one add dialog with
   exactly one input field for search terms or a URL. Search yields results with
   row actions; a recognized URL **of the dialog's own source** leads through

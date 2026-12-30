@@ -262,11 +262,19 @@ impl PodcastsView {
                             &still_failing,
                         );
                         view.refresh();
-                        if summary.failures.is_empty() {
-                            view.clear_fetch_failure();
-                        } else {
-                            view.show_refresh_failures(&summary.failures);
-                        }
+                        // SRC-5: a failure belongs to the page of its kind.
+                        let own: Vec<_> = summary
+                            .failures
+                            .iter()
+                            .filter(|failure| {
+                                summary.subscriptions.iter().any(|source| {
+                                    source.subscription_id == failure.subscription_id
+                                        && source.kind == view.kind
+                                })
+                            })
+                            .cloned()
+                            .collect();
+                        view.show_refresh_failures(&own);
                         (view.callbacks.on_sidebar_refresh)();
                         view.request_fill_downloads();
                         break;

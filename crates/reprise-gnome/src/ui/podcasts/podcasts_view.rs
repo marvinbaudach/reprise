@@ -76,6 +76,9 @@ mod loading_tests;
 #[path = "podcasts_view_marker.rs"]
 mod marker;
 #[cfg(test)]
+#[path = "podcasts_refresh_banner_tests.rs"]
+mod refresh_banner_tests;
+#[cfg(test)]
 #[path = "podcasts_refresh_button_tests.rs"]
 mod refresh_button_tests;
 #[path = "podcasts_view_requests.rs"]
