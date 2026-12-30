@@ -340,10 +340,12 @@ jobs:
       REPRISE_AUDIO_SINK: fakesink
     steps:
       - name: Install system dependencies
+        # libatomic: the official Node build links it, and the Arch base image
+        # no longer ships it.
         run: >-
           pacman -Syu --noconfirm --needed
           base-devel cargo-audit dbus gettext git gstreamer gst-plugins-base
-          gst-plugins-bad gst-plugins-good gtk4 jq libadwaita libsecret mesa
+          gst-plugins-bad gst-plugins-good gtk4 jq libadwaita libatomic libsecret mesa
           meson openssh pkgconf
           ripgrep shellcheck rust sqlite xdotool xorg-server-xvfb xorg-xauth
 

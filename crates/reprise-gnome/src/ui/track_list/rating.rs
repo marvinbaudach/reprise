@@ -165,6 +165,8 @@ mod imp {
         /// `handle_star_activated` can clone it out and drop the borrow before
         /// invoking (see the module doc comment).
         pub on_changed: RefCell<OnChangedCallback>,
+        #[cfg(test)]
+        pub track_title: RefCell<Option<String>>,
     }
 
     #[glib::object_subclass]
@@ -321,6 +323,8 @@ impl RatingWidget {
     /// "Rate N stars" name. The tooltip stays the short name either way: the
     /// row is already visible beside the pointer.
     pub(in crate::ui) fn set_track_title(&self, title: Option<&str>) {
+        #[cfg(test)]
+        self.imp().track_title.replace(title.map(str::to_owned));
         // Clone the buttons out first: no `RefCell` borrow may span a GTK call.
         let buttons: Vec<gtk4::Button> = self
             .imp()
@@ -336,6 +340,11 @@ impl RatingWidget {
             };
             button.update_property(&[gtk4::accessible::Property::Label(&name)]);
         }
+    }
+
+    #[cfg(test)]
+    pub(in crate::ui) fn track_title(&self) -> Option<String> {
+        self.imp().track_title.borrow().clone()
     }
 
     /// Remembers which track owns this recycled cell and reports whether its
@@ -682,13 +691,13 @@ mod tests {
             source
                 .matches("set_track_title(Some(&track.title))")
                 .count(),
-            1,
-            "bind names the stars after the row's track"
+            2,
+            "bind and the metadata refresh name the stars after the row's track"
         );
         assert_eq!(
             source.matches("set_track_title(None)").count(),
-            2,
-            "a row without a track and an unbound cell drop the previous title"
+            3,
+            "a row without a track, a refresh to none and an unbound cell drop the previous title"
         );
     }
 
