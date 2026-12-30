@@ -40,16 +40,21 @@ impl PodcastsView {
     /// user actions in click order.
     pub(in crate::ui) fn set_connectivity(self: &Rc<Self>, value: Connectivity) {
         let previous = self.connectivity.replace(value);
+        let reconnected = previous == Connectivity::Offline && value == Connectivity::Online;
+        if reconnected {
+            // Whatever this page shows: the other page may not be built yet.
+            self.runtime.failures.forget_offline();
+        }
         let failure_kind = self
             .fetch_failure
             .borrow()
             .as_ref()
             .map(|error| error.kind().clone());
         if should_clear_failure(previous, value, failure_kind.as_ref()) {
-            self.clear_fetch_failure();
-        } else {
-            self.render();
+            // An earlier provider failure is announced again.
+            self.show_recorded_failures();
         }
+        self.render();
         if should_show_offline_notice(
             value,
             !self.groups.borrow().is_empty(),
@@ -59,7 +64,7 @@ impl PodcastsView {
                 "NetworkMonitor reports no available connection",
             );
         }
-        if previous == Connectivity::Offline && value == Connectivity::Online {
+        if reconnected {
             let actions = self.deferred_actions.borrow_mut().drain();
             let remaining = replay_until_refused(&actions, |action| match action {
                 DeferredAction::Download(episode_id) => self.dispatch_download(episode_id),

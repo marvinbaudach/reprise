@@ -7599,8 +7599,14 @@ listening statistics.
   unchanged. The add dialogs show real source images, group YouTube hits by
   channel, and hide podcasts, channels and stations that are already
   subscribed. *Amended 2026-12-30: a refresh failure is announced only on the
-  page of its source's kind.* *Tests:*
-  `pod_19_the_podcasts_page_does_not_announce_youtube_failures`.
+  page of its source's kind, whichever page or scheduled pass ran the refresh
+  and also when that page is built afterwards. A switched-off source announces
+  no failure.* *Tests:*
+  `pod_19_the_podcasts_page_does_not_announce_youtube_failures`,
+  `pod_19_the_youtube_page_announces_a_failure_from_the_scheduled_pass`,
+  `pod_19_a_youtube_page_built_after_the_scheduled_pass_announces_its_failures`,
+  `src_5_a_switched_off_youtube_source_announces_no_failure`,
+  `src_5_a_switched_off_kind_records_nothing`.
 - **SRC-3a** [active] [gtk] — Every source has exactly one add dialog with
   exactly one input field for search terms or a URL. Search yields results with
   row actions; a recognized URL **of the dialog's own source** leads through
@@ -8311,7 +8317,23 @@ listening statistics.
   banner keeps its copy, actions, Details toggle and labelled close control in
   one compact summary row; only the technical Details expand below it. Closing
   the banner clears the current failure notice without claiming that a refresh
-  succeeded, and a later provider failure may appear as a new notice.
+  succeeded, and a later provider failure may appear as a new notice. *Amended
+  2026-12-30: a failure is kept per subscription. It is removed only when a
+  refresh or a single-source sync reaches that source again, the source is
+  unsubscribed, the notice is closed, or, for a failure recorded offline, the
+  connection returns. A refresh
+  that skips the source keeps it, and a superseded refresh still contributes
+  what it learned about failures.* *Tests:*
+  `pod_19_opening_the_page_announces_a_failed_podcast_despite_the_scheduler_pass`,
+  `pod_19_a_scheduled_pass_that_fetches_nothing_keeps_the_announced_failure`,
+  `pod_19_a_due_pass_that_skips_a_removed_feed_keeps_the_announced_failure`,
+  `pod_19_a_closed_failure_returns_only_when_the_source_fails_again`,
+  `pod_19_a_refresh_that_reaches_the_source_again_removes_the_failure`,
+  `pod_19_unsubscribing_the_failed_podcast_removes_its_failure`,
+  `pod_19_a_successful_sync_of_the_failed_source_removes_its_failure`,
+  `pod_19_a_late_failure_of_a_removed_subscription_is_not_recorded`,
+  `pod_19_only_a_source_reached_again_loses_its_failure`,
+  `pod_19_a_removed_subscription_leaves_no_failure`.
 - **POD-20** [active] [gtk] — The loaded episode carries the shared
   playback marker in every episode surface it appears in, and that marker
   tells running from paused. Activating the loaded row toggles pause and

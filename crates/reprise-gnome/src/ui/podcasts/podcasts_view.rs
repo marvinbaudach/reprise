@@ -313,6 +313,7 @@ impl PodcastsView {
             }
         });
         view.refresh();
+        view.follow_refresh_failures();
         view
     }
 
