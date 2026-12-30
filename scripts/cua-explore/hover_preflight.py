@@ -7,7 +7,7 @@ import subprocess
 from typing import Any, Mapping
 
 from driver_transport import DriverError, Transport
-from pointer_dispatch import desktop_pointer_payload
+from pointer_dispatch import desktop_pointer_payload, desktop_pointer_position_payload
 
 
 HOVER_PREFLIGHT_TOLERANCE_PX = 3.0
@@ -23,19 +23,17 @@ def hover_preflight(
 ) -> dict[str, Any]:
     """Verify desktop-pointer dispatch before spending a mission action budget."""
     try:
-        # Measured on cua-driver 0.19.3 under X11: a session-bound cursor read is
-        # confined to window scope and answers desktop_escalation_required, while
-        # the session-free form reads the real X11 pointer exactly. Escalating the
-        # session is not an option: escalation is permanent and disables the
-        # session-bound get_window_state route used by every mission snapshot.
-        before = _desktop_cursor_position(transport.call("get_cursor_position", {}))
+        # Measured on cua-driver 0.88.2 under X11: the read reports the position
+        # that xdotool reports, with source "x11". Without a reachable pointer it
+        # answers source "synthetic" and no position.
+        before = _read_pointer(transport)
         candidates = (
             (origin.x + origin.width * 0.25, origin.y + origin.height * 0.25),
             (origin.x + origin.width * 0.75, origin.y + origin.height * 0.75),
         )
         target = max(candidates, key=lambda point: _distance_squared(before, point))
-        transport.call("move_cursor", desktop_pointer_payload(*target))
-        after = _desktop_cursor_position(transport.call("get_cursor_position", {}))
+        transport.call("hover", desktop_pointer_payload(*target))
+        after = _read_pointer(transport)
     except (DriverError, OSError, subprocess.SubprocessError) as error:
         raise DriverError("hover dispatch is unsafe on this driver build") from error
     moved = not _points_close(before, after)
@@ -51,6 +49,12 @@ def hover_preflight(
         "verified": verified,
         "verdict": "pointer-reached-target" if verified else "pointer-did-not-reach-target",
     }
+
+
+def _read_pointer(transport: Transport) -> tuple[float, float]:
+    return _desktop_cursor_position(
+        transport.call("get_desktop_state", desktop_pointer_position_payload())
+    )
 
 
 def _desktop_cursor_position(response: Mapping[str, Any]) -> tuple[float, float]:

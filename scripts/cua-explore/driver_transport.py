@@ -18,9 +18,7 @@ class DriverError(RuntimeError):
     """The native driver or target window could not honor the bounded action."""
 
 
-RETRYABLE_TOOLS = frozenset(
-    {"get_window_state", "get_cursor_position", "get_screen_size"}
-)
+RETRYABLE_TOOLS = frozenset({"get_window_state", "get_desktop_state"})
 RETRY_DELAYS_SECONDS = (0.25, 0.50)
 # M4 measured the window at 1.929 s but its first usable AT-SPI tree only at
 # 6.770 s: a 4.841 s readiness gap. These bounded 1 + 2 + 3 second waits put a
@@ -78,7 +76,7 @@ UNDELIVERED_TARGET_CODES = frozenset(
 # Both effects say that nothing arrived: 0.33.3 wrote "none", 0.88.2 writes
 # "refused" next to a nested `refusal` object.
 UNDELIVERED_EFFECTS = frozenset({"none", "refused"})
-KEY_TOOLS = frozenset({"press_key", "hotkey"})
+KEY_TOOLS = frozenset({"press_key"})
 POINTER_OR_TEXT_TOOLS = frozenset({"click", "scroll", "type_text"})
 ELEMENT_ADDRESS_KEYS = ("element_token", "element_index")
 # get_window_state bounds the whole AT-SPI walk by `timeout_ms` (default 1000)
@@ -96,14 +94,12 @@ SNAPSHOT_WALK_BUDGET_MS = 10_000
 # first-run window, 51 elements). Without it a healthy tree trips the success
 # contract below as "answered without elements".
 SNAPSHOT_FULL_OUTPUT = True
-# Measured from the cua-driver 0.19.3 schemas used by the mission actions:
-# `describe` lists delivery_mode for exactly these five. `set_value` does not
-# take it, so it stays out and a refusal there still ends the run.
+# The mission actions whose cua-driver 0.88.2 schema lists delivery_mode and can
+# honor "foreground". `hover` lists it too, but only for its window target; the
+# harness uses the desktop target, so a refusal there still ends the run.
 # Escalation is still response-driven: these tools stay on their default
 # background route unless the driver returns BACKGROUND_UNAVAILABLE_CODE.
-DELIVERY_MODE_TOOLS = frozenset(
-    {"type_text", "press_key", "hotkey", "click", "scroll"}
-)
+DELIVERY_MODE_TOOLS = frozenset({"type_text", "press_key", "click", "scroll"})
 # The driver reports a failed delivery next to a normal-looking outcome instead
 # of failing the call. Measured on cua-driver 0.19.3: a type_text that fell
 # through returns {"delivery":{"mode":"background"},"effect":"unverifiable",
@@ -119,22 +115,20 @@ HUMAN_CONFIRMATION_PREFIX = "✅"
 # response has to prove instead that it is the answer the tool promises.
 # Measured against cua-driver 0.19.3 with `describe <tool>` plus one private
 # Xvfb session per tool (2026-08-10); the errors that session produced -
-# {"code":"background_unavailable",...} for press_key/hotkey and
-# {"code":"desktop_escalation_required",...} for get_cursor_position - carry
+# {"code":"background_unavailable",...} for press_key and
+# {"code":"desktop_escalation_required",...} for a pointer read - carry
 # neither `status` nor `refusal` and are caught by the missing payload alone.
 ACTION_OUTCOME_KEYS = frozenset({"effect"})
 SUCCESS_CONTRACT: Mapping[str, frozenset[str]] = {
     "click": ACTION_OUTCOME_KEYS,
     "type_text": ACTION_OUTCOME_KEYS,
     "press_key": ACTION_OUTCOME_KEYS,
-    "hotkey": ACTION_OUTCOME_KEYS,
     "scroll": ACTION_OUTCOME_KEYS,
-    "move_cursor": ACTION_OUTCOME_KEYS,
+    "hover": ACTION_OUTCOME_KEYS,
     "get_window_state": frozenset({"elements"}),
-    "get_cursor_position": frozenset({"x", "y"}),
-    "get_screen_size": frozenset({"width", "height"}),
+    # The harness calls it only with metadata_only "pointer".
+    "get_desktop_state": frozenset({"x", "y"}),
     "list_windows": frozenset({"windows"}),
-    "set_agent_cursor_enabled": frozenset({"enabled"}),
 }
 
 

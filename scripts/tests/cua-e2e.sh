@@ -259,7 +259,7 @@ if rg --quiet 'cua_click_label .*"Main menu"' "$runner"; then
   exit 1
 fi
 if ! rg --quiet 'cua_hotkey "\$pid" "\$window_id" "\$stem-f10" f10' "$runner"; then
-  echo "$runner must deliver F10 through the proven hotkey transport" >&2
+  echo "$runner must deliver F10 through the proven foreground key transport" >&2
   exit 1
 fi
 if ! rg --quiet 'cua_focus_label_via_key .*"\$label" down "\$stem-focus"' "$runner"; then
@@ -550,8 +550,8 @@ case "$tool" in
         label="No results"
         index=6
         ;;
-      7|8|9|15|16)
-        jq -n --arg snapshot_id "$snapshot_id" --argjson focused "$([[ "$count" == 8 || "$count" == 9 || "$count" == 15 || "$count" == 16 ]] && echo true || echo false)" '{
+      7|8|9|14|15)
+        jq -n --arg snapshot_id "$snapshot_id" --argjson focused "$([[ "$count" == 8 || "$count" == 9 || "$count" == 14 || "$count" == 15 ]] && echo true || echo false)" '{
           degraded: false,
           snapshot_id: $snapshot_id,
           structuredContent: {
@@ -566,8 +566,8 @@ case "$tool" in
         }'
         exit 0
         ;;
-      10|11|12|13|14)
-        jq -n --arg snapshot_id "$snapshot_id" --argjson show_no_results "$([[ "$count" == 13 || "$count" == 14 ]] && echo true || echo false)" '{
+      10|11|12|13)
+        jq -n --arg snapshot_id "$snapshot_id" --argjson show_no_results "$([[ "$count" == 12 || "$count" == 13 ]] && echo true || echo false)" '{
           degraded: false,
           snapshot_id: $snapshot_id,
           structuredContent: {
@@ -636,28 +636,16 @@ case "$tool" in
       fi
     elif jq -e '(.element_index | not) and .key == "escape"' <<<"$payload" >/dev/null; then
       jq -n '{effect: "confirmed", verified: true}'
+    elif jq -e '(.element_index | not) and .key == "f" and .modifiers == ["ctrl"]
+      and .delivery_mode == "foreground"' <<<"$payload" >/dev/null; then
+      # Recorded from cua-driver 0.88.2 on a private Xvfb.
+      jq -n '{delivery: {mode: "foreground"}, effect: "unverifiable", route: "global_input",
+        summary: "Sent, effect not verified: pressed ctrl+f in window 7 of pid 42, in the foreground."}'
     else
       echo "unexpected press_key payload: $payload" >&2
       exit 2
     fi
     jq -e '.pid == 42 and .window_id == 7' <<<"$payload" >/dev/null
-    ;;
-  hotkey)
-    jq -e '.pid == 42 and .window_id == 7 and .keys == ["ctrl", "f"]' \
-      <<<"$payload" >/dev/null
-    if jq -e '.delivery_mode == "foreground"' <<<"$payload" >/dev/null; then
-      jq -n '{delivery_mode: "foreground", verified: false}'
-    else
-      jq -n '{
-        code: "background_unavailable",
-        detail: "the remaining XTest/X11 route needs the target window focused",
-        suggestion: "Retry with delivery_mode foreground"
-      }'
-    fi
-    ;;
-  bring_to_front)
-    jq -e '.pid == 42 and .window_id == 7' <<<"$payload" >/dev/null
-    jq -n '{platform: "linux", prior_active: 7, window_id: 7}'
     ;;
   *)
     echo "unexpected fake cua-driver tool: $tool" >&2
@@ -783,10 +771,7 @@ expected=(
   press_key
   get_window_state
   get_window_state
-  hotkey
-  bring_to_front
-  get_window_state
-  hotkey
+  press_key
   get_window_state
   get_window_state
   type_text

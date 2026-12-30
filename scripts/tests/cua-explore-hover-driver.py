@@ -181,7 +181,7 @@ class RecordingHoverTransport:
         self.calls.append((tool, dict(payload)))
         if tool == self.fail_tool:
             raise DriverError("driver stopped")
-        if tool == "move_cursor":
+        if tool == "hover":
             self.cursor = float(payload["x"]), float(payload["y"])
             return {"effect": "unverifiable", "route": "global_input"}
         if tool == "get_window_state":
@@ -211,7 +211,7 @@ class RecordingHoverTransport:
                     ]
                 },
             }
-        if tool == "get_cursor_position":
+        if tool == "get_desktop_state":
             return {"source": "x11", "x": self.cursor[0], "y": self.cursor[1]}
         return {"effect": "confirmed", "verified": True}
 
@@ -223,18 +223,6 @@ class RecordingHoverTransport:
 
 
 class HoverDriverTests(unittest.TestCase):
-    def test_execute_hover_disables_the_agent_cursor_once_per_executor(self) -> None:
-        with tempfile.TemporaryDirectory() as directory:
-            transport = RecordingHoverTransport()
-            executor = self._executor(transport, pathlib.Path(directory))
-
-            executor.execute(HoverAction("state-1", "Target"))
-            executor.execute(HoverAction("state-2", "Target"))
-
-        disables = [call for call in transport.calls if call[0] == "set_agent_cursor_enabled"]
-        self.assertEqual(len(disables), 1)
-        self.assertFalse(disables[0][1]["enabled"])
-
     def test_execute_hover_parks_the_pointer_before_the_baseline_snapshot(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             transport = RecordingHoverTransport()
@@ -243,7 +231,7 @@ class HoverDriverTests(unittest.TestCase):
             )
 
         tools = [tool for tool, _payload in transport.calls]
-        first_park = tools.index("move_cursor")
+        first_park = tools.index("hover")
         baseline = tools.index("get_window_state")
         self.assertLess(first_park, baseline)
         self.assertEqual(transport.calls[first_park][1]["scope"], "desktop")
@@ -255,7 +243,7 @@ class HoverDriverTests(unittest.TestCase):
                 HoverAction("state-1", "Target")
             )
 
-        moves = [payload for tool, payload in transport.calls if tool == "move_cursor"]
+        moves = [payload for tool, payload in transport.calls if tool == "hover"]
         self.assertEqual((moves[0]["x"], moves[0]["y"]), (32.0, 42.0))
         self.assertEqual(moves[-1], moves[0])
 
@@ -268,7 +256,7 @@ class HoverDriverTests(unittest.TestCase):
                 HoverAction("state-1", "Target")
             )
 
-        moves = [payload for tool, payload in transport.calls if tool == "move_cursor"]
+        moves = [payload for tool, payload in transport.calls if tool == "hover"]
         # Window at (30, 40); element frame (60, 80, 100, 100) in screen
         # coordinates, so the centre is (110, 130) - not (140, 170).
         self.assertEqual((moves[1]["x"], moves[1]["y"]), (110.0, 130.0))
@@ -283,7 +271,7 @@ class HoverDriverTests(unittest.TestCase):
         self.assertIn("hover-affordance-missing", {item.code for item in result.findings})
 
     def test_hover_preflight_fails_loudly_when_the_driver_stops_answering(self) -> None:
-        transport = RecordingHoverTransport(fail_tool="get_cursor_position")
+        transport = RecordingHoverTransport(fail_tool="get_desktop_state")
 
         with self.assertRaisesRegex(
             DriverError, "hover dispatch is unsafe on this driver build"
@@ -340,7 +328,7 @@ class HoverRunnerTests(unittest.TestCase):
             # The cursor probe runs first; the read-move-read proof is the tail.
             self.assertEqual(
                 [tool for tool, _payload in transport.calls[-3:]],
-                ["get_cursor_position", "move_cursor", "get_cursor_position"],
+                ["get_desktop_state", "hover", "get_desktop_state"],
             )
             evidence = json.loads(
                 (pathlib.Path(directory) / "hover-preflight.json").read_text(

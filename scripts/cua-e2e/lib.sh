@@ -612,17 +612,18 @@ cua_press_key_window() {
   cua_snapshot "$pid" "$window_id" "$stem-after" >/dev/null || return 1
 }
 
+# Foreground from the first attempt: the background route needs an X server with
+# input hotplug, and on Xvfb cua-driver 0.88.2 fails it with exit status 1.
 cua_hotkey() {
   local pid=$1 window_id=$2 stem=$3
   shift 3
-  local before_path action_path background_action_path activation_path
-  local keys payload activation_payload
+  local action_path keys payload
 
   if (($# == 0)); then
     echo "cua_hotkey requires at least one key" >&2
     return 1
   fi
-  before_path=$(cua_snapshot "$pid" "$window_id" "$stem-before")
+  cua_snapshot "$pid" "$window_id" "$stem-before" >/dev/null || return 1
   action_path="$CUA_E2E_OUT_DIR/$stem-action.json"
   keys=$(printf '%s\n' "$@" | jq -R . | jq -s .)
   payload=$(jq -nc \
@@ -630,34 +631,11 @@ cua_hotkey() {
     --argjson window_id "$window_id" \
     --argjson keys "$keys" \
     --arg session "$CUA_E2E_SESSION" \
-    '{pid: $pid, window_id: $window_id, keys: $keys, session: $session}')
-  if ! cua_driver hotkey "$payload" >"$action_path"; then
+    '{pid: $pid, window_id: $window_id, key: $keys[-1], modifiers: $keys[:-1],
+      session: $session, delivery_mode: "foreground"}')
+  if ! cua_driver press_key "$payload" >"$action_path"; then
     echo "CUA hotkey command failed: $stem" >&2
     return 1
-  fi
-  if jq -e '.code == "background_unavailable"' "$action_path" >/dev/null; then
-    background_action_path="$CUA_E2E_OUT_DIR/$stem-background-action.json"
-    mv "$action_path" "$background_action_path"
-    activation_path="$CUA_E2E_OUT_DIR/$stem-activation-action.json"
-    activation_payload=$(jq -nc \
-      --argjson pid "$pid" \
-      --argjson window_id "$window_id" \
-      '{pid: $pid, window_id: $window_id}')
-    if ! cua_driver bring_to_front "$activation_payload" >"$activation_path"; then
-      echo "CUA window activation failed: $stem" >&2
-      return 1
-    fi
-    if ! jq -e --argjson window_id "$window_id" '.window_id == $window_id' \
-      "$activation_path" >/dev/null; then
-      echo "CUA window activation did not land: $activation_path" >&2
-      return 1
-    fi
-    cua_snapshot "$pid" "$window_id" "$stem-foreground-before" >/dev/null || return 1
-    payload=$(jq -c '. + {delivery_mode: "foreground"}' <<<"$payload")
-    if ! cua_driver hotkey "$payload" >"$action_path"; then
-      echo "CUA foreground hotkey command failed: $stem" >&2
-      return 1
-    fi
   fi
   assert_action_landed "$action_path" || return 1
   cua_snapshot "$pid" "$window_id" "$stem-after" >/dev/null || return 1
@@ -680,9 +658,9 @@ cua_hotkey_focused() {
     --argjson window_id "$window_id" \
     --argjson keys "$keys" \
     --arg session "$CUA_E2E_SESSION" \
-    '{pid: $pid, window_id: $window_id, keys: $keys, session: $session,
-      delivery_mode: "foreground"}')
-  if ! cua_driver hotkey "$payload" >"$action_path"; then
+    '{pid: $pid, window_id: $window_id, key: $keys[-1], modifiers: $keys[:-1],
+      session: $session, delivery_mode: "foreground"}')
+  if ! cua_driver press_key "$payload" >"$action_path"; then
     echo "CUA focused hotkey command failed: $stem" >&2
     return 1
   fi

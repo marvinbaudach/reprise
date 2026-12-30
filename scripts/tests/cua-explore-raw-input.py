@@ -22,8 +22,9 @@ FIXTURE = (
 )
 sys.path.insert(0, str(EXPLORE_ROOT))
 
-from driver import CliTransport, DriverError  # noqa: E402
+from driver import CliTransport, DriverError, _chord_payload  # noqa: E402
 from driver_transport import response_dispatched  # noqa: E402
+from protocol import ContractError, _require_one_chord_key  # noqa: E402
 
 
 def completed(stdout: str, *, returncode: int = 0, stderr: str = ""):
@@ -85,12 +86,25 @@ class RawInputDeliveryTests(unittest.TestCase):
             ("scroll", {"direction": "down"}),
             ("type_text", {"text": "t"}),
             ("press_key", {"key": "escape"}),
-            ("hotkey", {"keys": ["ctrl", "f"]}),
+            ("press_key", {"key": "f", "modifiers": ["ctrl"]}),
         ):
             with self.subTest(tool=tool):
                 self.assertEqual(
                     self.sent(tool, payload)["delivery_mode"], "foreground"
                 )
+
+    def test_a_chord_becomes_one_key_with_its_modifiers(self) -> None:
+        # press_key has no `keys` field; cua-driver 0.88 dropped `hotkey`.
+        self.assertEqual(
+            _chord_payload(("ctrl", "shift", "f")),
+            {"key": "f", "modifiers": ["ctrl", "shift"]},
+        )
+
+    def test_a_chord_without_exactly_one_key_is_rejected(self) -> None:
+        for keys in (("ctrl", "shift"), ("ctrl", "a", "f")):
+            with self.subTest(keys=keys), self.assertRaises(ContractError):
+                _require_one_chord_key(keys)
+        _require_one_chord_key(("shift", "f10"))
 
     def test_element_addressed_input_keeps_the_atspi_route(self) -> None:
         for tool, payload in (
@@ -109,7 +123,7 @@ class RawInputDeliveryTests(unittest.TestCase):
     def test_tools_without_delivery_mode_never_receive_it(self) -> None:
         self.assertNotIn(
             "delivery_mode",
-            self.sent("move_cursor", {"scope": "desktop", "x": 1, "y": 2}),
+            self.sent("hover", {"scope": "desktop", "x": 1, "y": 2}),
         )
 
     def test_background_pointer_failed_takes_the_bounded_foreground_escape(
@@ -311,7 +325,7 @@ class RawInputDeliveryTests(unittest.TestCase):
             )
 
             with self.assertRaises(DriverError):
-                transport.call("move_cursor", {"x": 10, "y": 20})
+                transport.call("hover", {"x": 10, "y": 20})
 
     def test_a_foreground_pointer_failure_still_ends_the_call(self) -> None:
         with tempfile.TemporaryDirectory() as directory:

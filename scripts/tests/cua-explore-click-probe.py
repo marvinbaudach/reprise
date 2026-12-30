@@ -161,7 +161,7 @@ class StarCountTests(unittest.TestCase):
 class WindowPointerPointTests(unittest.TestCase):
     """cua-driver takes click x/y with window_id in full-window space.
 
-    move_cursor with scope=desktop takes desktop coordinates instead - two
+    hover with scope=desktop takes desktop coordinates instead - two
     tools, two spaces. Using the desktop point for a click put every pixel
     click exactly one window origin off target.
     """

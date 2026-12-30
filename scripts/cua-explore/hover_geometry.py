@@ -176,7 +176,7 @@ def window_pointer_point(
 
     cua-driver takes click x/y together with window_id in window-local pixels of
     the screenshot it returned - shrunken by `frame_scale` when the window is
-    large - while move_cursor with scope=desktop takes desktop coordinates.
+    large - while hover with scope=desktop takes desktop coordinates.
     Sending the desktop point to a click put every pixel click one window origin
     off, and sending unscaled window pixels put it 1/0.8475 too far out: on 0.33
     a click aimed at the top-right search toggle landed outside the window.

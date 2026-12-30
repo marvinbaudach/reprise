@@ -94,7 +94,7 @@ names the reason. The report renders generations separately, so a clean restart
 cannot overwrite an earlier untrusted measurement.
 
 The two driver tools take pixels in different spaces, measured from their own
-schemas: `move_cursor` with `scope=desktop` takes desktop coordinates, while
+schemas: `hover` with `scope=desktop` takes desktop coordinates, while
 `click` takes x/y together with `window_id` in window-local pixels of the screenshot
 the driver returned. On cua-driver 0.33 that screenshot is shrunk when the window
 exceeds about 1.15 megapixels (`frame_scale` 0.8475 for the 1600x1000 mission
@@ -207,7 +207,7 @@ so in its note and carries no verdict about the product.
 
 Before trusting any hover verdict, settle whether a pointer move reaches the
 app at all. The probe places the pointer on one named control twice - once
-through cua-driver's `move_cursor`, once through a real X11 warp - and prints
+through cua-driver's `hover`, once through a real X11 warp - and prints
 the changed-pixel ratio inside the element's rectangle plus where X actually
 reports the pointer:
 
@@ -219,9 +219,9 @@ scripts/cua-explore/run.sh --hover-probe "Add filter" \
 
 The table puts `driver_frame` next to `measured_frame`: if two differently
 sized controls share a `driver_frame`, that column is a placeholder rather than
-a position. `x11_cursor` is the ground truth. If `move_cursor` leaves it at the park point,
+a position. `x11_cursor` is the ground truth. If `hover` leaves it at the park point,
 the driver never moved the real pointer. If both routes land on the target but
-only the X11 row changes pixels, `move_cursor` draws an overlay and the hover
+only the X11 row changes pixels, `hover` draws an overlay and the hover
 path needs `xdotool`. The table is printed and retained as `hover-probe.json`
 next to the two screenshots per route.
 
@@ -469,8 +469,8 @@ other five declare `1600x1000`.
 ## Input delivery on Xvfb
 
 Raw input is delivered with `delivery_mode: "foreground"` from the first attempt:
-a pixel click, a scroll or `type_text` without an element, and every `press_key` and
-`hotkey`. Calls that carry an `element_token` or `element_index` stay on the AT-SPI
+a pixel click, a scroll or `type_text` without an element, and every `press_key`,
+chords included. Calls that carry an `element_token` or `element_index` stay on the AT-SPI
 route, which is focus-free and needs nothing else. The constant is
 `RAW_INPUT_DELIVERY_MODE` in `driver_transport.py`.
 
@@ -640,7 +640,7 @@ rather than replaying an unknown failure.
 
 A response counts as a success only when it carries the payload
 `SUCCESS_CONTRACT` names for that tool - `effect` for an input action,
-`elements` for `get_window_state`, `x`/`y` for `get_cursor_position`, and so
+`elements` for `get_window_state`, `x`/`y` for `get_desktop_state`, and so
 on. Listing the known failures was tried first and does not hold: cua-driver
 0.19.3 answers exit 0 with at least four shells that are not proven successes:
 `{"status":"refused","refusal":{...}}`, a bare code object with neither of

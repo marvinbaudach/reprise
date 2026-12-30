@@ -41,7 +41,7 @@ from driver_transport import (
 from completion_log import BatchCompletionWatch, CompletionLog
 from hover_preflight import hover_preflight  # noqa: F401  (re-exported)
 from oracles import ActionEvidence, Finding, OracleEngine, Snapshot, normalize_snapshot
-from protocol import ContractError, SCHEMA_VERSION
+from protocol import ALLOWED_MODIFIERS, ContractError, SCHEMA_VERSION
 from pointer_dispatch import desktop_pointer_payload
 from process_activity import ProcessActivityProbe
 from stall_attribution import baseline_snapshot_cpu_ms
@@ -60,6 +60,12 @@ def _target_order(item: Mapping[str, Any]) -> tuple[float, float, int]:
         return float(value) if isinstance(value, (int, float)) and not isinstance(value, bool) else float("inf")
     index = item.get("element_index")
     return coordinate("y"), coordinate("x"), index if isinstance(index, int) else 2**63
+
+
+def _chord_payload(keys: Sequence[str]) -> dict[str, Any]:
+    """Split a parsed chord into the one key and the modifiers press_key takes."""
+    (key,) = (item for item in keys if item not in ALLOWED_MODIFIERS)
+    return {"key": key, "modifiers": [item for item in keys if item in ALLOWED_MODIFIERS]}
 
 
 def snapshot_element_address(
@@ -154,7 +160,6 @@ class CuaExecutor(MeasuredGeometry):
         self._pending_findings: list[Finding] = []
         self._batch_watch = BatchCompletionWatch(completion_log)
         self._operation_complete = False
-        self._hover_cursor_disabled = False
         self._state_counter = 0
         self._step_counter = 0
         self._snapshot_durations_ms: list[int] = []
@@ -209,15 +214,6 @@ class CuaExecutor(MeasuredGeometry):
             raise DriverError(f"runner-owned action cannot be executed: {action.kind}")
         return self._execute(action, evidence)
 
-    def disable_agent_cursor(self) -> None:
-        if self._hover_cursor_disabled:
-            return
-        self.transport.call(
-            "set_agent_cursor_enabled",
-            {"session": self.session, "enabled": False},
-        )
-        self._hover_cursor_disabled = True
-
     def execute_hover(self, action: HoverAction) -> StepResult:
         from hover_geometry import element_center, park_point, snapshot_frame_scale
         from hover_oracle import HOVER_SETTLE_MS, analyze_hover
@@ -227,7 +223,6 @@ class CuaExecutor(MeasuredGeometry):
         self._step_counter += 1
         stem = f"step-{self._step_counter:04}-hover"
         park = park_point(self.hover_geometry)
-        self.disable_agent_cursor()
         self._move_pointer(park)
         time.sleep(0.05)
         before_raw, before = self._snapshot(f"{stem}-before")
@@ -283,7 +278,7 @@ class CuaExecutor(MeasuredGeometry):
 
     def _move_pointer(self, point: tuple[float, float]) -> Mapping[str, Any]:
         return self.transport.call(
-            "move_cursor",
+            "hover",
             desktop_pointer_payload(*point),
         )
 
@@ -471,8 +466,9 @@ class CuaExecutor(MeasuredGeometry):
             response = self.transport.call("press_key", key_payload)
             return {**response, "focus_click": focus_response}
         if isinstance(accepted, HotkeyAction):
-            payload = {**base, "keys": list(accepted.keys)}
-            return self.transport.call("hotkey", payload)
+            return self.transport.call(
+                "press_key", {**base, **_chord_payload(accepted.keys)}
+            )
         if isinstance(accepted, ScrollAction):
             target_label = accepted.target_label
             payload = {
