@@ -4095,6 +4095,10 @@ property is set and yet nothing happens.
   finally to the stable container. Filtering, re-sorting, view rebuild,
   track changes, scan/sync/mount, and asynchronous card updates never move
   focus to another target unasked.
+  *Amended 2026-12-30: a row that goes insensitive while its own check runs
+  gets the focus back when the check ends, whatever its outcome, unless the
+  user has moved the focus elsewhere meanwhile
+  (`acc_6_listenbrainz_row_gets_its_focus_back_after_the_check`).*
 - **ACC-7** [planned] [manual] — Focus is always visible and unambiguous:
   every keyboard-reachable element shows a persistent focus indicator in
   both the normal and high-contrast theme, one that cannot be confused with

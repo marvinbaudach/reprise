@@ -19,6 +19,10 @@ use crate::ui::{listenbrainz_secret, strings};
 use super::preference_listenbrainz_row::{status_text, ButtonKind, StatusRow};
 use super::PreferencesContext;
 
+#[cfg(test)]
+#[path = "preference_listenbrainz_tests.rs"]
+mod focus_tests;
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(in crate::ui) enum ActivationDecision {
     Configure,
@@ -231,7 +235,7 @@ impl PreferencesContext {
             return;
         }
 
-        set_activation_pending(row, true);
+        let held_focus = begin_activation_pending(row);
         let weak = Rc::downgrade(self);
         let row = row.clone();
         glib::spawn_future_local(async move {
@@ -240,7 +244,7 @@ impl PreferencesContext {
                 return;
             };
             context.listenbrainz_activation_pending.set(false);
-            set_activation_pending(&row, false);
+            end_activation_pending(&row, held_focus);
             match result {
                 Ok(token) => match (
                     activation_decision(
@@ -404,12 +408,28 @@ impl PreferencesContext {
     }
 }
 
-/// Mark the expander row as pending (sensitive = false, switch forced on).
-fn set_activation_pending(row: &adw::ExpanderRow, pending: bool) {
-    if pending {
-        row.set_enable_expansion(true);
+/// Mark the expander row as pending (sensitive = false, switch forced on) and
+/// return the focus that going insensitive drops, if the row holds it.
+fn begin_activation_pending(row: &adw::ExpanderRow) -> Option<gtk4::Widget> {
+    let held = row
+        .root()
+        .and_then(|root| root.focus())
+        .filter(|focus| focus == row.upcast_ref::<gtk4::Widget>() || focus.is_ancestor(row));
+    row.set_enable_expansion(true);
+    row.set_sensitive(false);
+    held
+}
+
+/// End the pending state. `ACC-6`: the row gets its focus back, unless the user
+/// has moved the focus elsewhere in the meantime.
+fn end_activation_pending(row: &adw::ExpanderRow, held: Option<gtk4::Widget>) {
+    row.set_sensitive(true);
+    let Some(held) = held else {
+        return;
+    };
+    if held.root().is_some_and(|root| root.focus().is_none()) {
+        held.grab_focus();
     }
-    row.set_sensitive(!pending);
 }
 
 fn pending_count(conn: &Rc<Db>) -> usize {
