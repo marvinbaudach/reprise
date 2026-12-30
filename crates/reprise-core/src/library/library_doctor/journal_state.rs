@@ -68,16 +68,12 @@ fn refused_pairs(
 ) -> Result<HashSet<(i64, DoctorField)>, rusqlite::Error> {
     query_pairs(
         conn,
-        "SELECT f.track_id, v.field FROM tag_write_journal v \
-         JOIN tag_write_job_files f ON v.file_id = f.id \
-         JOIN tag_write_jobs j ON j.id = f.job_id \
-         WHERE j.scan_id = ?1 AND j.kind = 'doctor_apply' AND v.outcome = 'applied' \
-           AND EXISTS (SELECT 1 FROM tag_write_jobs r \
-             JOIN tag_write_job_files rf ON rf.job_id = r.id \
-             JOIN tag_write_journal rv ON rv.file_id = rf.id \
-             WHERE r.source_job_id = j.id AND r.kind = 'doctor_revert' \
-               AND rf.track_id = f.track_id AND rv.field = v.field \
-               AND rv.outcome = 'conflict')",
+        "SELECT DISTINCT rf.track_id, rv.field FROM tag_write_jobs r \
+         JOIN tag_write_job_files rf ON rf.job_id = r.id \
+         JOIN tag_write_journal rv ON rv.file_id = rf.id \
+         JOIN tag_write_jobs j ON j.id = r.source_job_id \
+         WHERE j.scan_id = ?1 AND j.kind = 'doctor_apply' \
+           AND r.kind = 'doctor_revert' AND rv.outcome = 'conflict'",
         params![scan_id],
     )
 }

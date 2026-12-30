@@ -39,6 +39,8 @@ mod completion_tests;
 #[cfg(test)]
 mod grouping_tests;
 #[cfg(test)]
+mod journal_state_tests;
+#[cfg(test)]
 mod remote_tests;
 #[cfg(test)]
 mod review_query_tests;
