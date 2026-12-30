@@ -26,6 +26,11 @@ const HEALTHY_FEED: &str = "healthy";
 const REMOVED_FEED: &str = "removed";
 /// 503: retried after a two-second backoff, the source stays due.
 const UNAVAILABLE_FEED: &str = "unavailable";
+/// A feed that fills the list with one episode.
+const FILLED_FEED: &str = "filled";
+const ONE_EPISODE: &str = "<rss><channel><title>Filled</title><item><guid>one</guid>\
+    <title>One</title><enclosure url=\"http://127.0.0.1:9/one.mp3\" type=\"audio/mpeg\" \
+    length=\"1\"/></item></channel></rss>";
 
 /// Serves `/healthy` as a feed, `/unavailable` as 503 and anything else as 404.
 fn serve_feeds() -> String {
@@ -38,7 +43,9 @@ fn serve_feeds() -> String {
             let request = lines.next().unwrap().unwrap();
             while lines.next().is_some_and(|line| !line.unwrap().is_empty()) {}
             std::thread::sleep(FEED_LATENCY);
-            let (status, body) = if request.contains(HEALTHY_FEED) {
+            let (status, body) = if request.contains(FILLED_FEED) {
+                ("200 OK", ONE_EPISODE)
+            } else if request.contains(HEALTHY_FEED) {
                 (
                     "200 OK",
                     "<rss><channel><title>Show</title></channel></rss>",
@@ -76,6 +83,7 @@ fn subscribe(conn: &Db, kind: PodcastKind, title: &str, feed_url: String) -> i64
 }
 
 struct Harness {
+    feed_base: String,
     conn: Rc<Db>,
     runtime: Rc<PodcastsRuntime>,
     view: Rc<PodcastsView>,
@@ -144,6 +152,7 @@ impl Harness {
         window.set_child(Some(view.root()));
         window.present();
         Self {
+            feed_base: base,
             conn,
             runtime,
             view,
@@ -227,6 +236,14 @@ impl Harness {
             .find(|source| source.kind == kind)
             .expect("a source of that kind")
             .id
+    }
+
+    /// Forgets the episode `new` caches: both pages then start without rows.
+    fn drop_cached_episodes(&self) {
+        crate::test_db::connection(&self.conn)
+            .execute("DELETE FROM podcast_episodes", [])
+            .unwrap();
+        self.view.refresh();
     }
 
     fn close_banner(&self) {
@@ -574,6 +591,58 @@ fn pod_19_a_youtube_page_built_offline_says_so_until_the_connection_returns() {
     harness.view.set_connectivity(Connectivity::Online);
     youtube.set_connectivity(Connectivity::Online);
     assert_eq!(announced_by(&youtube), None);
+    youtube_window.close();
+    harness.window.close();
+}
+
+/// First opening with nothing cached: the superseded tab-open refresh finds the
+/// failure, and only the pass after it loads the first rows.
+#[test]
+#[ignore = "requires a display; run via xvfb-run"]
+fn pod_19_a_failure_found_before_the_first_rows_loaded_stays_announced() {
+    let _main_context = crate::ui::test_main_context::lock_main_context();
+    let harness = Harness::new(REMOVED_FEED, 0);
+    let base = harness.feed_base.clone();
+    subscribe(
+        &harness.conn,
+        PodcastKind::Rss,
+        "Filled",
+        format!("{base}/{FILLED_FEED}"),
+    );
+    harness.drop_cached_episodes();
+    assert!(harness.view.rows.borrow().is_empty());
+
+    harness.arm_scheduler();
+    assert!(harness.view.request_tab_open_refresh());
+    harness.wait_for_refreshes(2);
+
+    assert_eq!(harness.view.rows.borrow().len(), 1);
+    assert!(
+        harness.announced_failure().is_some(),
+        "the list is on screen without the failure of the other podcast"
+    );
+    harness.window.close();
+}
+
+/// The same for a page that is alive without rows while another page's pass
+/// runs, and loads them on the next visit.
+#[test]
+#[ignore = "requires a display; run via xvfb-run"]
+fn pod_19_a_failure_is_announced_when_the_next_visit_loads_the_first_rows() {
+    let _main_context = crate::ui::test_main_context::lock_main_context();
+    let harness = Harness::new(HEALTHY_FEED, 3);
+    let (youtube, youtube_window) = harness.youtube_page();
+    harness.arm_scheduler();
+    harness.wait_for_refreshes(1);
+
+    // What a channel of that pass would have brought.
+    harness.cache_an_upload();
+    youtube.refresh();
+
+    assert_eq!(
+        announced_by(&youtube).as_deref(),
+        Some("Couldn't refresh 3 sources")
+    );
     youtube_window.close();
     harness.window.close();
 }

@@ -53,6 +53,11 @@ impl RefreshFailures {
         self.notify(&touched);
     }
 
+    /// Lets the page of this kind present what is recorded for it again.
+    pub(super) fn announce(&self, kind: PodcastKind) {
+        self.notify(&[kind]);
+    }
+
     fn notify(&self, touched: &[PodcastKind]) {
         let listeners = self.listeners.borrow().clone();
         for listener in listeners {
