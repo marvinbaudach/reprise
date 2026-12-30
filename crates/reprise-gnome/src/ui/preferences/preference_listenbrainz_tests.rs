@@ -1,5 +1,7 @@
 use super::*;
 
+use crate::ui::scrobble_runtime::ConnectionStatus;
+
 fn settle() {
     while gtk4::glib::MainContext::default().iteration(false) {}
 }
@@ -59,5 +61,100 @@ fn acc_6_listenbrainz_row_gets_its_focus_back_after_the_check() {
     end_activation_pending(&row, pending);
     settle();
     assert_eq!(gtk4::prelude::GtkWindowExt::focus(&window), None);
+    window.close();
+}
+
+fn connected() -> ConnectionStatus {
+    ConnectionStatus::Connected {
+        user_name: "listener".to_string(),
+        pending: 0,
+        submitted: 0,
+        set_aside: 0,
+    }
+}
+
+fn offline() -> ConnectionStatus {
+    ConnectionStatus::Offline {
+        pending: 0,
+        submitted: 0,
+        set_aside: 0,
+    }
+}
+
+/// The open, enabled expander next to another button.
+fn presented_row() -> (StatusRow, gtk4::Window, gtk4::Button) {
+    gtk4::init().unwrap();
+    libadwaita::init().unwrap();
+    let surface = build_listenbrainz_expander(true);
+    surface.expander.set_expanded(true);
+    let other = gtk4::Button::with_label("Other");
+    let content = gtk4::Box::new(gtk4::Orientation::Vertical, 0);
+    content.append(&surface.expander);
+    content.append(&other);
+    let window = gtk4::Window::builder().child(&content).build();
+    window.present();
+    settle();
+    (surface.row, window, other)
+}
+
+fn focused(window: &gtk4::Window) -> Option<gtk4::Widget> {
+    gtk4::prelude::GtkWindowExt::focus(window)
+}
+
+#[test]
+#[ignore = "requires a display; run via xvfb-run"]
+fn acc_6_listenbrainz_button_gets_its_focus_back_when_the_status_answers() {
+    let _guard = crate::ui::test_main_context::lock_main_context();
+    let (row, window, other) = presented_row();
+    let button: gtk4::Widget = row.button.clone().upcast();
+
+    // Connect with a token, and Retry after an outage: both answer later.
+    for (before, answer) in [
+        (ConnectionStatus::Disabled, connected()),
+        (offline(), connected()),
+    ] {
+        row.show_status(&before);
+        row.token.set_text("token");
+        assert!(row.button.grab_focus());
+        row.show_status(&ConnectionStatus::Connecting);
+        settle();
+        row.show_status(&answer);
+        settle();
+        assert_eq!(focused(&window), Some(button.clone()));
+    }
+
+    // Focus the user moved elsewhere in the meantime is not pulled back.
+    row.show_status(&offline());
+    assert!(row.button.grab_focus());
+    row.show_status(&ConnectionStatus::Connecting);
+    assert!(other.grab_focus());
+    row.show_status(&connected());
+    settle();
+    assert_eq!(focused(&window), Some(other.clone().upcast()));
+
+    // A button that did not hold the focus does not take it.
+    row.show_status(&offline());
+    gtk4::prelude::GtkWindowExt::set_focus(&window, gtk4::Widget::NONE);
+    row.show_status(&ConnectionStatus::Connecting);
+    row.show_status(&connected());
+    settle();
+    assert_eq!(focused(&window), None);
+    window.close();
+}
+
+#[test]
+#[ignore = "requires a display; run via xvfb-run"]
+fn acc_6_listenbrainz_disconnect_leaves_the_focus_on_the_status_row() {
+    let _guard = crate::ui::test_main_context::lock_main_context();
+    let (row, window, _other) = presented_row();
+
+    row.show_status(&connected());
+    assert!(row.button.grab_focus());
+    // Disconnected with an empty entry, the button stays insensitive.
+    row.show_status(&ConnectionStatus::Disabled);
+    settle();
+
+    assert!(!row.button.is_sensitive());
+    assert_eq!(focused(&window), Some(row.status_row.clone().upcast()));
     window.close();
 }

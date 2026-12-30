@@ -4109,7 +4109,11 @@ property is set and yet nothing happens.
   *Amended 2026-12-30: a row that goes insensitive while its own check runs
   gets the focus back when the check ends, whatever its outcome, unless the
   user has moved the focus elsewhere meanwhile
-  (`acc_6_listenbrainz_row_gets_its_focus_back_after_the_check`).*
+  (`acc_6_listenbrainz_row_gets_its_focus_back_after_the_check`). The same
+  holds for the button in that row once the status answers; a button that
+  stays insensitive hands the focus to its row
+  (`acc_6_listenbrainz_button_gets_its_focus_back_when_the_status_answers`,
+  `acc_6_listenbrainz_disconnect_leaves_the_focus_on_the_status_row`).*
 - **ACC-7** [planned] [manual] — Focus is always visible and unambiguous:
   every keyboard-reachable element shows a persistent focus indicator in
   both the normal and high-contrast theme, one that cannot be confused with
