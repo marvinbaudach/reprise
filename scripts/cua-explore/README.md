@@ -508,7 +508,8 @@ A click addressed to an element with no AT-SPI click action - a list row, whose 
 action is `listitem.scroll-to` - falls to the pointer inside the driver. The executor
 asks for foreground delivery for such targets straight away. cua-driver 0.33.3 then
 refuses to aim at a row whose centre another element owns (exit 1,
-`element_bounds_unavailable`, `point_owned_by_another_element`, `effect: none`). That
+`element_bounds_unavailable`, `point_owned_by_another_element`, `effect: none`); 0.88.2
+names it `element_not_visible` with `effect: refused`. That
 answer proves the input never arrived, so it is booked like the other undelivered
 shell: retained in `driver-faults.jsonl`, reported as `driver-action-undelivered`, and
 no product verdict is drawn. The same holds for the accessibility re-click that

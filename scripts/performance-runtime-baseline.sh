@@ -331,7 +331,7 @@ run_private_session() {
   sleep 0.3
 
   export CUA_DRIVER_SOCKET="$RUNTIME_SCRATCH_ROOT/cua-driver.sock"
-  cua-driver serve --no-overlay >"$RUNTIME_OUTPUT_DIR/cua-driver.log" 2>&1 &
+  env -u WAYLAND_DISPLAY cua-driver serve --no-overlay >"$RUNTIME_OUTPUT_DIR/cua-driver.log" 2>&1 &
   CUA_DAEMON_PID=$!
   for _ in $(seq 1 40); do
     cua-driver status >/dev/null 2>&1 && break

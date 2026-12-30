@@ -333,12 +333,16 @@ class CuaExecutor(MeasuredGeometry):
             ):
                 probe_response = self.transport.call(
                     "click",
-                    {
-                        "pid": self.pid,
-                        "window_id": self.window_id,
-                        "session": self.session,
-                        **self._address(after_raw, target, "ax"),
-                    },
+                    self._click_payload(
+                        {
+                            "pid": self.pid,
+                            "window_id": self.window_id,
+                            "session": self.session,
+                        },
+                        after_raw,
+                        target,
+                        "ax",
+                    ),
                 )
                 response = {**response, "ax_probe": probe_response}
                 _probe_raw, probe = self._snapshot(
@@ -527,7 +531,8 @@ class CuaExecutor(MeasuredGeometry):
     ) -> Mapping[str, Any]:
         """Click the evidence's target, once more if its token went stale.
 
-        A stale token means the click never ran (`effect: none`), so a second
+        A stale token means the click never ran (`effect: none`, or
+        `refused` since 0.88), so a second
         attempt cannot double-click. The token belongs to the snapshot that
         produced it, so the retry resolves the label again in a fresh one. A
         label that no longer resolves leaves the undelivered answer standing,

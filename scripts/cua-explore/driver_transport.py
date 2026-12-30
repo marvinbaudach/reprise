@@ -61,14 +61,19 @@ RAW_INPUT_DELIVERY_MODE = "foreground"
 # "reason":"point_owned_by_another_element"}, exit 1. Measured on 0.33.3 for
 # list rows, whose only action is listitem.scroll-to. The input provably never
 # arrived and the answer says so, so it is booked like the other undelivered
-# shell (retained, no product verdict) instead of ending the run.
+# shell (retained, no product verdict) instead of ending the run. 0.88.2 gives
+# the same refusal the code "element_not_visible".
 #
 # A token is `<snapshot_id>:N`, so it goes stale when the snapshot it came from is
 # replaced: {"code":"stale_element_token","effect":"none"}, exit 1. Nothing was
 # clicked either; the executor re-resolves the label and retries once.
 STALE_ELEMENT_TOKEN_CODE = "stale_element_token"
 UNDELIVERED_TARGET_CODES = frozenset(
-    {"element_bounds_unavailable", STALE_ELEMENT_TOKEN_CODE}
+    {
+        "element_bounds_unavailable",
+        "element_not_visible",
+        STALE_ELEMENT_TOKEN_CODE,
+    }
 )
 # Both effects say that nothing arrived: 0.33.3 wrote "none", 0.88.2 writes
 # "refused" next to a nested `refusal` object.

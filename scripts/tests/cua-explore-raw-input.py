@@ -178,6 +178,32 @@ class RawInputDeliveryTests(unittest.TestCase):
             self.assertEqual(transport.transport_faults, 1)
             self.assertEqual(len(transport.commands), 1)
 
+    def test_the_0_88_occlusion_refusal_is_undelivered_not_fatal(self) -> None:
+        # 0.88.2 renamed the refusal above and writes `effect: refused`.
+        refusal = json.dumps(
+            {
+                "code": "element_not_visible",
+                "effect": "refused",
+                "reason": "point_owned_by_another_element",
+                "refusal": {
+                    "code": "element_not_visible",
+                    "message": "generic (unnamed) owns the point. Nothing was done.",
+                },
+                "status": "refused",
+            }
+        )
+        with tempfile.TemporaryDirectory() as directory:
+            transport = CommandScriptTransport(
+                [completed(refusal, returncode=1)],
+                evidence_dir=pathlib.Path(directory),
+            )
+
+            response = transport.call("click", {"element_token": "s00000001:46"})
+
+            self.assertFalse(response_dispatched(response))
+            self.assertEqual(transport.transport_faults, 1)
+            self.assertEqual(len(transport.commands), 1)
+
     def test_other_refusals_with_exit_one_still_end_the_call(self) -> None:
         refusal = json.dumps({"code": "stale_element", "effect": "none"})
         with tempfile.TemporaryDirectory() as directory:

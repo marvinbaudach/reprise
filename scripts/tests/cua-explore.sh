@@ -97,6 +97,7 @@ for required in \
   'REPRISE_AUDIO_SINK=fakesink' \
   'GDK_BACKEND=x11' \
   'WAYLAND_DISPLAY=' \
+  'XDG_RUNTIME_DIR="$runtime_dir"' \
   'XDG_DATA_HOME=' \
   'XDG_CACHE_HOME=' \
   'XDG_STATE_HOME="$root_profile/state"'; do
