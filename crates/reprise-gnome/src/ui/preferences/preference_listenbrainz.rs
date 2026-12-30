@@ -69,8 +69,18 @@ fn build_listenbrainz_expander(is_enabled: bool) -> ListenBrainzExpanderSurface 
     expander.connect_enable_expansion_notify({
         let row = row.downgrade();
         move |expander| {
-            if let Some(row) = row.upgrade() {
-                row.set_enabled(expander.enables_expansion());
+            let Some(row) = row.upgrade() else {
+                return;
+            };
+            let held_focus = expander
+                .root()
+                .and_then(|root| root.focus())
+                .is_some_and(|focus| focus.is_ancestor(expander));
+            row.set_enabled(expander.enables_expansion());
+            // `ACC-6`: greying the body must not take the focus out of the row.
+            let dropped = expander.root().is_some_and(|root| root.focus().is_none());
+            if held_focus && dropped {
+                expander.grab_focus();
             }
         }
     });

@@ -4113,9 +4113,11 @@ property is set and yet nothing happens.
   user has moved the focus elsewhere meanwhile
   (`acc_6_listenbrainz_row_gets_its_focus_back_after_the_check`). The same
   holds for the button in that row once the status answers; a button that
-  stays insensitive hands the focus to its row
+  stays insensitive hands the focus to its row, and switching the service off
+  keeps the focus in the expander
   (`acc_6_listenbrainz_button_gets_its_focus_back_when_the_status_answers`,
-  `acc_6_listenbrainz_disconnect_leaves_the_focus_on_the_status_row`).*
+  `acc_6_listenbrainz_rejected_token_leaves_the_focus_on_the_status_row`,
+  `acc_6_listenbrainz_disconnect_keeps_the_focus_in_the_expander`).*
 - **ACC-7** [planned] [manual] — Focus is always visible and unambiguous:
   every keyboard-reachable element shows a persistent focus indicator in
   both the normal and high-contrast theme, one that cannot be confused with
