@@ -7026,7 +7026,10 @@ means deterministic and high-confidence, never „without review".
   are neither claimed nor activated by the link. A row without an unambiguous
   album target exposes its cover as an image, with none of the link affordance
   or activation. Rebinding or unbinding a recycled cell clears the previous
-  target. The unchanged context-menu route continues to follow CTX-4.
+  target. The unchanged context-menu route continues to follow CTX-4. *Amended 2026-12-30: without
+  a target the cover takes no part in the click at all, so a double-click on it
+  plays the row (PLAY-2).* *Tests:*
+  `play_2_double_clicking_the_cover_of_a_track_without_an_album_plays_it`.
 
 - **BROWSE-14** [active] [core] — **Revealing a track removes restrictions,
   not context.** `RevealTrack` keeps the origin's collection and sorting while
