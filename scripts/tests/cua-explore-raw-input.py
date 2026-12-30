@@ -109,7 +109,6 @@ class RawInputDeliveryTests(unittest.TestCase):
     def test_element_addressed_input_keeps_the_atspi_route(self) -> None:
         for tool, payload in (
             ("click", {"element_token": "s00000001:3"}),
-            ("click", {"element_index": 3, "snapshot_id": "s00000001"}),
             ("type_text", {"element_token": "s00000001:3", "text": "t"}),
             ("scroll", {"element_token": "s00000001:3", "direction": "down"}),
         ):

@@ -549,18 +549,12 @@ class ElementAddressContractTests(unittest.TestCase):
         self.assertEqual(semantic_probe["element_token"], "s00000009:35")
         self.assertNotIn("element_index", semantic_probe)
 
-    def test_missing_token_falls_back_to_index_plus_the_same_snapshot_id(self) -> None:
+    def test_a_target_without_a_token_is_never_dispatched_by_index(self) -> None:
         raw = json.loads(json.dumps(self.raw))
         raw["snapshot_id"] = "s00000004"
         target = next(item for item in raw["elements"] if item.get("label") == "☆")
         target.pop("element_token")
-        transport = self.transport(
-            [
-                completed(json.dumps(raw)),
-                completed('{"effect":"unverifiable","route":"accessibility"}'),
-                completed(json.dumps(raw)),
-            ]
-        )
+        transport = self.transport([completed(json.dumps(raw))])
         executor = CuaExecutor(
             transport,
             pid=44,
@@ -569,14 +563,12 @@ class ElementAddressContractTests(unittest.TestCase):
             settle_delays=(),
         )
 
-        executor.execute_evidence(
-            ActionEvidence.activate("☆", expect_effect="idempotent")
-        )
+        with self.assertRaisesRegex(DriverError, "no element_token"):
+            executor.execute_evidence(
+                ActionEvidence.activate("☆", expect_effect="idempotent")
+            )
 
-        payload = self.click_payloads(transport)[0]
-        self.assertEqual(payload["element_index"], target["element_index"])
-        self.assertEqual(payload["snapshot_id"], "s00000004")
-        self.assertNotIn("element_token", payload)
+        self.assertEqual(self.click_payloads(transport), [])
 
     def test_a_token_from_its_own_snapshot_survives_the_freshness_check(self) -> None:
         # The fixture names its snapshot, so both halves of the check run: the

@@ -194,9 +194,9 @@ target below 8 px carries a warning rather than a silent coin toss. Retained as
 `click-probe.json` with two screenshots per route.
 
 Every element-addressed action carries the `element_token` from the exact
-`get_window_state` response that exposed its target. If a driver snapshot lacks
-that preferred handle, the harness sends `element_index` together with the same
-snapshot's `snapshot_id`; it never sends a bare index. This contract also covers
+`get_window_state` response that exposed its target. A target without a token
+fails before dispatch: cua-driver 0.88 refuses `element_index`, even next to the
+`snapshot_id` it came from. This contract also covers
 targeted `type_text`, `press_key`, and `scroll` calls. A token whose embedded
 snapshot disagrees with the response's `snapshot_id` fails before dispatch, so
 a stale handle cannot be rewritten to look current - and so does a token from a
@@ -470,7 +470,7 @@ other five declare `1600x1000`.
 
 Raw input is delivered with `delivery_mode: "foreground"` from the first attempt:
 a pixel click, a scroll or `type_text` without an element, and every `press_key`,
-chords included. Calls that carry an `element_token` or `element_index` stay on the AT-SPI
+chords included. Calls that carry an `element_token` stay on the AT-SPI
 route, which is focus-free and needs nothing else. The constant is
 `RAW_INPUT_DELIVERY_MODE` in `driver_transport.py`.
 

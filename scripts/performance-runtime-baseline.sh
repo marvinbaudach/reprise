@@ -78,6 +78,7 @@ summarize_samples() {
   '
 }
 
+# Without `full_output` the driver answers with Markdown only and no `elements`.
 runtime_snapshot() {
   local pid=$1 window_id=$2 stem=$3
   local json_path="$RUNTIME_OUTPUT_DIR/$stem.json"
@@ -89,6 +90,7 @@ runtime_snapshot() {
     --arg session "$RUNTIME_CUA_SESSION" \
     --arg screenshot_out_file "$screenshot_path" \
     '{pid: $pid, window_id: $window_id, session: $session,
+      full_output: true, timeout_ms: 10000,
       screenshot_out_file: $screenshot_out_file}')
   cua-driver get_window_state "$payload" >"$json_path"
   if jq -e '.degraded == true' "$json_path" >/dev/null; then
@@ -112,11 +114,11 @@ visible_track_labels() {
   ' "$1"
 }
 
-first_track_element_index() {
+first_track_element_token() {
   jq -r '
     [(.structuredContent.elements // .elements // [])[]
       | select((.label // "") | test("^(Needle|Track) [0-9]{6}$"))
-      | .element_index][0] // empty
+      | .element_token][0] // empty
   ' "$1"
 }
 
@@ -162,6 +164,7 @@ run_startup_scenario() {
       --arg session "$RUNTIME_CUA_SESSION" \
       --arg screenshot_out_file "$screenshot_path" \
       '{pid: $pid, window_id: $window_id, session: $session,
+        full_output: true, timeout_ms: 10000,
         screenshot_out_file: $screenshot_out_file}')
     cua-driver get_window_state "$payload" >"$snapshot_path"
     if jq -e '.degraded == true' "$snapshot_path" >/dev/null; then
@@ -234,13 +237,13 @@ run_scroll_scenario() {
   fi
 
   for iteration in $(seq 1 5); do
-    local before_path before_labels element_index action_path action_payload
+    local before_path before_labels element_token action_path action_payload
     local started_ns changed_ns after_path after_labels=""
     before_path=$(runtime_snapshot \
       "$app_pid" "$window_id" "scroll-$track_count-$iteration-before")
     before_labels=$(visible_track_labels "$before_path")
-    element_index=$(first_track_element_index "$before_path")
-    if [[ -z $element_index || $before_labels == "[]" ]]; then
+    element_token=$(first_track_element_token "$before_path")
+    if [[ -z $element_token || $before_labels == "[]" ]]; then
       echo "scroll snapshot exposes no generated track labels" >&2
       return 1
     fi
@@ -249,9 +252,9 @@ run_scroll_scenario() {
     action_payload=$(jq -nc \
       --argjson pid "$app_pid" \
       --argjson window_id "$window_id" \
-      --argjson element_index "$element_index" \
+      --arg element_token "$element_token" \
       --arg session "$RUNTIME_CUA_SESSION" \
-      '{pid: $pid, window_id: $window_id, element_index: $element_index,
+      '{pid: $pid, window_id: $window_id, element_token: $element_token,
         session: $session, direction: "down", amount: 1, by: "page"}')
     started_ns=$(date +%s%N)
     cua-driver scroll "$action_payload" >"$action_path"

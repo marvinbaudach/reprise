@@ -35,6 +35,8 @@ fi
 for required_pattern in \
   'cua-driver get_window_state' \
   'cua-driver scroll' \
+  'full_output: true' \
+  'element_token: $element_token' \
   'suspected_noop' \
   'visible track labels did not change'; do
   if ! rg --quiet --fixed-strings "$required_pattern" scripts/performance-runtime-baseline.sh; then

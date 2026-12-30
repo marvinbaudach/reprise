@@ -86,14 +86,8 @@ def snapshot_element_address(
                 "fresh target element_token does not belong to its snapshot_id"
             )
         return {"element_token": token}
-    index = target.get("element_index")
-    if not isinstance(index, int):
-        raise DriverError("fresh target has no element_token or element_index")
-    if not isinstance(snapshot_id, str) or not snapshot_id:
-        raise DriverError(
-            "fresh target has no element_token and its snapshot has no snapshot_id"
-        )
-    return {"element_index": index, "snapshot_id": snapshot_id}
+    # cua-driver 0.88 refuses `element_index`, with or without a `snapshot_id`.
+    raise DriverError("fresh target has no element_token")
 
 
 @dataclass(frozen=True)
@@ -321,11 +315,8 @@ class CuaExecutor(MeasuredGeometry):
         ):
             target = self._target(after_raw, evidence.target_label)
             # An element the harness lent to the observation (a column header)
-            # has no index the driver could be asked to click.
-            if (
-                isinstance(target.get("element_token"), str)
-                or isinstance(target.get("element_index"), int)
-            ):
+            # has no token the driver could be asked to click.
+            if isinstance(target.get("element_token"), str):
                 probe_response = self.transport.call(
                     "click",
                     self._click_payload(

@@ -78,7 +78,6 @@ UNDELIVERED_TARGET_CODES = frozenset(
 UNDELIVERED_EFFECTS = frozenset({"none", "refused"})
 KEY_TOOLS = frozenset({"press_key"})
 POINTER_OR_TEXT_TOOLS = frozenset({"click", "scroll", "type_text"})
-ELEMENT_ADDRESS_KEYS = ("element_token", "element_index")
 # get_window_state bounds the whole AT-SPI walk by `timeout_ms` (default 1000)
 # and answers a PARTIAL tree flagged `truncated: true` when it runs out; every
 # element after the cut is silently missing. Reprise's tree is 600-700 nodes and
@@ -495,9 +494,7 @@ def _is_raw_input(tool: str, payload: Mapping[str, Any]) -> bool:
         return False
     if tool in KEY_TOOLS:
         return True
-    return tool in POINTER_OR_TEXT_TOOLS and not any(
-        key in payload for key in ELEMENT_ADDRESS_KEYS
-    )
+    return tool in POINTER_OR_TEXT_TOOLS and "element_token" not in payload
 
 
 def _undelivered_refusal(tool: str, text: str) -> dict[str, Any] | None:
