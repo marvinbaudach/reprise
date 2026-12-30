@@ -470,27 +470,6 @@ class WorkloadCompletionReviewTests(unittest.TestCase):
             ]
         )
 
-    def test_restart_checkpoint_accepts_a_closed_search_only_with_its_toggle(self) -> None:
-        # A fresh start shows the closed search: no entry, only "Show search".
-        mission = load_mission(EXPLORE_ROOT / "missions" / "section-search-isolation.json")
-        for toggle, complete in ((("Show search",), True), ((), False)):
-            with self.subTest(toggle=toggle):
-                trace = ActionTrace(
-                    action={"kind": "restart"},
-                    before_selected_labels=("Music",),
-                    after_selected_labels=("Music",),
-                    before_values=(
-                        ("Search all fields", mission.fixture_tokens["MUSIC_ONLY_NEEDLE"]),
-                    ),
-                    after_values=(("Music", ""),),
-                    after_actionable_labels=("Music", *toggle),
-                    state_changed=True,
-                )
-                audit = audit_action_workload(
-                    1, mission.workloads[1], [trace], mission.fixture_tokens
-                )
-                self.assertEqual(audit["complete"], complete)
-
     def test_restart_workload_opens_a_closed_search_before_it_types(self) -> None:
         mission = load_mission(EXPLORE_ROOT / "missions" / "first-time-exploration.json")
         closed = {
@@ -522,42 +501,33 @@ class WorkloadCompletionReviewTests(unittest.TestCase):
                     expected,
                 )
 
-    def test_restart_checkpoint_validates_preserved_section_and_cleared_search(self) -> None:
+    def test_restart_checkpoint_requires_the_section_and_the_search_to_be_kept(self) -> None:
+        # A fresh start shows the closed search; its chip states the query.
         mission = load_mission(
             EXPLORE_ROOT / "missions" / "section-search-isolation.json"
         )
-        workload = mission.workloads[1]
-        valid = ActionTrace(
-            action={"kind": "restart"},
-            before_selected_labels=("Music",),
-            after_selected_labels=("Music",),
-            before_values=(
-                ("Search all fields", mission.fixture_tokens["MUSIC_ONLY_NEEDLE"]),
-            ),
-            after_values=(("Search all fields", ""),),
-            state_changed=True,
-        )
-        stale = ActionTrace(
-            action={"kind": "restart"},
-            before_selected_labels=("Music",),
-            after_selected_labels=("Music",),
-            before_values=(
-                ("Search all fields", mission.fixture_tokens["MUSIC_ONLY_NEEDLE"]),
-            ),
-            after_values=(("Search all fields", "Needle"),),
-            state_changed=True,
-        )
-
-        self.assertTrue(
-            audit_action_workload(
-                1, workload, [valid], mission.fixture_tokens
-            )["complete"]
-        )
-        self.assertFalse(
-            audit_action_workload(
-                1, workload, [stale], mission.fixture_tokens
-            )["complete"]
-        )
+        query = mission.fixture_tokens["MUSIC_ONLY_NEEDLE"]
+        chip = f"Remove search: {query}"
+        for case, section, typed, after, complete in (
+            ("kept", "Music", query, ("Show search", chip), True),
+            ("lost search", "Music", query, ("Show search",), False),
+            ("other query", "Music", query, ("Remove search: Needle",), False),
+            ("never typed", "Music", "", ("Show search", chip), False),
+            ("lost section", "Queue", query, ("Show search", chip), False),
+        ):
+            with self.subTest(case=case):
+                trace = ActionTrace(
+                    action={"kind": "restart"},
+                    before_selected_labels=("Music",),
+                    after_selected_labels=(section,),
+                    before_values=(("Search all fields", typed),),
+                    after_actionable_labels=("Music", *after),
+                    state_changed=True,
+                )
+                audit = audit_action_workload(
+                    1, mission.workloads[1], [trace], mission.fixture_tokens
+                )
+                self.assertEqual(audit["complete"], complete)
 
     def test_offline_checkpoint_requires_source_refresh_retry_and_recovery(self) -> None:
         mission = load_mission(EXPLORE_ROOT / "missions" / "offline-recovery.json")

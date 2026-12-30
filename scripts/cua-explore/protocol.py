@@ -266,7 +266,6 @@ def _validate_workloads(
             "restart": {
                 "kind",
                 "preserve",
-                "clear",
                 "connectivity",
                 "reason",
                 "section",
@@ -344,10 +343,9 @@ def _validate_workloads(
                     raise ContractError(f"unknown offline source token: {token_name}")
         elif kind == "restart":
             preserve = workload.get("preserve", [])
-            clear = workload.get("clear", [])
             if "section" in preserve:
                 _string(workload.get("section"), "restart section")
-            if "transient-search" in clear:
+            if "search" in preserve:
                 search_token = _string(
                     workload.get("search_token"), "restart search_token"
                 )

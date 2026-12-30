@@ -480,6 +480,16 @@ class AgentAcceptanceTests(unittest.TestCase):
         self.assertTrue(all(audit["complete"] for audit in session.workload_audits.values()))
         self.assertEqual(set(session.workload_audits), {0, 1})
 
+    def test_a_restart_that_drops_the_search_fails_the_real_audit(self) -> None:
+        session, _actions, _traces, _mission = self._run(
+            "section-search-isolation", quirks={"restart-drops-search"}
+        )
+
+        self.assertEqual(
+            session.workload_audits[1]["preserve_results"],
+            {"section": True, "search": False},
+        )
+
     def test_offline_mission_satisfies_the_real_audit(self) -> None:
         session, actions, traces, mission = self._run("offline-recovery")
 

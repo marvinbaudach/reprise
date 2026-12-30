@@ -138,6 +138,8 @@ OFFLINE_STATUS_WORDS = ("you're offline", "no connection")
 # carry different names (ACC-2, issue #1502); the lens used to share the box's.
 SEARCH_ENTRY_LABEL = "Search all fields"
 SEARCH_TOGGLE_LABEL = "Show search"
+# The remove button of the chip a closed search leaves behind (REMOVE_SEARCH_LABEL).
+SEARCH_CHIP_REMOVE_PREFIX = "Remove search: "
 
 # Static labels mirrored from sidebar_rebuild.rs and its section headings.
 KNOWN_SECTION_LABELS = (
