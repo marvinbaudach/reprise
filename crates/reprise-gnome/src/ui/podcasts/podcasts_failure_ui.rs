@@ -103,7 +103,10 @@ impl PodcastsView {
         }
     }
 
+    /// Removes the current notice and what it stood for; a source that fails
+    /// again is announced anew.
     pub(super) fn clear_fetch_failure(&self) {
+        self.runtime.failures.forget_kind(self.kind);
         self.fetch_failure.replace(None);
         self.error_banner.hide();
         self.render();

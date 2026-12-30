@@ -76,6 +76,9 @@ mod loading_tests;
 #[path = "podcasts_view_marker.rs"]
 mod marker;
 #[cfg(test)]
+#[path = "podcasts_refresh_banner_tests.rs"]
+mod refresh_banner_tests;
+#[cfg(test)]
 #[path = "podcasts_refresh_button_tests.rs"]
 mod refresh_button_tests;
 #[path = "podcasts_view_requests.rs"]
@@ -310,6 +313,7 @@ impl PodcastsView {
             }
         });
         view.refresh();
+        view.follow_refresh_failures();
         view
     }
 
@@ -379,7 +383,7 @@ impl PodcastsView {
                 self.download_states
                     .replace(refreshed_download_states(&rows, &previous));
                 self.groups.replace(groups);
-                self.rows.replace(rows);
+                let had_no_rows = self.rows.replace(rows).is_empty();
                 // No successful fetch yet: leave the label empty rather than
                 // claim an age. It is shared with transient status (refreshing,
                 // queued offline), so it is cleared, not hidden.
@@ -387,6 +391,14 @@ impl PodcastsView {
                 self.footer_status.set_text(&last_updated);
                 self.waiting_for_model.set(false);
                 self.render();
+                // POD-19: with nothing to list, a failure got the full-area
+                // state. The list that replaces it needs the banner.
+                if had_no_rows
+                    && !self.rows.borrow().is_empty()
+                    && !self.runtime.failures.of_kind(self.kind).is_empty()
+                {
+                    self.runtime.failures.announce(self.kind);
+                }
             }
             // `POD-17`: the detail belongs in the log, not in the footer.
             // `DbError`'s `Display` carries rusqlite's whole failing statement

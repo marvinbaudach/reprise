@@ -645,22 +645,31 @@ fn preview(
                     // POD-13: yt-dlp's raw stderr line can carry a URL, a
                     // query token or a local path — classify it the same way
                     // the download path does rather than showing it.
-                    let listing = super::metadata_ytdlp(ytdlp_path.as_deref(), youtube_browser)
+                    let playlist = super::metadata_ytdlp(ytdlp_path.as_deref(), youtube_browser)
                         .list(&task_url)
                         .map_err(|error| preview_error(&error))?;
-                    let count = listing.entries.len();
-                    let guids = listing
+                    let count = playlist.entries.len();
+                    let guids = playlist
                         .entries
                         .iter()
                         .map(|entry| entry.id.clone())
                         .collect();
+                    let source_url = playlist.source_url.clone();
+                    // SRC-5: name the channel by core's fallback (channel, then
+                    // title); adding stores that name. A later refresh may
+                    // replace it with the one in YouTube's own feed.
+                    let feed = podcasts::pipeline::project_youtube_feed(
+                        podcasts::youtube::project_playlist(playlist),
+                        count,
+                    );
                     Ok(Preview {
                         kind,
-                        title: listing.channel.unwrap_or_else(|| task_url.clone()),
+                        title: podcasts::youtube::subscription_title(&feed)
+                            .map_or_else(|| task_url.clone(), str::to_owned),
                         author: None,
-                        image_url: listing.image_url,
+                        image_url: feed.image_url,
                         count,
-                        url: listing.source_url.unwrap_or(task_url),
+                        url: source_url.unwrap_or(task_url),
                         guids,
                     })
                 }
@@ -733,3 +742,7 @@ mod tests;
 #[cfg(test)]
 #[path = "add_dialog_chrome_tests.rs"]
 mod chrome_tests;
+
+#[cfg(test)]
+#[path = "add_dialog_preview_tests.rs"]
+mod preview_tests;
