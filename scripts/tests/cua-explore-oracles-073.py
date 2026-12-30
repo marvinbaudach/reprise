@@ -398,7 +398,7 @@ class RestartWorkloadTests(unittest.TestCase):
     def test_the_selected_section_is_not_activated_again_before_the_search(self) -> None:
         first = self.explorer._next_workload_action("state", self.observation)
 
-        self.assertEqual((first["kind"], first["target"]["label"]), ("type", "Search all fields"))
+        self.assertEqual((first["kind"], first["target"]["label"]), ("activate", "Show search"))
 
     def test_another_page_goes_back_to_the_section_first(self) -> None:
         elsewhere = copy.deepcopy(self.observation)

@@ -248,6 +248,10 @@ class DeterministicExplorer:
                     )
                 search_token = workload.get("search_token")
                 if search_token:
+                    # Dropped below when the search is already open.
+                    self._workload_queue.append(
+                        {"kind": "activate", "target": {"label": SEARCH_TOGGLE_LABEL}}
+                    )
                     self._workload_queue.append(
                         {
                             "kind": "type",
@@ -286,6 +290,11 @@ class DeterministicExplorer:
                 self._workload_index += 1
         if self._workload_queue:
             action = self._workload_queue.pop(0)
+            if action.get("target") == {
+                "label": SEARCH_TOGGLE_LABEL
+            } and SEARCH_ENTRY_LABEL in observation.get("actionable_labels", []):
+                # The toggle would close the open search again.
+                action = self._workload_queue.pop(0)
             return {
                 "schema_version": SCHEMA_VERSION,
                 "state_id": state_id,

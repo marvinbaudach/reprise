@@ -487,8 +487,12 @@ def _audit_restart(
                     item == "transient-search"
                     and bool(expected_search)
                     and before_values.get("Search all fields") == expected_search
-                    and "Search all fields" in after_values
-                    and after_values["Search all fields"] == ""
+                    and (
+                        after_values[SEARCH_ENTRY_LABEL] == ""
+                        if SEARCH_ENTRY_LABEL in after_values
+                        # A closed search has no entry, only its toggle.
+                        else SEARCH_TOGGLE_LABEL in trace.after_actionable_labels
+                    )
                 )
                 for item in clear
             }

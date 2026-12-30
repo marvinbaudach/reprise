@@ -470,6 +470,58 @@ class WorkloadCompletionReviewTests(unittest.TestCase):
             ]
         )
 
+    def test_restart_checkpoint_accepts_a_closed_search_only_with_its_toggle(self) -> None:
+        # A fresh start shows the closed search: no entry, only "Show search".
+        mission = load_mission(EXPLORE_ROOT / "missions" / "section-search-isolation.json")
+        for toggle, complete in ((("Show search",), True), ((), False)):
+            with self.subTest(toggle=toggle):
+                trace = ActionTrace(
+                    action={"kind": "restart"},
+                    before_selected_labels=("Music",),
+                    after_selected_labels=("Music",),
+                    before_values=(
+                        ("Search all fields", mission.fixture_tokens["MUSIC_ONLY_NEEDLE"]),
+                    ),
+                    after_values=(("Music", ""),),
+                    after_actionable_labels=("Music", *toggle),
+                    state_changed=True,
+                )
+                audit = audit_action_workload(
+                    1, mission.workloads[1], [trace], mission.fixture_tokens
+                )
+                self.assertEqual(audit["complete"], complete)
+
+    def test_restart_workload_opens_a_closed_search_before_it_types(self) -> None:
+        mission = load_mission(EXPLORE_ROOT / "missions" / "first-time-exploration.json")
+        closed = {
+            "state_id": "closed",
+            "actionable_labels": ["Music", "Show search"],
+            "elements": [{"label": "Music", "selected": True}],
+        }
+        opened = {
+            **closed,
+            "state_id": "opened",
+            "actionable_labels": ["Music", "Show search", "Search all fields"],
+        }
+        for first, expected in (
+            (closed, [("activate", "Show search"), ("type", "Search all fields")]),
+            (opened, [("type", "Search all fields"), ("restart", None)]),
+        ):
+            with self.subTest(first=first["state_id"]):
+                explorer = DeterministicExplorer(mission, 29)
+                explorer._workload_index = 1
+                actions = [
+                    explorer._next_workload_action(item["state_id"], item)
+                    for item in (first, opened)
+                ]
+                self.assertEqual(
+                    [
+                        (item["kind"], item.get("target", {}).get("label"))
+                        for item in actions
+                    ],
+                    expected,
+                )
+
     def test_restart_checkpoint_validates_preserved_section_and_cleared_search(self) -> None:
         mission = load_mission(
             EXPLORE_ROOT / "missions" / "section-search-isolation.json"
