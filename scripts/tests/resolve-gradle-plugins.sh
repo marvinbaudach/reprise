@@ -186,7 +186,7 @@ grep -qxF "https://repo.maven.apache.org/maven2/com/google/jimfs/jimfs/1.1/jimfs
 mirror=https://maven-central.storage-download.googleapis.com/maven2
 settings="$repo_root/android/settings.gradle.kts"
 unmirrored=$(awk -v mirror="maven(\"$mirror\")" '
-  index($0, mirror) { mirrored = 1; next }
+  $1 == mirror { mirrored = 1; next }
   /^[[:space:]]*mavenCentral\(\)/ { seen++; if (!mirrored) print NR; mirrored = 0 }
   END { if (seen < 2) print "only " seen + 0 " mavenCentral() lines" }
 ' "$settings")
