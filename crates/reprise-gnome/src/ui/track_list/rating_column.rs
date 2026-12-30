@@ -5,7 +5,6 @@ use std::rc::Rc;
 use gtk4::glib;
 use gtk4::prelude::*;
 use reprise_core::library::stats;
-use reprise_core::queries::QueueItemMetadata;
 use reprise_core::up_next::QueueItem;
 
 use super::now_playing_marker;
@@ -77,14 +76,10 @@ fn bind(obj: &glib::Object, shared: &Rc<Shared>) {
         tracing::warn!("rating column bind: list item child is not a RatingWidget");
         return;
     };
-    let Some(boxed) = item
-        .item()
-        .and_then(|o| o.downcast::<glib::BoxedAnyObject>().ok())
-    else {
+    let Some(metadata) = super::track_list_columns::current_metadata(shared, item) else {
         tracing::warn!("rating column bind: item is not typed queue metadata");
         return;
     };
-    let metadata = boxed.borrow::<QueueItemMetadata>();
     let track = super::queue_item_presentation::track(&metadata);
     let binding_changed = rating_widget.set_bound_track(track.map(|track| track.id));
     rating_widget.set_on_changed(|_| {});
@@ -111,22 +106,53 @@ fn bind(obj: &glib::Object, shared: &Rc<Shared>) {
         });
     }
     apply_now_playing(&rating_widget, track.id, shared, false);
-    if binding_changed {
-        now_playing_marker::register_cell(shared, item, {
+    now_playing_marker::register_metadata_cell(
+        shared,
+        item,
+        metadata.clone(),
+        {
             let rating_widget = rating_widget.clone();
-            let track_id = track.id;
-            move |shared| {
-                apply_now_playing(&rating_widget, track_id, shared, false);
+            let weak_item = item.downgrade();
+            move |shared, metadata| {
+                let Some(track) = super::queue_item_presentation::track(metadata) else {
+                    rating_widget.set_visible(false);
+                    rating_widget.set_rating(0);
+                    rating_widget.set_track_title(None);
+                    rating_widget.set_on_changed(|_| {});
+                    return;
+                };
+                rating_widget.set_visible(true);
+                rating_widget.set_rating(track.rating);
+                rating_widget.set_track_title(Some(&track.title));
+                let position = weak_item
+                    .upgrade()
+                    .map_or(gtk4::INVALID_LIST_POSITION, |item| item.position());
+                let queue_item = metadata.item();
+                let title = track.title.clone();
+                let weak_shared = Rc::downgrade(shared);
+                rating_widget.set_on_changed(move |new_rating| {
+                    if let Some(shared) = weak_shared.upgrade() {
+                        on_rating_changed(&shared, queue_item, &title, position, new_rating);
+                    }
+                });
             }
-        });
-    }
+        },
+        {
+            let rating_widget = rating_widget.clone();
+            move |shared, metadata| {
+                apply_now_playing_item(&rating_widget, metadata, shared, false);
+            }
+        },
+    );
 
     let queue_item = metadata.item();
     let title = track.title.clone();
     let position = item.position();
-    let shared = shared.clone();
+    let weak_shared = Rc::downgrade(shared);
     rating_widget.set_on_changed(move |new_rating| {
-        on_rating_changed(&shared, queue_item, &title, position, new_rating);
+        if let Some(shared) = weak_shared.upgrade() {
+            on_rating_changed(&shared, queue_item, &title, position, new_rating);
+        }
     });
 }
 
