@@ -6635,8 +6635,8 @@ means deterministic and high-confidence, never „without review".
   acknowledgement of the same scan. After a partial or cancelled Undo, what is
   still on disk stays outside the finding set. A field whose Undo was refused,
   because the file no longer holds the written value, is not reported as
-  applied. Two cases are exceptions to appearing at once: cleaning up an older
-  scan, and an Undo completed by write recovery. DOC-8e requires both cases to
+  applied. Two cases are exceptions to appearing at once: an Undo of an older
+  scan's cleanup, and an Undo completed by write recovery. DOC-8e requires both cases to
   show the undone fixes as open findings without another scan. The failure
   toast of an Undo offers no "Details", having no review page to lead to.*
   *Tests:*
