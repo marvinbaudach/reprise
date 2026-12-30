@@ -8332,6 +8332,7 @@ listening statistics.
   `pod_19_unsubscribing_the_failed_podcast_removes_its_failure`,
   `pod_19_a_successful_sync_of_the_failed_source_removes_its_failure`,
   `pod_19_a_late_failure_of_a_removed_subscription_is_not_recorded`,
+  `pod_19_a_youtube_page_built_offline_says_so_until_the_connection_returns`,
   `pod_19_only_a_source_reached_again_loses_its_failure`,
   `pod_19_a_removed_subscription_leaves_no_failure`.
 - **POD-20** [active] [gtk] — The loaded episode carries the shared

@@ -555,3 +555,25 @@ fn src_5_a_switched_off_youtube_source_announces_no_failure() {
     youtube_window.close();
     harness.window.close();
 }
+
+/// The window tells a late page that it is offline only after building it.
+#[test]
+#[ignore = "requires a display; run via xvfb-run"]
+fn pod_19_a_youtube_page_built_offline_says_so_until_the_connection_returns() {
+    let _main_context = crate::ui::test_main_context::lock_main_context();
+    let harness = Harness::new(HEALTHY_FEED, 3);
+    harness.cache_an_upload();
+    harness.view.set_connectivity(Connectivity::Offline);
+    harness.arm_scheduler();
+    harness.wait_for_refreshes(1);
+
+    let (youtube, youtube_window) = harness.youtube_page();
+    youtube.set_connectivity(Connectivity::Offline);
+
+    assert_eq!(announced_by(&youtube).as_deref(), Some("You're offline"));
+    harness.view.set_connectivity(Connectivity::Online);
+    youtube.set_connectivity(Connectivity::Online);
+    assert_eq!(announced_by(&youtube), None);
+    youtube_window.close();
+    harness.window.close();
+}

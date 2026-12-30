@@ -12,6 +12,7 @@ use std::rc::Rc;
 
 use reprise_core::podcasts::pipeline::{RefreshFailure, RefreshSummary, SubscriptionOutcome};
 use reprise_core::podcasts::PodcastKind;
+use reprise_core::source_error::SourceErrorKind;
 
 #[derive(Clone)]
 struct Entry {
@@ -39,7 +40,7 @@ impl RefreshFailures {
     /// reached again or what is no longer subscribed (`active`, when known). A
     /// source it skipped keeps its failure.
     ///
-    /// `announces` is false for a kind whose source is switched off; the
+    /// `announces` is false for a kind whose source is switched off: the
     /// pipeline reports each of its subscriptions as failed.
     pub(super) fn record(
         &self,
@@ -49,9 +50,13 @@ impl RefreshFailures {
         announces: impl Fn(PodcastKind) -> bool,
     ) {
         let touched = self.merge(summary, offline, active, announces);
+        self.notify(&touched);
+    }
+
+    fn notify(&self, touched: &[PodcastKind]) {
         let listeners = self.listeners.borrow().clone();
         for listener in listeners {
-            listener(&touched);
+            listener(touched);
         }
     }
 
@@ -85,10 +90,16 @@ impl RefreshFailures {
             else {
                 continue;
             };
+            let mut failure = failure.clone();
+            // The cause the user can act on is the missing connection, also on
+            // a page that is built later and does not know about it yet.
+            if offline {
+                failure.kind = SourceErrorKind::Offline;
+            }
             let entry = Entry {
                 kind: source.kind,
                 offline,
-                failure: failure.clone(),
+                failure,
             };
             match known {
                 // A cause learned while online is not replaced by "offline".
