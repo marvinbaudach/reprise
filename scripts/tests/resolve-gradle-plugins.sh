@@ -129,7 +129,7 @@ expect_output() {
 
 run_case rate-limited 99 rate_limit_log STUB_MAVEN_CODE=429
 expect rate-limited 1 "30 60 120 180 " 5
-expect_output rate-limited "Maven Central answered HTTP 429"
+expect_output rate-limited "A repository answered HTTP 429"
 expect_output rate-limited "MavenRepo: 429 0.01s $compose_url"
 
 run_case retry-after 99 rate_limit_log STUB_MAVEN_CODE=429 STUB_RETRY_AFTER=100
@@ -180,5 +180,17 @@ for entry in "${declared[@]}"; do
 done
 grep -qxF "https://repo.maven.apache.org/maven2/com/google/jimfs/jimfs/1.1/jimfs-1.1.pom" <<<"$curl_urls" ||
   die "flooded: the Maven Central URL named by the log was not probed" "$curl_urls"
+
+# Central rate-limits CI, and Gradle stops at a 429, so the mirror has to stand
+# before every mavenCentral() in the settings, and the probes have to cover it.
+mirror=https://maven-central.storage-download.googleapis.com/maven2
+settings="$repo_root/android/settings.gradle.kts"
+unmirrored=$(awk -v mirror="maven(\"$mirror\")" '
+  index($0, mirror) { mirrored = 1; next }
+  /^[[:space:]]*mavenCentral\(\)/ { seen++; if (!mirrored) print NR; mirrored = 0 }
+  END { if (seen < 2) print "only " seen + 0 " mavenCentral() lines" }
+' "$settings")
+[[ -z $unmirrored ]] || die "settings.gradle.kts: mavenCentral() without the mirror before it" "$unmirrored"
+grep -qF "$mirror/" <<<"$curl_urls" || die "flooded: no probe of the Maven Central mirror" "$curl_urls"
 
 echo "resolve-gradle-plugins tests passed"
