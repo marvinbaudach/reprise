@@ -4076,7 +4076,9 @@ property is set and yet nothing happens.
   (`acc_3_each_sidebar_list_is_one_tab_stop`,
   `acc_3_arrows_reach_the_sidebar_add_buttons`,
   `acc_3_tab_enters_an_unmarked_sidebar_list_before_the_device_card`,
-  `acc_3_tab_still_enters_the_unmarked_list_after_a_rebuild_took_its_focused_row`).*
+  `acc_3_tab_still_enters_the_unmarked_list_after_a_rebuild_took_its_focused_row`).
+  Lock keys do not stop the arrows, and the keypad arrows count too
+  (`acc_3_arrows_reach_the_add_buttons_with_lock_keys_and_the_keypad`).*
 - **ACC-4** [replaced by ACC-4a] — Standard keys apply consistently
   everywhere; the global Space exception for the left sidebar toggle is now
   made explicit in ACC-4a.

@@ -13,6 +13,8 @@ use crate::ui::sidebar::sidebar_presentation;
 
 const ACTIVATION_DEADLINE: Duration = Duration::from_secs(5);
 const REBUILD_SETTLE: Duration = Duration::from_millis(300);
+/// X11's Mod2, where Num Lock sits; GDK has no name for it.
+const NUM_LOCK_BIT: u32 = 1 << 4;
 
 struct Page {
     sidebar: Sidebar,
@@ -110,6 +112,10 @@ impl Page {
     /// An arrow key as GTK delivers it: capture controllers first, then the
     /// list box's own `move-cursor` binding.
     fn arrow(&self, key: gtk4::gdk::Key) {
+        self.arrow_with(key, gtk4::gdk::ModifierType::empty());
+    }
+
+    fn arrow_with(&self, key: gtk4::gdk::Key, modifiers: gtk4::gdk::ModifierType) {
         let listbox = &self.sidebar.shared.listbox;
         let controllers = listbox.observe_controllers();
         let handled = (0..controllers.n_items())
@@ -117,13 +123,11 @@ impl Page {
             .filter_map(|item| item.downcast::<gtk4::EventControllerKey>().ok())
             .filter(|keys| keys.propagation_phase() == gtk4::PropagationPhase::Capture)
             .any(|keys| {
-                keys.emit_by_name::<bool>(
-                    "key-pressed",
-                    &[&key.into_glib(), &0u32, &gtk4::gdk::ModifierType::empty()],
-                )
+                keys.emit_by_name::<bool>("key-pressed", &[&key.into_glib(), &0u32, &modifiers])
             });
         if !handled {
-            let count: i32 = if key == gtk4::gdk::Key::Up { -1 } else { 1 };
+            let up = key == gtk4::gdk::Key::Up || key == gtk4::gdk::Key::KP_Up;
+            let count: i32 = if up { -1 } else { 1 };
             listbox.emit_by_name::<()>(
                 "move-cursor",
                 &[&gtk4::MovementStep::DisplayLines, &count, &false, &false],
@@ -279,5 +283,39 @@ fn acc_3_tab_still_enters_the_unmarked_list_after_a_rebuild_took_its_focused_row
     let entered = page.tab(gtk4::DirectionType::TabForward);
     assert!(page.in_main_list(&entered), "entry lands in the main list");
     assert_eq!(page.routed.get(), 0, "a refresh never navigates");
+    page.window.close();
+}
+
+#[test]
+#[ignore = "requires a display; run via xvfb-run"]
+fn acc_3_arrows_reach_the_add_buttons_with_lock_keys_and_the_keypad() {
+    use gtk4::gdk::{Key, ModifierType};
+
+    let _guard = crate::ui::test_main_context::lock_main_context();
+    let page = page();
+    let playlist_add: gtk4::Widget = page
+        .sidebar
+        .shared
+        .playlist_add_button
+        .borrow()
+        .clone()
+        .expect("playlist add button")
+        .upcast();
+    let queue: gtk4::Widget = page.row(&ViewSource::Queue).upcast();
+    let num_lock = ModifierType::from_bits_retain(NUM_LOCK_BIT);
+
+    for (down, up, modifiers) in [
+        (Key::Down, Key::Up, ModifierType::LOCK_MASK),
+        (Key::Down, Key::Up, num_lock),
+        (Key::KP_Down, Key::KP_Up, ModifierType::empty()),
+        (Key::KP_Down, Key::KP_Up, ModifierType::LOCK_MASK | num_lock),
+    ] {
+        assert!(queue.grab_focus());
+        page.arrow_with(down, modifiers);
+        assert_eq!(page.focus(), playlist_add, "{down:?} with {modifiers:?}");
+        page.arrow_with(up, modifiers);
+        assert_eq!(page.focus(), queue, "{up:?} with {modifiers:?}");
+    }
+    assert_eq!(page.routed.get(), 0, "arrows never navigate");
     page.window.close();
 }

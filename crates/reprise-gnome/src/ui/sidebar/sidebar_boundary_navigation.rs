@@ -110,11 +110,13 @@ pub(super) fn wire_collection_boundary_navigation(shared: &Rc<Shared>) {
     let shared_arrows = shared.clone();
     arrows.connect_key_pressed(move |_, key, _, modifiers| {
         let step = match key {
-            gtk4::gdk::Key::Down => 1,
-            gtk4::gdk::Key::Up => -1,
+            gtk4::gdk::Key::Down | gtk4::gdk::Key::KP_Down => 1,
+            gtk4::gdk::Key::Up | gtk4::gdk::Key::KP_Up => -1,
             _ => return gtk4::glib::Propagation::Proceed,
         };
-        if modifiers.is_empty() && step_over_header_button(&shared_arrows, step) {
+        // Lock keys are not part of a shortcut.
+        let unmodified = (modifiers & gtk4::accelerator_get_default_mod_mask()).is_empty();
+        if unmodified && step_over_header_button(&shared_arrows, step) {
             gtk4::glib::Propagation::Stop
         } else {
             gtk4::glib::Propagation::Proceed
