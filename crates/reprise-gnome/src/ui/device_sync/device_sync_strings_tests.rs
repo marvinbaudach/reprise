@@ -101,3 +101,66 @@ fn pinned_1460_date_and_time_join_through_one_translatable_template() {
     assert_eq!(DATE_AT_TIME, "{date} at {time}");
     assert_eq!(date_at_time("4 Dec 2026", "14:05"), "4 Dec 2026 at 14:05");
 }
+
+#[test]
+fn single_counts_name_their_unit_in_the_singular() {
+    assert_eq!(picker_content(1), "1 track");
+    assert_eq!(picker_content(2), "2 tracks");
+    assert_eq!(music_track_count(1), "1 track");
+    assert_eq!(track_progress(0, 1), "0 of 1 track");
+    assert_eq!(syncing_files(0, 1), "Syncing · 0 of 1 file");
+    assert_eq!(syncing_files(1, 2), "Syncing · 1 of 2 files");
+}
+
+#[test]
+fn mtp_22_single_counts_in_both_balances_are_singular() {
+    use reprise_core::device_sync::SyncBalance;
+
+    let balance = SyncBalance {
+        files_to_copy: 1,
+        bytes_to_copy: 1_024,
+        files_to_remove: 1,
+        bytes_freed: 2_048,
+        playlists_rewritten: 1,
+    };
+
+    assert_eq!(
+        balance_text(&balance),
+        "1 file to copy · 1.0 KiB · 1 to remove · 1 playlist to update"
+    );
+    assert_eq!(
+        detailed_balance_text(&balance),
+        "To copy 1 file · 1.0 KiB · To remove 1 file · 2.0 KiB · Playlists rewritten 1"
+    );
+}
+
+#[test]
+fn mtp_22_detailed_balance_keeps_its_wording_for_several_and_none() {
+    use reprise_core::device_sync::SyncBalance;
+
+    let balance = SyncBalance {
+        files_to_copy: 14,
+        bytes_to_copy: 1_024,
+        files_to_remove: 3,
+        bytes_freed: 2_048,
+        playlists_rewritten: 2,
+    };
+    assert_eq!(
+        detailed_balance_text(&balance),
+        "To copy 14 files · 1.0 KiB · To remove 3 files · 2.0 KiB · Playlists rewritten 2"
+    );
+
+    let idle = SyncBalance {
+        files_to_copy: 0,
+        bytes_to_copy: 0,
+        files_to_remove: 0,
+        bytes_freed: 0,
+        playlists_rewritten: 0,
+    };
+    assert_eq!(detailed_balance_text(&idle), "Nothing pending");
+}
+
+#[test]
+fn picker_footer_counts_selected_playlists_and_their_tracks() {
+    assert_eq!(picker_footer(1, 1, 1_024), "1 selected · 1 track · 1.0 KiB");
+}

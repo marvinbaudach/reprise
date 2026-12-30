@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Reprise 0.1.0\n"
 "Report-Msgid-Bugs-To: Marvin Baudach\n"
-"POT-Creation-Date: 2026-12-30 11:33+0100\n"
+"POT-Creation-Date: 2026-12-30 12:09+0100\n"
 "PO-Revision-Date: 2026-10-22 11:38+0200\n"
 "Last-Translator: Reprise contributors\n"
 "Language-Team: Italian\n"
@@ -723,7 +723,7 @@ msgstr "Riprova"
 #: crates/reprise-gnome/src/ui/strings_news.rs:20
 #: crates/reprise-gnome/src/ui/strings_online_sources.rs:40
 #: crates/reprise-gnome/src/ui/strings_sources.rs:19
-#: crates/reprise-gnome/src/ui/device_sync/device_sync_strings.rs:427
+#: crates/reprise-gnome/src/ui/device_sync/device_sync_strings.rs:458
 msgid "Dismiss"
 msgstr "Ignora"
 
@@ -780,6 +780,7 @@ msgstr "Impossibile rimuovere — ricarica la playlist e riprova"
 #: crates/reprise-gnome/src/ui/strings_rhythmbox.rs:140
 #: crates/reprise-gnome/src/ui/strings_filter.rs:32
 #: crates/reprise-gnome/src/ui/strings_tag_edit.rs:214
+#: crates/reprise-gnome/src/ui/device_sync/device_sync_strings.rs:224
 #, rust-format
 msgid "{count} track"
 msgid_plural "{count} tracks"
@@ -4747,7 +4748,7 @@ msgid "ListenBrainz Account"
 msgstr "Account ListenBrainz"
 
 #: crates/reprise-gnome/src/ui/strings_scrobbling.rs:22
-#: crates/reprise-gnome/src/ui/device_sync/device_sync_strings.rs:225
+#: crates/reprise-gnome/src/ui/device_sync/device_sync_strings.rs:245
 msgid "Not connected"
 msgstr "Non connesso"
 
@@ -5826,158 +5827,186 @@ msgstr "Mantieni playlist smart aggiornate ad ogni sync"
 msgid "Unavailable playlist"
 msgstr "Playlist non disponibile"
 
-#: crates/reprise-gnome/src/ui/device_sync/device_sync_strings.rs:112
-#, rust-format
-msgid "{selected} selected · {content} · {size}"
-msgstr "{selected} selezionate · {content} · {size}"
-
-#: crates/reprise-gnome/src/ui/device_sync/device_sync_strings.rs:113
-#: crates/reprise-gnome/src/ui/device_sync/device_sync_strings.rs:285
-#, rust-format
-msgid "{count} tracks"
-msgstr "{count} brani"
-
-#: crates/reprise-gnome/src/ui/device_sync/device_sync_strings.rs:128
+#: crates/reprise-gnome/src/ui/device_sync/device_sync_strings.rs:126
 #, rust-format
 msgid "{size} available"
 msgstr "{size} disponibile"
 
-#: crates/reprise-gnome/src/ui/device_sync/device_sync_strings.rs:138
+#: crates/reprise-gnome/src/ui/device_sync/device_sync_strings.rs:136
 #, rust-format
 msgid "{size} free"
 msgstr "{size} libero"
 
-#: crates/reprise-gnome/src/ui/device_sync/device_sync_strings.rs:147
+#: crates/reprise-gnome/src/ui/device_sync/device_sync_strings.rs:143
 #, rust-format
-msgid "{completed} of {total} tracks"
-msgstr "{completed} di {total} brani"
+msgid "{completed} of {total} track"
+msgid_plural "{completed} of {total} tracks"
+msgstr[0] "{completed} di {total} brano"
+msgstr[1] "{completed} di {total} brani"
 
-#: crates/reprise-gnome/src/ui/device_sync/device_sync_strings.rs:165
+#: crates/reprise-gnome/src/ui/device_sync/device_sync_strings.rs:166
 #, rust-format
 msgid "{percent} %"
 msgstr "{percent} %"
 
-#: crates/reprise-gnome/src/ui/device_sync/device_sync_strings.rs:201
+#: crates/reprise-gnome/src/ui/device_sync/device_sync_strings.rs:202
 #, rust-format
 msgid "{done} of {total}"
 msgstr "{done} di {total}"
 
-#: crates/reprise-gnome/src/ui/device_sync/device_sync_strings.rs:226
+#: crates/reprise-gnome/src/ui/device_sync/device_sync_strings.rs:234
+#, rust-format
+msgid "{selected} selected · {content} · {size}"
+msgid_plural "{selected} selected · {content} · {size}"
+msgstr[0] "{selected} selezionata · {content} · {size}"
+msgstr[1] "{selected} selezionate · {content} · {size}"
+
+#: crates/reprise-gnome/src/ui/device_sync/device_sync_strings.rs:246
 #: crates/reprise-view/src/device_sync.rs:71
 msgid "Finishing synchronization…"
 msgstr "Finalizzazione sincronizzazione…"
 
-#: crates/reprise-gnome/src/ui/device_sync/device_sync_strings.rs:227
+#: crates/reprise-gnome/src/ui/device_sync/device_sync_strings.rs:247
 msgid "Checking what changed…"
 msgstr "Verifica modifiche…"
 
-#: crates/reprise-gnome/src/ui/device_sync/device_sync_strings.rs:228
+#: crates/reprise-gnome/src/ui/device_sync/device_sync_strings.rs:248
 msgid "Checking changes…"
 msgstr "Verifica modifiche in corso…"
 
-#: crates/reprise-gnome/src/ui/device_sync/device_sync_strings.rs:229
+#: crates/reprise-gnome/src/ui/device_sync/device_sync_strings.rs:249
 #, rust-format
 msgid "Ready to sync · {summary}"
 msgstr "Pronto per sync · {summary}"
 
-#: crates/reprise-gnome/src/ui/device_sync/device_sync_strings.rs:232
-#, rust-format
-msgid "Syncing · {copied} of {total} files"
-msgstr "Sincronizzazione in corso · {copied} di {total} file"
-
-#: crates/reprise-gnome/src/ui/device_sync/device_sync_strings.rs:233
+#: crates/reprise-gnome/src/ui/device_sync/device_sync_strings.rs:250
 #, rust-format
 msgid "{minutes} min left"
 msgstr "{minutes} min rimasti"
 
-#: crates/reprise-gnome/src/ui/device_sync/device_sync_strings.rs:234
+#: crates/reprise-gnome/src/ui/device_sync/device_sync_strings.rs:251
 #, rust-format
 msgid "{seconds} s left"
 msgstr "{seconds} s rimasti"
 
-#: crates/reprise-gnome/src/ui/device_sync/device_sync_strings.rs:235
+#: crates/reprise-gnome/src/ui/device_sync/device_sync_strings.rs:252
 msgid "Automatic sync is on"
 msgstr "Sync automatico attivo"
 
-#: crates/reprise-gnome/src/ui/device_sync/device_sync_strings.rs:236
+#: crates/reprise-gnome/src/ui/device_sync/device_sync_strings.rs:253
 msgid "Automatic sync is off"
 msgstr "Sync automatico disattivato"
 
-#: crates/reprise-gnome/src/ui/device_sync/device_sync_strings.rs:237
+#: crates/reprise-gnome/src/ui/device_sync/device_sync_strings.rs:254
 #, rust-format
 msgid "Could not inspect device storage: {error}"
 msgstr "Impossibile ispezionare spazio dispositivo: {error}"
 
-#: crates/reprise-gnome/src/ui/device_sync/device_sync_strings.rs:316
+#: crates/reprise-gnome/src/ui/device_sync/device_sync_strings.rs:265
 #, rust-format
-msgid "{count} to copy"
-msgstr "{count} da copiare"
+msgid "Syncing · {copied} of {total} file"
+msgid_plural "Syncing · {copied} of {total} files"
+msgstr[0] "Sincronizzazione in corso · {copied} di {total} file"
+msgstr[1] "Sincronizzazione in corso · {copied} di {total} file"
 
-#: crates/reprise-gnome/src/ui/device_sync/device_sync_strings.rs:321
+#: crates/reprise-gnome/src/ui/device_sync/device_sync_strings.rs:338
+#: crates/reprise-gnome/src/ui/device_sync/device_sync_strings.rs:508
+#, rust-format
+msgid "{count} file to copy"
+msgid_plural "{count} files to copy"
+msgstr[0] "{count} file da copiare"
+msgstr[1] "{count} file da copiare"
+
+#: crates/reprise-gnome/src/ui/device_sync/device_sync_strings.rs:347
 #, rust-format
 msgid "{count} to remove"
 msgstr "{count} da rimuovere"
 
-#: crates/reprise-gnome/src/ui/device_sync/device_sync_strings.rs:327
+#: crates/reprise-gnome/src/ui/device_sync/device_sync_strings.rs:353
 #, rust-format
-msgid "{count} playlists to update"
-msgstr "{count} playlist da aggiornare"
+msgid "{count} playlist to update"
+msgid_plural "{count} playlists to update"
+msgstr[0] "{count} playlist da aggiornare"
+msgstr[1] "{count} playlist da aggiornare"
 
-#: crates/reprise-gnome/src/ui/device_sync/device_sync_strings.rs:332
+#: crates/reprise-gnome/src/ui/device_sync/device_sync_strings.rs:360
 msgid "Nothing to transfer"
 msgstr "Nulla da trasferire"
 
-#: crates/reprise-gnome/src/ui/device_sync/device_sync_strings.rs:411
+#: crates/reprise-gnome/src/ui/device_sync/device_sync_strings.rs:388
+#, rust-format
+msgid "To copy {count} file · {size}"
+msgid_plural "To copy {count} files · {size}"
+msgstr[0] "Da copiare: {count} file · {size}"
+msgstr[1] "Da copiare: {count} file · {size}"
+
+#: crates/reprise-gnome/src/ui/device_sync/device_sync_strings.rs:399
+#, rust-format
+msgid "To remove {count} file · {size}"
+msgid_plural "To remove {count} files · {size}"
+msgstr[0] "Da rimuovere: {count} file · {size}"
+msgstr[1] "Da rimuovere: {count} file · {size}"
+
+#: crates/reprise-gnome/src/ui/device_sync/device_sync_strings.rs:410
+#, rust-format
+msgid "Playlists rewritten {count}"
+msgstr "Playlist riscritte: {count}"
+
+#: crates/reprise-gnome/src/ui/device_sync/device_sync_strings.rs:415
+msgid "Nothing pending"
+msgstr "Nulla in sospeso"
+
+#: crates/reprise-gnome/src/ui/device_sync/device_sync_strings.rs:442
 msgid "Device contents never verified"
 msgstr "Contenuti dispositivo mai verificati"
 
-#: crates/reprise-gnome/src/ui/device_sync/device_sync_strings.rs:413
+#: crates/reprise-gnome/src/ui/device_sync/device_sync_strings.rs:444
 msgid "Scan the device to see what's already there before syncing."
 msgstr ""
 "Scansiona il dispositivo per vedere cosa c'è già prima di sincronizzare."
 
-#: crates/reprise-gnome/src/ui/device_sync/device_sync_strings.rs:414
+#: crates/reprise-gnome/src/ui/device_sync/device_sync_strings.rs:445
 #: crates/reprise-view/src/device_sync.rs:48
 msgid "Verifying device contents…"
 msgstr "Verifica contenuti dispositivo…"
 
-#: crates/reprise-gnome/src/ui/device_sync/device_sync_strings.rs:416
+#: crates/reprise-gnome/src/ui/device_sync/device_sync_strings.rs:447
 msgid "Reading storage over MTP — this can take a moment."
 msgstr "Lettura spazio via MTP — può richiedere un momento."
 
-#: crates/reprise-gnome/src/ui/device_sync/device_sync_strings.rs:417
+#: crates/reprise-gnome/src/ui/device_sync/device_sync_strings.rs:448
 msgid "Device contents verified"
 msgstr "Contenuti dispositivo verificati"
 
-#: crates/reprise-gnome/src/ui/device_sync/device_sync_strings.rs:418
+#: crates/reprise-gnome/src/ui/device_sync/device_sync_strings.rs:449
 msgid "Could not verify device contents"
 msgstr "Impossibile verificare contenuti dispositivo"
 
-#: crates/reprise-gnome/src/ui/device_sync/device_sync_strings.rs:419
+#: crates/reprise-gnome/src/ui/device_sync/device_sync_strings.rs:450
 msgid "On this device"
 msgstr "Su questo dispositivo"
 
-#: crates/reprise-gnome/src/ui/device_sync/device_sync_strings.rs:420
+#: crates/reprise-gnome/src/ui/device_sync/device_sync_strings.rs:451
 msgid "Check again"
 msgstr "Verifica di nuovo"
 
-#: crates/reprise-gnome/src/ui/device_sync/device_sync_strings.rs:421
+#: crates/reprise-gnome/src/ui/device_sync/device_sync_strings.rs:452
 msgid "Review playlists above"
 msgstr "Rivedi playlist sopra"
 
-#: crates/reprise-gnome/src/ui/device_sync/device_sync_strings.rs:422
+#: crates/reprise-gnome/src/ui/device_sync/device_sync_strings.rs:453
 msgid "Set limit…"
 msgstr "Imposta limite…"
 
-#: crates/reprise-gnome/src/ui/device_sync/device_sync_strings.rs:423
+#: crates/reprise-gnome/src/ui/device_sync/device_sync_strings.rs:454
 msgid "No size limit"
 msgstr "Nessun limite dimensione"
 
-#: crates/reprise-gnome/src/ui/device_sync/device_sync_strings.rs:424
+#: crates/reprise-gnome/src/ui/device_sync/device_sync_strings.rs:455
 msgid "Rules for this phone"
 msgstr "Regole per questo telefono"
 
-#: crates/reprise-gnome/src/ui/device_sync/device_sync_strings.rs:426
+#: crates/reprise-gnome/src/ui/device_sync/device_sync_strings.rs:457
 #, rust-format
 msgid ""
 "Podcast and YouTube files are no longer synced and were left untouched "
@@ -5986,28 +6015,28 @@ msgstr ""
 "File podcast e YouTube non più sincronizzati e lasciati intatti fuori da "
 "{path}."
 
-#: crates/reprise-gnome/src/ui/device_sync/device_sync_strings.rs:428
+#: crates/reprise-gnome/src/ui/device_sync/device_sync_strings.rs:459
 msgid "_Sync now"
 msgstr "_Sincronizza ora"
 
-#: crates/reprise-gnome/src/ui/device_sync/device_sync_strings.rs:429
+#: crates/reprise-gnome/src/ui/device_sync/device_sync_strings.rs:460
 msgid "_Cancel"
 msgstr "_Annulla"
 
-#: crates/reprise-gnome/src/ui/device_sync/device_sync_strings.rs:430
+#: crates/reprise-gnome/src/ui/device_sync/device_sync_strings.rs:461
 #, rust-format
 msgid "Folder {path} · Smart lists stay current · no size limit"
 msgstr ""
 "Cartella {path} · Liste smart restano aggiornate · nessun limite dimensione"
 
-#: crates/reprise-gnome/src/ui/device_sync/device_sync_strings.rs:432
+#: crates/reprise-gnome/src/ui/device_sync/device_sync_strings.rs:463
 #, rust-format
 msgid "Folder {path} · Smart lists keep their current contents · no size limit"
 msgstr ""
 "Cartella {path} · Liste smart mantengono contenuti attuali · nessun limite "
 "dimensione"
 
-#: crates/reprise-gnome/src/ui/device_sync/device_sync_strings.rs:434
+#: crates/reprise-gnome/src/ui/device_sync/device_sync_strings.rs:465
 #, rust-format
 msgid ""
 "Reprise music {music} · this run +{this_run} · Other {other} · {free} free"
@@ -6015,12 +6044,12 @@ msgstr ""
 "Musica Reprise {music} · questa esecuzione +{this_run} · Altro {other} · "
 "{free} libero"
 
-#: crates/reprise-gnome/src/ui/device_sync/device_sync_strings.rs:435
+#: crates/reprise-gnome/src/ui/device_sync/device_sync_strings.rs:466
 #, rust-format
 msgid "Not enough space · {free} free · {shortfall} more needed"
 msgstr "Spazio insufficiente · {free} libero · servono altri {shortfall}"
 
-#: crates/reprise-gnome/src/ui/device_sync/device_sync_strings.rs:437
+#: crates/reprise-gnome/src/ui/device_sync/device_sync_strings.rs:468
 #, rust-format
 msgid ""
 "Next connection: {copies} · {replacements} · {playlists} · {size} to transfer"
@@ -6028,13 +6057,13 @@ msgstr ""
 "Prossima connessione: {copies} · {replacements} · {playlists} · {size} da "
 "trasferire"
 
-#: crates/reprise-gnome/src/ui/device_sync/device_sync_strings.rs:439
+#: crates/reprise-gnome/src/ui/device_sync/device_sync_strings.rs:470
 msgid "Files to remove are settled when the device is next inspected."
 msgstr ""
 "I file da rimuovere verranno definiti alla prossima ispezione del "
 "dispositivo."
 
-#: crates/reprise-gnome/src/ui/device_sync/device_sync_strings.rs:443
+#: crates/reprise-gnome/src/ui/device_sync/device_sync_strings.rs:474
 #, rust-format
 msgid "Scan was incomplete — {doubtful} file re-checked; {recovered} recovered"
 msgid_plural ""
@@ -6044,28 +6073,21 @@ msgstr[0] ""
 msgstr[1] ""
 "Scansione incompleta — {doubtful} file ricontrollati; {recovered} recuperati"
 
-#: crates/reprise-gnome/src/ui/device_sync/device_sync_strings.rs:459
+#: crates/reprise-gnome/src/ui/device_sync/device_sync_strings.rs:490
 #, rust-format
 msgid "{playlists} playlist · {tracks} · {size}"
 msgid_plural "{playlists} playlists · {tracks} · {size}"
 msgstr[0] "{playlists} playlist · {tracks} · {size}"
 msgstr[1] "{playlists} playlist · {tracks} · {size}"
 
-#: crates/reprise-gnome/src/ui/device_sync/device_sync_strings.rs:477
-#, rust-format
-msgid "{count} file to copy"
-msgid_plural "{count} files to copy"
-msgstr[0] "{count} file da copiare"
-msgstr[1] "{count} file da copiare"
-
-#: crates/reprise-gnome/src/ui/device_sync/device_sync_strings.rs:483
+#: crates/reprise-gnome/src/ui/device_sync/device_sync_strings.rs:514
 #, rust-format
 msgid "{count} replacement"
 msgid_plural "{count} replacements"
 msgstr[0] "{count} sostituzione"
 msgstr[1] "{count} sostituzioni"
 
-#: crates/reprise-gnome/src/ui/device_sync/device_sync_strings.rs:489
+#: crates/reprise-gnome/src/ui/device_sync/device_sync_strings.rs:520
 #, rust-format
 msgid "{count} playlist write"
 msgid_plural "{count} playlist writes"
@@ -6575,14 +6597,12 @@ msgstr "In riproduzione"
 msgid "Play Next"
 msgstr "Riproduci dopo"
 
-#: crates/reprise-gnome/src/ui/track_list/track_list_queue_menu.rs:20
-msgid "Removed one track from Queue"
-msgstr "Un brano rimosso dalla Coda"
-
-#: crates/reprise-gnome/src/ui/track_list/track_list_queue_menu.rs:21
+#: crates/reprise-gnome/src/ui/track_list/track_list_queue_menu.rs:150
 #, rust-format
-msgid "Removed {count} tracks from Queue"
-msgstr "{count} brani rimossi dalla Coda"
+msgid "Removed one track from Queue"
+msgid_plural "Removed {count} tracks from Queue"
+msgstr[0] "Un brano rimosso dalla Coda"
+msgstr[1] "{count} brani rimossi dalla Coda"
 
 #: crates/reprise-gnome/src/ui/window/window_decoration_strings.rs:14
 msgid "Window Decorations"

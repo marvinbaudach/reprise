@@ -109,8 +109,6 @@ pub const EVERYTHING: &str = N_!("Everything");
 pub const SMART_PLAYLIST: &str = N_!("Smart playlist");
 pub const KEEP_SMART_PLAYLISTS_UPDATED: &str = N_!("Keep smart playlists up to date on each sync");
 pub const UNAVAILABLE_PLAYLIST: &str = N_!("Unavailable playlist");
-pub const PICKER_FOOTER: &str = N_!("{selected} selected · {content} · {size}");
-pub const TRACKS: &str = N_!("{count} tracks");
 
 pub fn playlist_selection_locked_reason() -> String {
     text(PLAYLIST_SELECTION_LOCKED)
@@ -141,11 +139,14 @@ pub fn free_space(bytes: Option<u64>) -> String {
 }
 
 pub fn track_progress(completed: usize, total: usize) -> String {
-    let completed = completed.to_string();
-    let total = total.to_string();
-    formatted(
-        N_!("{completed} of {total} tracks"),
-        &[("completed", &completed), ("total", &total)],
+    plural(
+        "{completed} of {total} track",
+        "{completed} of {total} tracks",
+        total,
+        &[
+            ("completed", &completed.to_string()),
+            ("total", &total.to_string()),
+        ],
     )
 }
 
@@ -219,7 +220,26 @@ pub fn file_size(bytes: u64) -> String {
 }
 
 pub fn picker_content(count: usize) -> String {
-    formatted(TRACKS, &[("count", &count.to_string())])
+    plural(
+        "{count} track",
+        "{count} tracks",
+        count,
+        &[("count", &count.to_string())],
+    )
+}
+
+/// English reads the same for every count; other languages inflect "selected".
+pub fn picker_footer(selected: usize, tracks: usize, size_bytes: u64) -> String {
+    plural(
+        "{selected} selected · {content} · {size}",
+        "{selected} selected · {content} · {size}",
+        selected,
+        &[
+            ("selected", &selected.to_string()),
+            ("content", &picker_content(tracks)),
+            ("size", &file_size(size_bytes)),
+        ],
+    )
 }
 
 pub const NOT_CONNECTED: &str = N_!("Not connected");
@@ -227,9 +247,6 @@ pub const FINISHING_SYNC: &str = N_!("Finishing synchronization…");
 pub const CHECKING_CHANGES: &str = N_!("Checking what changed…");
 pub const CARD_CHECKING_CHANGES: &str = N_!("Checking changes…");
 const READY_TO_SYNC: &str = N_!("Ready to sync · {summary}");
-/// The full-width device-page dock can name the unit; the sidebar translation
-/// above deliberately uses the shorter slash form to survive its tighter row.
-const SYNCING_FILES: &str = N_!("Syncing · {copied} of {total} files");
 const MINUTES_LEFT: &str = N_!("{minutes} min left");
 const SECONDS_LEFT: &str = N_!("{seconds} s left");
 const AUTO_SYNC_ON: &str = N_!("Automatic sync is on");
@@ -240,9 +257,14 @@ pub fn ready_to_sync(summary: &str) -> String {
     formatted(READY_TO_SYNC, &[("summary", summary)])
 }
 
+/// The full-width device-page dock can name the unit; the sidebar translation
+/// of [`SYNCING_FILE_COUNT`] deliberately uses the shorter slash form to survive
+/// its tighter row.
 pub fn syncing_files(copied: usize, total: usize) -> String {
-    formatted(
-        SYNCING_FILES,
+    plural(
+        "Syncing · {copied} of {total} file",
+        "Syncing · {copied} of {total} files",
+        total,
         &[
             ("copied", &copied.to_string()),
             ("total", &total.to_string()),
@@ -282,7 +304,7 @@ pub fn inspection_failed(error: &str) -> String {
 }
 
 pub fn music_track_count(count: usize) -> String {
-    formatted(N_!("{count} tracks"), &[("count", &count.to_string())])
+    picker_content(count)
 }
 
 /// `MTP-22`'s exact vocabulary for the music target's `MusicReading` — used by
@@ -312,8 +334,12 @@ fn plan_balance_parts(
 ) -> String {
     let mut parts = Vec::new();
     if files_to_copy > 0 {
-        let count = counted_files(files_to_copy);
-        parts.push(formatted(N_!("{count} to copy"), &[("count", &count)]));
+        parts.push(plural(
+            "{count} file to copy",
+            "{count} files to copy",
+            files_to_copy,
+            &[("count", &files_to_copy.to_string())],
+        ));
         parts.push(file_size(bytes_to_copy));
     }
     if files_to_remove > 0 {
@@ -323,8 +349,10 @@ fn plan_balance_parts(
         ));
     }
     if playlists_rewritten > 0 {
-        parts.push(formatted(
-            N_!("{count} playlists to update"),
+        parts.push(plural(
+            "{count} playlist to update",
+            "{count} playlists to update",
+            playlists_rewritten,
             &[("count", &playlists_rewritten.to_string())],
         ));
     }
@@ -356,34 +384,37 @@ fn detailed_balance_parts(
 ) -> String {
     let mut parts = Vec::new();
     if files_to_copy > 0 {
-        parts.push(format!(
-            "To copy {} · {}",
-            counted_files(files_to_copy),
-            file_size(bytes_to_copy)
+        parts.push(plural(
+            "To copy {count} file · {size}",
+            "To copy {count} files · {size}",
+            files_to_copy,
+            &[
+                ("count", &files_to_copy.to_string()),
+                ("size", &file_size(bytes_to_copy)),
+            ],
         ));
     }
     if files_to_remove > 0 {
-        parts.push(format!(
-            "To remove {} · {}",
-            counted_files(files_to_remove),
-            file_size(bytes_freed)
+        parts.push(plural(
+            "To remove {count} file · {size}",
+            "To remove {count} files · {size}",
+            files_to_remove,
+            &[
+                ("count", &files_to_remove.to_string()),
+                ("size", &file_size(bytes_freed)),
+            ],
         ));
     }
     if playlists_rewritten > 0 {
-        parts.push(format!("Playlists rewritten {playlists_rewritten}"));
+        parts.push(formatted(
+            N_!("Playlists rewritten {count}"),
+            &[("count", &playlists_rewritten.to_string())],
+        ));
     }
     if parts.is_empty() {
-        return "Nothing pending".to_string();
+        return text(N_!("Nothing pending"));
     }
     parts.join(" · ")
-}
-
-fn counted_files(count: usize) -> String {
-    if count == 1 {
-        "1 file".to_string()
-    } else {
-        format!("{count} files")
-    }
 }
 
 /// Design 7c: "synced 12 min ago". Coarse buckets are deliberate — the
