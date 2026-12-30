@@ -4071,8 +4071,8 @@ property is set and yet nothing happens.
   For the sidebar, ACC-3a says what counts as one stop.
 - **ACC-3a** [active] [gtk] — *2026-12-30.* In the sidebar each list is its
   own Tab stop, the navigation list and the pinned Issues list, and so is the
-  device section between them: Tab moves through the section's own controls
-  and never into either list's rows. The add buttons in the section headers
+  device section between them: Tab passes through the section's own controls
+  before it reaches the Issues list. The add buttons in the section headers
   belong to the navigation list's stop and are reached with the arrows,
   keypad arrows included, whatever the lock keys say. Tab enters the
   navigation list on a row even when no row marks the shown page
