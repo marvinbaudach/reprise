@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Reprise 0.1.1\n"
 "Report-Msgid-Bugs-To: Marvin Baudach\n"
-"POT-Creation-Date: 2026-12-30 14:06+0100\n"
+"POT-Creation-Date: 2026-12-30 14:47+0100\n"
 "PO-Revision-Date: 2026-07-26 14:47+0200\n"
 "Last-Translator: Marvin Baudach\n"
 "Language-Team: German\n"
@@ -2366,7 +2366,7 @@ msgstr[1] "{count} Tags korrigiert"
 #, rust-format
 msgid "All {count} track"
 msgid_plural "All {count} tracks"
-msgstr[0] "Alle {count} Titel"
+msgstr[0] "{count} Titel"
 msgstr[1] "Alle {count} Titel"
 
 #: crates/reprise-gnome/src/ui/strings_library_doctor.rs:367
@@ -4167,7 +4167,7 @@ msgstr[1] "{count} nicht abspielbare Episoden übersprungen"
 #, rust-format
 msgid "Show all {count} episode"
 msgid_plural "Show all {count} episodes"
-msgstr[0] "Alle {count} Episode anzeigen"
+msgstr[0] "{count} Episode anzeigen"
 msgstr[1] "Alle {count} Episoden anzeigen"
 
 #: crates/reprise-gnome/src/ui/strings_podcasts.rs:378
@@ -5195,10 +5195,12 @@ msgstr "Ende der Ergebnisse — {items} durch Suche und Filter ausgeblendet"
 msgid "Show all {items}"
 msgstr "Alle {items} anzeigen"
 
-#: crates/reprise-gnome/src/ui/strings_filter.rs:79
+#: crates/reprise-gnome/src/ui/strings_filter.rs:80
 #, rust-format
-msgid "Show all {total} tracks"
-msgstr "Alle {total} Titel anzeigen"
+msgid "Show {total} track"
+msgid_plural "Show all {total} tracks"
+msgstr[0] "{total} Titel anzeigen"
+msgstr[1] "Alle {total} Titel anzeigen"
 
 #: crates/reprise-gnome/src/ui/strings_ai.rs:9
 msgid "AI"

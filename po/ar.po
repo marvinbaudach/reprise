@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Reprise 0.1.0\n"
 "Report-Msgid-Bugs-To: Marvin Baudach\n"
-"POT-Creation-Date: 2026-12-30 14:06+0100\n"
+"POT-Creation-Date: 2026-12-30 14:47+0100\n"
 "PO-Revision-Date: 2026-07-20 11:38+0200\n"
 "Last-Translator: Reprise contributors\n"
 "Language-Team: Arabic\n"
@@ -5428,10 +5428,16 @@ msgstr ""
 msgid "Show all {items}"
 msgstr ""
 
-#: crates/reprise-gnome/src/ui/strings_filter.rs:79
+#: crates/reprise-gnome/src/ui/strings_filter.rs:80
 #, rust-format
-msgid "Show all {total} tracks"
-msgstr ""
+msgid "Show {total} track"
+msgid_plural "Show all {total} tracks"
+msgstr[0] ""
+msgstr[1] ""
+msgstr[2] ""
+msgstr[3] ""
+msgstr[4] ""
+msgstr[5] ""
 
 #: crates/reprise-gnome/src/ui/strings_ai.rs:9
 msgid "AI"

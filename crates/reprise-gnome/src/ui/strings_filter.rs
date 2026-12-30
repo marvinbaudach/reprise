@@ -75,8 +75,13 @@ pub fn end_of_results_show_all(unit: ResultsUnit, total: usize) -> String {
     )
 }
 
-pub fn show_all_tracks_label(total: &str) -> String {
-    super::formatted(N_!("Show all {total} tracks"), &[("total", total)])
+pub fn show_all_tracks_label(total: usize) -> String {
+    super::plural(
+        "Show {total} track",
+        "Show all {total} tracks",
+        total,
+        &[("total", &formatted_count(total))],
+    )
 }
 
 #[cfg(test)]

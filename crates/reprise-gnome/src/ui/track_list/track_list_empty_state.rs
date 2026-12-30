@@ -119,11 +119,7 @@ pub(in crate::ui) fn empty_state_for_availability(
 
 /// FIL-6: label for the single next step, or `None` when no count is known.
 pub(in crate::ui) fn show_all_action_label(counts: Option<(usize, usize)>) -> Option<String> {
-    counts.and_then(|(_, total)| {
-        (total > 0).then(|| {
-            strings::show_all_tracks_label(&reprise_core::format::format_thousands(total as i64))
-        })
-    })
+    counts.and_then(|(_, total)| (total > 0).then(|| strings::show_all_tracks_label(total)))
 }
 
 /// Builds the shared empty-state placeholder, initially carrying the
@@ -331,6 +327,10 @@ mod empty_state_tests {
         assert_eq!(
             show_all_action_label(Some((0, 1664))),
             Some("Show all 1,664 tracks".to_string())
+        );
+        assert_eq!(
+            show_all_action_label(Some((0, 1))),
+            Some("Show 1 track".to_owned())
         );
         assert_eq!(show_all_action_label(Some((0, 0))), None);
         assert_eq!(show_all_action_label(None), None);

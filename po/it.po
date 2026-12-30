@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Reprise 0.1.0\n"
 "Report-Msgid-Bugs-To: Marvin Baudach\n"
-"POT-Creation-Date: 2026-12-30 14:06+0100\n"
+"POT-Creation-Date: 2026-12-30 14:47+0100\n"
 "PO-Revision-Date: 2026-10-22 11:38+0200\n"
 "Last-Translator: Reprise contributors\n"
 "Language-Team: Italian\n"
@@ -2357,7 +2357,7 @@ msgstr[1] "{count} tag corretti"
 #, rust-format
 msgid "All {count} track"
 msgid_plural "All {count} tracks"
-msgstr[0] "Tutti i {count} brano"
+msgstr[0] "{count} brano"
 msgstr[1] "Tutti i {count} brani"
 
 #: crates/reprise-gnome/src/ui/strings_library_doctor.rs:367
@@ -5154,10 +5154,12 @@ msgstr "Fine risultati — {items} nascosti da ricerca e filtri"
 msgid "Show all {items}"
 msgstr "Mostra tutti {items}"
 
-#: crates/reprise-gnome/src/ui/strings_filter.rs:79
+#: crates/reprise-gnome/src/ui/strings_filter.rs:80
 #, rust-format
-msgid "Show all {total} tracks"
-msgstr "Mostra tutti i {total} brani"
+msgid "Show {total} track"
+msgid_plural "Show all {total} tracks"
+msgstr[0] "Mostra {total} brano"
+msgstr[1] "Mostra tutti i {total} brani"
 
 #: crates/reprise-gnome/src/ui/strings_ai.rs:9
 msgid "AI"

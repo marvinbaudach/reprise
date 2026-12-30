@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Reprise 0.1.1\n"
 "Report-Msgid-Bugs-To: Marvin Baudach\n"
-"POT-Creation-Date: 2026-12-30 14:06+0100\n"
+"POT-Creation-Date: 2026-12-30 14:47+0100\n"
 "PO-Revision-Date: 2026-07-26 14:47+0200\n"
 "Last-Translator: Reprise contributors\n"
 "Language-Team: Spanish\n"
@@ -5202,10 +5202,12 @@ msgstr "Fin de los resultados — la búsqueda y los filtros ocultan {items}"
 msgid "Show all {items}"
 msgstr "Mostrar {items}"
 
-#: crates/reprise-gnome/src/ui/strings_filter.rs:79
+#: crates/reprise-gnome/src/ui/strings_filter.rs:80
 #, rust-format
-msgid "Show all {total} tracks"
-msgstr "Mostrar las {total} pistas"
+msgid "Show {total} track"
+msgid_plural "Show all {total} tracks"
+msgstr[0] "Mostrar {total} pista"
+msgstr[1] "Mostrar las {total} pistas"
 
 #: crates/reprise-gnome/src/ui/strings_ai.rs:9
 msgid "AI"
@@ -6368,8 +6370,8 @@ msgstr[1] "Sincronización completada · {copied} copiados"
 #, rust-format
 msgid "{playlists} playlist · {tracks} · {size}"
 msgid_plural "{playlists} playlists · {tracks} · {size}"
-msgstr[0] "{playlists} playlist · {tracks} · {size}"
-msgstr[1] "{playlists} playlists · {tracks} · {size}"
+msgstr[0] "{playlists} lista de reproducción · {tracks} · {size}"
+msgstr[1] "{playlists} listas de reproducción · {tracks} · {size}"
 
 #: crates/reprise-gnome/src/ui/device_sync/device_sync_strings.rs:664
 #, rust-format
