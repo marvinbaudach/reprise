@@ -713,5 +713,7 @@ fn tag_1_save_refresh_requeries_the_view_once() {
     fixture.window.close();
 }
 
+#[path = "tag_mutation_refresh_cells_display_tests.rs"]
+mod cells_display_tests;
 #[path = "tag_mutation_refresh_focus_display_tests.rs"]
 mod focus_display_tests;

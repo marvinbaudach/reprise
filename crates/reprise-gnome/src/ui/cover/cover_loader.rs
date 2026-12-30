@@ -278,13 +278,34 @@ impl CoverLoader {
         );
     }
 
+    /// Refreshes a realized list cover while retaining its current image until
+    /// the replacement resolves. The generation token still rejects stale row
+    /// work when the cell is recycled during the refresh.
+    pub fn refresh_track_cover(
+        self: &Rc<Self>,
+        cover: &TrackCover,
+        track_path: &str,
+        size: ThumbnailSize,
+        token: u64,
+        current: &Rc<Cell<u64>>,
+    ) {
+        self.load_target(
+            cover,
+            track_path,
+            size,
+            RequestGuard { token, current },
+            WhileResolving::KeepPreviousCover,
+            |_| {},
+        );
+    }
+
     /// Loads the cover of the track a now-playing surface currently shows —
     /// the player bar, the mini-player, the Now Playing panel — and reports
     /// both successful and empty resolutions while `token` is current.
     ///
     /// These surfaces keep the cover they have until the next one is known;
-    /// see `WhileResolving::KeepPreviousCover` for why they, and only they,
-    /// get that treatment.
+    /// list covers use the same policy when a metadata-only save refreshes a
+    /// realized cell.
     pub fn load_into_now_playing(
         self: &Rc<Self>,
         image: &gtk4::Image,

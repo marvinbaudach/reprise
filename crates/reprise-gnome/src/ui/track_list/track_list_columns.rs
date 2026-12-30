@@ -393,43 +393,32 @@ pub(in crate::ui) fn append_column(
             tracing::warn!("track list column bind: item is not typed queue metadata");
             return;
         };
-        {
-            let metadata = boxed.borrow::<QueueItemMetadata>();
-            render_text_cell(
-                &label,
-                &metadata,
-                sort_id,
-                render.as_ref(),
-                &shared_for_bind,
-            );
-        }
-        let rendered_metadata = boxed.clone();
-        let rendered_metadata_generation = Cell::new(shared_for_bind.model.metadata_generation());
-        let weak_item = item.downgrade();
-        now_playing_marker::register_cell(&shared_for_bind, item, {
-            let label = label.clone();
-            let render = render.clone();
-            move |shared| {
-                let metadata_generation = shared.model.metadata_generation();
-                if metadata_generation == rendered_metadata_generation.get() {
-                    let metadata = rendered_metadata.borrow::<QueueItemMetadata>();
-                    apply_now_playing_item(&label, &metadata, shared, false);
-                    return;
+        let metadata = boxed.borrow::<QueueItemMetadata>().clone();
+        render_text_cell(
+            &label,
+            &metadata,
+            sort_id,
+            render.as_ref(),
+            &shared_for_bind,
+        );
+        now_playing_marker::register_metadata_cell(
+            &shared_for_bind,
+            item,
+            metadata,
+            {
+                let label = label.clone();
+                let render = render.clone();
+                move |shared, metadata| {
+                    render_text_cell(&label, metadata, sort_id, render.as_ref(), shared);
                 }
-                let Some(item) = weak_item.upgrade() else {
-                    return;
-                };
-                let position = item.position();
-                if position == gtk4::INVALID_LIST_POSITION {
-                    return;
+            },
+            {
+                let label = label.clone();
+                move |shared, metadata| {
+                    apply_now_playing_item(&label, metadata, shared, false);
                 }
-                let Some(metadata) = shared.model.queue_item_at(position) else {
-                    return;
-                };
-                render_text_cell(&label, &metadata, sort_id, render.as_ref(), shared);
-                rendered_metadata_generation.set(metadata_generation);
-            }
-        });
+            },
+        );
     });
 
     // GtkColumnView pools unbound cells; drop this cell's marker entry on
@@ -552,7 +541,7 @@ pub(in crate::ui) fn append_cover_column(
                 tracing::warn!("cover column bind: item is not typed queue metadata");
                 return;
             };
-            let metadata = boxed.borrow::<QueueItemMetadata>();
+            let metadata = boxed.borrow::<QueueItemMetadata>().clone();
             let key = item.as_ptr() as usize;
             let cell_state = cell_states
                 .borrow_mut()
@@ -562,27 +551,72 @@ pub(in crate::ui) fn append_cover_column(
                     album_link: arm_cover_album_link(&cover),
                 })
                 .clone();
-            let shared_for_link = shared.clone();
+            let weak_shared_for_link = Rc::downgrade(&shared);
             bind_cover_album_link(
                 &cover,
                 &cell_state.album_link,
                 cover_link_presentation(&metadata),
                 Rc::new(move |target| {
-                    let callback = shared_for_link.on_go_to_album.borrow().clone();
+                    let Some(shared) = weak_shared_for_link.upgrade() else {
+                        return;
+                    };
+                    let callback = shared.on_go_to_album.borrow().clone();
                     if let Some(callback) = callback {
                         callback(target.track_id, target.album, target.album_artist);
                     }
                 }),
             );
             apply_now_playing_item(&cover, &metadata, &shared, true);
-            let rendered_metadata = boxed.clone();
-            now_playing_marker::register_cell(&shared, item, {
-                let cover = cover.clone();
-                move |shared| {
-                    let metadata = rendered_metadata.borrow::<QueueItemMetadata>();
-                    apply_now_playing_item(&cover, &metadata, shared, true);
-                }
-            });
+            now_playing_marker::register_metadata_cell(
+                &shared,
+                item,
+                metadata.clone(),
+                {
+                    let cover = cover.clone();
+                    let loader = loader.clone();
+                    let generation = cell_state.generation.clone();
+                    let album_link = cell_state.album_link.clone();
+                    let weak_shared = Rc::downgrade(&shared);
+                    move |_shared, metadata| {
+                        let weak_shared_for_link = weak_shared.clone();
+                        bind_cover_album_link(
+                            &cover,
+                            &album_link,
+                            cover_link_presentation(metadata),
+                            Rc::new(move |target| {
+                                let Some(shared) = weak_shared_for_link.upgrade() else {
+                                    return;
+                                };
+                                let callback = shared.on_go_to_album.borrow().clone();
+                                if let Some(callback) = callback {
+                                    callback(target.track_id, target.album, target.album_artist);
+                                }
+                            }),
+                        );
+                        let token = generation.get().wrapping_add(1);
+                        generation.set(token);
+                        if let Some(track) = super::queue_item_presentation::track(metadata) {
+                            loader.refresh_track_cover(
+                                &cover,
+                                &track.path,
+                                ThumbnailSize::List,
+                                token,
+                                &generation,
+                            );
+                        } else if let Some(icon) =
+                            super::queue_item_presentation::source_icon(metadata)
+                        {
+                            cover.set_icon_name(icon);
+                        }
+                    }
+                },
+                {
+                    let cover = cover.clone();
+                    move |shared, metadata| {
+                        apply_now_playing_item(&cover, metadata, shared, true);
+                    }
+                },
+            );
 
             let generation = cell_state.generation;
             // Bump before starting the load: this is the token the async

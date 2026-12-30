@@ -71,7 +71,7 @@ impl PlayerController {
     /// when that track was just edited. Updates the player bar and MPRIS
     /// metadata in place without interrupting playback.
     pub(in crate::ui) fn refresh_edited_metadata(&self, edited_ids: &[i64]) {
-        let current_id = self.current_track.get().map(|(id, _)| id);
+        let current_id = self.now_playing.borrow().as_ref().map(|track| track.id);
         let Some(id) = current_id else {
             return;
         };
@@ -88,6 +88,7 @@ impl PlayerController {
         let title = summary.title;
         let artist = summary.artist;
         let album = summary.album;
+        let album_artist = summary.album_artist;
         let year = summary.year;
         // Update the player-owned cache before `sync_track` fans the snapshot
         // out to the bar, compact player, and right Now Playing panel.
@@ -95,6 +96,7 @@ impl PlayerController {
             np.title = title.clone();
             np.artist = artist.clone();
             np.album = album.clone();
+            np.album_artist = album_artist;
         }
         self.sync_track(&title, &artist, &album, year);
         // Update MPRIS mirror state (will trigger PropertiesChanged via poll diff)
