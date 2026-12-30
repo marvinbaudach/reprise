@@ -466,6 +466,57 @@ fn doc_8a_a_refused_undo_reports_nothing_as_still_applied() {
     }
 }
 
+/// A conflict from an earlier Undo must not hide a field applied again later.
+#[test]
+fn doc_8a_a_refused_undo_does_not_hide_a_reapplied_field_from_the_next_undo() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = fixture(
+        dir.path(),
+        "refused_then_reapplied.flac",
+        "Track",
+        PADDED_ARTIST,
+    );
+    let db = Db::open_in_memory().unwrap();
+    crate::library::scanner::scan_folder(&db, dir.path()).unwrap();
+    let scan = scan_library(&db, None);
+    auto_apply(&db, &scan);
+
+    let written_file = std::fs::read(&path).unwrap();
+    let written_mtime = std::fs::metadata(&path).unwrap().modified().unwrap();
+    write_tags(&path, "Track", "Somebody", "Rock");
+    assert_eq!(undo(&db).conflict_tracks, 1);
+
+    std::fs::write(&path, written_file).unwrap();
+    std::fs::File::options()
+        .write(true)
+        .open(&path)
+        .unwrap()
+        .set_modified(written_mtime)
+        .unwrap();
+    assert_eq!(undo(&db).reverted_tracks, 1);
+
+    let reopened = reload(&db);
+    let report = LibraryDoctor::new(&db)
+        .apply_review_plan(
+            &session(&reopened, DoctorReviewFilter::NeedsReview).freeze_plan(),
+            |_| DoctorWriteControl::Continue,
+        )
+        .unwrap();
+    assert_eq!(report.updated_tracks, 1);
+
+    let cancelled = LibraryDoctor::new(&db)
+        .revert_last_cleanup(|_| DoctorWriteControl::Cancel)
+        .unwrap()
+        .unwrap();
+    assert!(cancelled.cancelled);
+    assert_eq!(
+        LibraryDoctor::new(&db)
+            .fields_still_applied(scan.id)
+            .unwrap(),
+        vec![DoctorField::Artist]
+    );
+}
+
 /// A resolver that answers every track with the same findings.
 #[derive(Default)]
 struct FixedAnswer {

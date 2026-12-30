@@ -72,6 +72,9 @@ fn refused_pairs(
          JOIN tag_write_job_files rf ON rf.job_id = r.id \
          JOIN tag_write_journal rv ON rv.file_id = rf.id \
          JOIN tag_write_jobs j ON j.id = r.source_job_id \
+         JOIN tag_write_job_files f ON f.job_id = j.id AND f.track_id = rf.track_id \
+         JOIN tag_write_journal v ON v.file_id = f.id AND v.field = rv.field \
+           AND v.outcome = 'applied' \
          WHERE j.scan_id = ?1 AND j.kind = 'doctor_apply' \
            AND r.kind = 'doctor_revert' AND rv.outcome = 'conflict'",
         params![scan_id],
