@@ -32,14 +32,24 @@ fn journal_pairs(
     scan_id: i64,
     outcome: &str,
 ) -> Result<HashSet<(i64, DoctorField)>, rusqlite::Error> {
-    let mut statement = conn.prepare(
+    query_pairs(
+        conn,
         "SELECT f.track_id, v.field FROM tag_write_journal v \
          JOIN tag_write_job_files f ON v.file_id = f.id \
          JOIN tag_write_jobs j ON j.id = f.job_id \
          WHERE j.scan_id = ?1 AND j.kind = 'doctor_apply' AND v.outcome = ?2",
-    )?;
+        params![scan_id, outcome],
+    )
+}
+
+fn query_pairs(
+    conn: &Connection,
+    sql: &str,
+    parameters: impl rusqlite::Params,
+) -> Result<HashSet<(i64, DoctorField)>, rusqlite::Error> {
+    let mut statement = conn.prepare(sql)?;
     let pairs = statement
-        .query_map(params![scan_id, outcome], |row| {
+        .query_map(parameters, |row| {
             let raw_field = row.get::<_, String>(1)?;
             let field = DoctorField::parse(&raw_field).ok_or_else(|| {
                 rusqlite::Error::InvalidColumnType(1, raw_field, rusqlite::types::Type::Text)
@@ -48,6 +58,28 @@ fn journal_pairs(
         })?
         .collect::<Result<HashSet<_>, _>>()?;
     Ok(pairs)
+}
+
+/// The `(track, field)` pairs an Undo refused to take back because the file no
+/// longer held the value the apply job had written.
+fn refused_pairs(
+    conn: &Connection,
+    scan_id: i64,
+) -> Result<HashSet<(i64, DoctorField)>, rusqlite::Error> {
+    query_pairs(
+        conn,
+        "SELECT f.track_id, v.field FROM tag_write_journal v \
+         JOIN tag_write_job_files f ON v.file_id = f.id \
+         JOIN tag_write_jobs j ON j.id = f.job_id \
+         WHERE j.scan_id = ?1 AND j.kind = 'doctor_apply' AND v.outcome = 'applied' \
+           AND EXISTS (SELECT 1 FROM tag_write_jobs r \
+             JOIN tag_write_job_files rf ON rf.job_id = r.id \
+             JOIN tag_write_journal rv ON rv.file_id = rf.id \
+             WHERE r.source_job_id = j.id AND r.kind = 'doctor_revert' \
+               AND rf.track_id = f.track_id AND rv.field = v.field \
+               AND rv.outcome = 'conflict')",
+        params![scan_id],
+    )
 }
 
 /// Marks one applied field of `source_job_id` as undone, and returns how many
@@ -82,10 +114,13 @@ pub(super) fn mark_source_reverted(
 impl LibraryDoctor<'_> {
     /// The fields this scan's Doctor jobs still have on disk, one entry per
     /// track and field. After a partial or cancelled Undo this is what remains
-    /// applied.
+    /// applied. A field whose Undo was refused is left out: what the file
+    /// holds there is no longer the Doctor's.
     pub fn fields_still_applied(&self, scan_id: i64) -> Result<Vec<DoctorField>, DoctorError> {
+        let refused = refused_pairs(self.conn, scan_id)?;
         Ok(written_pairs(self.conn, scan_id)?
             .into_iter()
+            .filter(|pair| !refused.contains(pair))
             .map(|(_, field)| field)
             .collect())
     }

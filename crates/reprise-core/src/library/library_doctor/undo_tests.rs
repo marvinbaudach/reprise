@@ -395,3 +395,30 @@ fn doc_9b_an_undo_refreshes_the_snapshot_of_an_untouched_file() {
     assert_eq!(reopened.tracks[0].tags.as_ref().unwrap().album_artist, "");
     assert_open_findings(&db, &reopened, 2);
 }
+
+/// An Undo refuses a field somebody else has changed since. What is on disk
+/// there is not the Doctor's, so it is not reported as applied, while the
+/// cleanup stays on offer (`DOC-10a`).
+#[test]
+fn doc_8a_a_refused_undo_reports_nothing_as_still_applied() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = fixture(dir.path(), "refused.flac", "Track", PADDED_ARTIST);
+    let db = Db::open_in_memory().unwrap();
+    crate::library::scanner::scan_folder(&db, dir.path()).unwrap();
+    let scan = scan_library(&db, None);
+    auto_apply(&db, &scan);
+    write_tags(&path, "Track", "Somebody", "Rock");
+    touch_later(&path);
+
+    for attempt in 1..=2 {
+        assert_eq!(undo(&db).conflict_tracks, 1, "attempt {attempt}");
+        assert!(
+            LibraryDoctor::new(&db)
+                .fields_still_applied(scan.id)
+                .unwrap()
+                .is_empty(),
+            "attempt {attempt}"
+        );
+        assert!(LibraryDoctor::new(&db).cleanup_available().unwrap());
+    }
+}
