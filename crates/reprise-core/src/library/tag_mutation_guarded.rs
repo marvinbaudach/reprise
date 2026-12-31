@@ -107,9 +107,7 @@ fn tagged_value(tagged: &TaggedFile, field: GuardedTagField) -> Option<String> {
                 .unwrap_or_default()
                 .to_string(),
         ),
-        GuardedTagField::Year => tag
-            .and_then(Accessor::date)
-            .map(|date| date.year.to_string()),
+        GuardedTagField::Year => tag.and_then(year_tag_value),
         GuardedTagField::TrackNo => tag.and_then(Accessor::track).map(|value| value.to_string()),
         GuardedTagField::Genre => Some(
             tag.and_then(Accessor::genre)
@@ -122,6 +120,13 @@ fn tagged_value(tagged: &TaggedFile, field: GuardedTagField) -> Option<String> {
                 .to_string(),
         ),
     }
+}
+
+pub(super) fn year_tag_value(tag: &Tag) -> Option<String> {
+    tag.get_string(ItemKey::RecordingDate)
+        .or_else(|| tag.get_string(ItemKey::Year))
+        .filter(|value| !value.trim().is_empty())
+        .map(str::to_owned)
 }
 
 pub(crate) fn read_tag_field_values(
@@ -176,7 +181,12 @@ fn apply_guarded_value(tag: &mut Tag, change: &GuardedTagChange) {
                     year,
                     ..Timestamp::default()
                 }),
-                None => tag.remove_date(),
+                None => {
+                    tag.remove_date();
+                    if let Some(value) = change.after.as_deref() {
+                        tag.insert_text(ItemKey::RecordingDate, value.to_owned());
+                    }
+                }
             }
         }
         GuardedTagField::TrackNo => {
@@ -198,10 +208,44 @@ fn apply_guarded_value(tag: &mut Tag, change: &GuardedTagChange) {
 
 fn after_value_is_valid(change: &GuardedTagChange) -> bool {
     match (change.field, change.after.as_deref()) {
-        (GuardedTagField::Year, Some(value)) => value.parse::<u16>().is_ok(),
+        (GuardedTagField::Year, Some(value)) => !value.is_empty(),
         (GuardedTagField::TrackNo, Some(value)) => value.parse::<u32>().is_ok(),
         _ => true,
     }
+}
+
+/// Compares date text either byte-for-byte, allowing equivalent short year
+/// spellings, or by its parsed year when the expected value is a plain year.
+pub(crate) fn year_values_match(
+    current: Option<&str>,
+    expected: Option<&str>,
+    by_year: bool,
+) -> bool {
+    if current == expected {
+        return true;
+    }
+    let (Some(current), Some(expected)) = (current, expected) else {
+        return by_year && current.and_then(date_year).is_none() && expected.is_none();
+    };
+    if !by_year {
+        return short_year(current)
+            .zip(short_year(expected))
+            .is_some_and(|(left, right)| left == right);
+    }
+    short_year(expected).is_some_and(|year| date_year(current) == Some(year))
+}
+
+fn short_year(value: &str) -> Option<u16> {
+    (value.len() <= 4 && value.bytes().all(|byte| byte.is_ascii_digit()))
+        .then(|| value.parse().ok())
+        .flatten()
+}
+
+fn date_year(value: &str) -> Option<u16> {
+    Timestamp::parse(&mut value.as_bytes(), lofty::config::ParsingMode::Relaxed)
+        .ok()
+        .flatten()
+        .map(|date| date.year)
 }
 
 pub(crate) fn commit_guarded_tag_changes(
@@ -234,7 +278,13 @@ pub(crate) fn commit_guarded_tag_changes(
     let mut valid = Vec::new();
     let mut conflicts = Vec::new();
     for change in changes {
-        if tagged_value(&tagged, change.field) == change.expected {
+        let current = tagged_value(&tagged, change.field);
+        let matches = if change.field == GuardedTagField::Year {
+            year_values_match(current.as_deref(), change.expected.as_deref(), false)
+        } else {
+            current == change.expected
+        };
+        if matches {
             valid.push(change);
         } else {
             conflicts.push(change.field);
