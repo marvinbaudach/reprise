@@ -84,12 +84,21 @@ pub(super) fn now() -> i64 {
     i64::try_from(seconds).unwrap_or(i64::MAX)
 }
 
-fn encoded(field: DoctorField, value: &DoctorValue) -> Result<Option<String>, DoctorError> {
+fn encoded(
+    field: DoctorField,
+    value: &DoctorValue,
+    allow_raw_year: bool,
+) -> Result<Option<String>, DoctorError> {
     match (field, value) {
         (DoctorField::Year, DoctorValue::Empty) => Ok(None),
         (DoctorField::Year, DoctorValue::Year(year)) if *year <= u32::from(u16::MAX) => {
-            Ok(Some(year.to_string()))
+            Ok(Some(if allow_raw_year {
+                year.to_string()
+            } else {
+                format!("{year:04}")
+            }))
         }
+        (DoctorField::Year, DoctorValue::Text(value)) if allow_raw_year => Ok(Some(value.clone())),
         (DoctorField::Year, _) => Err(DoctorError::InvalidStoredData(
             "Library Doctor year has an invalid value".into(),
         )),
@@ -115,10 +124,7 @@ const fn guarded_field(field: DoctorField) -> GuardedTagField {
 
 pub(super) fn decoded(field: DoctorField, value: Option<String>) -> DoctorValue {
     match (field, value) {
-        (DoctorField::Year, None) => DoctorValue::Empty,
-        (DoctorField::Year, Some(value)) => value
-            .parse()
-            .map_or(DoctorValue::Text(value), DoctorValue::Year),
+        (DoctorField::Year, value) => DoctorValue::decode(field, value),
         (_, None) => DoctorValue::Empty,
         (_, Some(value)) if value.is_empty() => DoctorValue::Empty,
         (_, Some(value)) => DoctorValue::Text(value),
@@ -155,6 +161,7 @@ fn file_inputs(changes: &[InputChange]) -> Result<Vec<Vec<InputChange>>, DoctorE
 fn prepare_files(
     conn: &Connection,
     changes: &[InputChange],
+    kind: &str,
 ) -> Result<Vec<PreparedFile>, DoctorError> {
     let grouped = file_inputs(changes)?;
     let mut prepared = Vec::with_capacity(grouped.len());
@@ -192,8 +199,8 @@ fn prepare_files(
         };
         let mut rows = Vec::with_capacity(inputs.len());
         for input in inputs {
-            let expected = encoded(input.field, &input.expected)?;
-            let after = encoded(input.field, &input.proposed)?;
+            let expected = encoded(input.field, &input.expected, true)?;
+            let after = encoded(input.field, &input.proposed, kind == "doctor_revert")?;
             let before = values
                 .get(&guarded_field(input.field))
                 .cloned()
@@ -204,7 +211,14 @@ fn prepare_files(
                 } else {
                     "failed"
                 }
-            } else if before == expected {
+            } else if (input.field == DoctorField::Year
+                && crate::library::tag_mutation::year_values_match(
+                    before.as_deref(),
+                    expected.as_deref(),
+                    kind == "doctor_apply",
+                ))
+                || before == expected
+            {
                 "pending"
             } else {
                 "conflict"
@@ -298,7 +312,7 @@ fn insert_file(
         if row.outcome == "pending" {
             changes.push(GuardedTagChange {
                 field: guarded_field(row.input.field),
-                expected: row.expected,
+                expected: row.before,
                 after: row.after,
             });
         }
@@ -320,7 +334,7 @@ pub(super) fn prepare_job_with_lock(
     changes: &[InputChange],
 ) -> Result<PreparedDoctorWriteJob, DoctorError> {
     let lock = TagWriteJobLock::from_attempt(lock_attempt)?;
-    let files = prepare_files(conn, changes)?;
+    let files = prepare_files(conn, changes, kind)?;
     let transaction = Transaction::new_unchecked(conn, TransactionBehavior::Immediate)?;
     crate::library::tag_write_lock::claim_tag_write_slot::<DoctorError>(&transaction)?;
     transaction.execute(

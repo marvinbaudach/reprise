@@ -3,7 +3,9 @@ use std::path::Path;
 use lofty::prelude::*;
 
 use super::tag_edit::read_editable_tags;
-use super::tag_mutation::{commit_guarded_tag_changes, GuardedTagChange, GuardedTagField};
+use super::tag_mutation::{
+    commit_guarded_tag_changes, read_tag_field_values, GuardedTagChange, GuardedTagField,
+};
 
 const TINY_PNG: &[u8] = &[
     0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0x00, 0x00, 0x00, 0x0D, 0x49, 0x48, 0x44, 0x52,
@@ -128,4 +130,65 @@ fn production_tag_mutations_have_one_loaded_container_save_seam() {
             + guarded.matches(".save_to_path(").count(),
         1
     );
+}
+
+#[test]
+fn guarded_year_reads_and_restores_the_raw_date() {
+    let (_dir, conn, id, path) = seeded_track();
+    let mut tagged = lofty::read_from_path(&path).unwrap();
+    let tag = tagged.primary_tag_mut().unwrap();
+    tag.remove_date();
+    tag.insert_text(lofty::tag::ItemKey::RecordingDate, "1999-05-06".into());
+    tag.insert_text(lofty::tag::ItemKey::Year, "1998".into());
+    tagged
+        .primary_tag()
+        .unwrap()
+        .save_to_path(&path, lofty::config::WriteOptions::default())
+        .unwrap();
+
+    assert_eq!(
+        read_tag_field_values(&path, &[GuardedTagField::Year]).unwrap(),
+        vec![(GuardedTagField::Year, Some("1999-05-06".into()))]
+    );
+
+    let result = commit_guarded_tag_changes(
+        conn.conn(),
+        id,
+        &path,
+        &[GuardedTagChange {
+            field: GuardedTagField::Year,
+            expected: Some("1999-05-06".into()),
+            after: Some("1999-05-06".into()),
+        }],
+        false,
+    )
+    .unwrap();
+
+    assert_eq!(result.applied, vec![GuardedTagField::Year]);
+    assert_eq!(
+        read_tag_field_values(&path, &[GuardedTagField::Year]).unwrap(),
+        vec![(GuardedTagField::Year, Some("1999-05-06".into()))]
+    );
+}
+
+#[test]
+fn guarded_year_comparison_distinguishes_strict_and_by_year() {
+    use super::tag_mutation_guarded::year_values_match;
+
+    assert!(year_values_match(Some("0999"), Some("999"), false));
+    assert!(!year_values_match(Some("1999-05-06"), Some("1999"), false));
+    assert!(year_values_match(Some("1999-05-06"), Some("1999"), true));
+    assert!(year_values_match(None, None, true));
+    assert!(year_values_match(Some("unparseable"), None, true));
+    assert!(year_values_match(Some("2007/05/12"), None, true));
+    assert!(!year_values_match(Some("unparseable"), Some("1999"), true));
+}
+
+#[test]
+fn guarded_year_does_not_fall_through_a_blank_date_to_year() {
+    let mut tag = lofty::tag::Tag::new(lofty::tag::TagType::VorbisComments);
+    tag.insert_text(lofty::tag::ItemKey::RecordingDate, String::new());
+    tag.insert_text(lofty::tag::ItemKey::Year, "1998".into());
+
+    assert_eq!(super::tag_mutation_guarded::year_tag_value(&tag), None);
 }

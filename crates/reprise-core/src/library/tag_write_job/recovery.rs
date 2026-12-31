@@ -6,7 +6,7 @@ use rusqlite::{Connection, OptionalExtension};
 use crate::db::Db;
 
 use super::super::tag_mutation::{
-    classify_write_error, read_tag_field_values, GuardedTagField, WriteErrorKind,
+    classify_write_error, read_tag_field_values, year_values_match, GuardedTagField, WriteErrorKind,
 };
 use super::types::{RecoveryState, TagWriteJobKind, TagWriteRecovery};
 
@@ -130,9 +130,15 @@ fn classify_file(
         .iter()
         .map(|field| {
             let current = values.get(&field.field).cloned().unwrap_or(None);
-            let state = if current == field.after {
+            let state = if current == field.after
+                || (field.field == GuardedTagField::Year
+                    && year_values_match(current.as_deref(), field.after.as_deref(), false))
+            {
                 RecoveryState::Applied
-            } else if current == field.before {
+            } else if current == field.before
+                || (field.field == GuardedTagField::Year
+                    && year_values_match(current.as_deref(), field.before.as_deref(), true))
+            {
                 RecoveryState::NotApplied
             } else {
                 RecoveryState::Conflict

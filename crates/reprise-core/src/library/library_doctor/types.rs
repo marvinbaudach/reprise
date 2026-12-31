@@ -158,7 +158,11 @@ impl DoctorValue {
     pub(crate) fn decode(field: DoctorField, value: Option<String>) -> Self {
         match (field, value) {
             (_, None) => Self::Empty,
-            (DoctorField::Year, Some(value)) => value.parse().map_or(Self::Text(value), Self::Year),
+            (DoctorField::Year, Some(value)) => value
+                .parse::<u16>()
+                .ok()
+                .filter(|year| year.to_string() == value)
+                .map_or(Self::Text(value), |year| Self::Year(u32::from(year))),
             (_, Some(value)) => Self::Text(value),
         }
     }

@@ -309,6 +309,19 @@ pub(super) fn refresh_snapshot_after_successful_doctor_write(
     let Some(scan_id) = scan_id else {
         return Ok(());
     };
+    let after_date = conn
+        .query_row(
+            "SELECT after_value FROM tag_write_journal \
+             WHERE file_id=?1 AND field='year' AND outcome='applied'",
+            [file_id],
+            |row| row.get::<_, Option<String>>(0),
+        )
+        .optional()?
+        .flatten();
+    let after_year = after_date
+        .as_deref()
+        .and_then(crate::library::tag_mutation::date_text_year)
+        .map(i64::from);
     conn.execute(
         &format!(
             "UPDATE library_doctor_scan_tracks
@@ -338,10 +351,7 @@ pub(super) fn refresh_snapshot_after_successful_doctor_write(
                       CASE WHEN EXISTS (
                         SELECT 1 FROM tag_write_journal v
                         WHERE v.file_id=?3 AND v.field='year' AND v.outcome='applied'
-                      ) THEN (
-                        SELECT CAST(v.after_value AS INTEGER) FROM tag_write_journal v
-                        WHERE v.file_id=?3 AND v.field='year' AND v.outcome='applied'
-                      ) ELSE library_doctor_scan_tracks.year END,
+                      ) THEN ?4 ELSE library_doctor_scan_tracks.year END,
                       CASE WHEN EXISTS (
                         SELECT 1 FROM tag_write_journal v
                         WHERE v.file_id=?3 AND v.field='track_no' AND v.outcome='applied'
@@ -355,7 +365,7 @@ pub(super) fn refresh_snapshot_after_successful_doctor_write(
              WHERE scan_id=?2 AND track_id=?1",
             crate::queries::PRESENT
         ),
-        params![track_id, scan_id, file_id],
+        params![track_id, scan_id, file_id, after_year],
     )?;
     Ok(())
 }
