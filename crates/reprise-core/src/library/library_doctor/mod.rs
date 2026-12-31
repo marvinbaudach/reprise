@@ -37,6 +37,8 @@ mod cleanup_tests;
 #[cfg(test)]
 mod completion_tests;
 #[cfg(test)]
+mod full_date_unit_tests;
+#[cfg(test)]
 mod grouping_tests;
 #[cfg(test)]
 mod journal_state_tests;

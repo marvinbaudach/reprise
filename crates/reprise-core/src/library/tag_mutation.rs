@@ -23,7 +23,8 @@ pub(crate) use super::tag_mutation_commit::{
     commit_tag_mutation, reconcile_prepared_tag_mutation, write_prepared_tag_mutation,
 };
 pub(crate) use super::tag_mutation_guarded::{
-    commit_guarded_tag_changes, read_tag_field_values, GuardedTagChange, GuardedTagField,
+    commit_guarded_tag_changes, read_tag_field_values, year_values_match, GuardedTagChange,
+    GuardedTagField,
 };
 
 /// Duration to suppress watcher events for each written file.
