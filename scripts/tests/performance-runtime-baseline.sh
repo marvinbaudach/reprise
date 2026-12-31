@@ -45,4 +45,21 @@ for required_pattern in \
   fi
 done
 
+# The queue budget filter runs only after the release build, so exercise it here.
+queue_filter=$(sed -n '/^    all(/,/--slurp/p' \
+  scripts/performance-runtime-baseline.sh | sed '$d')
+queue_budget_holds() {
+  jq -e --argjson tracks 10000 "$queue_filter" --slurp >/dev/null 2>&1
+}
+within='{"generated_tracks":10000,"logical_payload_bytes":160000,"rss_delta_bytes":159744}'
+beyond='{"generated_tracks":10000,"logical_payload_bytes":160000,"rss_delta_bytes":99999999}'
+if ! printf '%s\n' "$within" "$within" | queue_budget_holds; then
+  echo "queue memory budget must accept samples within the budget" >&2
+  exit 1
+fi
+if printf '%s\n' "$within" "$beyond" | queue_budget_holds; then
+  echo "queue memory budget must reject a sample beyond the budget" >&2
+  exit 1
+fi
+
 echo "Runtime performance baseline CLI checks passed"

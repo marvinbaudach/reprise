@@ -444,7 +444,7 @@ for track_count in $track_counts; do
       --tracks "$track_count" >>"$queue_samples"
   done
   if ! jq -e --argjson tracks "$track_count" '
-    all(.; .generated_tracks == $tracks
+    all(.[]; .generated_tracks == $tracks
       and .logical_payload_bytes == ($tracks * 16)
       and .rss_delta_bytes <= (8388608 + ($tracks * 64)))
   ' --slurp "$queue_samples" >/dev/null; then
