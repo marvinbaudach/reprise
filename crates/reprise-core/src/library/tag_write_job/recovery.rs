@@ -130,7 +130,10 @@ fn classify_file(
         .iter()
         .map(|field| {
             let current = values.get(&field.field).cloned().unwrap_or(None);
-            let state = if current == field.after {
+            let state = if current == field.after
+                || (field.field == GuardedTagField::Year
+                    && year_values_match(current.as_deref(), field.after.as_deref(), false))
+            {
                 RecoveryState::Applied
             } else if current == field.before
                 || (field.field == GuardedTagField::Year

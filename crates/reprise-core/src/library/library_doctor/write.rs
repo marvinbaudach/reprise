@@ -92,7 +92,11 @@ fn encoded(
     match (field, value) {
         (DoctorField::Year, DoctorValue::Empty) => Ok(None),
         (DoctorField::Year, DoctorValue::Year(year)) if *year <= u32::from(u16::MAX) => {
-            Ok(Some(year.to_string()))
+            Ok(Some(if allow_raw_year {
+                year.to_string()
+            } else {
+                format!("{year:04}")
+            }))
         }
         (DoctorField::Year, DoctorValue::Text(value)) if allow_raw_year => Ok(Some(value.clone())),
         (DoctorField::Year, _) => Err(DoctorError::InvalidStoredData(
@@ -120,14 +124,7 @@ const fn guarded_field(field: DoctorField) -> GuardedTagField {
 
 pub(super) fn decoded(field: DoctorField, value: Option<String>) -> DoctorValue {
     match (field, value) {
-        (DoctorField::Year, None) => DoctorValue::Empty,
-        (DoctorField::Year, Some(value)) => value
-            .parse::<u16>()
-            .ok()
-            .filter(|year| year.to_string() == value)
-            .map_or(DoctorValue::Text(value), |year| {
-                DoctorValue::Year(u32::from(year))
-            }),
+        (DoctorField::Year, value) => DoctorValue::decode(field, value),
         (_, None) => DoctorValue::Empty,
         (_, Some(value)) if value.is_empty() => DoctorValue::Empty,
         (_, Some(value)) => DoctorValue::Text(value),
@@ -214,14 +211,13 @@ fn prepare_files(
                 } else {
                     "failed"
                 }
-            } else if before == expected
-                || (input.field == DoctorField::Year
-                    && kind == "doctor_apply"
-                    && crate::library::tag_mutation::year_values_match(
-                        before.as_deref(),
-                        expected.as_deref(),
-                        true,
-                    ))
+            } else if (input.field == DoctorField::Year
+                && crate::library::tag_mutation::year_values_match(
+                    before.as_deref(),
+                    expected.as_deref(),
+                    kind == "doctor_apply",
+                ))
+                || before == expected
             {
                 "pending"
             } else {

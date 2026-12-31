@@ -400,7 +400,7 @@ impl<'connection> LibraryDoctor<'connection> {
             if !super::full_date_review::refresh_year_values(
                 &read_tracks
                     .iter()
-                    .map(|track| track.reference.clone())
+                    .map(|track| &track.reference)
                     .collect::<Vec<_>>(),
                 &mut proposals,
                 &mut unresolved_groups,

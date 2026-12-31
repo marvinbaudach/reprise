@@ -11,6 +11,7 @@ fn doc_5b_undo_snapshot_parses_the_restored_vorbis_date() {
     let mut resolver = YearResolver {
         current: DoctorValue::Empty,
         proposed: DoctorValue::Year(1997),
+        calls: 0,
     };
     let request = DoctorScanRequest {
         scope: DoctorScopeRequest::WholeLibrary,
@@ -71,6 +72,7 @@ fn doc_5a_review_shows_the_fresh_raw_date() {
     let mut resolver = YearResolver {
         current: DoctorValue::Year(1999),
         proposed: DoctorValue::Year(1997),
+        calls: 0,
     };
 
     let scan = match LibraryDoctor::new(&db)
@@ -106,6 +108,7 @@ fn doc_5a_reused_proposal_with_matching_date_is_dropped() {
     let mut resolver = YearResolver {
         current: DoctorValue::Year(1998),
         proposed: DoctorValue::Year(1999),
+        calls: 0,
     };
     let first = LibraryDoctor::new(&db)
         .scan_with_resolver(&request, None, &mut resolver, &mut |_| {
@@ -115,7 +118,6 @@ fn doc_5a_reused_proposal_with_matching_date_is_dropped() {
     assert!(matches!(first, DoctorScanOutcome::Completed(_)));
 
     set_raw_date(&path, "1999-05-06");
-    crate::library::scanner::scan_folder(&db, &path).unwrap();
     let second = LibraryDoctor::new(&db)
         .scan_with_resolver(&request, None, &mut resolver, &mut |_| {
             ScanControl::Continue
@@ -125,6 +127,10 @@ fn doc_5a_reused_proposal_with_matching_date_is_dropped() {
     let DoctorScanOutcome::Completed(second) = second else {
         panic!("expected a completed second scan");
     };
+    assert_eq!(
+        resolver.calls, 1,
+        "the second scan reuses the remote proposal"
+    );
     assert!(!second
         .proposals
         .iter()
@@ -147,6 +153,7 @@ fn doc_5a_second_scan_shows_a_new_plain_year() {
     let mut resolver = YearResolver {
         current: DoctorValue::Year(1998),
         proposed: DoctorValue::Year(1997),
+        calls: 0,
     };
     let first = LibraryDoctor::new(&db)
         .scan_with_resolver(&request, None, &mut resolver, &mut |_| {
@@ -156,7 +163,6 @@ fn doc_5a_second_scan_shows_a_new_plain_year() {
     assert!(matches!(first, DoctorScanOutcome::Completed(_)));
 
     set_raw_date(&path, "1999");
-    crate::library::scanner::scan_folder(&db, &path).unwrap();
     let second = LibraryDoctor::new(&db)
         .scan_with_resolver(&request, None, &mut resolver, &mut |_| {
             ScanControl::Continue
@@ -165,6 +171,10 @@ fn doc_5a_second_scan_shows_a_new_plain_year() {
     let DoctorScanOutcome::Completed(second) = second else {
         panic!("expected a completed second scan");
     };
+    assert_eq!(
+        resolver.calls, 1,
+        "the second scan reuses the remote proposal"
+    );
 
     let review = DoctorReviewSession::from_scan(second, DoctorReviewFilter::NeedsReview);
     assert_eq!(review.rows()[0].current, DoctorValue::Year(1999));
@@ -186,13 +196,17 @@ fn doc_5a_cancel_during_year_date_pass_stops_the_scan() {
     let mut resolver = YearResolver {
         current: DoctorValue::Year(1999),
         proposed: DoctorValue::Year(1997),
+        calls: 0,
     };
 
+    let mut cancelled_during_date_pass = false;
     let outcome = LibraryDoctor::new(&db)
         .scan_with_resolver(&request, None, &mut resolver, &mut |progress| {
             if progress.phase == DoctorScanPhase::CheckingRemote
                 && progress.completed_tracks == progress.total_tracks
+                && !cancelled_during_date_pass
             {
+                cancelled_during_date_pass = true;
                 ScanControl::Cancel
             } else {
                 ScanControl::Continue
@@ -200,6 +214,7 @@ fn doc_5a_cancel_during_year_date_pass_stops_the_scan() {
         })
         .unwrap();
 
+    assert!(cancelled_during_date_pass);
     assert!(matches!(outcome, DoctorScanOutcome::Cancelled { .. }));
 }
 
@@ -219,6 +234,7 @@ fn doc_5a_reused_proposal_with_matching_plain_year_is_dropped() {
     let mut resolver = YearResolver {
         current: DoctorValue::Year(1998),
         proposed: DoctorValue::Year(1999),
+        calls: 0,
     };
     let first = LibraryDoctor::new(&db)
         .scan_with_resolver(&request, None, &mut resolver, &mut |_| {
@@ -228,7 +244,6 @@ fn doc_5a_reused_proposal_with_matching_plain_year_is_dropped() {
     assert!(matches!(first, DoctorScanOutcome::Completed(_)));
 
     set_raw_date(&path, "1999");
-    crate::library::scanner::scan_folder(&db, &path).unwrap();
     let second = LibraryDoctor::new(&db)
         .scan_with_resolver(&request, None, &mut resolver, &mut |_| {
             ScanControl::Continue
@@ -237,6 +252,10 @@ fn doc_5a_reused_proposal_with_matching_plain_year_is_dropped() {
     let DoctorScanOutcome::Completed(second) = second else {
         panic!("expected second scan");
     };
+    assert_eq!(
+        resolver.calls, 1,
+        "the second scan reuses the remote proposal"
+    );
 
     assert!(!second
         .proposals

@@ -27,6 +27,7 @@ pub(super) fn raw_date_flac(dir: &Path, name: &str, date: &str) -> std::path::Pa
 pub(super) struct YearResolver {
     pub(super) current: DoctorValue,
     pub(super) proposed: DoctorValue,
+    pub(super) calls: usize,
 }
 
 impl RemoteResolver for YearResolver {
@@ -38,6 +39,7 @@ impl RemoteResolver for YearResolver {
         _: Option<&remote::AlbumMatch>,
         _: &mut dyn FnMut() -> ScanControl,
     ) -> Result<RemoteResolution, RemoteProviderError> {
+        self.calls += 1;
         Ok(RemoteResolution {
             proposals: vec![DoctorProposal {
                 track_id: 0,
@@ -57,6 +59,28 @@ impl RemoteResolver for YearResolver {
             groups: Vec::new(),
         })
     }
+}
+
+pub(super) fn raw_recording_date(path: &Path) -> Option<String> {
+    lofty::read_from_path(path)
+        .ok()?
+        .primary_tag()
+        .and_then(|tag| tag.get_string(lofty::tag::ItemKey::RecordingDate))
+        .map(str::to_owned)
+}
+
+pub(super) fn file_contains_date_text(path: &Path, text: &str) -> bool {
+    let bytes = match std::fs::read(path) {
+        Ok(bytes) => bytes,
+        Err(_) => return false,
+    };
+    [b"DATE=".as_slice(), b"YEAR=".as_slice()]
+        .into_iter()
+        .any(|key| {
+            let mut value = key.to_vec();
+            value.extend_from_slice(text.as_bytes());
+            bytes.windows(value.len()).any(|window| window == value)
+        })
 }
 
 pub(super) fn set_raw_date(path: &Path, date: &str) {

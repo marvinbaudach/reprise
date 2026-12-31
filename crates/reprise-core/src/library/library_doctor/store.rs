@@ -318,7 +318,10 @@ pub(super) fn refresh_snapshot_after_successful_doctor_write(
         )
         .optional()?
         .flatten();
-    let after_year = after_date.as_deref().and_then(date_text_year);
+    let after_year = after_date
+        .as_deref()
+        .and_then(crate::library::tag_mutation::date_text_year)
+        .map(i64::from);
     conn.execute(
         &format!(
             "UPDATE library_doctor_scan_tracks
@@ -365,13 +368,6 @@ pub(super) fn refresh_snapshot_after_successful_doctor_write(
         params![track_id, scan_id, file_id, after_year],
     )?;
     Ok(())
-}
-
-fn date_text_year(value: &str) -> Option<i64> {
-    lofty::tag::items::Timestamp::parse(&mut value.as_bytes(), lofty::config::ParsingMode::Relaxed)
-        .ok()
-        .flatten()
-        .map(|date| i64::from(date.year))
 }
 
 pub fn set_reviewed_scan(conn: &Connection, scan_id: i64) -> Result<(), DoctorError> {

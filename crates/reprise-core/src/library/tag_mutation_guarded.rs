@@ -176,17 +176,9 @@ fn apply_guarded_value(tag: &mut Tag, change: &GuardedTagChange) {
             tag.insert_text(ItemKey::AlbumArtist, text);
         }
         GuardedTagField::Year => {
-            match change.after.as_deref().and_then(|value| value.parse().ok()) {
-                Some(year) => tag.set_date(Timestamp {
-                    year,
-                    ..Timestamp::default()
-                }),
-                None => {
-                    tag.remove_date();
-                    if let Some(value) = change.after.as_deref() {
-                        tag.insert_text(ItemKey::RecordingDate, value.to_owned());
-                    }
-                }
+            tag.remove_date();
+            if let Some(value) = change.after.as_deref() {
+                tag.insert_text(ItemKey::RecordingDate, value.to_owned());
             }
         }
         GuardedTagField::TrackNo => {
@@ -225,14 +217,14 @@ pub(crate) fn year_values_match(
         return true;
     }
     let (Some(current), Some(expected)) = (current, expected) else {
-        return by_year && current.and_then(date_year).is_none() && expected.is_none();
+        return by_year && current.and_then(date_text_year).is_none() && expected.is_none();
     };
     if !by_year {
         return short_year(current)
             .zip(short_year(expected))
             .is_some_and(|(left, right)| left == right);
     }
-    short_year(expected).is_some_and(|year| date_year(current) == Some(year))
+    short_year(expected).is_some_and(|year| date_text_year(current) == Some(year))
 }
 
 fn short_year(value: &str) -> Option<u16> {
@@ -241,7 +233,7 @@ fn short_year(value: &str) -> Option<u16> {
         .flatten()
 }
 
-fn date_year(value: &str) -> Option<u16> {
+pub(crate) fn date_text_year(value: &str) -> Option<u16> {
     Timestamp::parse(&mut value.as_bytes(), lofty::config::ParsingMode::Relaxed)
         .ok()
         .flatten()

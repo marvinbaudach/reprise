@@ -6467,6 +6467,9 @@ means deterministic and high-confidence, never „without review".
   `doc_5a_different_full_dates_have_separate_rows`,
   `doc_5a_equal_full_dates_share_one_album_row`,
   `doc_5a_group_member_already_at_chosen_year_is_skipped`,
+  `doc_5a_year_group_member_current_is_refreshed_to_the_full_date`,
+  `doc_5a_failed_year_refresh_keeps_the_existing_value`,
+  `doc_5a_cancelled_year_refresh_changes_no_values`,
   `doc_5a_cancel_during_year_date_pass_stops_the_scan`,
   `doc_5a_apply_from_a_stored_year_scan_accepts_the_same_full_date`,
   `doc_5a_tag_editor_year_edit_drops_the_old_month_and_day`.
@@ -6492,8 +6495,12 @@ means deterministic and high-confidence, never „without review".
   `doc_5b_undo_restores_an_unparsable_vorbis_date`,
   `doc_5b_undo_with_an_empty_vorbis_date_keeps_other_fields`,
   `doc_5b_undo_of_a_released_plain_year_before_value_writes_that_year`,
+  `doc_5b_undo_restores_noncanonical_plain_year_text_exactly`,
+  `doc_5b_apply_year_999_then_undo_restores_the_full_date`,
   `doc_5b_undo_conflicts_when_only_the_applied_dates_month_changes`,
   `doc_5b_recovery_accepts_the_exact_full_date_after_value`,
+  `doc_5b_recovery_accepts_the_tag_editor_year_after_value`,
+  `doc_5b_recovery_rejects_a_date_matching_only_the_after_year`,
   `doc_5b_undo_snapshot_parses_the_restored_vorbis_date`.
 
 - **DOC-5c** [active] [gtk] — **Write jobs don't freeze the UI.** Apply and

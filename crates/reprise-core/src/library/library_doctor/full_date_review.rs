@@ -1,13 +1,11 @@
 use std::collections::{HashMap, HashSet};
 
-use lofty::tag::items::Timestamp;
-
 use crate::library::tag_mutation::{read_tag_field_values, GuardedTagField};
 
 use super::{DoctorField, DoctorProposal, DoctorTrackRef, DoctorUnresolvedGroup, DoctorValue};
 
 pub(super) fn refresh_year_values(
-    tracks: &[DoctorTrackRef],
+    tracks: &[&DoctorTrackRef],
     proposals: &mut Vec<DoctorProposal>,
     groups: &mut [DoctorUnresolvedGroup],
     mut publish_progress: impl FnMut(usize) -> bool,
@@ -27,7 +25,7 @@ pub(super) fn refresh_year_values(
     target_ids.dedup();
     let paths = tracks
         .iter()
-        .map(|track| (track.track_id, track.path.clone()))
+        .map(|track| (track.track_id, track.path.as_path()))
         .collect::<HashMap<_, _>>();
     let mut current_values = HashMap::new();
     for (position, track_id) in target_ids.iter().enumerate() {
@@ -39,7 +37,7 @@ pub(super) fn refresh_year_values(
         };
         if let Ok(values) = read_tag_field_values(path, &[GuardedTagField::Year]) {
             if let Some((_, raw)) = values.into_iter().next() {
-                current_values.insert(*track_id, doctor_year_value(raw));
+                current_values.insert(*track_id, DoctorValue::decode(DoctorField::Year, raw));
             }
         }
     }
@@ -63,31 +61,16 @@ pub(super) fn refresh_year_values(
     }
     proposals.retain(|proposal| {
         proposal.field != DoctorField::Year
-            || grouped_tracks.contains(&proposal.track_id)
             || year_of(&proposal.current) != year_of(&proposal.proposed)
     });
     true
-}
-
-fn doctor_year_value(raw: Option<String>) -> DoctorValue {
-    raw.map_or(DoctorValue::Empty, |text| {
-        text.parse::<u16>()
-            .ok()
-            .filter(|year| year.to_string() == text)
-            .map_or(DoctorValue::Text(text), |year| {
-                DoctorValue::Year(u32::from(year))
-            })
-    })
 }
 
 fn year_of(value: &DoctorValue) -> Option<u32> {
     match value {
         DoctorValue::Year(year) => Some(*year),
         DoctorValue::Text(text) => {
-            Timestamp::parse(&mut text.as_bytes(), lofty::config::ParsingMode::Relaxed)
-                .ok()
-                .flatten()
-                .map(|date| u32::from(date.year))
+            crate::library::tag_mutation::date_text_year(text).map(u32::from)
         }
         DoctorValue::Empty => None,
     }
