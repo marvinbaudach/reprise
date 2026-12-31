@@ -247,17 +247,10 @@ fn select_all_rows(snapshot: &mut PickerSnapshot) {
 
 fn update_footer(label: &gtk4::Label, snapshot: &PickerSnapshot) {
     let selected = snapshot.rows.iter().filter(|row| row.selected);
-    let count = selected.clone().count().to_string();
+    let count = selected.clone().count();
     let tracks = selected.clone().map(|row| row.track_count).sum::<usize>();
     let size = selected.map(|row| row.size_bytes).sum::<u64>();
-    label.set_text(&device_sync_strings::formatted(
-        device_sync_strings::PICKER_FOOTER,
-        &[
-            ("selected", &count),
-            ("content", &device_sync_strings::picker_content(tracks)),
-            ("size", &device_sync_strings::file_size(size)),
-        ],
-    ));
+    label.set_text(&device_sync_strings::picker_footer(count, tracks, size));
 }
 
 fn picker_changes(draft: &PickerDraft) -> PickerSave {

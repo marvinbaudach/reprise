@@ -367,7 +367,9 @@ impl DeviceCard {
                 self.progress_revealer.set_reveal_child(true);
                 self.animate_progress(1.0);
                 self.surface
-                    .set_tooltip_text(Some("Finishing synchronization"));
+                    .set_tooltip_text(Some(&device_sync_strings::text(
+                        device_sync_strings::FINISHING_SYNC_TOOLTIP,
+                    )));
             }
             _ => {
                 self.progress_generation
@@ -492,7 +494,7 @@ pub(in crate::ui) fn css() -> String {
 
 fn card_title(device: &DeviceView) -> String {
     if sidebar_device_card_text::is_syncing(device) {
-        format!("Syncing {}", device.name)
+        device_sync_strings::syncing_device(&device.name)
     } else {
         device.name.clone()
     }

@@ -4,9 +4,11 @@ use std::sync::OnceLock;
 
 use gettextrs::{
     bind_textdomain_codeset, bindtextdomain, gettext as gettext_message,
-    ngettext as ngettext_message, pgettext as pgettext_message, textdomain,
+    ngettext as ngettext_message, npgettext as npgettext_message, pgettext as pgettext_message,
+    textdomain,
 };
 use reprise_core::format::initialize_system_locale;
+use reprise_view::strings::{Message, Plural};
 
 const DEFAULT_PACKAGE: &str = "reprise";
 const DEFAULT_LOCALE_DIR: &str = "/usr/share/locale";
@@ -112,8 +114,47 @@ pub fn pgettext(context: &str, message: &str) -> String {
     pgettext_message(context, message)
 }
 
+#[cfg(test)]
+thread_local! {
+    static LAST_PLURAL_COUNT: std::cell::Cell<Option<u32>> = const { std::cell::Cell::new(None) };
+}
+
 pub fn ngettext(singular: &str, plural: &str, count: u32) -> String {
+    #[cfg(test)]
+    LAST_PLURAL_COUNT.set(Some(count));
     ngettext_message(singular, plural, count)
+}
+
+/// The count of this thread's latest [`ngettext`] lookup, cleared by reading it
+/// so that every assertion needs a lookup of its own.
+#[cfg(test)]
+pub fn take_last_plural_count() -> Option<u32> {
+    LAST_PLURAL_COUNT.take()
+}
+
+pub fn npgettext(context: &str, singular: &str, plural: &str, count: u32) -> String {
+    npgettext_message(context, singular, plural, count)
+}
+
+/// The template a plural [`Message`] selects, under its msgctxt when it has one.
+pub fn plural_template(message: &Message, plural: &Plural) -> String {
+    plural_template_with(message, plural, ngettext, npgettext)
+}
+
+/// The lookup seam lets a test see whether the msgctxt arrives: without a
+/// catalog both lookups return the same English.
+fn plural_template_with(
+    message: &Message,
+    plural: &Plural,
+    plain: impl FnOnce(&str, &str, u32) -> String,
+    contextual: impl FnOnce(&str, &str, &str, u32) -> String,
+) -> String {
+    // `ngettext` takes the count as a `u32`.
+    let count = u32::try_from(plural.count).unwrap_or(u32::MAX);
+    match plural.context {
+        Some(context) => contextual(context, message.id, plural.id, count),
+        None => plain(message.id, plural.id, count),
+    }
 }
 
 pub fn format_message(message: &str, values: &[(&str, &str)]) -> String {
@@ -149,6 +190,46 @@ mod tests {
             ),
             "2 of 2: Mix / {unknown}"
         );
+    }
+
+    #[test]
+    fn an_untranslated_context_plural_never_shows_its_context() {
+        let new = |count| {
+            npgettext(
+                "device sync",
+                "{count} new track",
+                "{count} new tracks",
+                count,
+            )
+        };
+
+        assert_eq!(new(1), "{count} new track");
+        assert_eq!(new(2), "{count} new tracks");
+    }
+
+    #[test]
+    fn a_plural_message_is_looked_up_under_its_context() {
+        let looked_up = |context| {
+            let message = Message {
+                id: "{count} new track",
+                plural: None,
+                args: Vec::new(),
+            };
+            let plural = Plural {
+                id: "{count} new tracks",
+                count: 2,
+                context,
+            };
+            plural_template_with(
+                &message,
+                &plural,
+                |_, _, _| "no context".to_owned(),
+                |context, _, _, _| context.to_owned(),
+            )
+        };
+
+        assert_eq!(looked_up(Some("device sync")), "device sync");
+        assert_eq!(looked_up(None), "no context");
     }
 
     #[test]

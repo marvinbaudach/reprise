@@ -428,8 +428,10 @@ pub fn podcast_filtered_count_markup(visible: usize, total: usize) -> String {
 /// `POD-15`: the YouTube page subscribes to channels of videos, and its
 /// search chip says "in video titles" — so its count says videos too.
 pub fn youtube_filtered_count_markup(visible: usize, total: usize) -> String {
-    formatted(
-        N_!("{visible} of {total} videos"),
+    plural(
+        "{visible} of {total} video",
+        "{visible} of {total} videos",
+        total,
         &[
             ("visible", &format!("<b>{visible}</b>")),
             ("total", &total.to_string()),
@@ -438,8 +440,10 @@ pub fn youtube_filtered_count_markup(visible: usize, total: usize) -> String {
 }
 
 fn filtered_episode_count(visible: &str, total: usize) -> String {
-    formatted(
-        N_!("{visible} of {total} episodes"),
+    plural(
+        "{visible} of {total} episode",
+        "{visible} of {total} episodes",
+        total,
         &[("visible", visible), ("total", &total.to_string())],
     )
 }
@@ -656,6 +660,8 @@ mod tests {
     #[test]
     fn show_all_episodes_uses_the_full_group_count() {
         assert_eq!(podcast_show_all_episodes(15), "Show all 15 episodes");
+        assert_eq!(youtube_filtered_count_markup(0, 1), "<b>0</b> of 1 video");
+        assert_eq!(youtube_filtered_count_markup(1, 2), "<b>1</b> of 2 videos");
     }
 
     #[test]

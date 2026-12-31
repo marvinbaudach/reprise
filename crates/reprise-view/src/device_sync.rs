@@ -20,6 +20,15 @@ const fn plural(singular: &'static str, plural: &'static str) -> (&'static str, 
     (singular, plural)
 }
 
+/// A [`plural`] pair under its own msgctxt: context, singular, plural.
+const fn context_plural(
+    context: &'static str,
+    singular: &'static str,
+    plural: &'static str,
+) -> (&'static str, &'static str, &'static str) {
+    (context, singular, plural)
+}
+
 const PROFILE_OPUS: &str = N_!("Opus · 160 kbit/s (Recommended)");
 const PROFILE_MP3: &str = N_!("MP3 · 256 kbit/s (Compatibility)");
 const PROFILE_ORIGINAL: &str = N_!("Original files (no conversion)");
@@ -35,10 +44,14 @@ const LAST_VERIFIED_PLAYLIST_SYNC: &str = N_!("{size} · Last synced {timestamp}
 const NEVER_SYNCHRONIZED: &str = N_!("Never synchronized");
 const LAST_SYNCED: &str = N_!("Last synced {timestamp}");
 const SIZE_ON_DEVICE: &str = N_!("{size} on device when last verified");
-const NEW: &str = N_!("{count} new");
-const UPDATED: &str = N_!("{count} updated");
-const REMOVED: &str = N_!("{count} removed");
-const UNAVAILABLE_KEPT: &str = N_!("{count} unavailable kept");
+// The counts below describe tracks. News and podcasts count other things as
+// "{count} new", and several of these read alike in English for every count.
+const NEW: (&str, &str, &str) = context_plural("device sync", "{count} new", "{count} new");
+const UPDATED: (&str, &str) = plural("{count} updated", "{count} updated");
+// Both forms read alike in English; the catalog shares this entry with the issue lists.
+const REMOVED: (&str, &str) = plural("{count} removed", "{count} removed");
+const UNAVAILABLE_KEPT: (&str, &str) =
+    plural("{count} unavailable kept", "{count} unavailable kept");
 const PLAYLISTS_WRITTEN: (&str, &str) =
     plural("{count} playlist written", "{count} playlists written");
 const PLAYLISTS_REMOVED: (&str, &str) =
@@ -218,10 +231,14 @@ pub fn first_sync_foreign_music_notice(
 
 pub fn change_summary(changes: &SyncChangeSummary) -> Vec<Message> {
     vec![
-        count_message(NEW, changes.additions),
-        count_message(UPDATED, changes.replacements),
-        count_message(REMOVED, changes.removals),
-        count_message(UNAVAILABLE_KEPT, changes.retained_unavailable),
+        counted_in(changes.additions, NEW.0, NEW.1, NEW.2),
+        counted(changes.replacements, UPDATED.0, UPDATED.1),
+        counted(changes.removals, REMOVED.0, REMOVED.1),
+        counted(
+            changes.retained_unavailable,
+            UNAVAILABLE_KEPT.0,
+            UNAVAILABLE_KEPT.1,
+        ),
         counted(
             changes.playlist_writes,
             PLAYLISTS_WRITTEN.0,
@@ -321,6 +338,25 @@ pub fn counted(count: usize, singular: &'static str, plural: &'static str) -> Me
         plural: Some(Plural {
             id: plural,
             count: u64::try_from(count).unwrap_or(u64::MAX),
+            context: None,
+        }),
+        args: vec![("count", count.to_string())],
+    }
+}
+
+/// [`counted`] for forms that carry a msgctxt.
+fn counted_in(
+    count: usize,
+    context: &'static str,
+    singular: &'static str,
+    plural: &'static str,
+) -> Message {
+    Message {
+        id: singular,
+        plural: Some(Plural {
+            id: plural,
+            count: u64::try_from(count).unwrap_or(u64::MAX),
+            context: Some(context),
         }),
         args: vec![("count", count.to_string())],
     }
@@ -405,10 +441,6 @@ fn message_with_args(id: &'static str, args: Vec<(&'static str, String)>) -> Mes
     }
 }
 
-fn count_message(id: &'static str, count: usize) -> Message {
-    message_with_args(id, vec![("count", count.to_string())])
-}
-
 fn format_bytes(bytes: u64) -> String {
     const KIB: f64 = 1_024.0;
     const MIB: f64 = KIB * 1_024.0;
@@ -451,6 +483,39 @@ mod tests {
     #[test]
     fn first_sync_notice_is_hidden_without_foreign_music() {
         assert_eq!(first_sync_foreign_music_notice(0, 0), None);
+    }
+
+    #[test]
+    fn change_summary_counts_tracks_through_plural_forms() {
+        for count in [1, 2] {
+            let summary = change_summary(&SyncChangeSummary {
+                additions: count,
+                replacements: count,
+                retained_unavailable: count,
+                ..SyncChangeSummary::default()
+            });
+            let forms = |id: &str| {
+                summary
+                    .iter()
+                    .find(|message| message.id == id)
+                    .and_then(|message| message.plural.clone())
+                    .map(|plural| (plural.id, plural.count, plural.context))
+            };
+            let count = count as u64;
+
+            assert_eq!(
+                forms("{count} new"),
+                Some(("{count} new", count, Some("device sync")))
+            );
+            assert_eq!(
+                forms("{count} updated"),
+                Some(("{count} updated", count, None))
+            );
+            assert_eq!(
+                forms("{count} unavailable kept"),
+                Some(("{count} unavailable kept", count, None))
+            );
+        }
     }
 
     #[test]

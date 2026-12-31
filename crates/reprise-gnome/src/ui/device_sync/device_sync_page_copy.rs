@@ -24,11 +24,7 @@ fn borrowed<'a>(args: &'a [(&'static str, String)]) -> Vec<(&'static str, &'a st
 
 fn render(message: &Message) -> String {
     let template = match &message.plural {
-        Some(plural) => crate::i18n::ngettext(
-            message.id,
-            plural.id,
-            u32::try_from(plural.count).unwrap_or(u32::MAX),
-        ),
+        Some(plural) => crate::i18n::plural_template(message, plural),
         None => crate::i18n::gettext(message.id),
     };
     crate::i18n::format_message(&template, &borrowed(&message.args))
@@ -119,9 +115,9 @@ pub(super) fn verification_summary(device: &DeviceView) -> String {
 pub(super) fn blocker_summary(blockers: &[MirrorBlocker]) -> Option<String> {
     match projection::blocker_summary(blockers)? {
         projection::BlockerCopy::Standalone(message) => Some(render(&message)),
-        projection::BlockerCopy::Reasons(reasons) => {
-            Some(format!("Cannot synchronize: {}.", render_joined(&reasons)))
-        }
+        projection::BlockerCopy::Reasons(reasons) => Some(
+            super::device_sync_strings::cannot_synchronize(&render_joined(&reasons)),
+        ),
     }
 }
 
@@ -166,6 +162,7 @@ mod projection_tests {
                 plural: Some(Plural {
                     id: "{count} entries",
                     count: 2,
+                    context: None,
                 }),
                 args: vec![("count", "2".into())],
             }

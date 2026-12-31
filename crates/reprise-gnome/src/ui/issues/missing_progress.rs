@@ -292,7 +292,7 @@ mod tests {
 
         assert_eq!(state.title, "Searching for missing tracks");
         assert_eq!(state.percent, "44%");
-        assert_eq!(state.detail, "4 of 9 files checked · 3 tracks to relink");
+        assert_eq!(state.detail, "Files checked: 4 of 9 · Tracks to relink: 3");
         assert!((state.fraction - (4.0 / 9.0)).abs() < f64::EPSILON);
         assert!(state.spinner);
         assert_eq!(state.progress_height_px, 4);

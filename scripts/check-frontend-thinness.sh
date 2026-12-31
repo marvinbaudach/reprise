@@ -71,7 +71,8 @@ shared_view=crates/reprise-view/src
 # The smart playlist editor's form — value parsing and formatting per field
 # kind, rule and draft validation (#1576) — lives in
 # `reprise-view::smart_playlist`: +173 lines.
-view_floor=2846
+# Context-carrying plural forms for the device-sync counts: +36 lines.
+view_floor=2882
 
 echo "== Frontend thinness =="
 

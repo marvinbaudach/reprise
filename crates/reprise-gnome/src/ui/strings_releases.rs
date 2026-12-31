@@ -56,19 +56,28 @@ pub fn release_count_line_markup(shown: usize, total: usize) -> String {
 }
 
 fn gap_count_line(shown: &str, total: usize) -> String {
-    formatted(
-        N_!("{shown} of {total} gaps"),
+    plural(
+        "{shown} of {total} gap",
+        "{shown} of {total} gaps",
+        total,
         &[("shown", shown), ("total", &total.to_string())],
     )
 }
 
 pub fn release_total_line(total: usize) -> String {
-    formatted(N_!("{total} gaps"), &[("total", &total.to_string())])
+    plural(
+        "{total} gap",
+        "{total} gaps",
+        total,
+        &[("total", &total.to_string())],
+    )
 }
 
 pub fn show_all_releases(total: usize) -> String {
-    formatted(
-        N_!("Show all {total} gaps"),
+    plural(
+        "Show {total} gap",
+        "Show all {total} gaps",
+        total,
         &[("total", &total.to_string())],
     )
 }
@@ -86,43 +95,44 @@ pub fn releases_cached_failure_description(time: &str) -> String {
 
 /// CTX-6: only the entry that removes rows from view carries the count.
 pub fn hide_releases_label(count: usize) -> String {
-    count_label(count, RELEASES_HIDE, N_!("Hide {count} releases"))
+    if count <= 1 {
+        return text(RELEASES_HIDE);
+    }
+    plural(
+        "Hide {count} releases",
+        "Hide {count} releases",
+        count,
+        &[("count", &count.to_string())],
+    )
 }
 
 pub fn show_releases_again_label(count: usize) -> String {
-    count_label(
+    if count <= 1 {
+        return text(RELEASES_SHOW_AGAIN);
+    }
+    plural(
+        "Show {count} releases again",
+        "Show {count} releases again",
         count,
-        RELEASES_SHOW_AGAIN,
-        N_!("Show {count} releases again"),
+        &[("count", &count.to_string())],
     )
 }
 
 pub fn releases_hidden_toast(count: usize) -> String {
-    count_label(
+    plural(
+        "{count} release hidden",
+        "{count} releases hidden",
         count,
-        N_!("1 release hidden"),
-        N_!("{count} releases hidden"),
+        &[("count", &count.to_string())],
     )
 }
 
 pub fn releases_restored_toast(count: usize) -> String {
-    count_label(
-        count,
-        N_!("1 release restored"),
-        N_!("{count} releases restored"),
-    )
-}
-
-fn count_label(count: usize, singular: &str, plural_message: &str) -> String {
-    if count <= 1 {
-        return text(singular);
-    }
-    let count_text = count.to_string();
     plural(
-        singular,
-        plural_message,
+        "{count} release restored",
+        "{count} releases restored",
         count,
-        &[("count", count_text.as_str())],
+        &[("count", &count.to_string())],
     )
 }
 
@@ -133,10 +143,14 @@ mod tests {
     #[test]
     fn release_count_line_formats_shown_and_total() {
         assert_eq!(release_count_line(8, 19), "8 of 19 gaps");
+        assert_eq!(release_count_line(0, 1), "0 of 1 gap");
+        assert_eq!(release_count_line(1, 2), "1 of 2 gaps");
+        assert_eq!(release_total_line(1), "1 gap");
     }
 
     #[test]
     fn show_all_releases_formats_count() {
+        assert_eq!(show_all_releases(1), "Show 1 gap");
         assert_eq!(show_all_releases(19), "Show all 19 gaps");
     }
 

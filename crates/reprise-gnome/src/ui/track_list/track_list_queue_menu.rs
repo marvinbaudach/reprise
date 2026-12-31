@@ -3,6 +3,7 @@ use std::rc::Rc;
 use gtk4::gio;
 use gtk4::gio::prelude::*;
 
+use crate::ui::strings::plural;
 use crate::ui::track_list::{show_toast, Shared};
 use crate::ui::track_list_context_menu::current_selection_positions;
 use crate::ui::{strings, track_actions};
@@ -10,15 +11,7 @@ use reprise_core::view_source::ViewSource;
 
 use super::track_list_callbacks::OnQueueSelected;
 
-macro_rules! N_ {
-    ($message:literal) => {
-        $message
-    };
-}
-
 pub(in crate::ui) const ACTION_REMOVE_FROM_QUEUE: &str = "remove-from-queue";
-const REMOVED_ONE: &str = N_!("Removed one track from Queue");
-const REMOVED_MANY: &str = N_!("Removed {count} tracks from Queue");
 
 pub(in crate::ui) fn add_remove_action(group: &gio::SimpleActionGroup, shared: &Rc<Shared>) {
     let action = gio::SimpleAction::new(ACTION_REMOVE_FROM_QUEUE, None);
@@ -148,15 +141,17 @@ pub(in crate::ui) fn remove_selected(shared: &Rc<Shared>) {
     if removed == 0 {
         return;
     }
-    let message = if removed == 1 {
-        crate::i18n::gettext(REMOVED_ONE)
-    } else {
-        crate::i18n::format_message(
-            &crate::i18n::gettext(REMOVED_MANY),
-            &[("count", &removed.to_string())],
-        )
-    };
+    let message = removed_message(removed);
     show_toast(shared, &message);
+}
+
+fn removed_message(removed: usize) -> String {
+    plural(
+        "Removed one track from Queue",
+        "Removed {count} tracks from Queue",
+        removed,
+        &[("count", &removed.to_string())],
+    )
 }
 
 #[cfg(test)]
@@ -164,8 +159,14 @@ mod tests {
     use std::cell::RefCell;
     use std::rc::Rc;
 
-    use super::dispatch_queue_action;
+    use super::{dispatch_queue_action, removed_message};
     use crate::ui::track_list::track_list_callbacks::OnQueueSelected;
+
+    #[test]
+    fn removal_toast_picks_the_form_for_its_count() {
+        assert_eq!(removed_message(1), "Removed one track from Queue");
+        assert_eq!(removed_message(2), "Removed 2 tracks from Queue");
+    }
 
     #[test]
     fn que_12_queue_actions_skip_episode_only_and_count_only_mixed_tracks() {

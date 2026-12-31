@@ -2,7 +2,7 @@
 
 use reprise_view::strings::scan as messages;
 
-use super::formatted;
+use super::{formatted, plural};
 
 // `RETRY` is the only msgid the frontend still names directly — it labels a
 // button rather than arriving through a `Message`. The other six were either
@@ -15,6 +15,26 @@ pub const SCAN_CHIP_SCANNING: &str = N_!("Scanning");
 pub const LIBRARY_UP_TO_DATE: &str = N_!("Library up to date");
 pub const SCAN_CHIP_WARNING: &str = N_!("Library unavailable");
 pub const SCAN_CHIP_CANCEL: &str = N_!("Cancel library scan");
+
+pub fn scan_complete_toast(new_tracks: u32, failed: u32) -> String {
+    let count = usize::try_from(new_tracks).unwrap_or(usize::MAX);
+    let new_tracks = new_tracks.to_string();
+    if failed > 0 {
+        plural(
+            "Scan complete · {count} new, {failed} failed",
+            "Scan complete · {count} new, {failed} failed",
+            count,
+            &[("count", &new_tracks), ("failed", &failed.to_string())],
+        )
+    } else {
+        plural(
+            "Scan complete · {count} new track",
+            "Scan complete · {count} new tracks",
+            count,
+            &[("count", &new_tracks)],
+        )
+    }
+}
 
 pub fn scan_chip_scanning(percent: u32) -> String {
     let percent = percent.to_string();
@@ -46,14 +66,7 @@ fn borrowed<'a>(args: &'a [(&'static str, String)]) -> Vec<(&'static str, &'a st
 
 pub(super) fn render(message: &reprise_view::strings::Message) -> String {
     let template = match &message.plural {
-        // `ngettext` takes the count as a `u32`; saturating is the same
-        // narrowing the pre-move `strings::plural` did, and no scan count
-        // comes anywhere near the boundary.
-        Some(plural) => crate::i18n::ngettext(
-            message.id,
-            plural.id,
-            u32::try_from(plural.count).unwrap_or(u32::MAX),
-        ),
+        Some(plural) => crate::i18n::plural_template(message, plural),
         None => crate::i18n::gettext(message.id),
     };
     crate::i18n::format_message(&template, &borrowed(&message.args))
@@ -134,5 +147,17 @@ mod tests {
             "Library scan status: Scanning · 39%"
         );
         assert_eq!(super::super::text(SCAN_CHIP_CANCEL), "Cancel library scan");
+    }
+
+    #[test]
+    fn scan_complete_toast_without_failures() {
+        assert_eq!(scan_complete_toast(1, 0), "Scan complete · 1 new track");
+        assert_eq!(scan_complete_toast(2, 0), "Scan complete · 2 new tracks");
+    }
+
+    #[test]
+    fn scan_complete_toast_with_failures() {
+        assert_eq!(scan_complete_toast(1, 3), "Scan complete · 1 new, 3 failed");
+        assert_eq!(scan_complete_toast(2, 3), "Scan complete · 2 new, 3 failed");
     }
 }

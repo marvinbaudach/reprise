@@ -24,8 +24,8 @@ pub fn update_release_body(artist: &str, release_type: &str) -> String {
 
 pub fn update_releases_title(count: usize) -> String {
     plural(
-        N_!("{count} release is out"),
-        N_!("{count} releases are out"),
+        "{count} release is out",
+        "{count} releases are out",
         count,
         &[("count", &count.to_string())],
     )
@@ -33,8 +33,8 @@ pub fn update_releases_title(count: usize) -> String {
 
 pub fn update_concerts_title(count: usize) -> String {
     plural(
-        N_!("{count} new concert"),
-        N_!("{count} new concerts"),
+        "{count} new concert",
+        "{count} new concerts",
         count,
         &[("count", &count.to_string())],
     )

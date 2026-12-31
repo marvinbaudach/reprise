@@ -31,9 +31,6 @@ const NEW_IN_LAST_DAYS: &str = N_!("New in the last {count} days");
 const NEAR_ZERO_SAME_PERIOD: &str = N_!("Less than one minute in the same period {year}");
 const NEAR_ZERO_YEAR: &str = N_!("Less than one minute in {year}");
 const NEAR_ZERO_PREVIOUS_DAYS: &str = N_!("Less than one minute in the previous {count} days");
-const SPELLINGS_MERGED_ONE: &str = N_!("1 spelling merged \u{2014} unify it in the tag editor?");
-const SPELLINGS_MERGED: &str =
-    N_!("{count} spellings merged \u{2014} unify them in the tag editor?");
 const STATS_SORT_BY_PLAYS: &str = N_!("by plays");
 const STATS_SORT_BY_TIME: &str = N_!("by time");
 const STATS_SORT_TOP_ARTISTS: &str = N_!("Sort top artists");
@@ -257,8 +254,8 @@ pub fn same_period_year(year: i32) -> String {
 
 pub fn spellings_merged_hint(count: usize) -> String {
     plural(
-        SPELLINGS_MERGED_ONE,
-        SPELLINGS_MERGED,
+        "{count} spelling merged \u{2014} unify it in the tag editor?",
+        "{count} spellings merged \u{2014} unify them in the tag editor?",
         count,
         &[("count", &count.to_string())],
     )

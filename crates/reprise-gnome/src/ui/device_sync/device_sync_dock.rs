@@ -210,7 +210,7 @@ impl DeviceSyncDock {
                 self.title
                     .set_label(&device_sync_strings::syncing_files(copied, total));
                 self.detail.set_label(&device_sync_strings::sync_activity(
-                    device_sync_strings::step_glyph(&step),
+                    &device_sync_strings::step_glyph(&step),
                     current_track.as_deref().unwrap_or(""),
                 ));
                 self.metrics

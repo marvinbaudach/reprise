@@ -1,6 +1,6 @@
 //! Translatable copy and compact formatting for Android synchronization.
 
-use reprise_core::device_sync::SyncStep;
+use reprise_core::device_sync::{RememberedAge, SyncStep};
 
 macro_rules! N_ {
     ($message:literal) => {
@@ -109,8 +109,6 @@ pub const EVERYTHING: &str = N_!("Everything");
 pub const SMART_PLAYLIST: &str = N_!("Smart playlist");
 pub const KEEP_SMART_PLAYLISTS_UPDATED: &str = N_!("Keep smart playlists up to date on each sync");
 pub const UNAVAILABLE_PLAYLIST: &str = N_!("Unavailable playlist");
-pub const PICKER_FOOTER: &str = N_!("{selected} selected · {content} · {size}");
-pub const TRACKS: &str = N_!("{count} tracks");
 
 pub fn playlist_selection_locked_reason() -> String {
     text(PLAYLIST_SELECTION_LOCKED)
@@ -141,11 +139,14 @@ pub fn free_space(bytes: Option<u64>) -> String {
 }
 
 pub fn track_progress(completed: usize, total: usize) -> String {
-    let completed = completed.to_string();
-    let total = total.to_string();
-    formatted(
-        N_!("{completed} of {total} tracks"),
-        &[("completed", &completed), ("total", &total)],
+    plural(
+        "{completed} of {total} track",
+        "{completed} of {total} tracks",
+        total,
+        &[
+            ("completed", &completed.to_string()),
+            ("total", &total.to_string()),
+        ],
     )
 }
 
@@ -174,15 +175,15 @@ pub fn sync_activity(step: &str, current_track: &str) -> String {
     format!("{step} {current_track}")
 }
 
-pub(in crate::ui) fn step_glyph(step: &SyncStep) -> &'static str {
+pub(in crate::ui) fn step_glyph(step: &SyncStep) -> String {
     match step {
-        SyncStep::Transcoding => "⟳ transcoding ·",
-        SyncStep::Copying => "↑",
-        SyncStep::WritingAnalysis => "↑ analysis ·",
-        SyncStep::WritingLyrics => "↑ lyrics ·",
-        SyncStep::Removing => "− removing ·",
-        SyncStep::WritingPlaylists => "≡",
-        SyncStep::WritingTrackMetadata => "≡ metadata ·",
+        SyncStep::Transcoding => text(N_!("⟳ transcoding ·")),
+        SyncStep::Copying => "↑".to_string(),
+        SyncStep::WritingAnalysis => text(N_!("↑ analysis ·")),
+        SyncStep::WritingLyrics => text(N_!("↑ lyrics ·")),
+        SyncStep::Removing => text(N_!("− removing ·")),
+        SyncStep::WritingPlaylists => "≡".to_string(),
+        SyncStep::WritingTrackMetadata => text(N_!("≡ metadata ·")),
     }
 }
 
@@ -219,7 +220,36 @@ pub fn file_size(bytes: u64) -> String {
 }
 
 pub fn picker_content(count: usize) -> String {
-    formatted(TRACKS, &[("count", &count.to_string())])
+    plural(
+        "{count} track",
+        "{count} tracks",
+        count,
+        &[("count", &count.to_string())],
+    )
+}
+
+/// English reads the same for every count; other languages inflect "selected".
+pub fn picker_footer(selected: usize, tracks: usize, size_bytes: u64) -> String {
+    picker_footer_with(plural, selected, tracks, size_bytes)
+}
+
+/// The `plural` seam lets a test see which count selects the form.
+fn picker_footer_with(
+    plural: impl Fn(&str, &str, usize, &[(&str, &str)]) -> String,
+    selected: usize,
+    tracks: usize,
+    size_bytes: u64,
+) -> String {
+    plural(
+        "{selected} selected · {content} · {size}",
+        "{selected} selected · {content} · {size}",
+        selected,
+        &[
+            ("selected", &selected.to_string()),
+            ("content", &picker_content(tracks)),
+            ("size", &file_size(size_bytes)),
+        ],
+    )
 }
 
 pub const NOT_CONNECTED: &str = N_!("Not connected");
@@ -227,9 +257,6 @@ pub const FINISHING_SYNC: &str = N_!("Finishing synchronization…");
 pub const CHECKING_CHANGES: &str = N_!("Checking what changed…");
 pub const CARD_CHECKING_CHANGES: &str = N_!("Checking changes…");
 const READY_TO_SYNC: &str = N_!("Ready to sync · {summary}");
-/// The full-width device-page dock can name the unit; the sidebar translation
-/// above deliberately uses the shorter slash form to survive its tighter row.
-const SYNCING_FILES: &str = N_!("Syncing · {copied} of {total} files");
 const MINUTES_LEFT: &str = N_!("{minutes} min left");
 const SECONDS_LEFT: &str = N_!("{seconds} s left");
 const AUTO_SYNC_ON: &str = N_!("Automatic sync is on");
@@ -240,9 +267,14 @@ pub fn ready_to_sync(summary: &str) -> String {
     formatted(READY_TO_SYNC, &[("summary", summary)])
 }
 
+/// The full-width device-page dock can name the unit; the sidebar translation
+/// of [`SYNCING_FILE_COUNT`] deliberately uses the shorter slash form to survive
+/// its tighter row.
 pub fn syncing_files(copied: usize, total: usize) -> String {
-    formatted(
-        SYNCING_FILES,
+    plural(
+        "Syncing · {copied} of {total} file",
+        "Syncing · {copied} of {total} files",
+        total,
         &[
             ("copied", &copied.to_string()),
             ("total", &total.to_string()),
@@ -282,7 +314,7 @@ pub fn inspection_failed(error: &str) -> String {
 }
 
 pub fn music_track_count(count: usize) -> String {
-    formatted(N_!("{count} tracks"), &[("count", &count.to_string())])
+    picker_content(count)
 }
 
 /// `MTP-22`'s exact vocabulary for the music target's `MusicReading` — used by
@@ -312,19 +344,22 @@ fn plan_balance_parts(
 ) -> String {
     let mut parts = Vec::new();
     if files_to_copy > 0 {
-        let count = counted_files(files_to_copy);
-        parts.push(formatted(N_!("{count} to copy"), &[("count", &count)]));
+        parts.push(plural(
+            "{count} file to copy",
+            "{count} files to copy",
+            files_to_copy,
+            &[("count", &files_to_copy.to_string())],
+        ));
         parts.push(file_size(bytes_to_copy));
     }
     if files_to_remove > 0 {
-        parts.push(formatted(
-            N_!("{count} to remove"),
-            &[("count", &files_to_remove.to_string())],
-        ));
+        parts.push(to_remove(files_to_remove));
     }
     if playlists_rewritten > 0 {
-        parts.push(formatted(
-            N_!("{count} playlists to update"),
+        parts.push(plural(
+            "{count} playlist to update",
+            "{count} playlists to update",
+            playlists_rewritten,
             &[("count", &playlists_rewritten.to_string())],
         ));
     }
@@ -356,34 +391,37 @@ fn detailed_balance_parts(
 ) -> String {
     let mut parts = Vec::new();
     if files_to_copy > 0 {
-        parts.push(format!(
-            "To copy {} · {}",
-            counted_files(files_to_copy),
-            file_size(bytes_to_copy)
+        parts.push(plural(
+            "To copy {count} file · {size}",
+            "To copy {count} files · {size}",
+            files_to_copy,
+            &[
+                ("count", &files_to_copy.to_string()),
+                ("size", &file_size(bytes_to_copy)),
+            ],
         ));
     }
     if files_to_remove > 0 {
-        parts.push(format!(
-            "To remove {} · {}",
-            counted_files(files_to_remove),
-            file_size(bytes_freed)
+        parts.push(plural(
+            "To remove {count} file · {size}",
+            "To remove {count} files · {size}",
+            files_to_remove,
+            &[
+                ("count", &files_to_remove.to_string()),
+                ("size", &file_size(bytes_freed)),
+            ],
         ));
     }
     if playlists_rewritten > 0 {
-        parts.push(format!("Playlists rewritten {playlists_rewritten}"));
+        parts.push(formatted(
+            N_!("Playlists rewritten {count}"),
+            &[("count", &playlists_rewritten.to_string())],
+        ));
     }
     if parts.is_empty() {
-        return "Nothing pending".to_string();
+        return text(N_!("Nothing pending"));
     }
     parts.join(" · ")
-}
-
-fn counted_files(count: usize) -> String {
-    if count == 1 {
-        "1 file".to_string()
-    } else {
-        format!("{count} files")
-    }
 }
 
 /// Design 7c: "synced 12 min ago". Coarse buckets are deliberate — the
@@ -438,6 +476,101 @@ const NEXT_CONNECTION_PREVIEW: &str =
 const OFFLINE_REMOVAL_NOTE: &str =
     N_!("Files to remove are settled when the device is next inspected.");
 
+pub fn sync_items_failed(count: usize) -> String {
+    plural(
+        "{count} synchronization item failed",
+        "{count} synchronization items failed",
+        count,
+        &[("count", &count.to_string())],
+    )
+}
+
+// The sidebar device card (`MTP-29`, `MTP-50`).
+pub const TAP_TO_SCAN: &str = N_!("Tap to scan device contents");
+pub const UP_TO_DATE: &str = N_!("Up to date");
+pub const CARD_FINISHING: &str = N_!("Finishing…");
+pub const NEEDS_ATTENTION: &str = N_!("Needs attention");
+pub const PLAYLISTS_UPDATING: &str = N_!("Playlists updating");
+pub const FINISHING_SYNC_TOOLTIP: &str = N_!("Finishing synchronization");
+
+pub fn up_to_date_synced(time: &str) -> String {
+    formatted(N_!("Up to date · synced {time}"), &[("time", time)])
+}
+
+pub fn syncing_device(name: &str) -> String {
+    formatted(N_!("Syncing {name}"), &[("name", name)])
+}
+
+pub fn card_to_copy(count: usize) -> String {
+    plural(
+        "{count} to copy",
+        "{count} to copy",
+        count,
+        &[("count", &count.to_string())],
+    )
+}
+
+pub fn to_remove(count: usize) -> String {
+    plural(
+        "{count} to remove",
+        "{count} to remove",
+        count,
+        &[("count", &count.to_string())],
+    )
+}
+
+pub fn removal_only(count: usize, bytes_freed: u64) -> String {
+    plural(
+        "{count} to remove · frees {size}",
+        "{count} to remove · frees {size}",
+        count,
+        &[
+            ("count", &count.to_string()),
+            ("size", &file_size(bytes_freed)),
+        ],
+    )
+}
+
+pub fn remembered_status(age: RememberedAge) -> String {
+    let selector = |count: u64| {
+        (
+            usize::try_from(count).unwrap_or(usize::MAX),
+            count.to_string(),
+        )
+    };
+    match age {
+        RememberedAge::NeverVerified => text(N_!("Not connected · never verified")),
+        RememberedAge::JustNow => text(N_!("Not connected · synced just now")),
+        RememberedAge::Minutes(minutes) => {
+            let (count, shown) = selector(minutes);
+            plural(
+                "Not connected · synced {count} min ago",
+                "Not connected · synced {count} min ago",
+                count,
+                &[("count", &shown)],
+            )
+        }
+        RememberedAge::Hours(hours) => {
+            let (count, shown) = selector(hours);
+            plural(
+                "Not connected · synced {count} hour ago",
+                "Not connected · synced {count} hours ago",
+                count,
+                &[("count", &shown)],
+            )
+        }
+        RememberedAge::Days(days) => {
+            let (count, shown) = selector(days);
+            plural(
+                "Not connected · synced {count} day ago",
+                "Not connected · synced {count} days ago",
+                count,
+                &[("count", &shown)],
+            )
+        }
+    }
+}
+
 pub fn short_scan(doubtful: usize, recovered: usize) -> String {
     plural(
         "Scan was incomplete — {doubtful} file re-checked; {recovered} recovered",
@@ -448,6 +581,54 @@ pub fn short_scan(doubtful: usize, recovered: usize) -> String {
             ("recovered", &recovered.to_string()),
         ],
     )
+}
+
+pub const MTP_CONNECTED: &str = N_!("MTP connected");
+pub const DEVICE_DISCONNECTED: &str = N_!("Device disconnected");
+pub const RECONNECT_TO_CONTINUE: &str = N_!("Reconnect the device to continue synchronization.");
+pub const SYNC_CANCELLED: &str = N_!("Sync cancelled");
+const DEVICE_CONNECTED_TOAST: &str = N_!("{name} connected");
+const DEVICE_DISCONNECTED_TOAST: &str = N_!("{name} disconnected");
+const DEVICE_DISCONNECTED_MID_SYNC: &str =
+    N_!("{name} disconnected — sync incomplete ({done} of {total})");
+const SYNC_ERRORS: &str = N_!("Sync finished with errors · {error}");
+const CANNOT_SYNCHRONIZE: &str = N_!("Cannot synchronize: {reasons}.");
+
+pub fn device_connected(name: &str) -> String {
+    formatted(DEVICE_CONNECTED_TOAST, &[("name", name)])
+}
+
+/// `progress` is the copy position of a sync the unplug cut short.
+pub fn device_disconnected(name: &str, progress: Option<(u32, u32)>) -> String {
+    let Some((done, total)) = progress else {
+        return formatted(DEVICE_DISCONNECTED_TOAST, &[("name", name)]);
+    };
+    formatted(
+        DEVICE_DISCONNECTED_MID_SYNC,
+        &[
+            ("name", name),
+            ("done", &done.to_string()),
+            ("total", &total.to_string()),
+        ],
+    )
+}
+
+/// English reads the same for every count; other languages inflect "copied".
+pub fn sync_complete(copied: u32) -> String {
+    plural(
+        "Sync complete · {copied} copied",
+        "Sync complete · {copied} copied",
+        usize::try_from(copied).unwrap_or(usize::MAX),
+        &[("copied", &copied.to_string())],
+    )
+}
+
+pub fn sync_finished_with_errors(error: &str) -> String {
+    formatted(SYNC_ERRORS, &[("error", error)])
+}
+
+pub fn cannot_synchronize(reasons: &str) -> String {
+    formatted(CANNOT_SYNCHRONIZE, &[("reasons", reasons)])
 }
 
 pub fn legacy_media_notice(path: &str) -> String {

@@ -136,19 +136,14 @@ pub(super) fn leading_sentence(
     now: Timestamp,
 ) -> String {
     if !matches!(contents, DeviceContentsState::Verified) {
-        return "Tap to scan device contents".to_string();
+        return device_sync_strings::text(device_sync_strings::TAP_TO_SCAN);
     }
     if balance.has_work() {
         return balance_sentence(balance);
     }
     last_sync.map_or_else(
-        || "Up to date".to_string(),
-        |at| {
-            format!(
-                "Up to date · synced {}",
-                device_sync_strings::relative_time(now, at)
-            )
-        },
+        || device_sync_strings::text(device_sync_strings::UP_TO_DATE),
+        |at| device_sync_strings::up_to_date_synced(&device_sync_strings::relative_time(now, at)),
     )
 }
 
@@ -162,7 +157,10 @@ pub(super) fn tooltip_text(balance: &SyncBalance) -> String {
 
 #[must_use]
 pub(super) fn remembered_sentence(last_verified: Option<Timestamp>, now: Timestamp) -> String {
-    reprise_core::device_sync::remembered_device_status(last_verified, now)
+    device_sync_strings::remembered_status(reprise_core::device_sync::remembered_device_age(
+        last_verified,
+        now,
+    ))
 }
 
 /// The narrow card omits unknown storage instead of spending its leading,
@@ -190,7 +188,7 @@ pub(super) fn card_subtitle(device: &DeviceView, now: Timestamp) -> String {
             ..
         } => {
             let mut activity = device_sync_strings::sync_activity(
-                device_sync_strings::step_glyph(step),
+                &device_sync_strings::step_glyph(step),
                 current_track,
             );
             if matches!(
@@ -207,13 +205,13 @@ pub(super) fn card_subtitle(device: &DeviceView, now: Timestamp) -> String {
         }
         PlannedSyncPhase::Finishing => with_storage_prefix(
             known_free_space(device.storage.free_bytes),
-            "Finishing…".to_string(),
+            device_sync_strings::text(device_sync_strings::CARD_FINISHING),
         ),
         PlannedSyncPhase::Idle => {
             if mirror_needs_attention(device) {
                 return with_storage_prefix(
                     known_available_space(device.storage.free_bytes),
-                    "Needs attention".to_string(),
+                    device_sync_strings::text(device_sync_strings::NEEDS_ATTENTION),
                 );
             }
             let balance = reprise_core::device_sync::aggregate_balance(&[device.target_reading]);
@@ -259,16 +257,16 @@ fn balance_sentence(balance: &SyncBalance) -> String {
     match (balance.files_to_copy, balance.files_to_remove) {
         (0, 0) => waiting_or_playlists_sentence(balance),
         (copy, 0) => format!(
-            "{copy} to copy · {}",
+            "{} · {}",
+            device_sync_strings::card_to_copy(copy),
             device_sync_strings::file_size(balance.bytes_to_copy)
         ),
-        (0, remove) => format!(
-            "{remove} to remove · frees {}",
-            device_sync_strings::file_size(balance.bytes_freed)
-        ),
+        (0, remove) => device_sync_strings::removal_only(remove, balance.bytes_freed),
         (copy, remove) => format!(
-            "{copy} to copy · {} · {remove} to remove",
-            device_sync_strings::file_size(balance.bytes_to_copy)
+            "{} · {} · {}",
+            device_sync_strings::card_to_copy(copy),
+            device_sync_strings::file_size(balance.bytes_to_copy),
+            device_sync_strings::to_remove(remove)
         ),
     }
 }
@@ -277,7 +275,7 @@ fn balance_sentence(balance: &SyncBalance) -> String {
 /// manifests will be rewritten.
 fn waiting_or_playlists_sentence(balance: &SyncBalance) -> String {
     let _ = balance;
-    "Playlists updating".to_string()
+    device_sync_strings::text(device_sync_strings::PLAYLISTS_UPDATING)
 }
 
 #[cfg(test)]
