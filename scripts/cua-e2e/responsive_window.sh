@@ -77,8 +77,9 @@ assert_snapshot_content_stays_inside_window() {
   fi
 }
 
-assert_full_player_controls_are_reachable() {
-  local snapshot_path=$1 atspi_dump
+# Reads only the saved snapshot, so it is cheap enough to run at any time.
+assert_player_controls_are_exposed() {
+  local snapshot_path=$1 label
 
   for label in "Reveal playing album" "Playback position" "Volume"; do
     assert_snapshot_contains "$snapshot_path" "$label"
@@ -88,6 +89,12 @@ assert_full_player_controls_are_reachable() {
     echo "snapshot exposes neither Play nor Pause: $snapshot_path" >&2
     return 1
   fi
+}
+
+assert_full_player_controls_are_reachable() {
+  local snapshot_path=$1 atspi_dump
+
+  assert_player_controls_are_exposed "$snapshot_path"
   # The elapsed/remaining readouts are static text. cua-driver's walk reports
   # only interactive and structural roles — measured on 0.21.0, `label` never
   # appears in any snapshot and `get_window_state` has no switch to include it
@@ -179,7 +186,7 @@ run_responsive_window_scenario() {
     -f lavfi -i sine=frequency=440:duration=120 \
     -c:a flac "$fixture_dir/$long_title.flac"
   export REPRISE_SMOKE_FIRST_RUN=skip
-  start_scenario_app responsive-window "$fixture_dir" "" 90
+  start_scenario_app responsive-window "$fixture_dir" "" "$CUA_E2E_KEYBOARD_QUIT_DELAY_SECS"
   wait_for_label "$APP_PID" "$WINDOW_ID" "Title" responsive-ready >/dev/null
   cua_double_click_label \
     "$APP_PID" "$WINDOW_ID" "$long_title" responsive-play-long-title
@@ -191,10 +198,11 @@ run_responsive_window_scenario() {
   short_path="$CUA_E2E_OUT_DIR/responsive-short-after-resize.json"
   assert_snapshot_fits_requested_size "$short_path" 1600 550 "short window"
   assert_snapshot_content_stays_inside_window "$short_path" "short window"
+  assert_player_controls_are_exposed "$short_path"
   assert_snapshot_contains "$short_path" "Use Compact Mode"
 
-  # The short window's player controls are checked once the library is back at
-  # the same size: that check is too slow to come before this click.
+  # The time labels are checked once the library is back at the same size: that
+  # live probe is too slow to come before this click.
   click_toast_button_in_snapshot "$short_path" "Use Compact Mode" responsive-use-compact
   # Each mode is a window of its own, so follow the switch in both directions.
   WINDOW_ID=$(cua_wait_for_replacement_window "$APP_PID" "$WINDOW_ID")
@@ -248,6 +256,7 @@ run_responsive_window_scenario() {
   narrow_path="$CUA_E2E_OUT_DIR/responsive-narrow-after-resize.json"
   assert_snapshot_fits_requested_size "$narrow_path" 720 760 "narrow window"
   assert_snapshot_content_stays_inside_window "$narrow_path" "narrow window"
+  assert_player_controls_are_exposed "$narrow_path"
   assert_snapshot_contains "$narrow_path" "Title"
   assert_snapshot_contains "$narrow_path" "Artist"
   assert_snapshot_absent "$narrow_path" "Album"
@@ -260,7 +269,7 @@ run_responsive_window_scenario() {
   # toast action nor the seek bar underneath (remaining time moved 1:51 -> 1:50,
   # i.e. plain playback). The element route was refused for an unrelated reason
   # back then (`snapshot_id_required`), so take it now that it is addressed.
-  # The slow player check follows the click, as above.
+  # The live time-label probe follows the click, as above.
   click_toast_button_in_snapshot "$narrow_path" "Show columns" responsive-show-columns
   reopened_path=$(wait_for_label \
     "$APP_PID" "$WINDOW_ID" "Album" responsive-columns-reopened)
@@ -268,7 +277,7 @@ run_responsive_window_scenario() {
   assert_snapshot_contains "$reopened_path" "Artist"
   assert_snapshot_fits_requested_size "$reopened_path" 720 760 "narrow window"
   assert_full_player_controls_are_reachable "$reopened_path"
-  # The toast closes itself when its button is clicked.
+  # The toast has to be gone before the next resize, by its button or by expiry.
   cua_wait_for_label_absent \
     "$APP_PID" "$WINDOW_ID" "Show columns" responsive-columns-toast-dismissed >/dev/null
 
