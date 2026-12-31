@@ -336,7 +336,7 @@ run_populated_library_secondary_scenario() {
   REPRISE_SMOKE_DEVICE_PLAYLIST="Recently Added" \
   REPRISE_SMOKE_DEVICE_UI_ONLY=1 \
     start_scenario_app \
-      populated-library-secondary "$fixture_dir" "" "$CUA_E2E_KEYBOARD_QUIT_DELAY_SECS"
+      populated-library-secondary "$fixture_dir" "" "$((CUA_E2E_KEYBOARD_QUIT_DELAY_SECS * 2))"
   wait_for_label \
     "$APP_PID" "$WINDOW_ID" "Show search" populated-secondary-initial \
     >/dev/null

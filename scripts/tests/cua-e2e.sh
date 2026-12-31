@@ -78,6 +78,7 @@ for pattern in \
   'run_responsive_window_scenario' \
   '720 760 responsive-narrow' \
   '1600 550 responsive-short' \
+  '440 86 "compact window"' \
   '720 550 responsive-combined' \
   'assert_full_player_controls_are_reachable' \
   'assert_only_track_table_overflows' \
@@ -607,6 +608,29 @@ fi
 for token in s1:2 s1:3; do
   if element_needs_pointer "$tmp_root/pointer-targets.json" "$token"; then
     echo "element $token must keep the background route first" >&2
+    exit 1
+  fi
+done
+
+# The first and only click on such a row is a foreground one; a button starts in
+# the background. The subshell keeps the stand-ins away from the other tests.
+for target in "Row:foreground" "Button:none"; do
+  : >"$tmp_root/click-payloads.jsonl"
+  (
+    jq -n '{structuredContent: {elements: [
+      {element_token: "s1:1", role: "row", label: "Row", actions: ["listitem.scroll-to"]},
+      {element_token: "s1:2", role: "button", label: "Button", actions: ["click"]}]}}' \
+      >"$tmp_root/click-targets.json"
+    cua_snapshot() { printf '%s\n' "$tmp_root/click-targets.json"; }
+    cua_driver() {
+      jq -c . <<<"$2" >>"$tmp_root/click-payloads.jsonl"
+      printf '{"effect":"confirmed"}\n'
+    }
+    cua_click_label 42 7 "${target%%:*}" "delivery-wiring"
+  )
+  delivery=$(jq -r '.delivery_mode // "none"' "$tmp_root/click-payloads.jsonl")
+  if [[ $delivery != "${target#*:}" ]]; then
+    echo "click on ${target%%:*} used the wrong delivery: $delivery" >&2
     exit 1
   fi
 done

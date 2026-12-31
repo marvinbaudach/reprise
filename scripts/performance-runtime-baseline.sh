@@ -260,7 +260,7 @@ run_scroll_scenario() {
     cua-driver scroll "$action_payload" >"$action_path"
     if jq -e '
       .effect == "suspected_noop"
-      or ((.escalation.recommended? // null) != null)
+      or (.escalation? != null)
     ' "$action_path" >/dev/null; then
       echo "CUA scroll did not land cleanly: $action_path" >&2
       return 1

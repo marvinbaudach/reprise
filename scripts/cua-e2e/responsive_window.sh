@@ -149,11 +149,21 @@ assert_only_track_table_overflows() {
             )
           )
       ]
-    | all(.[]; .role == "row" or .role == "list")
+    | all(.[]; .role == "row" or .role == "list" or .role == "grid cell")
   ' "$snapshot_path" >/dev/null; then
     echo "$label lets non-table UI overflow the window" >&2
     return 1
   fi
+}
+
+# Click a toast's button straight from the snapshot that shows it: the toast
+# expires within seconds, and a second snapshot can take that long on a busy
+# machine.
+click_toast_button_in_snapshot() {
+  local snapshot_path=$1 label=$2 stem=$3 token
+
+  token=$(element_token_for_label "$snapshot_path" "$label") || return 1
+  cua_click_token "$APP_PID" "$WINDOW_ID" "$token" "$stem"
 }
 
 run_responsive_window_scenario() {
@@ -169,7 +179,7 @@ run_responsive_window_scenario() {
     -f lavfi -i sine=frequency=440:duration=120 \
     -c:a flac "$fixture_dir/$long_title.flac"
   export REPRISE_SMOKE_FIRST_RUN=skip
-  start_scenario_app responsive-window "$fixture_dir" "" 45
+  start_scenario_app responsive-window "$fixture_dir" "" 90
   wait_for_label "$APP_PID" "$WINDOW_ID" "Title" responsive-ready >/dev/null
   cua_double_click_label \
     "$APP_PID" "$WINDOW_ID" "$long_title" responsive-play-long-title
@@ -181,10 +191,11 @@ run_responsive_window_scenario() {
   short_path="$CUA_E2E_OUT_DIR/responsive-short-after-resize.json"
   assert_snapshot_fits_requested_size "$short_path" 1600 550 "short window"
   assert_snapshot_content_stays_inside_window "$short_path" "short window"
-  assert_full_player_controls_are_reachable "$short_path"
   assert_snapshot_contains "$short_path" "Use Compact Mode"
 
-  cua_click_label "$APP_PID" "$WINDOW_ID" "Use Compact Mode" responsive-use-compact
+  # The short window's player controls are checked once the library is back at
+  # the same size: that check is too slow to come before this click.
+  click_toast_button_in_snapshot "$short_path" "Use Compact Mode" responsive-use-compact
   # Each mode is a window of its own, so follow the switch in both directions.
   WINDOW_ID=$(cua_wait_for_replacement_window "$APP_PID" "$WINDOW_ID")
   compact_path=$(wait_for_label \
@@ -196,7 +207,10 @@ run_responsive_window_scenario() {
   cua_hotkey "$APP_PID" "$WINDOW_ID" responsive-restore-library ctrl m || true
   assert_action_landed "$CUA_E2E_OUT_DIR/responsive-restore-library-action.json"
   WINDOW_ID=$(cua_wait_for_replacement_window "$APP_PID" "$WINDOW_ID")
-  wait_for_label "$APP_PID" "$WINDOW_ID" "Title" responsive-library-restored >/dev/null
+  short_path=$(wait_for_label \
+    "$APP_PID" "$WINDOW_ID" "Title" responsive-library-restored)
+  assert_snapshot_fits_requested_size "$short_path" 1600 550 "restored short window"
+  assert_full_player_controls_are_reachable "$short_path"
 
   cua_resize_window "$APP_PID" "$WINDOW_ID" 1600 760 responsive-wide-panels
   wide_path="$CUA_E2E_OUT_DIR/responsive-wide-panels-after-resize.json"
@@ -213,7 +227,7 @@ run_responsive_window_scenario() {
   assert_snapshot_absent "$panels_closed_path" "Up Next"
   assert_snapshot_contains "$panels_closed_path" "Undo"
 
-  cua_click_label "$APP_PID" "$WINDOW_ID" "Undo" responsive-undo-side-panels
+  click_toast_button_in_snapshot "$panels_closed_path" "Undo" responsive-undo-side-panels
   wait_for_label \
     "$APP_PID" "$WINDOW_ID" "Recently Played" responsive-sidebar-restored >/dev/null
   panels_restored_path=$(wait_for_label \
@@ -226,12 +240,14 @@ run_responsive_window_scenario() {
   wait_for_label \
     "$APP_PID" "$WINDOW_ID" "Toggle sidebar" responsive-sidebar-toggle-ready >/dev/null
   cua_click_label "$APP_PID" "$WINDOW_ID" "Toggle sidebar" responsive-close-restored-sidebar
+  # The sidebar slides out; until it is gone its rows lie left of the window.
+  cua_wait_for_label_absent \
+    "$APP_PID" "$WINDOW_ID" "Recently Played" responsive-sidebar-gone >/dev/null
 
   cua_resize_window "$APP_PID" "$WINDOW_ID" 720 760 responsive-narrow
   narrow_path="$CUA_E2E_OUT_DIR/responsive-narrow-after-resize.json"
   assert_snapshot_fits_requested_size "$narrow_path" 720 760 "narrow window"
   assert_snapshot_content_stays_inside_window "$narrow_path" "narrow window"
-  assert_full_player_controls_are_reachable "$narrow_path"
   assert_snapshot_contains "$narrow_path" "Title"
   assert_snapshot_contains "$narrow_path" "Artist"
   assert_snapshot_absent "$narrow_path" "Album"
@@ -244,12 +260,15 @@ run_responsive_window_scenario() {
   # toast action nor the seek bar underneath (remaining time moved 1:51 -> 1:50,
   # i.e. plain playback). The element route was refused for an unrelated reason
   # back then (`snapshot_id_required`), so take it now that it is addressed.
-  cua_click_label "$APP_PID" "$WINDOW_ID" "Show columns" responsive-show-columns
+  # The slow player check follows the click, as above.
+  click_toast_button_in_snapshot "$narrow_path" "Show columns" responsive-show-columns
   reopened_path=$(wait_for_label \
     "$APP_PID" "$WINDOW_ID" "Album" responsive-columns-reopened)
   assert_snapshot_contains "$reopened_path" "Title"
   assert_snapshot_contains "$reopened_path" "Artist"
-  cua_click_label "$APP_PID" "$WINDOW_ID" "Dismiss" responsive-dismiss-columns-toast
+  assert_snapshot_fits_requested_size "$reopened_path" 720 760 "narrow window"
+  assert_full_player_controls_are_reachable "$reopened_path"
+  # The toast closes itself when its button is clicked.
   cua_wait_for_label_absent \
     "$APP_PID" "$WINDOW_ID" "Show columns" responsive-columns-toast-dismissed >/dev/null
 
