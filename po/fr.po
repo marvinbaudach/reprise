@@ -292,7 +292,9 @@ msgstr ""
 msgid "{count} file removed from the library and ignored during scans"
 msgid_plural "{count} files removed from the library and ignored during scans"
 msgstr[0] ""
+"{count} fichier retiré de la bibliothèque et ignoré lors des analyses"
 msgstr[1] ""
+"{count} fichiers retirés de la bibliothèque et ignorés lors des analyses"
 
 #: crates/reprise-gnome/src/ui/strings.rs:232
 msgid "Restart required"
@@ -387,7 +389,17 @@ msgid_plural ""
 "device sync state are removed. The music files stay on disk and will be "
 "ignored during future scans. Listening history stays in My Stats."
 msgstr[0] ""
+"Retirer {count} piste de la bibliothèque ? Sa note, ses entrées dans les "
+"listes de lecture et son état de synchronisation avec les appareils seront "
+"supprimés. Le fichier musical reste sur le disque et sera ignoré lors des "
+"prochaines analyses. L’historique d’écoute est conservé dans Mes "
+"statistiques."
 msgstr[1] ""
+"Retirer {count} pistes de la bibliothèque ? Leurs notes, leurs entrées dans "
+"les listes de lecture et leur état de synchronisation avec les appareils "
+"seront supprimés. Les fichiers musicaux restent sur le disque et seront "
+"ignorés lors des prochaines analyses. L’historique d’écoute est conservé "
+"dans Mes statistiques."
 
 #: crates/reprise-gnome/src/ui/strings.rs:266
 #, rust-format
@@ -654,8 +666,8 @@ msgstr[1] "Noter {count} étoiles"
 #, rust-format
 msgid "Rate {title}: {count} star"
 msgid_plural "Rate {title}: {count} stars"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "Noter {title} : {count} étoile"
+msgstr[1] "Noter {title} : {count} étoiles"
 
 #: crates/reprise-gnome/src/ui/strings.rs:463
 #, rust-format
@@ -898,7 +910,8 @@ msgstr "À propos de Reprise"
 msgid "translator-credits"
 msgstr ""
 "Reprise contributors\n"
-"wailos8686"
+"wailos8686\n"
+"Playstoreman"
 
 #: crates/reprise-gnome/src/ui/strings_app_shell.rs:15
 msgid "Help"
@@ -1057,15 +1070,15 @@ msgstr "Quitter"
 #, rust-format
 msgid "{minutes} minute"
 msgid_plural "{minutes} minutes"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "{minutes} minute"
+msgstr[1] "{minutes} minutes"
 
 #: crates/reprise-gnome/src/ui/strings_app_shell.rs:74
 #, rust-format
 msgid "Pauses in {minutes} minute"
 msgid_plural "Pauses in {minutes} minutes"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "Pause dans {minutes} minute"
+msgstr[1] "Pause dans {minutes} minutes"
 
 #: crates/reprise-gnome/src/ui/strings_app_shell.rs:97
 #, rust-format
@@ -1431,8 +1444,8 @@ msgstr ""
 #, rust-format
 msgid "{count} star"
 msgid_plural "{count} stars"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "{count} étoile"
+msgstr[1] "{count} étoiles"
 
 #: crates/reprise-gnome/src/ui/strings_artist.rs:7
 msgid "Reprise"
@@ -2894,15 +2907,15 @@ msgstr ""
 #, rust-format
 msgid "{count} release is out"
 msgid_plural "{count} releases are out"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "Nouvelles sorties : {count}"
+msgstr[1] "Nouvelles sorties : {count}"
 
 #: crates/reprise-gnome/src/ui/strings_notifications.rs:36
 #, rust-format
 msgid "{count} new concert"
 msgid_plural "{count} new concerts"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "Nouveaux concerts : {count}"
+msgstr[1] "Nouveaux concerts : {count}"
 
 #: crates/reprise-gnome/src/ui/strings_notifications.rs:45
 #, rust-format
@@ -5002,29 +5015,29 @@ msgstr ""
 #, rust-format
 msgid "{count} video"
 msgid_plural "{count} videos"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "{count} vidéo"
+msgstr[1] "{count} vidéos"
 
 #: crates/reprise-gnome/src/ui/strings_filter.rs:37
 #, rust-format
 msgid "{count} gap"
 msgid_plural "{count} gaps"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "{count} sortie manquante"
+msgstr[1] "{count} sorties manquantes"
 
 #: crates/reprise-gnome/src/ui/strings_filter.rs:42
 #, rust-format
 msgid "{count} concert"
 msgid_plural "{count} concerts"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "{count} concert"
+msgstr[1] "{count} concerts"
 
 #: crates/reprise-gnome/src/ui/strings_filter.rs:45
 #, rust-format
 msgid "{count} setting"
 msgid_plural "{count} settings"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "{count} réglage"
+msgstr[1] "{count} réglages"
 
 #: crates/reprise-gnome/src/ui/strings_filter.rs:52
 #, rust-format
@@ -5050,8 +5063,8 @@ msgstr ""
 #, rust-format
 msgid "Show {total} track"
 msgid_plural "Show all {total} tracks"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "Afficher {total} piste"
+msgstr[1] "Afficher les {total} pistes"
 
 #: crates/reprise-gnome/src/ui/strings_ai.rs:9
 msgid "AI"
@@ -5078,15 +5091,15 @@ msgstr ""
 #, rust-format
 msgid "{count} moved file relinked"
 msgid_plural "{count} moved files relinked"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "{count} fichier déplacé réassocié"
+msgstr[1] "{count} fichiers déplacés réassociés"
 
 #: crates/reprise-view/src/strings/scan.rs:20
 #, rust-format
 msgid "{count} previously failed file imported"
 msgid_plural "{count} previously failed files imported"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "{count} fichier précédemment en échec importé"
+msgstr[1] "{count} fichiers précédemment en échec importés"
 
 #: crates/reprise-view/src/strings/playlists.rs:4
 msgid "Imported playlist"
@@ -5597,8 +5610,8 @@ msgstr ""
 #, rust-format
 msgid "Remove {count} from playlist"
 msgid_plural "Remove {count} from playlist"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "Retirer {count} pistes de la liste de lecture"
+msgstr[1] "Retirer {count} pistes de la liste de lecture"
 
 #: crates/reprise-gnome/src/ui/strings_track_menu.rs:30
 msgid "Remove from queue"
@@ -5608,29 +5621,29 @@ msgstr ""
 #, rust-format
 msgid "Remove {count} from queue"
 msgid_plural "Remove {count} from queue"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "Retirer {count} pistes de la file d’attente"
+msgstr[1] "Retirer {count} pistes de la file d’attente"
 
 #: crates/reprise-gnome/src/ui/strings_track_menu.rs:45
 #, rust-format
 msgid "Remove {count} from library…"
 msgid_plural "Remove {count} from library…"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "Retirer {count} pistes de la bibliothèque…"
+msgstr[1] "Retirer {count} pistes de la bibliothèque…"
 
 #: crates/reprise-gnome/src/ui/strings_track_menu.rs:57
 #, rust-format
 msgid "Move {count} to Trash…"
 msgid_plural "Move {count} to Trash…"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "Déplacer {count} pistes vers la corbeille…"
+msgstr[1] "Déplacer {count} pistes vers la corbeille…"
 
 #: crates/reprise-gnome/src/ui/strings_track_menu.rs:67
 #, rust-format
 msgid "Moved {count} track to top"
 msgid_plural "Moved {count} tracks to top"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "Pistes déplacées tout en haut : {count}"
+msgstr[1] "Pistes déplacées tout en haut : {count}"
 
 #: crates/reprise-gnome/src/ui/device_sync/device_sync_strings.rs:15
 msgid "Eject device"
@@ -6213,8 +6226,8 @@ msgstr ""
 #, rust-format
 msgid "Dismissed {count} import error"
 msgid_plural "Dismissed {count} import errors"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "{count} erreur d’importation ignorée"
+msgstr[1] "{count} erreurs d’importation ignorées"
 
 #: crates/reprise-gnome/src/ui/preferences/preference_visual_strings.rs:11
 msgid "Player Bar"
@@ -6725,8 +6738,8 @@ msgstr ""
 #, rust-format
 msgid "{count} CUE track hidden"
 msgid_plural "{count} CUE tracks hidden"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "{count} piste CUE masquée"
+msgstr[1] "{count} pistes CUE masquées"
 
 #: crates/reprise-gnome/src/ui/strings_delete_cue.rs:45
 #, rust-format
@@ -6738,7 +6751,13 @@ msgid_plural ""
 "selected, so nothing is moved to Trash: they are hidden from the library "
 "instead."
 msgstr[0] ""
+"Cette piste CUE partage son fichier musical avec des pistes non "
+"sélectionnées ; rien n’est donc déplacé vers la corbeille : elle est "
+"seulement masquée dans la bibliothèque."
 msgstr[1] ""
+"Ces {count} pistes CUE partagent leurs fichiers musicaux avec des pistes non "
+"sélectionnées ; rien n’est donc déplacé vers la corbeille : elles sont "
+"seulement masquées dans la bibliothèque."
 
 #: crates/reprise-gnome/src/ui/strings_delete_cue.rs:55
 #, rust-format
@@ -6749,4 +6768,8 @@ msgid_plural ""
 "{count} CUE tracks share their music files with tracks that are not "
 "selected; they are hidden from the library instead."
 msgstr[0] ""
+"{count} piste CUE partage son fichier musical avec des pistes non "
+"sélectionnées ; elle est seulement masquée dans la bibliothèque."
 msgstr[1] ""
+"{count} pistes CUE partagent leurs fichiers musicaux avec des pistes non "
+"sélectionnées ; elles sont seulement masquées dans la bibliothèque."
