@@ -4,6 +4,8 @@ mod compact_mode_offer_tests;
 pub(in crate::ui) mod content_stack;
 #[cfg(test)]
 mod cover_double_click_tests;
+#[cfg(test)]
+mod doctor_undo_window_tests;
 pub(in crate::ui) mod focus_evidence;
 pub(in crate::ui) mod library_chrome;
 pub(in crate::ui) mod library_chrome_css;
@@ -11,6 +13,8 @@ pub(in crate::ui) mod library_shell;
 pub(in crate::ui) mod metadata_navigation;
 mod player_backends;
 pub(in crate::ui) mod podcast_refresh_scheduler;
+#[cfg(test)]
+mod real_window_fold_tests;
 #[cfg(test)]
 mod real_window_nav_tests;
 #[cfg(test)]

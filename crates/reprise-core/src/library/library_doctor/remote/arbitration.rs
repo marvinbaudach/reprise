@@ -136,6 +136,7 @@ fn arbitrate_with_context(
                 source: source_for(&evidence),
                 confidence,
                 preselected: false,
+                reverted: false,
                 never_preselect,
                 problem_class: problem_class(field),
                 resolved_release_mbid: None,

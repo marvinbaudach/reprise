@@ -286,6 +286,8 @@ impl Sidebar {
         let listbox = gtk4::ListBox::new();
         listbox.add_css_class("navigation-sidebar");
         listbox.set_selection_mode(gtk4::SelectionMode::Single);
+        // `ACC-3`: the list is one Tab stop; arrows move inside it.
+        listbox.set_tab_behavior(gtk4::ListTabBehavior::Item);
 
         let issues_listbox = gtk4::ListBox::new();
         configure_issues_listbox(&issues_listbox);
@@ -531,6 +533,7 @@ impl Sidebar {
 fn configure_issues_listbox(listbox: &gtk4::ListBox) {
     listbox.add_css_class("navigation-sidebar");
     listbox.set_selection_mode(gtk4::SelectionMode::Single);
+    listbox.set_tab_behavior(gtk4::ListTabBehavior::Item);
     // Selection remains exclusive with the main navigation list, so this
     // collection often has no selected row for GTK to use as its tab entry.
     // Keep the container itself in the focus chain; arrow navigation then
@@ -584,3 +587,7 @@ mod sidebar_a11y_tests;
 #[cfg(test)]
 #[path = "sidebar_queue_count_tests.rs"]
 mod sidebar_queue_count_tests;
+
+#[cfg(test)]
+#[path = "sidebar_focus_order_tests.rs"]
+mod sidebar_focus_order_tests;

@@ -65,6 +65,23 @@ pub(crate) struct GuardedTagCommit {
     pub(crate) applied: Vec<GuardedTagField>,
     pub(crate) conflicts: Vec<GuardedTagField>,
     pub(crate) post_write_failure: Option<TagMutationFailure>,
+    /// Editable tags read from the same file image as the guarded values.
+    pub(crate) tags_before_write: Option<super::tag_edit::EditableTags>,
+    /// The file's mtime and size as read just before it was saved, `None` when
+    /// nothing was saved.
+    pub(crate) stamp_before_write: Option<(i64, i64)>,
+}
+
+/// Mtime and size as the scanner records them, so that they compare with a
+/// stored reading.
+fn file_stamp(path: &Path) -> Option<(i64, i64)> {
+    let metadata = std::fs::metadata(path).ok()?;
+    let modified = metadata.modified().ok()?;
+    let since_epoch = modified.duration_since(std::time::UNIX_EPOCH).ok()?;
+    Some((
+        i64::try_from(since_epoch.as_secs()).ok()?,
+        i64::try_from(metadata.len()).ok()?,
+    ))
 }
 
 fn tagged_value(tagged: &TaggedFile, field: GuardedTagField) -> Option<String> {
@@ -228,8 +245,11 @@ pub(crate) fn commit_guarded_tag_changes(
             applied: Vec::new(),
             conflicts,
             post_write_failure: None,
+            tags_before_write: None,
+            stamp_before_write: None,
         });
     }
+    let tags_before_write = super::tag_mutation::editable_tags_from_tagged(&tagged);
     let tag = ensure_writable_tag(&mut tagged).map_err(|error| TagMutationFailure {
         kind: classify_write_error(&error),
         error: crate::library::import_errors::error_detail(&error),
@@ -238,6 +258,9 @@ pub(crate) fn commit_guarded_tag_changes(
     for change in &valid {
         apply_guarded_value(tag, change);
     }
+    // After the read and before the save: an edit the tags above do not contain
+    // yet would have moved this, and our own write cannot have.
+    let stamp_before_write = file_stamp(path);
     if ignore_watcher {
         super::watcher::ignore_path(path, IGNORE_DURATION);
     }
@@ -258,5 +281,7 @@ pub(crate) fn commit_guarded_tag_changes(
         applied: valid.iter().map(|change| change.field).collect(),
         conflicts,
         post_write_failure,
+        tags_before_write: Some(tags_before_write),
+        stamp_before_write,
     })
 }

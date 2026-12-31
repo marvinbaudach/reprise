@@ -23,6 +23,7 @@ pub fn count_doctor_findings(db: &Db) -> Result<DoctorFindingCounts, rusqlite::E
     // decision. Fingerprint-stale tracks are absent from both review tiers, so
     // this count exactly matches the rows a newly built session can expose.
     let written = crate::library_doctor::written_pairs(db.conn(), scan_id)?;
+    let reverted = crate::library_doctor::reverted_pairs(db.conn(), scan_id)?;
     let stale = crate::library_doctor::stale_flags(db.conn(), scan_id)?;
 
     let mut proposal_statement = db.conn().prepare(
@@ -52,6 +53,7 @@ pub fn count_doctor_findings(db: &Db) -> Result<DoctorFindingCounts, rusqlite::E
             source,
             preselected,
             written.contains(&(track_id, field)),
+            reverted.contains(&(track_id, field)),
         );
         if kind == crate::library_doctor::DoctorFindingKind::NeedsReview {
             counts.ready = counts.ready.saturating_add(1);

@@ -31,6 +31,7 @@ fn proposal(track_id: i64, field: DoctorField) -> DoctorProposal {
         source: ProposalSource::MusicBrainz,
         confidence: 90,
         preselected: false,
+        reverted: false,
         never_preselect: false,
         problem_class: ProblemClass::CasingWhitespace,
         resolved_release_mbid: None,
