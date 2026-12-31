@@ -98,9 +98,12 @@ runtime_snapshot() {
     '{pid: $pid, window_id: $window_id, session: $session,
       full_output: true, timeout_ms: 10000,
       screenshot_out_file: $screenshot_out_file}')
-  runtime_driver get_window_state "$payload" >"$json_path"
-  if jq -e '.degraded == true' "$json_path" >/dev/null; then
-    echo "runtime snapshot has a degraded accessibility tree: $stem" >&2
+  # A retry reuses the stem, so the files of an earlier attempt must not count.
+  rm -f -- "$json_path" "$screenshot_path"
+  # Explicit, because errexit is off while a caller tests this function.
+  runtime_driver get_window_state "$payload" >"$json_path" || return 1
+  if ! jq -e '.degraded != true' "$json_path" >/dev/null; then
+    echo "runtime snapshot is unreadable or has a degraded accessibility tree: $stem" >&2
     return 1
   fi
   if [[ ! -s $screenshot_path ]]; then
@@ -118,6 +121,10 @@ visible_track_labels() {
       | select(test("^(Needle|Track) [0-9]{6}$"))]
     | sort | unique
   ' "$1"
+}
+
+shows_tracks() {
+  [[ -n $1 && $1 != "[]" ]]
 }
 
 # The driver scrolls at the centre of the cell. The first and the last cell can
@@ -139,13 +146,29 @@ wait_for_accessible_tracks() {
 
   while kill -0 "$pid" 2>/dev/null; do
     if snapshot_path=$(runtime_snapshot "$pid" "$window_id" "$stem" 2>/dev/null) \
-      && [[ $(visible_track_labels "$snapshot_path") != "[]" ]]; then
+      && shows_tracks "$(visible_track_labels "$snapshot_path")"; then
       printf '%s\n' "$snapshot_path"
       return 0
     fi
     sleep 0.01
   done
   echo "app quit before its tracks were accessible: $stem" >&2
+  return 1
+}
+
+# A list that is blank between two states has not finished scrolling.
+wait_for_scrolled_tracks() {
+  local pid=$1 window_id=$2 stem=$3 before_labels=$4 attempt after_path after_labels
+
+  for attempt in $(seq 1 20); do
+    after_path=$(runtime_snapshot "$pid" "$window_id" "$stem-$attempt") || return 1
+    after_labels=$(visible_track_labels "$after_path")
+    if shows_tracks "$after_labels" && [[ $after_labels != "$before_labels" ]]; then
+      return 0
+    fi
+    sleep 0.01
+  done
+  echo "visible track labels did not change after CUA scroll" >&2
   return 1
 }
 
@@ -163,6 +186,7 @@ run_startup_scenario() {
       XDG_DATA_HOME="$profile_root/data" \
       XDG_CACHE_HOME="$profile_root/cache" \
       XDG_CONFIG_HOME="$profile_root/config" \
+      XDG_STATE_HOME="$profile_root/state" \
       GDK_BACKEND=x11 \
       WAYLAND_DISPLAY= \
       GTK_A11Y=atspi \
@@ -234,6 +258,7 @@ run_scroll_scenario() {
     XDG_DATA_HOME="$profile_root/data" \
     XDG_CACHE_HOME="$profile_root/cache" \
     XDG_CONFIG_HOME="$profile_root/config" \
+    XDG_STATE_HOME="$profile_root/state" \
     GDK_BACKEND=x11 \
     WAYLAND_DISPLAY= \
     GTK_A11Y=atspi \
@@ -255,12 +280,12 @@ run_scroll_scenario() {
 
   for iteration in $(seq 1 5); do
     local before_path before_labels element_token action_path action_payload
-    local started_ns changed_ns after_path after_labels=""
+    local started_ns changed_ns
     before_path=$(runtime_snapshot \
       "$app_pid" "$window_id" "scroll-$track_count-$iteration-before")
     before_labels=$(visible_track_labels "$before_path")
     element_token=$(middle_track_element_token "$before_path")
-    if [[ -z $element_token || $before_labels == "[]" ]]; then
+    if [[ -z $element_token ]] || ! shows_tracks "$before_labels"; then
       echo "scroll snapshot exposes no generated track labels" >&2
       return 1
     fi
@@ -286,19 +311,8 @@ run_scroll_scenario() {
       return 1
     fi
 
-    for attempt in $(seq 1 20); do
-      after_path=$(runtime_snapshot \
-        "$app_pid" "$window_id" "scroll-$track_count-$iteration-after-$attempt")
-      after_labels=$(visible_track_labels "$after_path")
-      if [[ $after_labels != "$before_labels" ]]; then
-        break
-      fi
-      sleep 0.01
-    done
-    if [[ $after_labels == "$before_labels" ]]; then
-      echo "visible track labels did not change after CUA scroll" >&2
-      return 1
-    fi
+    wait_for_scrolled_tracks \
+      "$app_pid" "$window_id" "scroll-$track_count-$iteration-after" "$before_labels"
     changed_ns=$(date +%s%N)
     printf '%s\n' "$(((changed_ns - started_ns) / 1000))" >>"$samples_path"
   done
@@ -325,10 +339,12 @@ private_session_cleanup() {
     kill -TERM "$RUNTIME_APP_PID" 2>/dev/null || true
     wait "$RUNTIME_APP_PID" 2>/dev/null || true
   fi
-  runtime_driver end_session \
-    "$(jq -nc --arg session "$RUNTIME_CUA_SESSION" '{session: $session}')" \
-    >/dev/null 2>&1 || true
-  runtime_driver stop >/dev/null 2>&1 || true
+  if [[ -S $RUNTIME_CUA_SOCKET ]]; then
+    runtime_driver end_session \
+      "$(jq -nc --arg session "$RUNTIME_CUA_SESSION" '{session: $session}')" \
+      >/dev/null 2>&1 || true
+    runtime_driver stop >/dev/null 2>&1 || true
+  fi
   [[ -z ${CUA_DAEMON_PID:-} ]] || kill -TERM "$CUA_DAEMON_PID" 2>/dev/null || true
   [[ -z ${ATSPI_REGISTRYD_PID:-} ]] || kill -TERM "$ATSPI_REGISTRYD_PID" 2>/dev/null || true
   [[ -z ${ATSPI_PID:-} ]] || kill -TERM "$ATSPI_PID" 2>/dev/null || true
@@ -540,6 +556,7 @@ dbus-run-session -- env \
   XDG_DATA_HOME="$runtime_scratch_root/root-data" \
   XDG_CACHE_HOME="$runtime_scratch_root/root-cache" \
   XDG_CONFIG_HOME="$runtime_scratch_root/root-config" \
+  XDG_STATE_HOME="$runtime_scratch_root/root-state" \
   GDK_BACKEND=x11 \
   WAYLAND_DISPLAY= \
   REPRISE_AUDIO_SINK=fakesink \
