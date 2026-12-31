@@ -1,5 +1,6 @@
 use super::super::ReloadEmit;
 use super::*;
+use crate::ui::column_layout::ColumnId;
 use gtk4::glib::translate::IntoGlib;
 use gtk4::subclass::prelude::ObjectSubclassIsExt;
 use std::cell::RefCell;
@@ -98,15 +99,30 @@ fn realized_rating_titles(fixture: &Fixture) -> Vec<String> {
     titles
 }
 
+/// The display-test screen is narrower than the fixture's default width, so the
+/// table starts folded (STYLE-6). This is wide enough for every column to be on
+/// screen.
+fn unfold_the_table(fixture: &Fixture) {
+    let table = fixture.track_list.widget();
+    fixture.window.set_size_request(1_300, 320);
+    crate::ui::test_settle::settle_until(crate::ui::test_settle::DISPLAY_TEST_TIMEOUT, || {
+        table.width() > crate::ui::track_list::responsive_columns::FOLD_BREAKPOINT_WIDTH
+    });
+    crate::ui::test_settle::settle_for(Duration::from_millis(100));
+    // Unfolding puts the list back to its top.
+    fixture.track_list.shared.column_view.scroll_to(
+        ANCHOR_ROW,
+        None,
+        gtk4::ListScrollFlags::FOCUS,
+        None,
+    );
+    crate::ui::test_settle::settle_until(crate::ui::test_settle::DISPLAY_TEST_TIMEOUT, || {
+        fixture.adjustment.value() > 0.0
+    });
+}
+
 fn scroll_to_rating_column(fixture: &Fixture) {
-    let columns = fixture.track_list.shared.column_view.columns();
-    for index in 0..columns.n_items() {
-        if let Some(column) = columns.item(index).and_downcast::<gtk4::ColumnViewColumn>() {
-            if column.id().as_deref() == Some("rating") {
-                column.set_visible(true);
-            }
-        }
-    }
+    set_column_visible(fixture, ColumnId::Rating, true);
     let mut widget = fixture
         .track_list
         .shared
@@ -124,17 +140,17 @@ fn scroll_to_rating_column(fixture: &Fixture) {
     }
 }
 
-fn set_column_visible(fixture: &Fixture, id: &str, visible: bool) {
-    let columns = fixture.track_list.shared.column_view.columns();
-    for index in 0..columns.n_items() {
-        if let Some(column) = columns.item(index).and_downcast::<gtk4::ColumnViewColumn>() {
-            if column.id().as_deref() == Some(id) {
-                column.set_visible(visible);
-                return;
-            }
-        }
+/// Changes the layout the way the column editor does, so the width policy
+/// respects it.
+fn set_column_visible(fixture: &Fixture, id: ColumnId, visible: bool) {
+    let registry = &fixture.track_list.column_registry;
+    let mut layout = registry.layout();
+    if visible {
+        layout.visible.insert(id);
+    } else {
+        layout.visible.remove(&id);
     }
-    panic!("column {id:?} must exist");
+    registry.apply(&layout);
 }
 
 #[test]
@@ -274,8 +290,9 @@ fn tag_1_metadata_cover_refreshes_the_album_link_payload() {
 fn tag_1_metadata_revealed_genre_column_uses_the_current_model_item() {
     let _main_context = crate::ui::test_main_context::lock_main_context();
     let fixture = scrolled_library();
+    unfold_the_table(&fixture);
     let track = edited_track(&fixture);
-    set_column_visible(&fixture, "genre", false);
+    set_column_visible(&fixture, ColumnId::Genre, false);
     crate::test_db::connection(&fixture.track_list.shared.conn)
         .execute(
             "UPDATE tracks SET genre = 'Edited Genre' WHERE id = ?1",
@@ -285,7 +302,7 @@ fn tag_1_metadata_revealed_genre_column_uses_the_current_model_item() {
 
     let receipt = delta_save_refresh(&fixture);
     settle_after_reload(&fixture, &receipt);
-    set_column_visible(&fixture, "genre", true);
+    set_column_visible(&fixture, ColumnId::Genre, true);
     crate::ui::test_settle::settle_for(Duration::from_millis(200));
 
     assert!(visible_labels(&fixture)
@@ -299,6 +316,7 @@ fn tag_1_metadata_revealed_genre_column_uses_the_current_model_item() {
 fn tag_1_metadata_rating_refreshes_its_track_title() {
     let _main_context = crate::ui::test_main_context::lock_main_context();
     let fixture = scrolled_library();
+    unfold_the_table(&fixture);
     scroll_to_rating_column(&fixture);
     let track = edited_track(&fixture);
     let edited_title = format!("{} edited", track.title);

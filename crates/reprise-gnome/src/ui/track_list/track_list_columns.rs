@@ -456,9 +456,6 @@ pub(in crate::ui) fn append_column(
     column.set_sorter(Some(&never_sorts));
 
     column_view.append_column(&column);
-    if sort_id == "play_count" {
-        super::track_list_column_widths::install(column_view);
-    }
     column
 }
 

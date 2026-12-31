@@ -313,6 +313,7 @@ pub(in crate::ui) fn build(
     let column_registry = built_columns.registry;
     let responsive_columns = super::responsive_columns::ResponsiveColumns::new(
         &responsive_columns_host,
+        &column_view,
         &column_registry,
         &column_layout::load_layout(&shared.conn),
     );
