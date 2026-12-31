@@ -120,11 +120,15 @@ visible_track_labels() {
   ' "$1"
 }
 
-first_track_element_token() {
+# The driver scrolls at the centre of the cell. The first and the last cell can
+# lie mostly under the column header or the player bar, so take the middle one.
+middle_track_element_token() {
   jq -r '
     [(.structuredContent.elements // .elements // [])[]
+      | select(.role == "grid cell")
       | select((.label // "") | test("^(Needle|Track) [0-9]{6}$"))
-      | .element_token][0] // empty
+      | .element_token]
+    | .[length / 2 | floor] // empty
   ' "$1"
 }
 
@@ -255,7 +259,7 @@ run_scroll_scenario() {
     before_path=$(runtime_snapshot \
       "$app_pid" "$window_id" "scroll-$track_count-$iteration-before")
     before_labels=$(visible_track_labels "$before_path")
-    element_token=$(first_track_element_token "$before_path")
+    element_token=$(middle_track_element_token "$before_path")
     if [[ -z $element_token || $before_labels == "[]" ]]; then
       echo "scroll snapshot exposes no generated track labels" >&2
       return 1

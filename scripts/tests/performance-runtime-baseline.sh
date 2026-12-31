@@ -58,6 +58,28 @@ if ! rg --quiet --fixed-strings 'cua-driver serve --no-overlay --socket "$RUNTIM
   exit 1
 fi
 
+# The scroll must aim at a cell in the middle of the list: the outer ones can lie
+# under the column header or the player bar, and the player bar names a track too.
+token_function=$(sed -n '/^middle_track_element_token()/,/^}/p' \
+  scripts/performance-runtime-baseline.sh)
+eval "$token_function"
+scroll_token=$(middle_track_element_token <(jq -n '{elements: [
+  {role: "grid cell", label: "Track 000001", element_token: "under-header"},
+  {role: "grid cell", label: "Artist 0001", element_token: "artist"},
+  {role: "grid cell", label: "Track 000002", element_token: "middle"},
+  {role: "grid cell", label: "Track 000003", element_token: "last"},
+  {role: "label", label: "Track 000004", element_token: "player-bar"},
+  {role: "label", label: "Track 000004", element_token: "player-panel"}
+]}'))
+if [[ $scroll_token != middle ]]; then
+  echo "runtime performance scroll must aim at the middle track cell, got: $scroll_token" >&2
+  exit 1
+fi
+if [[ -n $(middle_track_element_token <(echo '{"elements": []}')) ]]; then
+  echo "a snapshot without tracks must yield no scroll target" >&2
+  exit 1
+fi
+
 # The queue budget filter runs only after the release build, so exercise it here.
 queue_filter=$(sed -n '/^    all(/,/--slurp/p' \
   scripts/performance-runtime-baseline.sh | sed '$d')
