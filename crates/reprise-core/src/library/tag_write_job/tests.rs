@@ -209,6 +209,92 @@ fn crash_recovery_classifies_without_writing_files() {
 }
 
 #[test]
+fn recovery_accepts_a_full_date_for_a_released_plain_year_before_value() {
+    let dir = tempfile::tempdir().unwrap();
+    let (conn, id, path) = seeded_track(dir.path(), "legacy-year-recovery.flac");
+    let mutation = prepare_tag_mutation(
+        conn.conn(),
+        id,
+        &path,
+        &TagPatch {
+            year: Some(Some(1997)),
+            ..TagPatch::default()
+        },
+    )
+    .unwrap()
+    .unwrap();
+    let job = prepare_tag_write_job(conn.conn(), TagWriteJobSpec::tag_editor(), &[(0, mutation)])
+        .unwrap();
+    claim_without_write(&conn, &job);
+    conn.conn()
+        .execute(
+            "UPDATE tag_write_journal SET before_value='1999' WHERE file_id=?1 AND field='year'",
+            [job.files[0].file_id],
+        )
+        .unwrap();
+    let mut tagged = lofty::read_from_path(&path).unwrap();
+    tagged
+        .primary_tag_mut()
+        .unwrap()
+        .set_date(lofty::tag::items::Timestamp {
+            year: 1999,
+            month: Some(5),
+            day: Some(6),
+            ..lofty::tag::items::Timestamp::default()
+        });
+    tagged
+        .primary_tag()
+        .unwrap()
+        .save_to_path(&path, lofty::config::WriteOptions::default())
+        .unwrap();
+
+    let recovery = recover_incomplete_tag_write_jobs(&conn).unwrap();
+
+    assert_eq!(recovery[0].state, RecoveryState::NotApplied);
+}
+
+#[test]
+fn recovery_accepts_an_unparsable_date_for_a_null_year_before_value() {
+    let dir = tempfile::tempdir().unwrap();
+    let (conn, id, path) = seeded_track(dir.path(), "null-year-recovery.flac");
+    let mut tagged = lofty::read_from_path(&path).unwrap();
+    tagged.primary_tag_mut().unwrap().remove_date();
+    tagged
+        .primary_tag()
+        .unwrap()
+        .save_to_path(&path, lofty::config::WriteOptions::default())
+        .unwrap();
+    let mutation = prepare_tag_mutation(
+        conn.conn(),
+        id,
+        &path,
+        &TagPatch {
+            year: Some(Some(1997)),
+            ..TagPatch::default()
+        },
+    )
+    .unwrap()
+    .unwrap();
+    let job = prepare_tag_write_job(conn.conn(), TagWriteJobSpec::tag_editor(), &[(0, mutation)])
+        .unwrap();
+    claim_without_write(&conn, &job);
+    let mut tagged = lofty::read_from_path(&path).unwrap();
+    tagged
+        .primary_tag_mut()
+        .unwrap()
+        .insert_text(lofty::tag::ItemKey::RecordingDate, "unparseable".into());
+    tagged
+        .primary_tag()
+        .unwrap()
+        .save_to_path(&path, lofty::config::WriteOptions::default())
+        .unwrap();
+
+    let recovery = recover_incomplete_tag_write_jobs(&conn).unwrap();
+
+    assert_eq!(recovery[0].state, RecoveryState::NotApplied);
+}
+
+#[test]
 fn journal_preserves_present_and_absent_numeric_values() {
     let dir = tempfile::tempdir().unwrap();
     let (conn, id, path) = seeded_track(dir.path(), "numbers.flac");
