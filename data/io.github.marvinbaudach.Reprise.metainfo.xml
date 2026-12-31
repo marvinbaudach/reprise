@@ -137,6 +137,12 @@
     <!-- One entry per promoted release, not per merge into dev. Every merge
          raises the workspace version; only a promotion to main ships one.
          See docs/agents/branching.md and RELEASING.md. -->
+    <release version="0.1.438" date="2026-12-31" type="stable">
+      <description>
+        <p>Fixes undone in the Library Doctor are open findings again at once, and a partly failed Undo says so. Edited tags show in the whole track list right away, a narrow window keeps its columns folded, and a small window offers Compact Mode again. Podcast and YouTube failures stay visible until they are resolved. The sidebar is easier to use with the keyboard, and much more of the app is available in French.</p>
+        <p xml:lang="de">Im Library Doctor rückgängig gemachte Korrekturen sind sofort wieder offene Befunde, und ein teilweise fehlgeschlagenes Rückgängigmachen wird gemeldet. Bearbeitete Tags erscheinen sofort in der ganzen Titelliste, ein schmales Fenster lässt seine Spalten eingeklappt, und ein kleines Fenster bietet den Kompaktmodus wieder an. Fehler bei Podcasts und YouTube bleiben sichtbar, bis sie behoben sind. Die Seitenleiste lässt sich besser mit der Tastatur bedienen, und deutlich mehr der App ist auf Französisch verfügbar.</p>
+      </description>
+    </release>
     <release version="0.1.428" date="2026-12-27" type="stable">
       <description>
         <p>A security update of the D-Bus library keeps a malformed message from cutting Reprise off from media keys and desktop media controls. On Android, artwork downloads can be turned off in the settings; they stay on by default.</p>
