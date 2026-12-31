@@ -111,6 +111,7 @@ impl RemoteResolver for CollisionRemoteResolver {
                 source: ProposalSource::MusicBrainz,
                 confidence: 100,
                 preselected: false,
+                reverted: false,
                 never_preselect: false,
                 problem_class: ProblemClass::CasingWhitespace,
                 resolved_release_mbid: None,
@@ -194,6 +195,7 @@ impl RemoteResolver for CapturingRemoteResolver {
                 source: ProposalSource::MusicBrainz,
                 confidence: 88,
                 preselected: false,
+                reverted: false,
                 never_preselect: false,
                 problem_class: ProblemClass::MissingWrongYear,
                 resolved_release_mbid: None,
@@ -308,6 +310,7 @@ fn remote_merge_keeps_one_active_row_and_preserves_the_local_fallback() {
             proposed: DoctorValue::Text("Local title".into()),
             confidence: 100,
             problem_class: ProblemClass::CasingWhitespace,
+            reverted: false,
         })
     );
     assert!(!scan.unresolved_groups.iter().any(|group| {
