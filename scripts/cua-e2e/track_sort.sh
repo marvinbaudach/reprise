@@ -6,10 +6,6 @@
 
 TRACK_SORT_FIXTURE_COUNT=24
 TRACK_SORT_TOGGLE_COUNT=24
-TRACK_SORT_WINDOW_WIDTH=1200
-TRACK_SORT_WINDOW_HEIGHT=800
-TRACK_SORT_TITLE_HEADER_LOCAL_X=348
-TRACK_SORT_TITLE_HEADER_LOCAL_Y=142
 
 prepare_track_sort_fixture() {
   local fixture_dir=$1 base_track=$2 index
@@ -36,21 +32,23 @@ prepare_track_sort_fixture() {
   done
 }
 
+# The header is an unindexed node: its frame is in screen coordinates, the
+# click takes screenshot pixels.
 track_sort_title_header_point() {
   local snapshot_path=$1
 
-  jq -er \
-    --argjson width "$TRACK_SORT_WINDOW_WIDTH" \
-    --argjson height "$TRACK_SORT_WINDOW_HEIGHT" \
-    --argjson local_x "$TRACK_SORT_TITLE_HEADER_LOCAL_X" \
-    --argjson local_y "$TRACK_SORT_TITLE_HEADER_LOCAL_Y" '
-      [(.structuredContent.elements // .elements // [])[]
-        | select(.role == "window")
-        | select(.frame.w == $width and .frame.h == $height)
-        | [$local_x, $local_y]][0]
-      | select(. != null)
-      | @tsv
-    ' "$snapshot_path"
+  jq -er '
+    (.structuredContent // .)
+    | .window_bounds as $window
+    | (.frame_scale // 1) as $scale
+    | [.observations[]
+        | select(.role == "column header" and .label == "Title")
+        | .frame][0]
+    | select(. != null)
+    | [((.x + .w / 2 - $window.x) * $scale | round),
+       ((.y + .h / 2 - $window.y) * $scale | round)]
+    | @tsv
+  ' "$snapshot_path"
 }
 
 assert_sort_direction_since() {
@@ -71,8 +69,8 @@ assert_snapshot_label_count_at_least() {
   local snapshot_path=$1 label=$2 minimum=$3
 
   if ! jq -e --arg label "$label" --argjson minimum "$minimum" '
-    [(.structuredContent.elements // .elements // [])[]
-      | select(.label == $label)]
+    [(.structuredContent // .).observations[]
+      | select(.role == "label" and .label == $label)]
     | length >= $minimum
   ' "$snapshot_path" >/dev/null; then
     echo "snapshot exposes fewer than $minimum '$label' labels: $snapshot_path" >&2
@@ -83,15 +81,22 @@ assert_snapshot_label_count_at_least() {
 run_track_sort_playing_marker_scenario() {
   local fixture_dir="$CUA_E2E_SCRATCH_ROOT/track-sort-fixture-music"
   local base_track="$CUA_E2E_SCRATCH_ROOT/track-sort-base.flac"
-  local header_state ascending_path descending_path
+  local header_state header_point ascending_path descending_path
   local header_x header_y sort_log_line round sort_query_count
 
   echo "[cua-e2e] nav-10a: repeated title sorts keep the playing marker responsive"
   prepare_track_sort_fixture "$fixture_dir" "$base_track"
   start_scenario_app \
     track-sort-playing-marker "$fixture_dir" "" "$CUA_E2E_KEYBOARD_QUIT_DELAY_SECS"
+  wait_for_label "$APP_PID" "$WINDOW_ID" "25 tracks · 0 d 0 h" track-sort-library \
+    >/dev/null
+  # The start centres a random greeting track (START-4), which can scroll the
+  # first row, the sentinel, out of view. The focus stays on that row, where
+  # Home alone moves nothing and so scrolls nothing: leave it first.
+  cua_press_key_window "$APP_PID" "$WINDOW_ID" end track-sort-last-row
+  cua_press_key_window "$APP_PID" "$WINDOW_ID" home track-sort-first-row
   wait_for_label \
-    "$APP_PID" "$WINDOW_ID" "Playing Sentinel" track-sort-library >/dev/null
+    "$APP_PID" "$WINDOW_ID" "Playing Sentinel" track-sort-sentinel >/dev/null
   cua_focus_label_via_key \
     "$APP_PID" "$WINDOW_ID" "Playing Sentinel" down track-sort-focus >/dev/null
   cua_press_key_window "$APP_PID" "$WINDOW_ID" enter track-sort-play
@@ -105,14 +110,12 @@ run_track_sort_playing_marker_scenario() {
 
   header_state=$(cua_snapshot \
     "$APP_PID" "$WINDOW_ID" track-sort-title-header-state)
-  if ! read -r header_x header_y <<<"$(track_sort_title_header_point "$header_state")"; then
-    echo "track-sort title-header point requires a 1200x800 window: $header_state" >&2
+  if ! header_point=$(track_sort_title_header_point "$header_state"); then
+    echo "track-sort snapshot exposes no Title column header: $header_state" >&2
     return 1
   fi
+  read -r header_x header_y <<<"$header_point"
 
-  # AT-SPI exposes every GtkColumnView header descendant at the native
-  # window origin. The retained 1200x800 screenshot locates Title at this
-  # pinned window-local point; cua-driver owns the screen-point conversion.
   sort_log_line=$(wc -l <"$APP_LOG")
   cua_click_window_point \
     "$APP_PID" "$WINDOW_ID" "$header_x" "$header_y" track-sort-title-initial

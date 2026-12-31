@@ -5,8 +5,8 @@
 explorer dispatches activations over AT-SPI. Either the control does nothing at
 all, or only its accessibility action is unwired while a real pointer click
 works. This probe drives the same target both ways and contrasts what each one
-changed - the state signature, the pixels inside the element, and the rating
-stars, which are individual buttons labelled with a glyph.
+changed - the state signature, the pixels inside the element, and the glyphs of
+the rating stars.
 """
 
 from __future__ import annotations
@@ -28,6 +28,7 @@ from hover_geometry import (
 from hover_oracle import HOVER_MIN_CHANNEL_DELTA
 from oracles import normalize_snapshot
 from pngdiff import UnmeasurableImage, UnsupportedImage, read_rgb, rect_change_ratio
+from tree_labels import unindexed_labels
 
 
 FILLED_STAR = "★"
@@ -49,18 +50,18 @@ class ClickResult:
     note: str = ""
 
 
-def star_counts(elements: Sequence[Mapping[str, Any]]) -> dict[str, int]:
-    """Rating stars are individual buttons labelled with a single glyph."""
-    filled = empty = 0
-    for item in elements:
-        if not isinstance(item, Mapping):
-            continue
-        label = str(item.get("label") or "")
-        if label == FILLED_STAR:
-            filled += 1
-        elif label == EMPTY_STAR:
-            empty += 1
-    return {"filled": filled, "empty": empty}
+def star_counts(raw: Mapping[str, Any]) -> dict[str, int]:
+    """Count the star glyphs, whether they name a button or stand inside one.
+
+    A rating button is named after its track and value; its glyph is then an
+    unindexed label that only the tree text carries. Older recordings name the
+    button with the glyph itself.
+    """
+    structured = raw.get("structuredContent")
+    container = structured if isinstance(structured, dict) else raw
+    labels = [item.get("label") for item in _elements(raw)]
+    labels.extend(unindexed_labels(container.get("tree_markdown", raw.get("tree_markdown"))))
+    return {"filled": labels.count(FILLED_STAR), "empty": labels.count(EMPTY_STAR)}
 
 
 def _elements(raw: Mapping[str, Any]) -> list[Mapping[str, Any]]:
@@ -162,8 +163,8 @@ def probe_click(
                     ClickResult(
                         route=route,
                         dispatched=False,
-                        stars_before=star_counts(_elements(before_raw)),
-                        stars_after=star_counts(_elements(before_raw)),
+                        stars_before=star_counts(before_raw),
+                        stars_after=star_counts(before_raw),
                         note=f"pixel route skipped: {note or 'position was not measured'}",
                     )
                 )
@@ -182,7 +183,7 @@ def probe_click(
             address = {"x": centre[0], "y": centre[1]}
 
         before_signature = _signature(before_raw)
-        stars_before = star_counts(_elements(before_raw))
+        stars_before = star_counts(before_raw)
         click_response = transport.call(
             "click",
             {
@@ -215,7 +216,7 @@ def probe_click(
                 signature_changed=_signature(after_raw) != before_signature,
                 changed_ratio=ratio,
                 stars_before=stars_before,
-                stars_after=star_counts(_elements(after_raw)),
+                stars_after=star_counts(after_raw),
                 rect=rect,
                 note=note,
             )

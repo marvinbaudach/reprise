@@ -106,9 +106,10 @@ impl ScanChip {
         // a11y-semantics: role=button name=cancel-scan state=focusable action=activate
         cancel.set_focusable(true);
         cancel.add_css_class("scan-chip-cancel");
-        cancel.update_property(&[gtk4::accessible::Property::Label(&strings::text(
-            strings::SCAN_CHIP_CANCEL,
-        ))]);
+        crate::ui::accessible_name::override_visible_text(
+            &cancel,
+            &strings::text(strings::SCAN_CHIP_CANCEL),
+        );
 
         let root = gtk4::Overlay::new();
         root.add_css_class("scan-chip");
@@ -232,6 +233,24 @@ impl ScanChip {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    #[ignore = "requires a display; run via xvfb-run"]
+    fn gp_10_the_cancel_cross_is_announced_by_its_action() {
+        let _main_context = crate::ui::test_main_context::lock_main_context();
+        gtk4::init().unwrap();
+        let chip = ScanChip::new();
+        assert_eq!(
+            crate::ui::test_accessible_label::accessible_label_mismatch(
+                &chip.inner.cancel,
+                &strings::text(strings::SCAN_CHIP_CANCEL),
+            ),
+            None
+        );
+        assert!(!crate::ui::test_accessible_label::has_labelled_by_relation(
+            &chip.inner.cancel
+        ));
+    }
 
     #[test]
     fn running_and_warning_states_keep_information_explicit() {

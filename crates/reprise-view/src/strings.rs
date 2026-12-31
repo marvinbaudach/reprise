@@ -11,6 +11,9 @@
 pub struct Plural {
     pub id: &'static str,
     pub count: u64,
+    /// The msgctxt of both forms, for a source string that several places share
+    /// but that reads differently in each.
+    pub context: Option<&'static str>,
 }
 
 /// Translatable text as a value: the msgid, its optional plural form, and its

@@ -486,6 +486,7 @@ pub fn header_title(sections: &[QueueSection], start: u32) -> Option<Message> {
                 plural: Some(Plural {
                     id: QUEUE_CONTEXT_TAIL.1,
                     count,
+                    context: None,
                 }),
                 args: vec![("source", source_label.clone()), ("count", count_text)],
             })
@@ -620,6 +621,7 @@ mod tests {
                 plural: Some(Plural {
                     id: "Playing from {source} · {count} tracks",
                     count: 2,
+                    context: None,
                 }),
                 args: vec![
                     ("source", "Neverbloom".to_owned()),

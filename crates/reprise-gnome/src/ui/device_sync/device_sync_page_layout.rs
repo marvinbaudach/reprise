@@ -63,7 +63,10 @@ pub(super) fn build(
         // instead, so nothing is lost.
         name_label.set_ellipsize(gtk4::pango::EllipsizeMode::End);
     }
-    let connection = label("MTP connected", "caption");
+    let connection = label(
+        &super::device_sync_strings::text(super::device_sync_strings::MTP_CONNECTED),
+        "caption",
+    );
     connection.add_css_class("pill");
     connection.add_css_class("success");
     elide(&connection);

@@ -41,7 +41,7 @@ from driver_transport import (
 from completion_log import BatchCompletionWatch, CompletionLog
 from hover_preflight import hover_preflight  # noqa: F401  (re-exported)
 from oracles import ActionEvidence, Finding, OracleEngine, Snapshot, normalize_snapshot
-from protocol import ContractError, SCHEMA_VERSION
+from protocol import ALLOWED_MODIFIERS, ContractError, SCHEMA_VERSION
 from pointer_dispatch import desktop_pointer_payload
 from process_activity import ProcessActivityProbe
 from stall_attribution import baseline_snapshot_cpu_ms
@@ -62,6 +62,12 @@ def _target_order(item: Mapping[str, Any]) -> tuple[float, float, int]:
     return coordinate("y"), coordinate("x"), index if isinstance(index, int) else 2**63
 
 
+def _chord_payload(keys: Sequence[str]) -> dict[str, Any]:
+    """Split a parsed chord into the one key and the modifiers press_key takes."""
+    (key,) = (item for item in keys if item not in ALLOWED_MODIFIERS)
+    return {"key": key, "modifiers": [item for item in keys if item in ALLOWED_MODIFIERS]}
+
+
 def snapshot_element_address(
     snapshot: Mapping[str, Any], target: Mapping[str, Any]
 ) -> Mapping[str, Any]:
@@ -80,14 +86,8 @@ def snapshot_element_address(
                 "fresh target element_token does not belong to its snapshot_id"
             )
         return {"element_token": token}
-    index = target.get("element_index")
-    if not isinstance(index, int):
-        raise DriverError("fresh target has no element_token or element_index")
-    if not isinstance(snapshot_id, str) or not snapshot_id:
-        raise DriverError(
-            "fresh target has no element_token and its snapshot has no snapshot_id"
-        )
-    return {"element_index": index, "snapshot_id": snapshot_id}
+    # cua-driver 0.88 refuses `element_index`, with or without a `snapshot_id`.
+    raise DriverError("fresh target has no element_token")
 
 
 @dataclass(frozen=True)
@@ -154,7 +154,6 @@ class CuaExecutor(MeasuredGeometry):
         self._pending_findings: list[Finding] = []
         self._batch_watch = BatchCompletionWatch(completion_log)
         self._operation_complete = False
-        self._hover_cursor_disabled = False
         self._state_counter = 0
         self._step_counter = 0
         self._snapshot_durations_ms: list[int] = []
@@ -209,15 +208,6 @@ class CuaExecutor(MeasuredGeometry):
             raise DriverError(f"runner-owned action cannot be executed: {action.kind}")
         return self._execute(action, evidence)
 
-    def disable_agent_cursor(self) -> None:
-        if self._hover_cursor_disabled:
-            return
-        self.transport.call(
-            "set_agent_cursor_enabled",
-            {"session": self.session, "enabled": False},
-        )
-        self._hover_cursor_disabled = True
-
     def execute_hover(self, action: HoverAction) -> StepResult:
         from hover_geometry import element_center, park_point, snapshot_frame_scale
         from hover_oracle import HOVER_SETTLE_MS, analyze_hover
@@ -227,7 +217,6 @@ class CuaExecutor(MeasuredGeometry):
         self._step_counter += 1
         stem = f"step-{self._step_counter:04}-hover"
         park = park_point(self.hover_geometry)
-        self.disable_agent_cursor()
         self._move_pointer(park)
         time.sleep(0.05)
         before_raw, before = self._snapshot(f"{stem}-before")
@@ -283,7 +272,7 @@ class CuaExecutor(MeasuredGeometry):
 
     def _move_pointer(self, point: tuple[float, float]) -> Mapping[str, Any]:
         return self.transport.call(
-            "move_cursor",
+            "hover",
             desktop_pointer_payload(*point),
         )
 
@@ -326,19 +315,20 @@ class CuaExecutor(MeasuredGeometry):
         ):
             target = self._target(after_raw, evidence.target_label)
             # An element the harness lent to the observation (a column header)
-            # has no index the driver could be asked to click.
-            if (
-                isinstance(target.get("element_token"), str)
-                or isinstance(target.get("element_index"), int)
-            ):
+            # has no token the driver could be asked to click.
+            if isinstance(target.get("element_token"), str):
                 probe_response = self.transport.call(
                     "click",
-                    {
-                        "pid": self.pid,
-                        "window_id": self.window_id,
-                        "session": self.session,
-                        **self._address(after_raw, target, "ax"),
-                    },
+                    self._click_payload(
+                        {
+                            "pid": self.pid,
+                            "window_id": self.window_id,
+                            "session": self.session,
+                        },
+                        after_raw,
+                        target,
+                        "ax",
+                    ),
                 )
                 response = {**response, "ax_probe": probe_response}
                 _probe_raw, probe = self._snapshot(
@@ -467,8 +457,9 @@ class CuaExecutor(MeasuredGeometry):
             response = self.transport.call("press_key", key_payload)
             return {**response, "focus_click": focus_response}
         if isinstance(accepted, HotkeyAction):
-            payload = {**base, "keys": list(accepted.keys)}
-            return self.transport.call("hotkey", payload)
+            return self.transport.call(
+                "press_key", {**base, **_chord_payload(accepted.keys)}
+            )
         if isinstance(accepted, ScrollAction):
             target_label = accepted.target_label
             payload = {
@@ -527,7 +518,8 @@ class CuaExecutor(MeasuredGeometry):
     ) -> Mapping[str, Any]:
         """Click the evidence's target, once more if its token went stale.
 
-        A stale token means the click never ran (`effect: none`), so a second
+        A stale token means the click never ran (`effect: none`, or
+        `refused` since 0.88), so a second
         attempt cannot double-click. The token belongs to the snapshot that
         produced it, so the retry resolves the label again in a fresh one. A
         label that no longer resolves leaves the undelivered answer standing,

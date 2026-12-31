@@ -51,21 +51,19 @@ MEASURED_SUCCESS = {
     '"foreground"}, "route": "accessibility"}',
     "press_key": '{"delivery": {"mode": "foreground"}, "effect": '
     '"unverifiable", "route": "synthetic_events"}',
-    "hotkey": '{"delivery": {"mode": "foreground"}, "effect": "unverifiable", '
-    '"route": "synthetic_events"}',
     "scroll": '{"delivery": {"mode": "foreground"}, "effect": "unverifiable", '
     '"route": "global_input"}',
-    "move_cursor": '{"delivery": {"mode": "not_applicable"}, "effect": '
-    '"unverifiable", "route": "global_input"}',
+    # hover and get_desktop_state: recorded from cua-driver 0.88.2 on 2026-12-30,
+    # same kind of session, after 0.88 had dropped the tools they replace.
+    "hover": '{"delivery": {"mode": "not_applicable"}, "effect": '
+    '"unverifiable", "route": "global_input", "summary": "Sent, effect not '
+    'verified: moved the pointer at (400, 300) on the desktop."}',
     # get_window_state answers with the recorded fixture next to this table.
-    "get_cursor_position": '{"source": "x11", "x": 250, "y": 250}',
-    "get_screen_size": '{"height": 1000, "scale_factor": 1.0, "width": 1600}',
+    "get_desktop_state": '{"source": "x11", "x": 400, "y": 300}',
     "list_windows": '{"windows": [{"app_name": "zenity", "bounds": {"height": '
     '260, "width": 310, "x": 645, "y": 370}, "height": 260, "is_on_screen": '
     'true, "pid": 69213, "title": "Contract Probe", "width": 310, '
     '"window_id": 8388613, "x": 645, "y": 370, "z_index": 0}]}',
-    "set_agent_cursor_enabled": '{"enabled": true, "session": '
-    '"contract-probe-69086"}',
 }
 
 # The shells that are not successes. Each was recorded from a real tool in the
@@ -76,7 +74,7 @@ MEASURED_SUCCESS = {
 MEASURED_ERROR_SHELLS = {
     # click, bare element_index
     "refusal": REFUSAL_TEXT,
-    # press_key and hotkey against an unfocused window
+    # press_key against an unfocused window
     "code_object": '{"code": "background_unavailable", "detail": "the '
     'requested target has no focus-free input backend; the remaining '
     'XTest/X11 route can only deliver to the globally focused widget", '
@@ -84,7 +82,7 @@ MEASURED_ERROR_SHELLS = {
     'surface; retry this action with delivery_mode:\\"foreground\\".", '
     '"recommended": "foreground"}, "suggestion": "Retry this action with '
     'delivery_mode:\\"foreground\\"."}',
-    # get_cursor_position and move_cursor on a session-scoped call
+    # a pointer read and a pointer move on a session-scoped call
     "escalation_required": '{"capture_scope": "auto", "code": '
     '"desktop_escalation_required", "desktop_unlocked": false, '
     '"effective_scope": "window", "escalation_detail": null, '
@@ -309,7 +307,10 @@ class DriverRefusalContractTests(unittest.TestCase):
             # Raw input asks for foreground up front; an explicit background
             # request is what still reaches the response-driven escape.
             ("press_key", {"key": "enter", "delivery_mode": "background"}),
-            ("hotkey", {"keys": ["CTRL", "F"], "delivery_mode": "background"}),
+            (
+                "press_key",
+                {"key": "f", "modifiers": ["ctrl"], "delivery_mode": "background"},
+            ),
             # `describe` lists delivery_mode for these two as well, and a
             # pointer action meets the same missing background backend.
             ("click", {"element_token": "fixture-token"}),
@@ -336,10 +337,10 @@ class DriverRefusalContractTests(unittest.TestCase):
                 evidence_dir=pathlib.Path(directory),
             )
 
-            # `describe move_cursor` lists no delivery_mode, so there is no
-            # documented escape to take and the refusal still ends the run.
+            # `describe hover`: a desktop target has no other delivery to fall
+            # back on, so the refusal still ends the run.
             with self.assertRaisesRegex(DriverError, "background_unavailable"):
-                transport.call("move_cursor", {"scope": "desktop", "x": 1, "y": 2})
+                transport.call("hover", {"scope": "desktop", "x": 1, "y": 2})
 
             self.assertEqual(len(transport.commands), 1)
 
@@ -548,18 +549,12 @@ class ElementAddressContractTests(unittest.TestCase):
         self.assertEqual(semantic_probe["element_token"], "s00000009:35")
         self.assertNotIn("element_index", semantic_probe)
 
-    def test_missing_token_falls_back_to_index_plus_the_same_snapshot_id(self) -> None:
+    def test_a_target_without_a_token_is_never_dispatched_by_index(self) -> None:
         raw = json.loads(json.dumps(self.raw))
         raw["snapshot_id"] = "s00000004"
         target = next(item for item in raw["elements"] if item.get("label") == "☆")
         target.pop("element_token")
-        transport = self.transport(
-            [
-                completed(json.dumps(raw)),
-                completed('{"effect":"unverifiable","route":"accessibility"}'),
-                completed(json.dumps(raw)),
-            ]
-        )
+        transport = self.transport([completed(json.dumps(raw))])
         executor = CuaExecutor(
             transport,
             pid=44,
@@ -568,14 +563,12 @@ class ElementAddressContractTests(unittest.TestCase):
             settle_delays=(),
         )
 
-        executor.execute_evidence(
-            ActionEvidence.activate("☆", expect_effect="idempotent")
-        )
+        with self.assertRaisesRegex(DriverError, "no element_token"):
+            executor.execute_evidence(
+                ActionEvidence.activate("☆", expect_effect="idempotent")
+            )
 
-        payload = self.click_payloads(transport)[0]
-        self.assertEqual(payload["element_index"], target["element_index"])
-        self.assertEqual(payload["snapshot_id"], "s00000004")
-        self.assertNotIn("element_token", payload)
+        self.assertEqual(self.click_payloads(transport), [])
 
     def test_a_token_from_its_own_snapshot_survives_the_freshness_check(self) -> None:
         # The fixture names its snapshot, so both halves of the check run: the

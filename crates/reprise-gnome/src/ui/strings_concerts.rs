@@ -4,7 +4,7 @@ macro_rules! N_ {
     };
 }
 
-use super::formatted;
+use super::{formatted, plural};
 
 pub const CONCERTS: &str = N_!("Concerts");
 pub const CONCERTS_DESCRIPTION: &str =
@@ -73,14 +73,21 @@ pub fn concert_count_line_markup(shown: usize, total: usize) -> String {
 }
 
 fn concert_count(shown: &str, total: usize) -> String {
-    formatted(
-        N_!("{shown} of {total} concerts"),
+    plural(
+        "{shown} of {total} concert",
+        "{shown} of {total} concerts",
+        total,
         &[("shown", shown), ("total", &total.to_string())],
     )
 }
 
 pub fn concert_total_line(total: usize) -> String {
-    formatted(N_!("{total} concerts"), &[("total", &total.to_string())])
+    plural(
+        "{total} concert",
+        "{total} concerts",
+        total,
+        &[("total", &total.to_string())],
+    )
 }
 
 pub fn concerts_location_radius(city: &str, radius: u32) -> String {
@@ -110,8 +117,10 @@ pub fn concerts_radius_off(radius: u32) -> String {
 }
 
 pub fn concerts_no_location_title(total: usize) -> String {
-    formatted(
-        N_!("No location set — showing all {total} concerts worldwide"),
+    plural(
+        "No location set — showing {total} concert worldwide",
+        "No location set — showing all {total} concerts worldwide",
+        total,
         &[("total", &total.to_string())],
     )
 }
@@ -150,8 +159,10 @@ pub(in crate::ui) fn concerts_feed_footer_copy() -> crate::ui::feed_footer::Feed
 }
 
 pub fn show_all_concerts(total: usize) -> String {
-    formatted(
-        N_!("Show all {total} concerts"),
+    plural(
+        "Show {total} concert",
+        "Show all {total} concerts",
+        total,
         &[("total", &total.to_string())],
     )
 }
@@ -162,20 +173,26 @@ pub fn concerts_end_of_radius(hidden: usize, radius: f64, city: Option<&str>) ->
     } else {
         radius.to_string()
     };
-    let hidden = hidden.to_string();
+    let hidden_text = hidden.to_string();
     city.map_or_else(
         || {
-            formatted(
-                N_!("End of results — {hidden} concerts hidden by the {radius} km radius"),
-                &[("hidden", &hidden), ("radius", &radius)],
+            plural(
+                "End of results — {hidden} concert hidden by the {radius} km radius",
+                "End of results — {hidden} concerts hidden by the {radius} km radius",
+                hidden,
+                &[("hidden", &hidden_text), ("radius", &radius)],
             )
         },
         |city| {
-            formatted(
-                N_!(
-                    "End of results — {hidden} concerts hidden by the {radius} km radius around {city}"
-                ),
-                &[("hidden", &hidden), ("radius", &radius), ("city", city)],
+            plural(
+                "End of results — {hidden} concert hidden by the {radius} km radius around {city}",
+                "End of results — {hidden} concerts hidden by the {radius} km radius around {city}",
+                hidden,
+                &[
+                    ("hidden", &hidden_text),
+                    ("radius", &radius),
+                    ("city", city),
+                ],
             )
         },
     )
@@ -192,6 +209,9 @@ mod tests {
     #[test]
     fn concert_count_line_formats_shown_and_total() {
         assert_eq!(concert_count_line(5, 23), "5 of 23 concerts");
+        assert_eq!(concert_count_line(0, 1), "0 of 1 concert");
+        assert_eq!(concert_count_line(1, 2), "1 of 2 concerts");
+        assert_eq!(concert_total_line(1), "1 concert");
     }
 
     #[test]
@@ -204,7 +224,29 @@ mod tests {
 
     #[test]
     fn show_all_concerts_formats_count() {
+        assert_eq!(show_all_concerts(1), "Show 1 concert");
         assert_eq!(show_all_concerts(14), "Show all 14 concerts");
+    }
+
+    #[test]
+    fn location_and_radius_notes_pick_a_form_by_their_count() {
+        use crate::i18n::take_last_plural_count;
+
+        assert_eq!(
+            concerts_no_location_title(1),
+            "No location set — showing 1 concert worldwide"
+        );
+        assert_eq!(take_last_plural_count(), Some(1));
+        assert_eq!(
+            concerts_end_of_radius(1, 50.0, None),
+            "End of results — 1 concert hidden by the 50 km radius"
+        );
+        assert_eq!(take_last_plural_count(), Some(1));
+        assert_eq!(
+            concerts_end_of_radius(2, 50.0, Some("Bern")),
+            "End of results — 2 concerts hidden by the 50 km radius around Bern"
+        );
+        assert_eq!(take_last_plural_count(), Some(2));
     }
 
     #[test]

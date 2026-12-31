@@ -740,7 +740,7 @@ fn build_info_card(shared: &Shared) -> gtk4::Widget {
         .ok()
         .flatten();
     if let Some(count) = last_relinked {
-        let label = gtk4::Label::new(Some(&strings::missing_last_relinked(&count.to_string())));
+        let label = gtk4::Label::new(Some(&strings::missing_last_relinked(count)));
         label.set_xalign(0.0);
         card.append(&label);
     }

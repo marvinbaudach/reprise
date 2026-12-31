@@ -622,6 +622,7 @@ fn doc_5a_recording_mbid_uses_the_guarded_review_write_path() {
         source: ProposalSource::MusicBrainz,
         confidence: 100,
         preselected: false,
+        reverted: false,
         never_preselect: false,
         problem_class: ProblemClass::MissingRecordingMbid,
         resolved_release_mbid: None,

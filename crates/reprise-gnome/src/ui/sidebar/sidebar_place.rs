@@ -1,6 +1,7 @@
 use gtk4::prelude::*;
 use reprise_core::view_source::ViewSource;
 
+use super::sidebar_boundary_navigation::remember_main_focus_entry;
 use super::Shared;
 
 use crate::ui::window::content_stack::{DEVICE_SYNC_PAGE, LIBRARY_DOCTOR_PAGE};
@@ -113,6 +114,7 @@ pub(in crate::ui) fn apply_marking(shared: &std::rc::Rc<Shared>) {
             mark_device(shared, None);
         }
     }
+    remember_main_focus_entry(shared);
 }
 
 fn apply_source_marking(shared: &std::rc::Rc<Shared>) {

@@ -94,6 +94,23 @@ class TreeLabelTests(unittest.TestCase):
             (("button", "Cancel"), ("column header", "Year")),
         )
 
+    def test_the_position_the_driver_appends_is_not_part_of_the_label(self) -> None:
+        markdown = (
+            '  - label = "Edit 512 Tracks" @(1280,238) 148x20\n'
+            '  - button = "Cancel" (disabled) @(-5,-5) 60x34\n'
+            '  - column header = "Year"\n'
+            '  - [12] button "Save 512" [actions=[click]] @(700,600) 80x34\n'
+        )
+
+        self.assertEqual(
+            unindexed_nodes(markdown),
+            (
+                ("label", "Edit 512 Tracks"),
+                ("button", "Cancel"),
+                ("column header", "Year"),
+            ),
+        )
+
     def test_a_snapshot_carries_the_tree_labels_in_order(self) -> None:
         state = normalize_snapshot(
             {"structuredContent": {"elements": [], "tree_markdown": self.dialog["tree_markdown"]}},

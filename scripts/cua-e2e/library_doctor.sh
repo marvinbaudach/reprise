@@ -1,16 +1,16 @@
 #!/usr/bin/env bash
 
-# Library Doctor's end-to-end scan, review, apply, reopen, and revert workflow.
+# Library Doctor's end-to-end scan, quiet apply, reopen, and revert workflow.
 # Sourced by run.sh after the shared CUA and app-lifecycle helpers.
 
 run_library_doctor_scenario() {
   local fixture_dir="$CUA_E2E_SCRATCH_ROOT/library-doctor-fixture-music"
-  local fixture_count=24 safe_change_count root_path review_path narrow_path applied_path
+  local fixture_count=24 safe_change_count root_path
 
   # Each fixture produces one whitespace, missing-album-artist, and genre fix.
   safe_change_count=$((fixture_count * 3))
 
-  echo "[cua-e2e] library-doctor: scan -> review -> apply -> reopen -> revert"
+  echo "[cua-e2e] library-doctor: scan -> quiet apply -> reopen -> revert"
   mkdir -p "$fixture_dir"
   ffmpeg -hide_banner -loglevel error -y \
     -f lavfi -i sine=frequency=440:duration=2 \
@@ -47,31 +47,12 @@ run_library_doctor_scenario() {
   wait_for_label "$APP_PID" "$WINDOW_ID" "Run Scan Now" doctor-run-reopened >/dev/null
   cua_click_label "$APP_PID" "$WINDOW_ID" "Run Scan Now" doctor-run
 
+  # DOC-8b: local fixes are written without a review step.
   root_path=$(wait_for_label \
-    "$APP_PID" "$WINDOW_ID" "Review $safe_change_count safe fixes" doctor-results)
-  assert_snapshot_contains "$root_path" "Casing / Whitespace"
-  assert_snapshot_contains "$root_path" "Missing Album Artist"
-  cua_click_label \
-    "$APP_PID" "$WINDOW_ID" "Review $safe_change_count safe fixes" doctor-review
-
-  review_path=$(wait_for_label \
-    "$APP_PID" "$WINDOW_ID" "Apply $fixture_count tracks" doctor-review-wide)
-  assert_snapshot_contains "$review_path" "Current"
-  assert_snapshot_contains "$review_path" "Proposed"
-  assert_snapshot_contains "$review_path" "Source"
-  assert_snapshot_contains "$review_path" "Local"
-  cua_resize_window "$APP_PID" "$WINDOW_ID" 620 760 doctor-review-narrow
-  narrow_path="$CUA_E2E_OUT_DIR/doctor-review-narrow-after-resize.json"
-  assert_snapshot_contains "$narrow_path" "Apply $fixture_count tracks"
-  assert_snapshot_contains "$narrow_path" "Current"
-  assert_snapshot_contains "$narrow_path" "Proposed"
-  cua_resize_window "$APP_PID" "$WINDOW_ID" 1200 760 doctor-review-wide-again
-
-  cua_click_label \
-    "$APP_PID" "$WINDOW_ID" "Apply $fixture_count tracks" doctor-apply
-  applied_path=$(wait_for_label \
-    "$APP_PID" "$WINDOW_ID" "Tags updated · $fixture_count tracks" doctor-applied)
-  assert_snapshot_contains "$applied_path" "Revert"
+    "$APP_PID" "$WINDOW_ID" "$safe_change_count fixes already applied" doctor-results)
+  assert_snapshot_contains "$root_path" \
+    "$safe_change_count stray spaces and casing corrections"
+  assert_snapshot_contains "$root_path" "Undo"
 
   cua_activate_main_menu_item \
     "$APP_PID" "$WINDOW_ID" "Preferences" doctor-preferences
@@ -79,7 +60,7 @@ run_library_doctor_scenario() {
   cua_focus_label_via_key "$APP_PID" "$WINDOW_ID" "Plugins" down doctor-plugins-focus \
     >/dev/null
   cua_press_key_window "$APP_PID" "$WINDOW_ID" enter doctor-plugins-enter
-  wait_for_label "$APP_PID" "$WINDOW_ID" "Run Scan Now" doctor-plugin-tool >/dev/null
+  wait_for_label "$APP_PID" "$WINDOW_ID" "Song Visuals" doctor-plugin-tool >/dev/null
   wait_for_label_absent \
     "$APP_PID" "$WINDOW_ID" "Enable Library Doctor" doctor-plugin-no-toggle >/dev/null
   cua_hotkey "$APP_PID" "$WINDOW_ID" doctor-tool-close ctrl w
@@ -87,6 +68,8 @@ run_library_doctor_scenario() {
     "$APP_PID" "$WINDOW_ID" "Preferences" doctor-tool-close-complete >/dev/null
   cua_activate_main_menu_item \
     "$APP_PID" "$WINDOW_ID" "Library Doctor" doctor-tool-entry
+  wait_for_label "$APP_PID" "$WINDOW_ID" "Scan again" doctor-summary-reopened >/dev/null
+  cua_click_label "$APP_PID" "$WINDOW_ID" "Scan again" doctor-scan-again
   wait_for_label \
     "$APP_PID" "$WINDOW_ID" "Revert Last Cleanup" doctor-revert-available >/dev/null
   cua_click_label \

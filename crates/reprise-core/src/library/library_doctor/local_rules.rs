@@ -178,6 +178,7 @@ fn local_proposal(
         source: ProposalSource::Local,
         confidence: 100,
         preselected: true,
+        reverted: false,
         never_preselect: false,
         problem_class,
         resolved_release_mbid: None,

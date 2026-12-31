@@ -58,6 +58,10 @@ struct Fixture {
 /// `ANCHOR_ROW`, with that row selected and holding keyboard focus — the
 /// state the user is in when they open the Tag Editor on a row.
 fn scrolled_library() -> Fixture {
+    scrolled_library_with_anchor_path(None)
+}
+
+fn scrolled_library_with_anchor_path(anchor_path: Option<&std::path::Path>) -> Fixture {
     adw::init().unwrap();
     // An `AdwDialog` only behaves like the real Tag Editor — sliding in over
     // the window and handing keyboard focus back on close — when animations
@@ -74,7 +78,14 @@ fn scrolled_library() -> Fixture {
              VALUES (?1, ?2, ?3, 'Synthetic Artist', 'Post-Hardcore', 0)",
             (
                 id,
-                format!("/synthetic/{id:03}.flac"),
+                anchor_path.map_or_else(
+                    || format!("/synthetic/{id:03}.flac"),
+                    |root| {
+                        let path = root.join(format!("track-{id}.flac"));
+                        std::fs::write(&path, b"synthetic audio file").unwrap();
+                        path.to_string_lossy().into_owned()
+                    },
+                ),
                 format!("Track {id:03}"),
             ),
         )
@@ -713,5 +724,7 @@ fn tag_1_save_refresh_requeries_the_view_once() {
     fixture.window.close();
 }
 
+#[path = "tag_mutation_refresh_cells_display_tests.rs"]
+mod cells_display_tests;
 #[path = "tag_mutation_refresh_focus_display_tests.rs"]
 mod focus_display_tests;

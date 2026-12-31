@@ -41,13 +41,29 @@ pub(in crate::ui) fn arm(
     accessible_label: &str,
     activate: Rc<dyn Fn()>,
 ) {
+    arm_with_activation(widget, accessible_label, move || Some(activate.clone()));
+}
+
+/// `activation` says what an activation would do right now. With `None` the
+/// pointer sequence is left unclaimed, so the gesture around the link still
+/// sees the click: a cover without an album must not eat the row's
+/// double-click (PLAY-2, BROWSE-13).
+fn arm_with_activation(
+    widget: &impl IsA<gtk4::Widget>,
+    accessible_label: &str,
+    activation: impl Fn() -> Option<Activation> + 'static,
+) {
     let widget = widget.upcast_ref::<gtk4::Widget>();
     present(widget, accessible_label);
 
     // input-parity: ACC-8 keyboard=link-enter-controller
     let click = gtk4::GestureClick::new();
-    let click_activate = activate.clone();
+    let activation = Rc::new(activation);
+    let pointer_activation = activation.clone();
     click.connect_released(move |gesture, _, _, _| {
+        let Some(activate) = pointer_activation() else {
+            return;
+        };
         route_pointer_click(
             gesture.current_event_state(),
             || {
@@ -58,13 +74,19 @@ pub(in crate::ui) fn arm(
                 // both opens the library and starts a track.
                 gesture.set_state(gtk4::EventSequenceState::Claimed);
             },
-            || click_activate(),
+            || activate(),
         );
     });
     widget.add_controller(click);
 
     let keys = gtk4::EventControllerKey::new();
-    keys.connect_key_pressed(move |_, key, _, _| route_key(key, || activate()));
+    keys.connect_key_pressed(move |_, key, _, _| {
+        route_key(key, || {
+            if let Some(activate) = activation() {
+                activate();
+            }
+        })
+    });
     widget.add_controller(keys);
 }
 
@@ -104,16 +126,7 @@ pub(in crate::ui) fn arm_slot(
     slot: &ActivationSlot,
 ) {
     let slot = slot.clone();
-    arm(
-        widget,
-        accessible_label,
-        Rc::new(move || {
-            let callback = slot.borrow().clone();
-            if let Some(callback) = callback {
-                callback();
-            }
-        }),
-    );
+    arm_with_activation(widget, accessible_label, move || slot.borrow().clone());
 }
 
 pub(in crate::ui) fn relabel(widget: &impl IsA<gtk4::Widget>, accessible_label: &str) {

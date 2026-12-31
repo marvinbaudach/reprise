@@ -22,8 +22,9 @@ FIXTURE = (
 )
 sys.path.insert(0, str(EXPLORE_ROOT))
 
-from driver import CliTransport, DriverError  # noqa: E402
+from driver import CliTransport, DriverError, _chord_payload  # noqa: E402
 from driver_transport import response_dispatched  # noqa: E402
+from protocol import ContractError, _require_one_chord_key  # noqa: E402
 
 
 def completed(stdout: str, *, returncode: int = 0, stderr: str = ""):
@@ -85,17 +86,29 @@ class RawInputDeliveryTests(unittest.TestCase):
             ("scroll", {"direction": "down"}),
             ("type_text", {"text": "t"}),
             ("press_key", {"key": "escape"}),
-            ("hotkey", {"keys": ["ctrl", "f"]}),
+            ("press_key", {"key": "f", "modifiers": ["ctrl"]}),
         ):
             with self.subTest(tool=tool):
                 self.assertEqual(
                     self.sent(tool, payload)["delivery_mode"], "foreground"
                 )
 
+    def test_a_chord_becomes_one_key_with_its_modifiers(self) -> None:
+        # press_key has no `keys` field; cua-driver 0.88 dropped `hotkey`.
+        self.assertEqual(
+            _chord_payload(("ctrl", "shift", "f")),
+            {"key": "f", "modifiers": ["ctrl", "shift"]},
+        )
+
+    def test_a_chord_without_exactly_one_key_is_rejected(self) -> None:
+        for keys in (("ctrl", "shift"), ("ctrl", "a", "f")):
+            with self.subTest(keys=keys), self.assertRaises(ContractError):
+                _require_one_chord_key(keys)
+        _require_one_chord_key(("shift", "f10"))
+
     def test_element_addressed_input_keeps_the_atspi_route(self) -> None:
         for tool, payload in (
             ("click", {"element_token": "s00000001:3"}),
-            ("click", {"element_index": 3, "snapshot_id": "s00000001"}),
             ("type_text", {"element_token": "s00000001:3", "text": "t"}),
             ("scroll", {"element_token": "s00000001:3", "direction": "down"}),
         ):
@@ -109,7 +122,7 @@ class RawInputDeliveryTests(unittest.TestCase):
     def test_tools_without_delivery_mode_never_receive_it(self) -> None:
         self.assertNotIn(
             "delivery_mode",
-            self.sent("move_cursor", {"scope": "desktop", "x": 1, "y": 2}),
+            self.sent("hover", {"scope": "desktop", "x": 1, "y": 2}),
         )
 
     def test_background_pointer_failed_takes_the_bounded_foreground_escape(
@@ -178,6 +191,32 @@ class RawInputDeliveryTests(unittest.TestCase):
             self.assertEqual(transport.transport_faults, 1)
             self.assertEqual(len(transport.commands), 1)
 
+    def test_the_0_88_occlusion_refusal_is_undelivered_not_fatal(self) -> None:
+        # 0.88.2 renamed the refusal above and writes `effect: refused`.
+        refusal = json.dumps(
+            {
+                "code": "element_not_visible",
+                "effect": "refused",
+                "reason": "point_owned_by_another_element",
+                "refusal": {
+                    "code": "element_not_visible",
+                    "message": "generic (unnamed) owns the point. Nothing was done.",
+                },
+                "status": "refused",
+            }
+        )
+        with tempfile.TemporaryDirectory() as directory:
+            transport = CommandScriptTransport(
+                [completed(refusal, returncode=1)],
+                evidence_dir=pathlib.Path(directory),
+            )
+
+            response = transport.call("click", {"element_token": "s00000001:46"})
+
+            self.assertFalse(response_dispatched(response))
+            self.assertEqual(transport.transport_faults, 1)
+            self.assertEqual(len(transport.commands), 1)
+
     def test_other_refusals_with_exit_one_still_end_the_call(self) -> None:
         refusal = json.dumps({"code": "stale_element", "effect": "none"})
         with tempfile.TemporaryDirectory() as directory:
@@ -210,6 +249,31 @@ class RawInputDeliveryTests(unittest.TestCase):
             self.assertEqual(response["code"], "stale_element_token")
             self.assertEqual(transport.transport_faults, 1)
             self.assertEqual(len(transport.commands), 1)
+
+    def test_a_refused_stale_token_is_undelivered_not_fatal(self) -> None:
+        # The 0.88 shape: `effect: refused` and the message in a `refusal`.
+        refusal = json.dumps(
+            {
+                "code": "stale_element_token",
+                "effect": "refused",
+                "refusal": {
+                    "code": "stale_element_token",
+                    "message": "element [19] is gone. Nothing was done.",
+                },
+                "status": "refused",
+            }
+        )
+        with tempfile.TemporaryDirectory() as directory:
+            transport = CommandScriptTransport(
+                [completed(refusal, returncode=1)],
+                evidence_dir=pathlib.Path(directory),
+            )
+
+            response = transport.call("click", {"element_token": "s00000001:46"})
+
+            self.assertFalse(response_dispatched(response))
+            self.assertEqual(response["code"], "stale_element_token")
+            self.assertEqual(transport.transport_faults, 1)
 
     def test_a_click_that_failed_after_aiming_is_unverifiable_and_never_resent(
         self,
@@ -260,7 +324,7 @@ class RawInputDeliveryTests(unittest.TestCase):
             )
 
             with self.assertRaises(DriverError):
-                transport.call("move_cursor", {"x": 10, "y": 20})
+                transport.call("hover", {"x": 10, "y": 20})
 
     def test_a_foreground_pointer_failure_still_ends_the_call(self) -> None:
         with tempfile.TemporaryDirectory() as directory:

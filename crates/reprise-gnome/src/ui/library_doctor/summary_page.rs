@@ -5,7 +5,8 @@ use gtk4::prelude::*;
 use libadwaita as adw;
 use reprise_core::db::Db;
 use reprise_core::library_doctor::{
-    DoctorScan, DoctorScanPhase, DoctorScanSummary, DoctorWriteReport, DoctorWriteRowState,
+    DoctorField, DoctorScan, DoctorScanPhase, DoctorScanSummary, DoctorWriteReport,
+    DoctorWriteRowState,
 };
 
 use super::progress_card::DoctorJobKind;
@@ -14,7 +15,7 @@ use super::running_page::DoctorRunningPanel;
 use super::start_page::DoctorStartPage;
 use super::summary_cards;
 use super::summary_model::{
-    problem_title, DoctorPageState, LiveCounters, QuietOutcome, SummaryBlocks,
+    problem_title, AppliedBlock, DoctorPageState, LiveCounters, QuietOutcome, SummaryBlocks,
 };
 use crate::ui::strings;
 
@@ -405,6 +406,17 @@ impl LibraryDoctorPage {
     pub(in crate::ui) fn mark_reverted(&self) {
         self.undo_available.set(false);
         self.settle(QuietOutcome::Reverted);
+    }
+
+    /// Like [`Self::mark_reverted`], for an undo that may have left fixes on
+    /// disk: those are still reported, and `Undo` still has them to undo.
+    pub(in crate::ui) fn mark_reverted_keeping(&self, still_applied: &[DoctorField]) {
+        let Some(block) = AppliedBlock::left_after_undo(still_applied) else {
+            self.mark_reverted();
+            return;
+        };
+        self.undo_available.set(true);
+        self.settle(QuietOutcome::PartlyReverted(block));
     }
 
     /// A job ended without producing a new result — cancelled, failed to start,

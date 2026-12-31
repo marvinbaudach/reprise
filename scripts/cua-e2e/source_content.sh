@@ -57,6 +57,7 @@ FEED
 
   # Phase 2: switched on, the page offers subscribing and the fixture feed
   # goes all the way to a listed episode.
+  source_content_set_setting podcasts online-sources-enabled 1
   source_content_set_setting podcasts module.podcasts.enabled 1
   # 45s: the add flow itself takes about three seconds, and `finish_scenario`
   # waits out whatever remains of this timer before the phase ends.
@@ -81,8 +82,8 @@ FEED
   # come from the URL, but "1 show · 1 episode · 0 new" can only be true if
   # the fixture feed was parsed. Labels are matched exactly here, so these are
   # the elements' own strings rather than fragments of the row's aggregate.
-  snapshot=$(wait_for_label "$APP_PID" "$WINDOW_ID" "Systems Weekly" sp-show)
-  assert_snapshot_contains "$snapshot" "1 show · 1 episode · 0 new"
+  snapshot=$(wait_for_label "$APP_PID" "$WINDOW_ID" "1 show · 1 episode · 0 new" sp-show)
+  assert_snapshot_contains "$snapshot" "Systems Weekly"
   assert_snapshot_contains "$snapshot" "1 episode · 0 new"
   assert_snapshot_absent "$snapshot" "0.0 MB"
   assert_snapshot_absent "$snapshot" "latest —"
@@ -141,6 +142,7 @@ YTDLP
   finish_scenario source-youtube "dev scan complete"
 
   # Phase 2: switched on, a channel URL resolves through the fake binary.
+  source_content_set_setting youtube online-sources-enabled 1
   source_content_set_setting youtube module.youtube.enabled 1
   LC_ALL=C.UTF-8 LANGUAGE='' \
     source_content_start youtube "$music" "$fixtures" on 45 "$ytdlp"
@@ -169,8 +171,8 @@ YTDLP
 
   # Two entries in, two episodes out: the count can only come from the fake
   # binary's answer, where the channel's name could have come from the URL.
-  snapshot=$(wait_for_label "$APP_PID" "$WINDOW_ID" "Reprise English Channel" sy-channel)
-  assert_snapshot_contains "$snapshot" "1 channel · 2 episodes · 0 new"
+  snapshot=$(wait_for_label "$APP_PID" "$WINDOW_ID" "1 channel · 2 episodes · 0 new" sy-channel)
+  assert_snapshot_contains "$snapshot" "Reprise English Channel"
   assert_snapshot_absent "$snapshot" "No channels yet"
 
   cua_click_label "$APP_PID" "$WINDOW_ID" "Cancel" sy-dialog-close

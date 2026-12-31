@@ -65,11 +65,7 @@ fn borrowed<'a>(args: &'a [(&'static str, String)]) -> Vec<(&'static str, &'a st
 /// accessible remove name.
 pub(in crate::ui) fn render(message: &reprise_view::strings::Message) -> String {
     let template = match &message.plural {
-        Some(plural) => crate::i18n::ngettext(
-            message.id,
-            plural.id,
-            u32::try_from(plural.count).unwrap_or(u32::MAX),
-        ),
+        Some(plural) => crate::i18n::plural_template(message, plural),
         None => crate::i18n::gettext(message.id),
     };
     crate::i18n::format_message(&template, &borrowed(&message.args))

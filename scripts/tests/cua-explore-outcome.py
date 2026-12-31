@@ -94,9 +94,9 @@ class StationaryPointerTransport:
 
     def call(self, tool: str, payload: Mapping[str, Any]) -> Mapping[str, Any]:
         self.calls.append((tool, dict(payload)))
-        if tool == "get_cursor_position":
+        if tool == "get_desktop_state":
             return {"source": "x11", "x": self.position[0], "y": self.position[1]}
-        if tool == "move_cursor":
+        if tool == "hover":
             return {
                 "effect": "unverifiable",
                 "delivery": {"mode": "not_applicable"},

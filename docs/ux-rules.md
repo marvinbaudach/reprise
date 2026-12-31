@@ -2057,8 +2057,11 @@ result.
 - **FB-3** [active] [core] — Errors: individual errors during a run are
   collected, never toasted individually. At the end, ONE toast with
   "N failed · Details" → Details opens the relevant view/dialog.
+  Library Doctor Undo failure toasts are the exception: they omit Details
+  because no review page remains to open (DOC-8a).
   Persistent problems live as a badge + ISSUES entry, not as recurring
-  toasts.
+  toasts. *Amended 2026-12-30:* the Undo exception is covered by
+  `doc_8a_a_refused_undo_offers_neither_an_applied_fix_nor_details`.
 - **FB-4** [active] [core] — Badges only count entries newer than the
   last time the respective view was opened (`last_viewed` timestamp per
   view in the settings store): Missing counts
@@ -4068,6 +4071,19 @@ property is set and yet nothing happens.
   same command. Sidebar, list, and grid are each **one** tab stop; arrows
   move the active entry within them. Merely focusing/selecting triggers no
   navigation, playback, or other action — only activation does.
+  For the sidebar, ACC-3a says what counts as one stop.
+- **ACC-3a** [active] [gtk] — *2026-12-30.* In the sidebar each list is its
+  own Tab stop, the navigation list and the pinned Issues list, and so is the
+  device section between them: Tab passes through the section's own controls
+  before it reaches the Issues list. The add buttons in the section headers
+  belong to the navigation list's stop and are reached with the arrows,
+  keypad arrows included, whatever the lock keys say. Tab enters the
+  navigation list on a row even when no row marks the shown page
+  (`acc_3a_each_sidebar_list_is_one_tab_stop`,
+  `acc_3_arrows_reach_the_sidebar_add_buttons`,
+  `acc_3_arrows_reach_the_add_buttons_with_lock_keys_and_the_keypad`,
+  `acc_3_tab_enters_an_unmarked_sidebar_list_before_the_device_card`,
+  `acc_3_tab_still_enters_the_unmarked_list_after_a_rebuild_took_its_focused_row`).
 - **ACC-4** [replaced by ACC-4a] — Standard keys apply consistently
   everywhere; the global Space exception for the left sidebar toggle is now
   made explicit in ACC-4a.
@@ -4095,6 +4111,16 @@ property is set and yet nothing happens.
   finally to the stable container. Filtering, re-sorting, view rebuild,
   track changes, scan/sync/mount, and asynchronous card updates never move
   focus to another target unasked.
+  *Amended 2026-12-30: a row that goes insensitive while its own check runs
+  gets the focus back when the check ends, whatever its outcome, unless the
+  user has moved the focus elsewhere meanwhile
+  (`acc_6_listenbrainz_row_gets_its_focus_back_after_the_check`). The same
+  holds for the button in that row once the status answers; a button that
+  stays insensitive hands the focus to its row, and switching the service off
+  keeps the focus in the expander
+  (`acc_6_listenbrainz_button_gets_its_focus_back_when_the_status_answers`,
+  `acc_6_listenbrainz_rejected_token_leaves_the_focus_on_the_status_row`,
+  `acc_6_listenbrainz_disconnect_keeps_the_focus_in_the_expander`).*
 - **ACC-7** [planned] [manual] — Focus is always visible and unambiguous:
   every keyboard-reachable element shows a persistent focus indicator in
   both the normal and high-contrast theme, one that cannot be confused with
@@ -6217,7 +6243,13 @@ means deterministic and high-confidence, never „without review".
   `doc_1h_a_written_field_is_remembered_as_the_file_now_reads_it`,
   `doc_1h_an_empty_title_write_is_remembered_as_empty`,
   `doc_1h_an_untitled_file_keeps_an_empty_title_in_the_snapshot`,
-  `doc_1h_a_split_the_doctor_created_is_found_by_the_next_scan`.
+  `doc_1h_a_split_the_doctor_created_is_found_by_the_next_scan`,
+  `doc_1h_an_undone_year_stays_empty_beside_a_second_tag`.
+  *Amended 2026-12-30: an Undo's write refreshes the reading in the same way. It
+  does so only when the file's on-disk mtime, size and tags, read just before
+  the write, still match the stored reading. An applied year comes from the
+  write journal, like an empty title, because the scanner fills an absent year
+  from another tag.*
   *Amended 2026-10-01: the refresh happens only when the library's current
   `tracks` identity still matches the identity its stored reading carried when
   the write began; see DOC-1i. When an intervening change is already registered
@@ -6620,6 +6652,23 @@ means deterministic and high-confidence, never „without review".
   `doc_8a_auto_tier_write_conflict_does_not_produce_a_pending_count`,
   `doc_8a_done_marks_the_scan_reviewed_and_clears_the_sidebar_entry`,
   `doc_8a_skip_all_marks_the_scan_reviewed`.
+  *Amended 2026-12-30: a fix the user has undone is an open finding again at
+  once, also after a restart. The result page, the review session and the badge
+  count it alike, as a review change. An Undo therefore lifts an earlier
+  acknowledgement of the same scan. After a partial or cancelled Undo, what is
+  still on disk stays outside the finding set. A field whose Undo was refused,
+  because the file no longer holds the written value, is not reported as
+  applied. Two cases are exceptions to appearing at once: an Undo of an older
+  scan's cleanup, and an Undo completed by write recovery. DOC-8e requires both cases to
+  show the undone fixes as open findings without another scan. The failure
+  toast of an Undo offers no "Details", having no review page to lead to.*
+  *Tests:*
+  `doc_8a_an_undone_quiet_finding_is_reviewable_and_can_be_applied_again`,
+  `doc_8a_a_cancelled_undo_keeps_the_rest_applied_and_reopens_the_undone_part`,
+  `doc_8a_an_undo_brings_an_acknowledged_scan_back_to_the_badge`,
+  `doc_8a_a_refused_undo_reports_nothing_as_still_applied`,
+  `doc_8a_a_refused_undo_offers_neither_an_applied_fix_nor_details`,
+  `doc_8a_a_refused_undo_does_not_hide_a_reapplied_field_from_the_next_undo`.
 
 - **DOC-8b** [active] [core] — **Two tiers, and exactly one predicate
   decides.** A proposal is applied without asking when it is a MusicBrainz
@@ -6647,6 +6696,16 @@ means deterministic and high-confidence, never „without review".
   the two DOC-4c exceptions: specificity-reducing rows and rows below 50% start
   unselected. The single predicate that decides initial selection is
   `starts_selected`.*
+  *Amended 2026-12-30: a proposal whose write the user has undone is a review
+  finding, a recording ID and a preselected local one included, so "Recording
+  IDs never appear in the review list" does not hold for it. Nothing writes it
+  again from that scan without the user applying it in review. This also holds
+  for the local fallback shown in place of an undone remote proposal. The next
+  scan classes it as any other finding.* *Tests:*
+  `doc_8b_undo_reopens_quiet_and_reviewed_writes_of_one_track_for_review`,
+  `doc_8b_a_local_fallback_of_an_undone_proposal_is_not_quiet_again`,
+  `doc_8b_an_undone_conflict_choice_is_not_counted_as_applied`,
+  `doc_8b_the_next_scan_classes_an_undone_fix_as_before_the_undo`.
 
 - **DOC-8c** [active] [gtk] — **The start page owns the run.** Scope is a
   segmented control with three always-visible options. The remote toggle
@@ -6671,6 +6730,16 @@ means deterministic and high-confidence, never „without review".
   `doc_8d_the_estimate_comes_from_the_last_measured_rate`,
   `doc_8d_without_a_measurement_the_estimate_names_no_duration`,
   `doc_8d_the_estimate_accounts_for_the_remote_switch`.
+
+<!-- REVIEW: rule proposal -->
+- **DOC-8e** [planned] [gtk] — **An older cleanup and a recovered Undo stay
+  visible.** When an Undo targets an older scan's cleanup, or write recovery
+  finishes an interrupted Undo, the undone fixes show again as open findings.
+  They count as review changes on the result page, appear as rows in the review
+  session, and count in the sidebar badge, without another scan. *Tests to add
+  when implemented:*
+  `doc_8e_an_older_cleanup_reopens_its_undone_fixes_without_a_scan`,
+  `doc_8e_recovery_reopens_undone_fixes_without_a_scan`.
 
 - **DOC-9a** [active] [gtk] — **Three cards, no zero anywhere, and a
   fixed order of emphasis.** The applied, review, and conflict blocks follow
@@ -6720,6 +6789,13 @@ means deterministic and high-confidence, never „without review".
   `doc_9a_the_conflict_count_is_a_property_of_the_scanned_scope`,
   `doc_9a_a_written_fix_does_not_come_back_as_a_finding_after_a_reload`,
   `doc_9a_an_undone_fix_is_a_finding_again`.
+  *Amended 2026-12-30: an Undo never brings the applied card back for what it
+  undid. One that was cancelled or stopped part way keeps the card, with `Undo`,
+  for what is still on disk. That card carries no spacing-and-casing line,
+  because what is left is not told apart by kind.* *Tests:*
+  `doc_9a_after_undo_the_result_page_lists_quiet_fixes_for_review`,
+  `doc_9a_a_partly_undone_cleanup_still_reports_what_is_applied`,
+  `doc_9a_an_undo_that_fails_half_way_shows_what_it_took_back`.
   Two defects this rule's own screenshot pass caught, both older than it:
   `emblem-ok-symbolic` is not in the installed Adwaita symbolic set and drew the
   missing-image box — every call site now reads `ui::icons::DONE`, which is one
@@ -6784,6 +6860,20 @@ means deterministic and high-confidence, never „without review".
   while a row manually marked `Stale` after construction retains the row-level
   reason required by DOC-3a. The removed aggregate banner and out-of-date album
   wording must not be restored.*
+  *Amended 2026-12-30: an Undo is a successful Doctor write too: it refreshes
+  the scan snapshot of a file that still matched it, so what it reopened has a
+  row. A file somebody else changed stays stale: an Undo counts a file as
+  matching only when its on-disk mtime, size and tags still match the stored
+  reading, whether or not the library has read the change. A review page built
+  before the Undo is discarded.* *Tests:*
+  `doc_9b_a_reloaded_scan_announces_exactly_the_rows_the_review_lists`,
+  `doc_9b_after_an_undo_the_summary_announces_exactly_the_rows_the_review_lists`,
+  `doc_9b_an_undo_returns_the_snapshot_to_what_the_scan_read`,
+  `doc_9b_an_undo_does_not_adopt_a_file_somebody_else_changed`,
+  `doc_9b_an_undo_does_not_adopt_same_stamp_external_tags`,
+  `doc_9b_an_undo_does_not_adopt_an_edit_the_library_has_not_seen`,
+  `doc_9b_an_undo_refreshes_the_snapshot_of_an_untouched_file`,
+  `doc_9b_after_an_undo_the_window_offers_the_reopened_fix_for_review`.
 
 - **DOC-9d** [active] [gtk] — **An active filter limits everything.** Apply
   writes only the filtered set and counts that set in its label. `All` and
@@ -6820,6 +6910,9 @@ means deterministic and high-confidence, never „without review".
   `doc_9c_post_apply_names_the_quiet_fixes_and_the_unresolved_conflicts`,
   `doc_9c_post_apply_reports_the_write_report_not_the_plan`,
   `doc_9c_nothing_to_fix_is_distinct_from_the_pre_scan_state`.
+  *Amended 2026-12-30: the quiet fixes are named only when there are some to
+  name. After a partial Undo they are not counted, and the line is left out.*
+  *Tests:* `doc_9c_post_apply_leaves_out_the_quiet_line_without_quiet_fixes`.
 
 - **DOC-10a** [active] [core] — **Undo is one bracket per scan.** The job
   applied without asking and the reviewed job of the same scan revert together
@@ -7026,7 +7119,10 @@ means deterministic and high-confidence, never „without review".
   are neither claimed nor activated by the link. A row without an unambiguous
   album target exposes its cover as an image, with none of the link affordance
   or activation. Rebinding or unbinding a recycled cell clears the previous
-  target. The unchanged context-menu route continues to follow CTX-4.
+  target. The unchanged context-menu route continues to follow CTX-4. *Amended 2026-12-30: without
+  a target the cover takes no part in the click at all, so a double-click on it
+  plays the row (PLAY-2).* *Tests:*
+  `play_2_double_clicking_the_cover_of_a_track_without_an_album_plays_it`.
 
 - **BROWSE-14** [active] [core] — **Revealing a track removes restrictions,
   not context.** `RevealTrack` keeps the origin's collection and sorting while
@@ -7297,7 +7393,16 @@ available. The player plays only finished files.
   activation of this offer switches to the compact view via the same
   path as Ctrl+M; Reprise never switches on its own. If no player is
   available or the compact view is already active, the offer does not
-  appear.
+  appear. *Amended 2026-12-30: "so small" means a window at most 680 px
+  wide or at most 580 px high, read from the window's actual size once it has
+  one, whether it opened small or was shrunk later. It is deliberately not a
+  window breakpoint, of which only one applies at a time.* *Tests:*
+  `mini_5_a_small_library_window_offers_compact_mode`,
+  `mini_5_shrinking_a_library_window_offers_compact_mode`,
+  `mini_5_a_wide_short_library_window_offers_compact_mode`,
+  `mini_5_no_offer_appears_while_compact_mode_is_active`,
+  `mini_5_shrinking_a_second_time_offers_nothing_again`,
+  `mini_5_both_offer_thresholds_are_reachable_above_the_window_minimum`.
 - **MINI-6** [active] [gtk] — **A file-open cold start goes straight to
   the song.** When a desktop audio-file association starts Reprise and
   at least one requested file is a playable library track, the first
@@ -7588,7 +7693,21 @@ listening statistics.
   group header. The existing episode, new, latest and download facts line stays
   unchanged. The add dialogs show real source images, group YouTube hits by
   channel, and hide podcasts, channels and stations that are already
-  subscribed.
+  subscribed. *Amended 2026-12-30: the add dialog's URL preview names a YouTube
+  channel with the name the source is added under: its channel name, else the
+  listing's title, and the URL only when yt-dlp sends neither
+  (`src_5_channel_preview_carries_the_name_the_added_source_will_get`).*
+  *Amended 2026-12-30: a refresh failure is announced only on the
+  page of its source's kind, whichever page or scheduled pass ran the refresh
+  and also when that page is built afterwards. A switched-off source announces
+  no failure.* *Tests:*
+  `pod_19_the_podcasts_page_does_not_announce_youtube_failures`,
+  `pod_19_the_youtube_page_announces_a_failure_from_the_scheduled_pass`,
+  `pod_19_a_youtube_page_built_after_the_scheduled_pass_announces_its_failures`,
+  `src_5_a_switched_off_youtube_source_announces_no_failure`,
+  `src_5_a_switched_off_kind_records_nothing`,
+  `src_5_switching_a_source_off_drops_what_it_had_failed_with`,
+  `src_5_a_page_built_after_its_source_was_switched_off_announces_nothing`.
 - **SRC-3a** [active] [gtk] — Every source has exactly one add dialog with
   exactly one input field for search terms or a URL. Search yields results with
   row actions; a recognized URL **of the dialog's own source** leads through
@@ -8299,7 +8418,28 @@ listening statistics.
   banner keeps its copy, actions, Details toggle and labelled close control in
   one compact summary row; only the technical Details expand below it. Closing
   the banner clears the current failure notice without claiming that a refresh
-  succeeded, and a later provider failure may appear as a new notice.
+  succeeded, and a later provider failure may appear as a new notice. *Amended
+  2026-12-30: a failure is kept per subscription. It is removed only when a
+  refresh or a single-source sync reaches that source again, the source is
+  unsubscribed, the notice is closed, or, for a failure recorded offline, the
+  connection returns. A refresh
+  that skips the source keeps it, and a superseded refresh still contributes
+  what it learned about failures.* *Tests:*
+  `pod_19_opening_the_page_announces_a_failed_podcast_despite_the_scheduler_pass`,
+  `pod_19_a_scheduled_pass_that_fetches_nothing_keeps_the_announced_failure`,
+  `pod_19_a_due_pass_that_skips_a_removed_feed_keeps_the_announced_failure`,
+  `pod_19_a_closed_failure_returns_only_when_the_source_fails_again`,
+  `pod_19_a_refresh_that_reaches_the_source_again_removes_the_failure`,
+  `pod_19_unsubscribing_the_failed_podcast_removes_its_failure`,
+  `pod_19_a_successful_sync_of_the_failed_source_removes_its_failure`,
+  `pod_19_a_late_failure_of_a_removed_subscription_is_not_recorded`,
+  `pod_19_a_youtube_page_built_offline_says_so_until_the_connection_returns`,
+  `pod_19_an_answer_from_the_source_is_not_blamed_on_the_connection`,
+  `pod_19_reconnecting_recounts_the_failures_that_remain`,
+  `pod_19_a_failure_found_before_the_first_rows_loaded_stays_announced`,
+  `pod_19_a_failure_is_announced_when_the_next_visit_loads_the_first_rows`,
+  `pod_19_only_a_source_reached_again_loses_its_failure`,
+  `pod_19_a_removed_subscription_leaves_no_failure`.
 - **POD-20** [active] [gtk] — The loaded episode carries the shared
   playback marker in every episode surface it appears in, and that marker
   tells running from paused. Activating the loaded row toggles pause and

@@ -25,7 +25,7 @@ build_anchor_fixture() {
 # event sequence than a modified button press, and GTK's range selection reads
 # the modifier state carried by the press.
 cua_pointer_window_point() {
-  local verb=$1 pid=$2 window_id=$3 x=$4 y=$5 stem=$6
+  local count=$1 pid=$2 window_id=$3 x=$4 y=$5 stem=$6
   local modifier=${7:-none}
   local action_path payload
 
@@ -35,13 +35,14 @@ cua_pointer_window_point() {
     --argjson window_id "$window_id" \
     --argjson x "$x" \
     --argjson y "$y" \
+    --argjson count "$count" \
     --arg session "$CUA_E2E_SESSION" \
     --arg modifier "$modifier" \
-    '{pid: $pid, window_id: $window_id, x: $x, y: $y, session: $session,
+    '{pid: $pid, window_id: $window_id, x: $x, y: $y, count: $count, session: $session,
       delivery_mode: "foreground"}
      + (if $modifier == "none" then {} else {modifier: [$modifier]} end)')
-  if ! cua_driver "$verb" "$payload" >"$action_path"; then
-    echo "CUA $verb command failed: $stem" >&2
+  if ! cua_driver click "$payload" >"$action_path"; then
+    echo "CUA click command failed: $stem" >&2
     return 1
   fi
   assert_action_landed "$action_path" || return 1
@@ -123,16 +124,16 @@ run_selection_anchor_scenario() {
   report_label_frames "$initial" anchor_01 anchor_03 anchor_05
 
   # Start a song in the middle of the artist.
-  cua_pointer_window_point double_click "$APP_PID" "$WINDOW_ID" \
+  cua_pointer_window_point 2 "$APP_PID" "$WINDOW_ID" \
     "$ANCHOR_ROW_X" "$(anchor_row_y 3)" anchor-02-play-row3
   assert_app_log_contains "$APP_LOG" "queue set from view" selection-anchor
 
   # Leave the view and come back: that is the reported situation — the user
   # never clicked a row, so no anchor of their own exists.
-  cua_pointer_window_point click "$APP_PID" "$WINDOW_ID" 124 342 anchor-03-leave-view
-  cua_pointer_window_point click "$APP_PID" "$WINDOW_ID" 124 115 anchor-04-return-view
+  cua_pointer_window_point 1 "$APP_PID" "$WINDOW_ID" 124 342 anchor-03-leave-view
+  cua_pointer_window_point 1 "$APP_PID" "$WINDOW_ID" 124 115 anchor-04-return-view
 
-  cua_pointer_window_point click "$APP_PID" "$WINDOW_ID" \
+  cua_pointer_window_point 1 "$APP_PID" "$WINDOW_ID" \
     "$ANCHOR_ROW_X" "$(anchor_row_y 5)" anchor-05-shift-click shift
   assert_anchor_range "$APP_LOG" 2 3 selection-anchor
   assert_selected_rows "$CUA_E2E_OUT_DIR/anchor-05-shift-click.png" \
@@ -146,7 +147,7 @@ run_selection_anchor_scenario() {
   start_scenario_app selection-anchor-fresh "$fixture_dir" "" 90
   fresh=$(wait_for_label "$APP_PID" "$WINDOW_ID" "anchor_01" anchor-10-fresh)
   assert_snapshot_contains "$fresh" "anchor_05"
-  cua_pointer_window_point click "$APP_PID" "$WINDOW_ID" \
+  cua_pointer_window_point 1 "$APP_PID" "$WINDOW_ID" \
     "$ANCHOR_ROW_X" "$(anchor_row_y 4)" anchor-11-shift-click shift
   # No range line to wait for here: with neither an anchor nor a playing row the
   # rule is "mark exactly one", which resolves to `SelectOnly` and logs nothing.

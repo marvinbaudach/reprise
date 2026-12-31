@@ -66,6 +66,7 @@ fn proposal(
         source,
         confidence: 92,
         preselected,
+        reverted: false,
         never_preselect: false,
         problem_class: class,
         resolved_release_mbid: None,
@@ -350,4 +351,80 @@ fn doc_9a_undo_is_dead_until_there_is_something_to_undo() {
         "after a revert the applied card is gone; review and conflicts stay"
     );
     window.close();
+}
+
+/// The path an Undo takes: the reloaded scan, then what is left on disk.
+fn show_after_revert(page: &LibraryDoctorPage, scan: DoctorScan, still_applied: &[DoctorField]) {
+    page.set_scan(Some(scan), !still_applied.is_empty());
+    page.mark_reverted_keeping(still_applied);
+    pump();
+}
+
+#[test]
+#[ignore = "requires a display; run via xvfb-run"]
+fn doc_9a_after_undo_the_result_page_lists_quiet_fixes_for_review() {
+    gtk4::init().unwrap();
+    let (window, page) = presented_page();
+    page.set_scan(Some(scan_with_everything()), false);
+    page.complete_auto_apply(Some(quiet_report()));
+    pump();
+
+    let mut reopened = scan_with_everything();
+    reopened.proposals[0].reverted = true;
+    show_after_revert(&page, reopened, &[]);
+
+    assert_eq!(
+        card_children(&page).len(),
+        2,
+        "review and conflicts remain; applied is gone"
+    );
+    assert!(page.review_button().is_mapped());
+    assert_eq!(
+        page.review_button().label().as_deref(),
+        Some("Review 2 changes")
+    );
+    assert!(!page.undo_button().is_mapped());
+    window.close();
+}
+
+#[test]
+#[ignore = "requires a display; run via xvfb-run"]
+fn doc_9a_a_partly_undone_cleanup_still_reports_what_is_applied() {
+    gtk4::init().unwrap();
+    let (window, page) = presented_page();
+    let mut reopened = scan_with_everything();
+    reopened.proposals[0].reverted = true;
+
+    show_after_revert(&page, reopened, &[DoctorField::Artist]);
+
+    assert_eq!(
+        card_children(&page).len(),
+        3,
+        "applied, review and conflicts"
+    );
+    assert!(page.undo_button().is_mapped());
+    assert!(page.undo_button().is_sensitive());
+    assert!(
+        !any_label_contains(page.result_cards().upcast_ref(), "casing"),
+        "what is left cannot be told apart, so no kind is claimed for it"
+    );
+    assert_eq!(page.quiet_change_count(), 0);
+    window.close();
+}
+
+fn any_label_contains(root: &gtk4::Widget, part: &str) -> bool {
+    if root
+        .downcast_ref::<gtk4::Label>()
+        .is_some_and(|label| label.text().contains(part))
+    {
+        return true;
+    }
+    let mut child = root.first_child();
+    while let Some(current) = child {
+        if any_label_contains(&current, part) {
+            return true;
+        }
+        child = current.next_sibling();
+    }
+    false
 }

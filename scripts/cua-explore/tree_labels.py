@@ -8,6 +8,8 @@ appears only in `tree_markdown`, on lines that read
     - button = "Save" (disabled)
     - column header = "Title"
 
+cua-driver 0.88 adds the position to such a line, ` @(1280,238) 14x20`.
+
 An indexed node reads `- [12] button "Save 512" [actions=[click]]`, with its
 index in brackets and no equals sign, so the two never share a shape. The audits
 need the unindexed ones: the tag dialog title is the only place Reprise states
@@ -19,7 +21,8 @@ from __future__ import annotations
 import re
 
 UNINDEXED_NODE = re.compile(
-    r'^\s*-\s+(?P<role>[^\[\]"=]+?)\s=\s"(?P<label>.*)"(?:\s\([a-z, ]+\))?\s*$'
+    r'^\s*-\s+(?P<role>[^\[\]"=]+?)\s=\s"(?P<label>.*)"(?:\s\([a-z, ]+\))?'
+    r'(?:\s@\(-?\d+,-?\d+\)\s\d+x\d+)?\s*$'
 )
 
 

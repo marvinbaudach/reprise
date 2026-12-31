@@ -62,12 +62,9 @@ fn render_message(message: &reprise_view::strings::Message) -> String {
         .map(|(name, value)| (*name, value.as_str()))
         .collect::<Vec<_>>();
     match &message.plural {
-        Some(plural) => strings::plural(
-            message.id,
-            plural.id,
-            usize::try_from(plural.count).unwrap_or(usize::MAX),
-            &args,
-        ),
+        Some(plural) => {
+            crate::i18n::format_message(&crate::i18n::plural_template(message, plural), &args)
+        }
         None => strings::formatted(message.id, &args),
     }
 }

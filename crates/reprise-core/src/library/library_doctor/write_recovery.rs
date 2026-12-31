@@ -95,11 +95,11 @@ fn finalize_job(
             let source = source_job_id.ok_or_else(|| {
                 DoctorError::InvalidStoredData("Doctor revert has no source job".into())
             })?;
-            let source_changed = transaction.execute(
-                "UPDATE tag_write_journal SET outcome='reverted' WHERE file_id=( \
-                   SELECT id FROM tag_write_job_files WHERE job_id=?1 AND track_id=?2) \
-                 AND field=?3 AND outcome='applied'",
-                params![source, field.track_id, field.field.as_str()],
+            let source_changed = super::journal_state::mark_source_reverted(
+                &transaction,
+                source,
+                field.track_id,
+                field.field.as_str(),
             )?;
             if source_changed != 1 {
                 return Err(DoctorError::InvalidStoredData(

@@ -77,12 +77,13 @@ fi
 for pattern in \
   'run_responsive_window_scenario' \
   '720 760 responsive-narrow' \
-  '1600 420 responsive-short' \
-  '720 420 responsive-combined' \
+  '1600 550 responsive-short' \
+  '440 86 "compact window"' \
+  '720 550 responsive-combined' \
   'assert_full_player_controls_are_reachable' \
   'assert_only_track_table_overflows' \
   'responsive-play-long-title' \
-  'Side panels were closed to fit the window' \
+  'The info panel was closed to fit the window' \
   'responsive-undo-side-panels' \
   'Show columns' \
   'Use Compact Mode' \
@@ -212,10 +213,10 @@ do
 done
 for android_sync_contract in \
   '"Simulated MTP Phone"' \
-  '"Transfer profile"' \
+  '"Music transfer profile"' \
   '"Recently Added"' \
-  '"Sync overview"' \
-  '"Next synchronization"' \
+  '"Playlist changes"' \
+  '"On this device"' \
   '"Never synchronized"' \
   '"1 unique track · 2.4 MiB on device"' \
   '"Sync now"' \
@@ -259,7 +260,7 @@ if rg --quiet 'cua_click_label .*"Main menu"' "$runner"; then
   exit 1
 fi
 if ! rg --quiet 'cua_hotkey "\$pid" "\$window_id" "\$stem-f10" f10' "$runner"; then
-  echo "$runner must deliver F10 through the proven hotkey transport" >&2
+  echo "$runner must deliver F10 through the proven foreground key transport" >&2
   exit 1
 fi
 if ! rg --quiet 'cua_focus_label_via_key .*"\$label" down "\$stem-focus"' "$runner"; then
@@ -444,11 +445,12 @@ for pattern in \
   '"$pid" "$window_id" "Missing Files" down acc-issues-focus' \
   '"$pid" "$window_id" "Music" acc-stats-main-collection' \
   '"$pid" "$window_id" "My Stats" down acc-stats-focus' \
-  'cua_hotkey_focused "$pid" "$window_id" acc-device-close ctrl w' \
+  'cua_press_key_window "$pid" "$window_id" enter acc-device-close' \
   'cua_hotkey_focused "$pid" "$window_id" acc-preferences-open ctrl comma' \
   'cua_hotkey "$pid" "$window_id" acc-stats-return alt left' \
   'assert_snapshot_absent "$CUA_E2E_OUT_DIR/acc-compact-open-after.json" "Show search"' \
-  'assert_snapshot_contains "$CUA_E2E_OUT_DIR/acc-compact-close-after.json" Title'; do
+  '(set -e; "$scenario" "$pid" "$window_id")' \
+  'cua_wait_for_label "$pid" "$library_id" Title acc-compact-closed'; do
   if ! rg --quiet --fixed-strings "$pattern" "$keyboard_runner"; then
     echo "$keyboard_runner must preserve playback while traversing later surfaces: $pattern" >&2
     exit 1
@@ -492,179 +494,8 @@ if assert_snapshot_absent "$tmp_root/tree-only-status.json" "No results" 2>/dev/
   exit 1
 fi
 
-cat >"$tmp_root/bin/cua-driver" <<'FAKE'
-#!/usr/bin/env bash
-set -euo pipefail
-
-tool=$1
-payload=${2:-'{}'}
-if [[ ${3:-} != --socket || ${4:-} != "$CUA_DRIVER_SOCKET" ]]; then
-  echo "CUA calls must target the private daemon socket" >&2
-  exit 2
-fi
-printf '%s\t%s\n' "$tool" "$payload" >>"$CUA_E2E_CALL_LOG"
-
-# An element_index only means something against the snapshot that produced it,
-# so every indexed action must quote that snapshot's id -- the most recent one,
-# because the helpers snapshot immediately before they act.
-assert_index_quotes_current_snapshot() {
-  local expected="snapshot-$(<"$CUA_E2E_SNAPSHOT_COUNT")"
-  if ! jq -e --arg id "$expected" '.snapshot_id == $id' <<<"$payload" >/dev/null; then
-    echo "indexed $tool did not quote $expected: $payload" >&2
-    exit 2
-  fi
-}
-
-case "$tool" in
-  get_window_state)
-    screenshot_path=$(jq -r '.screenshot_out_file' <<<"$payload")
-    printf 'fake screenshot\n' >"$screenshot_path"
-    count=0
-    if [[ -f "$CUA_E2E_SNAPSHOT_COUNT" ]]; then
-      count=$(<"$CUA_E2E_SNAPSHOT_COUNT")
-    fi
-    count=$((count + 1))
-    printf '%s' "$count" >"$CUA_E2E_SNAPSHOT_COUNT"
-    # cua-driver >= 0.17 stamps every reply with the id an element_index is
-    # only valid against. The fake mints one per snapshot so the indexed
-    # actions below can insist on the id of the snapshot that produced them.
-    snapshot_id="snapshot-$count"
-    case "$count" in
-      1)
-        label="Skip for Now"
-        index=2
-        ;;
-      2)
-        label="No music yet"
-        index=3
-        ;;
-      3)
-        label="Show search"
-        index=4
-        ;;
-      4|5)
-        label="Search all fields"
-        index=5
-        ;;
-      6)
-        label="No results"
-        index=6
-        ;;
-      7|8|9|15|16)
-        jq -n --arg snapshot_id "$snapshot_id" --argjson focused "$([[ "$count" == 8 || "$count" == 9 || "$count" == 15 || "$count" == 16 ]] && echo true || echo false)" '{
-          degraded: false,
-          snapshot_id: $snapshot_id,
-          structuredContent: {
-            elements: [
-              {element_index: 9, role: "panel", label: "Library", parent_index: null, depth: 0},
-              {element_index: 10, role: "list item", label: "sine_01", parent_index: 9,
-               depth: 1, focused: $focused,
-               states: (if $focused then ["focused"] else [] end)}
-            ]
-          },
-          tree_markdown: "Library > sine_01"
-        }'
-        exit 0
-        ;;
-      10|11|12|13|14)
-        jq -n --arg snapshot_id "$snapshot_id" --argjson show_no_results "$([[ "$count" == 13 || "$count" == 14 ]] && echo true || echo false)" '{
-          degraded: false,
-          snapshot_id: $snapshot_id,
-          structuredContent: {
-            elements: ([
-              {element_index: 9, role: "panel", label: "Library", parent_index: null, depth: 0},
-              {element_index: 11, role: "entry", label: "Search all fields", parent_index: 9,
-               depth: 1, focused: true, states: ["focused"]}
-            ] + if $show_no_results then [
-              {element_index: 12, role: "label", label: "No results", parent_index: 9, depth: 1}
-            ] else [] end)
-          },
-          tree_markdown: "Library > Search all fields"
-        }'
-        exit 0
-        ;;
-    esac
-    jq -n --arg label "$label" --arg snapshot_id "$snapshot_id" \
-      --argjson index "$index" '{
-      degraded: false,
-      snapshot_id: $snapshot_id,
-      structuredContent: {
-        elements: [{element_index: $index, role: "button", label: $label,
-          frame: {x: 10, y: 20, w: 100, h: 30}}]
-      },
-      tree_markdown: ("[element_index " + ($index | tostring) + "] " + $label)
-    }'
-    ;;
-  click)
-    if jq -e '.element_index == 2' <<<"$payload" >/dev/null; then
-      assert_index_quotes_current_snapshot
-      jq -n '{effect: "suspected_noop", verified: false,
-        escalation: {recommended: "px", reason: "test fallback"}}'
-    elif jq -e '.element_index == 4' <<<"$payload" >/dev/null; then
-      assert_index_quotes_current_snapshot
-      jq -n '{effect: "confirmed", verified: true}'
-    elif jq -e '.x == 60 and .y == 35' <<<"$payload" >/dev/null; then
-      jq -n '{effect: "unverifiable", verified: false}'
-    else
-      echo "unexpected click payload: $payload" >&2
-      exit 2
-    fi
-    jq -e '.pid == 42 and .window_id == 7' <<<"$payload" >/dev/null
-    ;;
-  type_text)
-    if jq -e '.element_index == 5 and .text == "nomatch"' <<<"$payload" >/dev/null; then
-      assert_index_quotes_current_snapshot
-      jq -n '{effect: "confirmed", verified: true}'
-    elif jq -e '(.element_index | not) and .text == "nomatch"
-      and .delivery_mode == "foreground"' <<<"$payload" >/dev/null; then
-      jq -n '{delivery_mode: "foreground", verified: false}'
-    else
-      echo "unexpected type_text payload: $payload" >&2
-      exit 2
-    fi
-    jq -e '.pid == 42 and .window_id == 7' <<<"$payload" >/dev/null
-    ;;
-  press_key)
-    if jq -e '.element_index == 10 and .key == "enter"' <<<"$payload" >/dev/null; then
-      assert_index_quotes_current_snapshot
-      if jq -e '.delivery_mode == "foreground"' <<<"$payload" >/dev/null; then
-        jq -n '{delivery_mode: "foreground", verified: false}'
-      else
-        jq -n '{code: "background_unavailable",
-          detail: "the remaining XTest/X11 route needs the target window focused",
-          suggestion: "Retry with delivery_mode foreground"}'
-      fi
-    elif jq -e '(.element_index | not) and .key == "escape"' <<<"$payload" >/dev/null; then
-      jq -n '{effect: "confirmed", verified: true}'
-    else
-      echo "unexpected press_key payload: $payload" >&2
-      exit 2
-    fi
-    jq -e '.pid == 42 and .window_id == 7' <<<"$payload" >/dev/null
-    ;;
-  hotkey)
-    jq -e '.pid == 42 and .window_id == 7 and .keys == ["ctrl", "f"]' \
-      <<<"$payload" >/dev/null
-    if jq -e '.delivery_mode == "foreground"' <<<"$payload" >/dev/null; then
-      jq -n '{delivery_mode: "foreground", verified: false}'
-    else
-      jq -n '{
-        code: "background_unavailable",
-        detail: "the remaining XTest/X11 route needs the target window focused",
-        suggestion: "Retry with delivery_mode foreground"
-      }'
-    fi
-    ;;
-  bring_to_front)
-    jq -e '.pid == 42 and .window_id == 7' <<<"$payload" >/dev/null
-    jq -n '{platform: "linux", prior_active: 7, window_id: 7}'
-    ;;
-  *)
-    echo "unexpected fake cua-driver tool: $tool" >&2
-    exit 2
-    ;;
-esac
-FAKE
+cp "$repo_root/scripts/tests/fixtures/cua-e2e-fake-driver.sh" \
+  "$tmp_root/bin/cua-driver"
 chmod +x "$tmp_root/bin/cua-driver"
 export CUA_DRIVER_BIN="$tmp_root/bin/cua-driver"
 
@@ -683,7 +514,7 @@ assert_snapshot_contains \
   "$CUA_E2E_OUT_DIR/populated-search-after.json" \
   "No results"
 
-cua_press_key_label 42 7 "sine_01" enter "keyboard-enter"
+cua_press_key_focused 42 7 enter "keyboard-enter"
 track_focused="$CUA_E2E_OUT_DIR/keyboard-enter-after.json"
 assert_focused_label "$track_focused" "sine_01"
 assert_focus_within "$track_focused" "Library"
@@ -718,7 +549,7 @@ if ! assert_action_landed "$tmp_root/unverifiable-ax.json"; then
   echo "dispatched AX actions may be verified by the required after snapshot" >&2
   exit 1
 fi
-jq -n '{effect: "confirmed", escalation: {recommended: "foreground"}}' \
+jq -n '{effect: "confirmed", escalation: {reason: "delivery_failed", target: "foreground"}}' \
   >"$tmp_root/escalation.json"
 if assert_action_landed "$tmp_root/escalation.json" 2>/dev/null; then
   echo "CUA escalation recommendations must fail closed" >&2
@@ -761,8 +592,65 @@ if ! assert_focus_evidence_label "$tmp_root/focus-fallback.json" Music; then
   exit 1
 fi
 
-if cua_press_key_label 99 7 "Albums" enter "wrong-pid" 2>/dev/null; then
+if cua_press_key_focused 99 7 enter "wrong-pid" 2>/dev/null; then
   echo "keyboard delivery to the wrong PID must fail" >&2
+  exit 1
+fi
+
+jq -n '{structuredContent: {elements: [
+  {element_token: "s1:1", role: "row", actions: ["listitem.scroll-to"]},
+  {element_token: "s1:2", role: "button", actions: ["click"]},
+  {element_token: "s1:3", role: "list item"}]}}' >"$tmp_root/pointer-targets.json"
+if ! element_needs_pointer "$tmp_root/pointer-targets.json" s1:1; then
+  echo "a row that can only scroll into view must be clicked in the foreground" >&2
+  exit 1
+fi
+for token in s1:2 s1:3; do
+  if element_needs_pointer "$tmp_root/pointer-targets.json" "$token"; then
+    echo "element $token must keep the background route first" >&2
+    exit 1
+  fi
+done
+
+# The first and only click on such a row is a foreground one; a button starts in
+# the background. The subshell keeps the stand-ins away from the other tests.
+for target in "Row:foreground" "Button:none"; do
+  : >"$tmp_root/click-payloads.jsonl"
+  (
+    jq -n '{structuredContent: {elements: [
+      {element_token: "s1:1", role: "row", label: "Row", actions: ["listitem.scroll-to"]},
+      {element_token: "s1:2", role: "button", label: "Button", actions: ["click"]}]}}' \
+      >"$tmp_root/click-targets.json"
+    cua_snapshot() { printf '%s\n' "$tmp_root/click-targets.json"; }
+    cua_driver() {
+      jq -c . <<<"$2" >>"$tmp_root/click-payloads.jsonl"
+      printf '{"effect":"confirmed"}\n'
+    }
+    cua_click_label 42 7 "${target%%:*}" "delivery-wiring"
+  )
+  delivery=$(jq -r '.delivery_mode // "none"' "$tmp_root/click-payloads.jsonl")
+  if [[ $delivery != "${target#*:}" ]]; then
+    echo "click on ${target%%:*} used the wrong delivery: $delivery" >&2
+    exit 1
+  fi
+done
+
+# Activating a row is one call: foreground from the first attempt.
+cua_double_click_label 42 7 "sine_01" "row-activation"
+
+# Recorded from cua-driver 0.88.2: a password entry took the text and reads back
+# as bullets. Any other read-back without the text is a real no-op.
+jq -n '{effect: "suspected_noop", escalation: {reason: "suspected_noop", target: "foreground"},
+  evidence: [{kind: "value_readback",
+    detail: "element [9] reads back \u0027●●\u0027, which does not contain the typed text"}]}' \
+  >"$tmp_root/masked-text.json"
+if ! assert_type_text_landed "$tmp_root/masked-text.json"; then
+  echo "text typed into a password entry must be accepted" >&2
+  exit 1
+fi
+sed 's/●●/●a/' "$tmp_root/masked-text.json" >"$tmp_root/unmasked-text.json"
+if assert_type_text_landed "$tmp_root/unmasked-text.json" 2>/dev/null; then
+  echo "text an ordinary entry did not take must fail closed" >&2
   exit 1
 fi
 
@@ -780,13 +668,9 @@ expected=(
   get_window_state
   get_window_state
   press_key
+  get_window_state
+  get_window_state
   press_key
-  get_window_state
-  get_window_state
-  hotkey
-  bring_to_front
-  get_window_state
-  hotkey
   get_window_state
   get_window_state
   type_text
@@ -796,6 +680,9 @@ expected=(
   get_window_state
   get_window_state
   press_key
+  get_window_state
+  click
+  get_window_state
 )
 if [[ "${calls[*]}" != "${expected[*]}" ]]; then
   echo "CUA actions must be bracketed by fresh before/after snapshots" >&2

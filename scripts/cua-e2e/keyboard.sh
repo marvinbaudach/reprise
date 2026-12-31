@@ -214,14 +214,21 @@ keyboard_issues_import() {
 
 keyboard_device_sync() {
   local pid=$1 window_id=$2 focus_path
-  cua_hotkey "$pid" "$window_id" acc-device-menu f10
-  focus_path=$(cua_focus_label_via_key \
-    "$pid" "$window_id" "Sync Device…" down acc-device-focus)
-  assert_focus_evidence_label "$focus_path" "Sync Device…"
+  # DOC-8a: the main menu has no device item, the sidebar card is the way in.
+  focus_path=$(cua_focus_label_via_tab \
+    "$pid" "$window_id" "Simulated MTP Phone" acc-device-focus)
+  assert_focus_evidence_label "$focus_path" "Simulated MTP Phone"
   cua_press_key_window "$pid" "$window_id" enter acc-device-open
-  assert_snapshot_contains "$CUA_E2E_OUT_DIR/acc-device-open-after.json" Synchronization
+  cua_wait_for_label \
+    "$pid" "$window_id" "Music transfer profile" acc-device-page >/dev/null
   assert_after_has_focus acc-device-open
-  cua_hotkey_focused "$pid" "$window_id" acc-device-close ctrl w
+  # BROWSE-4a: the device page is not in Back history, a sidebar entry leaves it.
+  # Tab enters the sidebar at the card that had the focus last, so go up from there.
+  cua_focus_label_via_tab \
+    "$pid" "$window_id" "Simulated MTP Phone" acc-device-card >/dev/null
+  cua_hotkey "$pid" "$window_id" acc-device-places shift tab
+  cua_focus_label_via_key "$pid" "$window_id" "Music" up acc-device-leave >/dev/null
+  cua_press_key_window "$pid" "$window_id" enter acc-device-close
   cua_wait_for_label "$pid" "$window_id" Title acc-device-closed >/dev/null
   assert_after_has_focus acc-device-close
 }
@@ -264,15 +271,19 @@ keyboard_stats() {
 }
 
 keyboard_compact_minimal() {
-  local pid=$1 window_id=$2
+  local pid=$1 window_id=$2 compact_id library_id closed_path
   cua_resize_window "$pid" "$window_id" 700 650 acc-narrow-window
   cua_hotkey "$pid" "$window_id" acc-compact-open ctrl m
   assert_after_has_focus acc-compact-open
   assert_snapshot_absent "$CUA_E2E_OUT_DIR/acc-compact-open-after.json" "Show search"
-  cua_hotkey "$pid" "$window_id" acc-compact-close ctrl m
-  assert_after_has_focus acc-compact-close
-  assert_snapshot_contains "$CUA_E2E_OUT_DIR/acc-compact-close-after.json" Title
-  cua_resize_window "$pid" "$window_id" 1200 760 acc-wide-window
+  compact_id=$(cua_wait_for_replacement_window "$pid" "$window_id")
+  # The helper's after snapshot fails, because the key closes this very window.
+  cua_hotkey "$pid" "$compact_id" acc-compact-close ctrl m || true
+  assert_action_landed "$CUA_E2E_OUT_DIR/acc-compact-close-action.json"
+  library_id=$(cua_wait_for_replacement_window "$pid" "$compact_id")
+  closed_path=$(cua_wait_for_label "$pid" "$library_id" Title acc-compact-closed)
+  assert_unique_focus "$closed_path"
+  cua_resize_window "$pid" "$library_id" 1200 760 acc-wide-window
   assert_unique_focus "$CUA_E2E_OUT_DIR/acc-wide-window-after-resize.json"
 }
 
@@ -346,7 +357,7 @@ surface_in_group() {
 }
 
 run_manifest() {
-  local pid=$1 window_id=$2 surface scenario
+  local pid=$1 window_id=$2 surface scenario scenario_status
 
   check_manifest
   echo "[cua-keyboard] acc-1-keyboard-only-surface-sweep"
@@ -376,7 +387,11 @@ run_manifest() {
       not_exercised+=("$surface")
       continue
     fi
-    if "$scenario" "$pid" "$window_id"; then
+    # Not `if "$scenario"`: a condition switches errexit off inside the function,
+    # and then only its last command decides.
+    set +e; (set -e; "$scenario" "$pid" "$window_id")
+    scenario_status=$?; set -e
+    if ((scenario_status == 0)); then
       passed=$((passed + 1))
     else
       failed+=("$surface")

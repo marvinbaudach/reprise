@@ -14,7 +14,18 @@ use crate::ui::device_sync::device_sync_runtime::{DeviceView, PlannedSyncPhase, 
 
 #[test]
 fn connected_status_label_is_looked_up_through_gettext() {
-    assert!(include_str!("device_sync_page.rs").contains("crate::i18n::gettext(\"MTP connected\")"));
+    for source in [
+        include_str!("device_sync_page.rs"),
+        include_str!("device_sync_page_layout.rs"),
+    ] {
+        let code: String = source.split_whitespace().collect();
+        assert!(code.contains("device_sync_strings::MTP_CONNECTED"));
+        assert!(!code.contains("\"MTP connected\""));
+        assert!(
+            code.contains("text(device_sync_strings::MTP_CONNECTED")
+                || code.contains("text(super::device_sync_strings::MTP_CONNECTED")
+        );
+    }
 }
 
 fn no_op_content_actions() -> OnDeviceActions {
@@ -260,7 +271,7 @@ fn the_dock_detail_distinguishes_removing_from_copying() {
             panic!("syncing device must have a running dock reading");
         };
         device_sync_strings::sync_activity(
-            device_sync_strings::step_glyph(&step),
+            &device_sync_strings::step_glyph(&step),
             current_track.as_deref().unwrap_or(""),
         )
     }

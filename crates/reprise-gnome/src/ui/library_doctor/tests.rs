@@ -322,6 +322,7 @@ fn review_scan(id: i64, proposed: &str) -> reprise_core::library_doctor::DoctorS
             source: ProposalSource::MusicBrainz,
             confidence: 90,
             preselected: false,
+            reverted: false,
             never_preselect: false,
             problem_class: ProblemClass::GenreVariant,
             resolved_release_mbid: None,

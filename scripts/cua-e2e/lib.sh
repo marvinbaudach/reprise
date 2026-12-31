@@ -42,6 +42,9 @@ cua_driver() {
   fi
 }
 
+# Without `full_output` the driver answers with Markdown only and no `elements`.
+# `timeout_ms` bounds its accessibility walk; the default of 1000 cuts Reprise's
+# tree short.
 cua_snapshot() {
   local pid=$1 window_id=$2 stem=$3
   local json_path="$CUA_E2E_OUT_DIR/$stem.json"
@@ -55,7 +58,8 @@ cua_snapshot() {
     --arg session "$CUA_E2E_SESSION" \
     --arg screenshot_out_file "$screenshot_path" \
     '{pid: $pid, window_id: $window_id, session: $session,
-      screenshot_out_file: $screenshot_out_file}')
+      screenshot_out_file: $screenshot_out_file,
+      full_output: true, timeout_ms: 10000}')
   if ! cua_driver get_window_state "$payload" >"$json_path"; then
     echo "CUA snapshot command failed: $stem" >&2
     return 1
@@ -75,60 +79,28 @@ cua_snapshot() {
   printf '%s\n' "$json_path"
 }
 
-# cua-driver >= 0.17 refuses a bare `element_index` with `snapshot_id_required`:
-# an index only means something against the snapshot that produced it. Every
-# `get_window_state` reply carries the id at the top level.
-snapshot_id_of() {
-  local snapshot_path=$1 snapshot_id
-
-  snapshot_id=$(jq -r '.snapshot_id // empty' "$snapshot_path")
-  if [[ -z "$snapshot_id" ]]; then
-    echo "snapshot carries no snapshot_id: $snapshot_path" >&2
-    return 1
-  fi
-  printf '%s\n' "$snapshot_id"
-}
-
-element_index_for_label() {
+# Print the `element_token` of the element carrying a label. A token names the
+# snapshot that minted it, and it is the only element address the driver takes.
+element_token_for_label() {
   local snapshot_path=$1 label=$2
-  local matches
+  local token
 
-  matches=$(jq -r --arg label "$label" '
+  token=$(jq -r --arg label "$label" '
     [(.structuredContent.elements // .elements // [])[]
-      | select(.label == $label)
-      | select(.role == "button" or .role == "text" or .role == "toggle button"
-               or .role == "check box" or .role == "entry" or .role == "switch"
-               or (.actions // [] | any(. == "click")))
-      | .element_index]
-    | if length >= 1 then .[0] else empty end
+      | select(.label == $label)] as $labelled
+    | [$labelled[]
+        | select(.role == "button" or .role == "text" or .role == "toggle button"
+                 or .role == "check box" or .role == "entry" or .role == "switch"
+                 or .role == "text box" or .role == "search box"
+                 or (.actions // [] | any(. == "click")))]
+      + $labelled
+    | .[0].element_token // empty
   ' "$snapshot_path")
-  if [[ -z "$matches" ]]; then
-    matches=$(jq -r --arg label "$label" '
-      [(.structuredContent.elements // .elements // [])[]
-        | select(.label == $label)
-        | .element_index]
-      | if length >= 1 then .[0] else empty end
-    ' "$snapshot_path")
-  fi
-  if [[ -z "$matches" ]]; then
+  if [[ -z "$token" ]]; then
     echo "snapshot does not expose any element labelled '$label': $snapshot_path" >&2
     return 1
   fi
-  printf '%s\n' "$matches"
-}
-
-element_center_for_index() {
-  local snapshot_path=$1 index=$2
-
-  jq -er --argjson index "$index" '
-    [(.structuredContent.elements // .elements // [])[]
-      | select(.element_index == $index)
-      | select(.frame.x != null and .frame.y != null
-        and .frame.w != null and .frame.h != null)
-      | [(.frame.x + (.frame.w / 2)), (.frame.y + (.frame.h / 2))]][0]
-    | select(. != null)
-    | @tsv
-  ' "$snapshot_path"
+  printf '%s\n' "$token"
 }
 
 snapshot_exposes_label() {
@@ -225,7 +197,7 @@ assert_action_landed() {
         and .error? == null
       )
     )
-    and .escalation.recommended? == null
+    and .escalation? == null
   ' \
     "$action_path" >/dev/null; then
     echo "CUA action did not land cleanly: $action_path" >&2
@@ -345,6 +317,29 @@ cua_resize_window() {
   cua_snapshot "$pid" "$window_id" "$stem-after-resize" >/dev/null
 }
 
+# Compact Mode is a window of its own, so switching modes closes the window the
+# caller knows. Prints the id of the Reprise window that took its place.
+cua_wait_for_replacement_window() {
+  local pid=$1 old_window_id=$2 response window_id
+
+  for _ in $(seq 1 24); do
+    if response=$(cua_driver list_windows "$(jq -nc --argjson pid "$pid" '{pid: $pid}')"); then
+      window_id=$(jq -r --argjson old "$old_window_id" '
+        [.. | objects
+          | select(.window_id? != null and .window_id != $old and .title? == "Reprise")
+          | .window_id][0] // empty
+      ' <<<"$response")
+      if [[ -n "$window_id" ]]; then
+        printf '%s\n' "$window_id"
+        return 0
+      fi
+    fi
+    sleep 0.25
+  done
+  echo "no Reprise window took the place of window $old_window_id" >&2
+  return 1
+}
+
 assert_focus_within() {
   local snapshot_path=$1 container_label=$2
 
@@ -377,62 +372,86 @@ assert_focus_returns_to() {
   assert_focused_label "$after_path" "$label"
 }
 
-# Drive one pointer verb (click, double_click, ...) at a labelled element,
-# snapshotting before and after so the caller has evidence either way.
-cua_pointer_action_label() {
-  local verb=$1 pid=$2 window_id=$3 label=$4 stem=$5
-  local before_path action_path ax_action_path index snapshot_id payload x y
+# Send an element-addressed action in the background, and once more in the
+# foreground when the driver refuses: `background_unavailable` means that nothing
+# was done, so the repeat cannot act twice.
+cua_deliver_to_element() {
+  local tool=$1 payload=$2 stem=$3
+  local action_path="$CUA_E2E_OUT_DIR/$stem-action.json"
 
-  before_path=$(cua_snapshot "$pid" "$window_id" "$stem-before")
-  index=$(element_index_for_label "$before_path" "$label")
-  snapshot_id=$(snapshot_id_of "$before_path") || return 1
-  action_path="$CUA_E2E_OUT_DIR/$stem-action.json"
+  if cua_driver "$tool" "$payload" >"$action_path"; then
+    return 0
+  fi
+  if ! jq -e '.code == "background_unavailable"' "$action_path" >/dev/null 2>&1; then
+    echo "CUA $tool command failed: $stem" >&2
+    return 1
+  fi
+  mv "$action_path" "$CUA_E2E_OUT_DIR/$stem-background-action.json"
+  payload=$(jq -c '. + {delivery_mode: "foreground"}' <<<"$payload")
+  if ! cua_driver "$tool" "$payload" >"$action_path"; then
+    echo "CUA foreground $tool command failed: $stem" >&2
+    return 1
+  fi
+}
+
+# Click an element of an existing snapshot, then retain the after snapshot.
+# `extra` is a JSON object merged into the payload.
+cua_click_token() {
+  local pid=$1 window_id=$2 token=$3 stem=$4 extra=${5:-'{}'}
+  local payload
+
   payload=$(jq -nc \
     --argjson pid "$pid" \
     --argjson window_id "$window_id" \
-    --argjson element_index "$index" \
-    --arg snapshot_id "$snapshot_id" \
+    --arg element_token "$token" \
     --arg session "$CUA_E2E_SESSION" \
-    '{pid: $pid, window_id: $window_id, element_index: $element_index,
-      snapshot_id: $snapshot_id, session: $session}')
-  if ! cua_driver "$verb" "$payload" >"$action_path"; then
-    echo "CUA $verb command failed: $stem" >&2
-    return 1
-  fi
-  if jq -e . "$action_path" >/dev/null 2>&1 \
-    && jq -e '
-    .effect == "suspected_noop" or .escalation.recommended? == "px"
-  ' "$action_path" >/dev/null 2>&1; then
-    ax_action_path="$CUA_E2E_OUT_DIR/$stem-ax-action.json"
-    mv "$action_path" "$ax_action_path"
-    read -r x y <<<"$(element_center_for_index "$before_path" "$index")"
-    payload=$(jq -nc \
-      --argjson pid "$pid" \
-      --argjson window_id "$window_id" \
-      --argjson x "$x" \
-      --argjson y "$y" \
-      --arg session "$CUA_E2E_SESSION" \
-      '{pid: $pid, window_id: $window_id, x: $x, y: $y, session: $session}')
-    if ! cua_driver "$verb" "$payload" >"$action_path"; then
-      echo "CUA pixel $verb command failed: $stem" >&2
-      return 1
-    fi
-  fi
-  assert_action_landed "$action_path" || return 1
+    --argjson extra "$extra" \
+    '{pid: $pid, window_id: $window_id, element_token: $element_token,
+      session: $session} + $extra')
+  cua_deliver_to_element click "$payload" "$stem" || return 1
+  assert_action_landed "$CUA_E2E_OUT_DIR/$stem-action.json" || return 1
   cua_snapshot "$pid" "$window_id" "$stem-after" >/dev/null || return 1
 }
 
+# A list row's only accessibility action scrolls it into view, so a click on it
+# needs the pointer.
+element_needs_pointer() {
+  local snapshot_path=$1 token=$2
+
+  jq -e --arg token "$token" '
+    any((.structuredContent.elements // .elements // [])[];
+      .element_token == $token and .actions == ["listitem.scroll-to"])
+  ' "$snapshot_path" >/dev/null
+}
+
+# Click a labelled element, snapshotting before and after so the caller has
+# evidence either way. A target that needs the pointer is clicked in the
+# foreground from the first attempt: before it refuses the background route, the
+# driver creates a uinput pointer on the host.
+cua_pointer_action_label() {
+  local extra=$1 pid=$2 window_id=$3 label=$4 stem=$5
+  local before_path token
+
+  before_path=$(cua_snapshot "$pid" "$window_id" "$stem-before") || return 1
+  token=$(element_token_for_label "$before_path" "$label") || return 1
+  if element_needs_pointer "$before_path" "$token"; then
+    extra=$(jq -c '. + {delivery_mode: "foreground"}' <<<"$extra") || return 1
+  fi
+  cua_click_token "$pid" "$window_id" "$token" "$stem" "$extra"
+}
+
 cua_click_label() {
-  cua_pointer_action_label click "$@"
+  cua_pointer_action_label '{}' "$@"
 }
 
 # Click a known window-local screenshot point when AT-SPI flattens every
 # descendant to the native window's origin. cua-driver converts this local
 # coordinate to the window's screen position because the payload includes
 # window_id. Keep this escape hatch explicit at the scenario call site instead
-# of silently trusting bad accessibility bounds.
+# of silently trusting bad accessibility bounds. `extra` is a JSON object merged
+# into the payload.
 cua_click_window_point() {
-  local pid=$1 window_id=$2 x=$3 y=$4 stem=$5
+  local pid=$1 window_id=$2 x=$3 y=$4 stem=$5 extra=${6:-'{}'}
   local action_path payload
 
   cua_snapshot "$pid" "$window_id" "$stem-before" >/dev/null || return 1
@@ -443,7 +462,8 @@ cua_click_window_point() {
     --argjson x "$x" \
     --argjson y "$y" \
     --arg session "$CUA_E2E_SESSION" \
-    '{pid: $pid, window_id: $window_id, x: $x, y: $y, session: $session}')
+    --argjson extra "$extra" \
+    '{pid: $pid, window_id: $window_id, x: $x, y: $y, session: $session} + $extra')
   payload=$(jq -c '. + {delivery_mode: "foreground"}' <<<"$payload")
   if ! cua_driver click "$payload" >"$action_path"; then
     echo "CUA window-point click command failed: $stem" >&2
@@ -453,22 +473,50 @@ cua_click_window_point() {
   cua_snapshot "$pid" "$window_id" "$stem-after" >/dev/null || return 1
 }
 
+# Foreground from the first attempt: list rows offer no accessibility click, so
+# the background route is always refused for them on Xvfb.
 cua_double_click_label() {
-  cua_pointer_action_label double_click "$@"
+  cua_pointer_action_label '{"count": 2, "delivery_mode": "foreground"}' "$@"
+}
+
+# A row is addressed by its title cell: the first cell carrying the same label is
+# the cover, which is its own click surface. It is clicked as a point, because the
+# driver refuses the cell of a playing row: an unnamed child owns its centre.
+# Frames are in screen coordinates, the click takes screenshot pixels.
+cua_double_click_row_title() {
+  local pid=$1 window_id=$2 label=$3 stem=$4 state_path point x y
+
+  state_path=$(cua_snapshot "$pid" "$window_id" "$stem-row") || return 1
+  if ! point=$(jq -er --arg label "$label" '
+    (.structuredContent // .)
+    | .window_bounds as $window
+    | (.frame_scale // 1) as $scale
+    | [.elements[] | select(.role == "grid cell" and .label == $label) | .frame]
+    | max_by(.w)
+    | select(. != null)
+    | [((.x + .w / 2 - $window.x) * $scale | round),
+       ((.y + .h / 2 - $window.y) * $scale | round)]
+    | @tsv
+  ' "$state_path"); then
+    echo "snapshot does not expose a row titled '$label': $state_path" >&2
+    return 1
+  fi
+  read -r x y <<<"$point"
+  cua_click_window_point "$pid" "$window_id" "$x" "$y" "$stem" '{"count": 2}'
 }
 
 assert_type_text_landed() {
   local action_path=$1
 
-  # X11 foreground key events report the delivered character count but cannot
-  # inspect password-entry contents. The retained post-action snapshot and the
-  # control becoming sensitive provide the end-to-end confirmation instead.
+  # The driver reads the entry back to verify typed text. A password entry
+  # answers with bullets only, which it reports as a suspected no-op although
+  # the text arrived. The retained after snapshot and the control becoming
+  # sensitive provide the end-to-end confirmation instead.
   if jq -e '
-    .effect == "unverifiable"
-    and .path == "key_events"
-    and (.characters // 0) > 0
-    and .escalation.recommended? == "foreground"
-  ' "$action_path" >/dev/null; then
+    .effect == "suspected_noop"
+    and any(.evidence[]?; .kind == "value_readback"
+      and (.detail | test("reads back \u0027●+\u0027")))
+  ' "$action_path" >/dev/null 2>&1; then
     return 0
   fi
   assert_action_landed "$action_path"
@@ -476,35 +524,20 @@ assert_type_text_landed() {
 
 cua_type_text_label() {
   local pid=$1 window_id=$2 label=$3 value=$4 stem=$5
-  local before_path action_path background_action_path index snapshot_id payload
+  local before_path token payload
 
-  before_path=$(cua_snapshot "$pid" "$window_id" "$stem-before")
-  index=$(element_index_for_label "$before_path" "$label")
-  snapshot_id=$(snapshot_id_of "$before_path") || return 1
-  action_path="$CUA_E2E_OUT_DIR/$stem-action.json"
+  before_path=$(cua_snapshot "$pid" "$window_id" "$stem-before") || return 1
+  token=$(element_token_for_label "$before_path" "$label") || return 1
   payload=$(jq -nc \
     --argjson pid "$pid" \
     --argjson window_id "$window_id" \
-    --argjson element_index "$index" \
-    --arg snapshot_id "$snapshot_id" \
+    --arg element_token "$token" \
     --arg text "$value" \
     --arg session "$CUA_E2E_SESSION" \
-    '{pid: $pid, window_id: $window_id, element_index: $element_index,
-      snapshot_id: $snapshot_id, text: $text, session: $session}')
-  if ! cua_driver type_text "$payload" >"$action_path"; then
-    echo "CUA type_text command failed: $stem" >&2
-    return 1
-  fi
-  if jq -e '.code == "background_unavailable"' "$action_path" >/dev/null; then
-    background_action_path="$CUA_E2E_OUT_DIR/$stem-background-action.json"
-    mv "$action_path" "$background_action_path"
-    payload=$(jq -c '. + {delivery_mode: "foreground"}' <<<"$payload")
-    if ! cua_driver type_text "$payload" >"$action_path"; then
-      echo "CUA foreground type_text command failed: $stem" >&2
-      return 1
-    fi
-  fi
-  assert_type_text_landed "$action_path" || return 1
+    '{pid: $pid, window_id: $window_id, element_token: $element_token,
+      text: $text, session: $session}')
+  cua_deliver_to_element type_text "$payload" "$stem" || return 1
+  assert_type_text_landed "$CUA_E2E_OUT_DIR/$stem-action.json" || return 1
   cua_snapshot "$pid" "$window_id" "$stem-after" >/dev/null || return 1
 }
 
@@ -526,43 +559,6 @@ cua_type_text_window() {
     return 1
   fi
   assert_type_text_landed "$action_path" || return 1
-  cua_snapshot "$pid" "$window_id" "$stem-after" >/dev/null || return 1
-}
-
-cua_press_key_label() {
-  local pid=$1 window_id=$2 label=$3 key=$4 stem=$5
-  local before_path action_path background_action_path index snapshot_id payload
-
-  before_path=$(cua_snapshot "$pid" "$window_id" "$stem-before")
-  index=$(element_index_for_label "$before_path" "$label")
-  snapshot_id=$(snapshot_id_of "$before_path") || return 1
-  action_path="$CUA_E2E_OUT_DIR/$stem-action.json"
-  payload=$(jq -nc \
-    --argjson pid "$pid" \
-    --argjson window_id "$window_id" \
-    --argjson element_index "$index" \
-    --arg snapshot_id "$snapshot_id" \
-    --arg key "$key" \
-    --arg session "$CUA_E2E_SESSION" \
-    '{pid: $pid, window_id: $window_id, element_index: $element_index,
-      snapshot_id: $snapshot_id, key: $key, session: $session}')
-  if ! cua_driver press_key "$payload" >"$action_path"; then
-    echo "CUA press_key command failed: $stem" >&2
-    return 1
-  fi
-  if jq -e '
-    .code == "background_unavailable"
-    or .escalation.recommended? == "foreground"
-  ' "$action_path" >/dev/null; then
-    background_action_path="$CUA_E2E_OUT_DIR/$stem-background-action.json"
-    mv "$action_path" "$background_action_path"
-    payload=$(jq -c '. + {delivery_mode: "foreground"}' <<<"$payload")
-    if ! cua_driver press_key "$payload" >"$action_path"; then
-      echo "CUA foreground press_key command failed: $stem" >&2
-      return 1
-    fi
-  fi
-  assert_action_landed "$action_path" || return 1
   cua_snapshot "$pid" "$window_id" "$stem-after" >/dev/null || return 1
 }
 
@@ -612,17 +608,18 @@ cua_press_key_window() {
   cua_snapshot "$pid" "$window_id" "$stem-after" >/dev/null || return 1
 }
 
+# Foreground from the first attempt: the background route needs an X server with
+# input hotplug, and on Xvfb cua-driver 0.88.2 fails it with exit status 1.
 cua_hotkey() {
   local pid=$1 window_id=$2 stem=$3
   shift 3
-  local before_path action_path background_action_path activation_path
-  local keys payload activation_payload
+  local action_path keys payload
 
   if (($# == 0)); then
     echo "cua_hotkey requires at least one key" >&2
     return 1
   fi
-  before_path=$(cua_snapshot "$pid" "$window_id" "$stem-before")
+  cua_snapshot "$pid" "$window_id" "$stem-before" >/dev/null || return 1
   action_path="$CUA_E2E_OUT_DIR/$stem-action.json"
   keys=$(printf '%s\n' "$@" | jq -R . | jq -s .)
   payload=$(jq -nc \
@@ -630,34 +627,11 @@ cua_hotkey() {
     --argjson window_id "$window_id" \
     --argjson keys "$keys" \
     --arg session "$CUA_E2E_SESSION" \
-    '{pid: $pid, window_id: $window_id, keys: $keys, session: $session}')
-  if ! cua_driver hotkey "$payload" >"$action_path"; then
+    '{pid: $pid, window_id: $window_id, key: $keys[-1], modifiers: $keys[:-1],
+      session: $session, delivery_mode: "foreground"}')
+  if ! cua_driver press_key "$payload" >"$action_path"; then
     echo "CUA hotkey command failed: $stem" >&2
     return 1
-  fi
-  if jq -e '.code == "background_unavailable"' "$action_path" >/dev/null; then
-    background_action_path="$CUA_E2E_OUT_DIR/$stem-background-action.json"
-    mv "$action_path" "$background_action_path"
-    activation_path="$CUA_E2E_OUT_DIR/$stem-activation-action.json"
-    activation_payload=$(jq -nc \
-      --argjson pid "$pid" \
-      --argjson window_id "$window_id" \
-      '{pid: $pid, window_id: $window_id}')
-    if ! cua_driver bring_to_front "$activation_payload" >"$activation_path"; then
-      echo "CUA window activation failed: $stem" >&2
-      return 1
-    fi
-    if ! jq -e --argjson window_id "$window_id" '.window_id == $window_id' \
-      "$activation_path" >/dev/null; then
-      echo "CUA window activation did not land: $activation_path" >&2
-      return 1
-    fi
-    cua_snapshot "$pid" "$window_id" "$stem-foreground-before" >/dev/null || return 1
-    payload=$(jq -c '. + {delivery_mode: "foreground"}' <<<"$payload")
-    if ! cua_driver hotkey "$payload" >"$action_path"; then
-      echo "CUA foreground hotkey command failed: $stem" >&2
-      return 1
-    fi
   fi
   assert_action_landed "$action_path" || return 1
   cua_snapshot "$pid" "$window_id" "$stem-after" >/dev/null || return 1
@@ -680,9 +654,9 @@ cua_hotkey_focused() {
     --argjson window_id "$window_id" \
     --argjson keys "$keys" \
     --arg session "$CUA_E2E_SESSION" \
-    '{pid: $pid, window_id: $window_id, keys: $keys, session: $session,
-      delivery_mode: "foreground"}')
-  if ! cua_driver hotkey "$payload" >"$action_path"; then
+    '{pid: $pid, window_id: $window_id, key: $keys[-1], modifiers: $keys[:-1],
+      session: $session, delivery_mode: "foreground"}')
+  if ! cua_driver press_key "$payload" >"$action_path"; then
     echo "CUA focused hotkey command failed: $stem" >&2
     return 1
   fi

@@ -25,8 +25,8 @@ pub fn doctor_no_match_title(query: &str) -> String {
 
 pub fn doctor_no_match_description(count: usize) -> String {
     plural(
-        N_!("{count} fix is hidden by this search."),
-        N_!("{count} fixes are hidden by this search."),
+        "{count} fix is hidden by this search.",
+        "{count} fixes are hidden by this search.",
         count,
         &[("count", &count.to_string())],
     )
@@ -38,8 +38,8 @@ pub fn doctor_category_no_match_title(category: &str) -> String {
 
 pub fn doctor_category_no_match_description(count: usize, category: &str) -> String {
     plural(
-        N_!("{count} fix is hidden by the {category} filter."),
-        N_!("{count} fixes are hidden by the {category} filter."),
+        "{count} fix is hidden by the {category} filter.",
+        "{count} fixes are hidden by the {category} filter.",
         count,
         &[("count", &count.to_string()), ("category", category)],
     )
@@ -58,8 +58,8 @@ pub fn doctor_query_and_category_no_match_description(
     category: &str,
 ) -> String {
     plural(
-        N_!("{count} fix is hidden by search “{query}” and the {category} filter."),
-        N_!("{count} fixes are hidden by search “{query}” and the {category} filter."),
+        "{count} fix is hidden by search “{query}” and the {category} filter.",
+        "{count} fixes are hidden by search “{query}” and the {category} filter.",
         count,
         &[
             ("count", &count.to_string()),
