@@ -39,6 +39,7 @@ for required_pattern in \
   'element_token: $element_token' \
   'delivery_mode: "foreground"' \
   'suspected_noop' \
+  '    wait_for_scrolled_tracks \' \
   'visible track labels did not change'; do
   if ! rg --quiet --fixed-strings "$required_pattern" scripts/performance-runtime-baseline.sh; then
     echo "runtime performance runner is missing CUA scroll contract: $required_pattern" >&2
@@ -180,13 +181,34 @@ fi
 expect_calls 3 "scroll wait"
 mapfile -t blank_plan < <(printf 'blank%.0s\n' {1..20})
 plan_snapshots "${blank_plan[@]}"
-if wait_for_scrolled_tracks "$$" 1 after '["Track 000001"]'; then
+if wait_for_scrolled_tracks "$$" 1 after '["Track 000001"]' 2>/dev/null; then
   echo "scroll wait must reject a list that stays blank" >&2
   exit 1
 fi
 plan_snapshots 000001 fail 000002
-if wait_for_scrolled_tracks "$$" 1 after '["Track 000001"]'; then
+if wait_for_scrolled_tracks "$$" 1 after '["Track 000001"]' 2>/dev/null; then
   echo "scroll wait must fail when a snapshot fails" >&2
+  exit 1
+fi
+
+# Cleanup talks to the driver only once the private socket exists.
+load_function private_session_cleanup
+cleanup_calls() {
+  (
+    trap - EXIT
+    export RUNTIME_CUA_SOCKET=$1
+    runtime_driver() { echo "$1" >&3; }
+    private_session_cleanup
+  ) 3>&1
+}
+if [[ -n $(cleanup_calls "$snapshot_scratch/absent.sock") ]]; then
+  echo "cleanup must not call the driver without a private socket" >&2
+  exit 1
+fi
+python3 -c 'import socket, sys; socket.socket(socket.AF_UNIX).bind(sys.argv[1])' \
+  "$snapshot_scratch/cua.sock"
+if [[ $(cleanup_calls "$snapshot_scratch/cua.sock") != $'end_session\nstop' ]]; then
+  echo "cleanup must end the session and stop the private driver" >&2
   exit 1
 fi
 

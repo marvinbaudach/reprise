@@ -101,7 +101,10 @@ runtime_snapshot() {
   # A retry reuses the stem, so the files of an earlier attempt must not count.
   rm -f -- "$json_path" "$screenshot_path"
   # Explicit, because errexit is off while a caller tests this function.
-  runtime_driver get_window_state "$payload" >"$json_path" || return 1
+  if ! runtime_driver get_window_state "$payload" >"$json_path"; then
+    echo "runtime snapshot failed in the driver: $stem" >&2
+    return 1
+  fi
   if ! jq -e '.degraded != true' "$json_path" >/dev/null; then
     echo "runtime snapshot is unreadable or has a degraded accessibility tree: $stem" >&2
     return 1
