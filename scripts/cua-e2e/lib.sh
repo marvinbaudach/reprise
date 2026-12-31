@@ -317,6 +317,29 @@ cua_resize_window() {
   cua_snapshot "$pid" "$window_id" "$stem-after-resize" >/dev/null
 }
 
+# Compact Mode is a window of its own, so switching modes closes the window the
+# caller knows. Prints the id of the Reprise window that took its place.
+cua_wait_for_replacement_window() {
+  local pid=$1 old_window_id=$2 response window_id
+
+  for _ in $(seq 1 24); do
+    if response=$(cua_driver list_windows "$(jq -nc --argjson pid "$pid" '{pid: $pid}')"); then
+      window_id=$(jq -r --argjson old "$old_window_id" '
+        [.. | objects
+          | select(.window_id? != null and .window_id != $old and .title? == "Reprise")
+          | .window_id][0] // empty
+      ' <<<"$response")
+      if [[ -n "$window_id" ]]; then
+        printf '%s\n' "$window_id"
+        return 0
+      fi
+    fi
+    sleep 0.25
+  done
+  echo "no Reprise window took the place of window $old_window_id" >&2
+  return 1
+}
+
 assert_focus_within() {
   local snapshot_path=$1 container_label=$2
 
@@ -409,9 +432,10 @@ cua_click_label() {
 # descendant to the native window's origin. cua-driver converts this local
 # coordinate to the window's screen position because the payload includes
 # window_id. Keep this escape hatch explicit at the scenario call site instead
-# of silently trusting bad accessibility bounds.
+# of silently trusting bad accessibility bounds. `extra` is a JSON object merged
+# into the payload.
 cua_click_window_point() {
-  local pid=$1 window_id=$2 x=$3 y=$4 stem=$5
+  local pid=$1 window_id=$2 x=$3 y=$4 stem=$5 extra=${6:-'{}'}
   local action_path payload
 
   cua_snapshot "$pid" "$window_id" "$stem-before" >/dev/null || return 1
@@ -422,7 +446,8 @@ cua_click_window_point() {
     --argjson x "$x" \
     --argjson y "$y" \
     --arg session "$CUA_E2E_SESSION" \
-    '{pid: $pid, window_id: $window_id, x: $x, y: $y, session: $session}')
+    --argjson extra "$extra" \
+    '{pid: $pid, window_id: $window_id, x: $x, y: $y, session: $session} + $extra')
   payload=$(jq -c '. + {delivery_mode: "foreground"}' <<<"$payload")
   if ! cua_driver click "$payload" >"$action_path"; then
     echo "CUA window-point click command failed: $stem" >&2
@@ -436,6 +461,32 @@ cua_click_window_point() {
 # the background route is always refused for them on Xvfb.
 cua_double_click_label() {
   cua_pointer_action_label '{"count": 2, "delivery_mode": "foreground"}' "$@"
+}
+
+# A row is addressed by its title cell: the first cell carrying the same label is
+# the cover, which is its own click surface. It is clicked as a point, because the
+# driver refuses the cell of a playing row: an unnamed child owns its centre.
+# Frames are in screen coordinates, the click takes screenshot pixels.
+cua_double_click_row_title() {
+  local pid=$1 window_id=$2 label=$3 stem=$4 state_path point x y
+
+  state_path=$(cua_snapshot "$pid" "$window_id" "$stem-row") || return 1
+  if ! point=$(jq -er --arg label "$label" '
+    (.structuredContent // .)
+    | .window_bounds as $window
+    | (.frame_scale // 1) as $scale
+    | [.elements[] | select(.role == "grid cell" and .label == $label) | .frame]
+    | max_by(.w)
+    | select(. != null)
+    | [((.x + .w / 2 - $window.x) * $scale | round),
+       ((.y + .h / 2 - $window.y) * $scale | round)]
+    | @tsv
+  ' "$state_path"); then
+    echo "snapshot does not expose a row titled '$label': $state_path" >&2
+    return 1
+  fi
+  read -r x y <<<"$point"
+  cua_click_window_point "$pid" "$window_id" "$x" "$y" "$stem" '{"count": 2}'
 }
 
 assert_type_text_landed() {

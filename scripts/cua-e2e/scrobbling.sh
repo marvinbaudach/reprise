@@ -172,14 +172,25 @@ cua_click_scrobbling_switch() {
 }
 
 open_scrobbling_page() {
-  local stem=$1
+  local stem=$1 ready_path
 
   cua_hotkey_focused "$APP_PID" "$WINDOW_ID" "$stem-preferences" ctrl comma
   wait_for_label "$APP_PID" "$WINDOW_ID" "Plugins" "$stem-preferences-ready" >/dev/null
   cua_focus_label_via_key "$APP_PID" "$WINDOW_ID" "Plugins" down "$stem-plugins-focus" \
     >/dev/null
   cua_press_key_window "$APP_PID" "$WINDOW_ID" enter "$stem-plugins-enter"
-  wait_for_label "$APP_PID" "$WINDOW_ID" "Connected Services" "$stem-plugins-ready" \
+  ready_path=$(wait_for_label \
+    "$APP_PID" "$WINDOW_ID" "Online content" "$stem-plugins-ready")
+  # Only the first run has the gate off; a second click would close it again.
+  if jq -e 'any((.structuredContent.elements // .elements // [])[];
+      .label == "Online content" and .role == "switch" and .checked == false)' \
+    "$ready_path" >/dev/null; then
+    cua_click_scrobbling_switch \
+      "$APP_PID" "$WINDOW_ID" "Online content" "$stem-online-enable"
+  fi
+  # The "Connected services" heading shows even with the gate off; the row does
+  # not. The row's title names its button.
+  wait_for_label "$APP_PID" "$WINDOW_ID" "Scrobbling" "$stem-services-ready" \
     >/dev/null
   cua_click_label \
     "$APP_PID" "$WINDOW_ID" "Scrobbling" "$stem-scrobbling-open"

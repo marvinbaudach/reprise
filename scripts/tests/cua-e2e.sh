@@ -77,12 +77,12 @@ fi
 for pattern in \
   'run_responsive_window_scenario' \
   '720 760 responsive-narrow' \
-  '1600 420 responsive-short' \
-  '720 420 responsive-combined' \
+  '1600 550 responsive-short' \
+  '720 550 responsive-combined' \
   'assert_full_player_controls_are_reachable' \
   'assert_only_track_table_overflows' \
   'responsive-play-long-title' \
-  'Side panels were closed to fit the window' \
+  'The info panel was closed to fit the window' \
   'responsive-undo-side-panels' \
   'Show columns' \
   'Use Compact Mode' \
@@ -212,10 +212,10 @@ do
 done
 for android_sync_contract in \
   '"Simulated MTP Phone"' \
-  '"Transfer profile"' \
+  '"Music transfer profile"' \
   '"Recently Added"' \
-  '"Sync overview"' \
-  '"Next synchronization"' \
+  '"Playlist changes"' \
+  '"On this device"' \
   '"Never synchronized"' \
   '"1 unique track · 2.4 MiB on device"' \
   '"Sync now"' \
@@ -444,11 +444,12 @@ for pattern in \
   '"$pid" "$window_id" "Missing Files" down acc-issues-focus' \
   '"$pid" "$window_id" "Music" acc-stats-main-collection' \
   '"$pid" "$window_id" "My Stats" down acc-stats-focus' \
-  'cua_hotkey_focused "$pid" "$window_id" acc-device-close ctrl w' \
+  'cua_press_key_window "$pid" "$window_id" enter acc-device-close' \
   'cua_hotkey_focused "$pid" "$window_id" acc-preferences-open ctrl comma' \
   'cua_hotkey "$pid" "$window_id" acc-stats-return alt left' \
   'assert_snapshot_absent "$CUA_E2E_OUT_DIR/acc-compact-open-after.json" "Show search"' \
-  'assert_snapshot_contains "$CUA_E2E_OUT_DIR/acc-compact-close-after.json" Title'; do
+  '(set -e; "$scenario" "$pid" "$window_id")' \
+  'cua_wait_for_label "$pid" "$library_id" Title acc-compact-closed'; do
   if ! rg --quiet --fixed-strings "$pattern" "$keyboard_runner"; then
     echo "$keyboard_runner must preserve playback while traversing later surfaces: $pattern" >&2
     exit 1

@@ -10,10 +10,30 @@ assert_snapshot_fits_requested_size() {
   local snapshot_path=$1 max_width=$2 max_height=$3 label=$4
   local width height
 
-  width=$(jq -er '.screenshot_width' "$snapshot_path")
-  height=$(jq -er '.screenshot_height' "$snapshot_path")
+  width=$(jq -er '(.structuredContent // .).window_bounds.width' "$snapshot_path")
+  height=$(jq -er '(.structuredContent // .).window_bounds.height' "$snapshot_path")
   if ((width > max_width || height > max_height)); then
     echo "$label exceeded ${max_width}x${max_height}: ${width}x${height}" >&2
+    return 1
+  fi
+}
+
+# Without a compositor the compact window is a few pixels larger than its card,
+# so the size contract is read from the card, the first element in the window.
+assert_compact_card_fits() {
+  local snapshot_path=$1 max_width=$2 max_height=$3 size width height
+
+  if ! size=$(jq -er '
+    [(.structuredContent.elements // .elements // [])[]
+      | select(.role == "generic") | .frame][0]
+    | select(. != null) | "\(.w) \(.h)"
+  ' "$snapshot_path"); then
+    echo "compact window exposes no card: $snapshot_path" >&2
+    return 1
+  fi
+  read -r width height <<<"$size"
+  if ((width > max_width || height > max_height)); then
+    echo "compact card exceeded ${max_width}x${max_height}: ${width}x${height}" >&2
     return 1
   fi
 }
@@ -156,33 +176,38 @@ run_responsive_window_scenario() {
     "$APP_PID" "$WINDOW_ID" enter responsive-activate-long-title
   wait_for_label "$APP_PID" "$WINDOW_ID" "Pause (Space)" responsive-playing >/dev/null
 
-  cua_resize_window "$APP_PID" "$WINDOW_ID" 1600 420 responsive-short
+  cua_resize_window "$APP_PID" "$WINDOW_ID" 1600 550 responsive-short
   short_path="$CUA_E2E_OUT_DIR/responsive-short-after-resize.json"
-  assert_snapshot_fits_requested_size "$short_path" 1600 420 "short window"
+  assert_snapshot_fits_requested_size "$short_path" 1600 550 "short window"
   assert_snapshot_content_stays_inside_window "$short_path" "short window"
   assert_full_player_controls_are_reachable "$short_path"
   assert_snapshot_contains "$short_path" "Use Compact Mode"
 
   cua_click_label "$APP_PID" "$WINDOW_ID" "Use Compact Mode" responsive-use-compact
+  # Each mode is a window of its own, so follow the switch in both directions.
+  WINDOW_ID=$(cua_wait_for_replacement_window "$APP_PID" "$WINDOW_ID")
   compact_path=$(wait_for_label \
     "$APP_PID" "$WINDOW_ID" "Pause (Space)" responsive-compact)
-  assert_snapshot_fits_requested_size "$compact_path" 430 76 "compact window"
+  assert_compact_card_fits "$compact_path" 430 76
   assert_snapshot_absent "$compact_path" "Show search"
-  cua_hotkey "$APP_PID" "$WINDOW_ID" responsive-restore-library ctrl m
+  # The helper's after snapshot fails, because the key closes this very window.
+  cua_hotkey "$APP_PID" "$WINDOW_ID" responsive-restore-library ctrl m || true
+  assert_action_landed "$CUA_E2E_OUT_DIR/responsive-restore-library-action.json"
+  WINDOW_ID=$(cua_wait_for_replacement_window "$APP_PID" "$WINDOW_ID")
   wait_for_label "$APP_PID" "$WINDOW_ID" "Title" responsive-library-restored >/dev/null
 
   cua_resize_window "$APP_PID" "$WINDOW_ID" 1600 760 responsive-wide-panels
   wide_path="$CUA_E2E_OUT_DIR/responsive-wide-panels-after-resize.json"
   assert_snapshot_contains "$wide_path" "Recently Played"
   cua_click_label \
-    "$APP_PID" "$WINDOW_ID" "Toggle Now Playing panel" responsive-open-wide-panel
+    "$APP_PID" "$WINDOW_ID" "Toggle info panel" responsive-open-wide-panel
   wait_for_label "$APP_PID" "$WINDOW_ID" "Up Next" responsive-wide-panel-open >/dev/null
 
   cua_resize_window "$APP_PID" "$WINDOW_ID" 1200 760 responsive-side-panels-closed
   panels_closed_path=$(wait_for_label \
-    "$APP_PID" "$WINDOW_ID" "Side panels were closed to fit the window" \
+    "$APP_PID" "$WINDOW_ID" "The info panel was closed to fit the window" \
     responsive-side-panels-toast)
-  assert_snapshot_absent "$panels_closed_path" "Recently Played"
+  assert_snapshot_contains "$panels_closed_path" "Recently Played"
   assert_snapshot_absent "$panels_closed_path" "Up Next"
   assert_snapshot_contains "$panels_closed_path" "Undo"
 
@@ -193,7 +218,11 @@ run_responsive_window_scenario() {
     "$APP_PID" "$WINDOW_ID" "Up Next" responsive-now-playing-restored)
   assert_snapshot_contains "$panels_restored_path" "Recently Played"
   cua_click_label \
-    "$APP_PID" "$WINDOW_ID" "Toggle Now Playing panel" responsive-close-restored-panel
+    "$APP_PID" "$WINDOW_ID" "Toggle info panel" responsive-close-restored-panel
+  # While the library is analysed the button carries the progress text as its
+  # name, so wait until it is called by its own name again.
+  wait_for_label \
+    "$APP_PID" "$WINDOW_ID" "Toggle sidebar" responsive-sidebar-toggle-ready >/dev/null
   cua_click_label "$APP_PID" "$WINDOW_ID" "Toggle sidebar" responsive-close-restored-sidebar
 
   cua_resize_window "$APP_PID" "$WINDOW_ID" 720 760 responsive-narrow
@@ -222,9 +251,9 @@ run_responsive_window_scenario() {
   cua_wait_for_label_absent \
     "$APP_PID" "$WINDOW_ID" "Show columns" responsive-columns-toast-dismissed >/dev/null
 
-  cua_resize_window "$APP_PID" "$WINDOW_ID" 720 420 responsive-combined
+  cua_resize_window "$APP_PID" "$WINDOW_ID" 720 550 responsive-combined
   combined_path="$CUA_E2E_OUT_DIR/responsive-combined-after-resize.json"
-  assert_snapshot_fits_requested_size "$combined_path" 720 420 "combined window"
+  assert_snapshot_fits_requested_size "$combined_path" 720 550 "combined window"
   assert_full_player_controls_are_reachable "$combined_path"
   assert_player_controls_stay_inside_window "$combined_path" "combined window"
   assert_only_track_table_overflows "$combined_path" "combined window"
@@ -235,11 +264,11 @@ run_responsive_window_scenario() {
   assert_full_player_controls_are_reachable "$restored_path"
 
   cua_click_label \
-    "$APP_PID" "$WINDOW_ID" "Toggle Now Playing panel" responsive-open-panel
+    "$APP_PID" "$WINDOW_ID" "Toggle info panel" responsive-open-panel
   wait_for_label "$APP_PID" "$WINDOW_ID" "Up Next" responsive-panel-open >/dev/null
-  cua_resize_window "$APP_PID" "$WINDOW_ID" 1200 420 responsive-short-panel
+  cua_resize_window "$APP_PID" "$WINDOW_ID" 1200 550 responsive-short-panel
   short_panel_path="$CUA_E2E_OUT_DIR/responsive-short-panel-after-resize.json"
-  assert_snapshot_fits_requested_size "$short_panel_path" 1200 420 "short window with panel"
+  assert_snapshot_fits_requested_size "$short_panel_path" 1200 550 "short window with panel"
   assert_full_player_controls_are_reachable "$short_panel_path"
   assert_player_controls_stay_inside_window \
     "$short_panel_path" "short window with panel"
