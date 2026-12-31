@@ -197,7 +197,7 @@ assert_action_landed() {
         and .error? == null
       )
     )
-    and .escalation.recommended? == null
+    and .escalation? == null
   ' \
     "$action_path" >/dev/null; then
     echo "CUA action did not land cleanly: $action_path" >&2
@@ -413,14 +413,30 @@ cua_click_token() {
   cua_snapshot "$pid" "$window_id" "$stem-after" >/dev/null || return 1
 }
 
+# A list row's only accessibility action scrolls it into view, so a click on it
+# needs the pointer.
+element_needs_pointer() {
+  local snapshot_path=$1 token=$2
+
+  jq -e --arg token "$token" '
+    any((.structuredContent.elements // .elements // [])[];
+      .element_token == $token and .actions == ["listitem.scroll-to"])
+  ' "$snapshot_path" >/dev/null
+}
+
 # Click a labelled element, snapshotting before and after so the caller has
-# evidence either way.
+# evidence either way. A target that needs the pointer is clicked in the
+# foreground from the first attempt: before it refuses the background route, the
+# driver creates a uinput pointer on the host.
 cua_pointer_action_label() {
   local extra=$1 pid=$2 window_id=$3 label=$4 stem=$5
   local before_path token
 
   before_path=$(cua_snapshot "$pid" "$window_id" "$stem-before") || return 1
   token=$(element_token_for_label "$before_path" "$label") || return 1
+  if element_needs_pointer "$before_path" "$token"; then
+    extra=$(jq -c '. + {delivery_mode: "foreground"}' <<<"$extra") || return 1
+  fi
   cua_click_token "$pid" "$window_id" "$token" "$stem" "$extra"
 }
 

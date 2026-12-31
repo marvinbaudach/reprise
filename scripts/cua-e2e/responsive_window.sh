@@ -20,6 +20,7 @@ assert_snapshot_fits_requested_size() {
 
 # Without a compositor the compact window is a few pixels larger than its card,
 # so the size contract is read from the card, the first element in the window.
+# The window itself is bounded separately, with room for that margin.
 assert_compact_card_fits() {
   local snapshot_path=$1 max_width=$2 max_height=$3 size width height
 
@@ -189,6 +190,7 @@ run_responsive_window_scenario() {
   compact_path=$(wait_for_label \
     "$APP_PID" "$WINDOW_ID" "Pause (Space)" responsive-compact)
   assert_compact_card_fits "$compact_path" 430 76
+  assert_snapshot_fits_requested_size "$compact_path" 440 86 "compact window"
   assert_snapshot_absent "$compact_path" "Show search"
   # The helper's after snapshot fails, because the key closes this very window.
   cua_hotkey "$APP_PID" "$WINDOW_ID" responsive-restore-library ctrl m || true

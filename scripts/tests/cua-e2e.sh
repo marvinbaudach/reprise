@@ -548,7 +548,7 @@ if ! assert_action_landed "$tmp_root/unverifiable-ax.json"; then
   echo "dispatched AX actions may be verified by the required after snapshot" >&2
   exit 1
 fi
-jq -n '{effect: "confirmed", escalation: {recommended: "foreground"}}' \
+jq -n '{effect: "confirmed", escalation: {reason: "delivery_failed", target: "foreground"}}' \
   >"$tmp_root/escalation.json"
 if assert_action_landed "$tmp_root/escalation.json" 2>/dev/null; then
   echo "CUA escalation recommendations must fail closed" >&2
@@ -595,6 +595,21 @@ if cua_press_key_focused 99 7 enter "wrong-pid" 2>/dev/null; then
   echo "keyboard delivery to the wrong PID must fail" >&2
   exit 1
 fi
+
+jq -n '{structuredContent: {elements: [
+  {element_token: "s1:1", role: "row", actions: ["listitem.scroll-to"]},
+  {element_token: "s1:2", role: "button", actions: ["click"]},
+  {element_token: "s1:3", role: "list item"}]}}' >"$tmp_root/pointer-targets.json"
+if ! element_needs_pointer "$tmp_root/pointer-targets.json" s1:1; then
+  echo "a row that can only scroll into view must be clicked in the foreground" >&2
+  exit 1
+fi
+for token in s1:2 s1:3; do
+  if element_needs_pointer "$tmp_root/pointer-targets.json" "$token"; then
+    echo "element $token must keep the background route first" >&2
+    exit 1
+  fi
+done
 
 # Activating a row is one call: foreground from the first attempt.
 cua_double_click_label 42 7 "sine_01" "row-activation"
