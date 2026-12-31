@@ -232,6 +232,9 @@ pub struct DoctorProposal {
     pub source: ProposalSource,
     pub confidence: u8,
     pub preselected: bool,
+    /// This scan's Doctor write of this field was undone, so the finding is
+    /// open again. Read from the tag-write journal, never persisted.
+    pub reverted: bool,
     pub never_preselect: bool,
     pub problem_class: ProblemClass,
     /// The single album release that justified an album-wide remote value.
@@ -250,6 +253,9 @@ pub enum DoctorLocalFallback {
         proposed: DoctorValue,
         confidence: u8,
         problem_class: ProblemClass,
+        /// Not stored: the journal says whether an Undo took this change back.
+        #[serde(skip)]
+        reverted: bool,
     },
     Manual {
         group_key: String,

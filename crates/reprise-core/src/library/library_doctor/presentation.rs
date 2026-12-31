@@ -60,6 +60,7 @@ pub fn project_scan(scan: &DoctorScan, remote_visible: bool) -> DoctorScan {
                 proposal.field,
                 &proposal.current,
                 fallback,
+                proposal.reverted,
             );
         }
     }
@@ -81,6 +82,7 @@ pub fn project_scan(scan: &DoctorScan, remote_visible: bool) -> DoctorScan {
                 group.field,
                 &member.current,
                 fallback,
+                false,
             );
         }
     }
@@ -128,8 +130,12 @@ fn summary_for_parts(
         ..DoctorScanSummary::default()
     };
     for proposal in proposals {
-        let auto =
-            super::review::is_auto_applied(proposal, stale_tracks.contains(&proposal.track_id));
+        let stale = stale_tracks.contains(&proposal.track_id);
+        // The review list and the badge drop these, so the summary does too.
+        if !super::review::fingerprint_allows_review(stale) {
+            continue;
+        }
+        let auto = super::review::is_auto_applied(proposal, stale);
         let counts = &mut summary.problem_counts[problem_class_position(proposal.problem_class)];
         if auto {
             summary.auto_applied_changes += 1;
@@ -148,12 +154,14 @@ fn restore_fallback(
     field: DoctorField,
     current: &super::DoctorValue,
     fallback: &DoctorLocalFallback,
+    reverted: bool,
 ) {
     match fallback {
         DoctorLocalFallback::Proposal {
             proposed,
             confidence,
             problem_class,
+            reverted: fallback_reverted,
         } => {
             let exists = projected.proposals.iter().any(|proposal| {
                 proposal.track_id == track_id
@@ -169,6 +177,7 @@ fn restore_fallback(
                     source: ProposalSource::Local,
                     confidence: *confidence,
                     preselected: true,
+                    reverted: reverted || *fallback_reverted,
                     never_preselect: false,
                     problem_class: *problem_class,
                     resolved_release_mbid: None,
@@ -246,6 +255,7 @@ mod tests {
                     source: ProposalSource::MusicBrainz,
                     confidence: 92,
                     preselected: false,
+                    reverted: false,
                     never_preselect: false,
                     problem_class: ProblemClass::CasingWhitespace,
                     resolved_release_mbid: None,
@@ -254,6 +264,7 @@ mod tests {
                         proposed: DoctorValue::Text("old".into()),
                         confidence: 100,
                         problem_class: ProblemClass::CasingWhitespace,
+                        reverted: false,
                     }),
                 },
                 DoctorProposal {
@@ -264,6 +275,7 @@ mod tests {
                     source: ProposalSource::AcoustId,
                     confidence: 41,
                     preselected: false,
+                    reverted: false,
                     never_preselect: false,
                     problem_class: ProblemClass::MissingRecordingMbid,
                     resolved_release_mbid: None,

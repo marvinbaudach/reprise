@@ -16,6 +16,9 @@ use crate::library::tag_mutation::{
 use crate::library::tag_write_job::TagWriteJobLock;
 use crate::library::TagWriteLockAttempt;
 
+#[path = "snapshot_reading.rs"]
+mod snapshot_reading;
+
 #[derive(Debug, Clone)]
 pub(super) struct InputChange {
     pub(super) row_id: Option<DoctorReviewRowId>,
@@ -451,12 +454,11 @@ fn terminal_failure(
     if file_written {
         if let Some(source) = source_job_id {
             for change in &file.changes {
-                let changed = transaction.execute(
-                    "UPDATE tag_write_journal SET outcome='reverted' \
-                     WHERE file_id=(SELECT id FROM tag_write_job_files \
-                       WHERE job_id=?1 AND track_id=?2) \
-                       AND field=?3 AND outcome='applied'",
-                    params![source, file.track_id, change.field.as_str()],
+                let changed = super::journal_state::mark_source_reverted(
+                    &transaction,
+                    source,
+                    file.track_id,
+                    change.field.as_str(),
                 )?;
                 if changed != 1 {
                     return Err(DoctorError::InvalidStoredData(
@@ -536,12 +538,11 @@ fn terminal_success(
     )?;
     if let Some(source) = source_job_id {
         for field in &outcome.applied {
-            let changed = transaction.execute(
-                "UPDATE tag_write_journal SET outcome='reverted' \
-                 WHERE file_id=(SELECT id FROM tag_write_job_files \
-                   WHERE job_id=?1 AND track_id=?2) \
-                   AND field=?3 AND outcome='applied'",
-                params![source, file.track_id, field.as_str()],
+            let changed = super::journal_state::mark_source_reverted(
+                &transaction,
+                source,
+                file.track_id,
+                field.as_str(),
             )?;
             if changed != 1 {
                 return Err(DoctorError::InvalidStoredData(
@@ -609,19 +610,21 @@ pub(super) fn run_job(
             return report(conn, job_id);
         }
         claim_file(conn, job_id, file)?;
-        let snapshot_was_current = super::store::doctor_snapshot_matches_current_track(
-            conn,
-            job_id,
-            file.id,
-            file.track_id,
-        )?;
+        let current_reading =
+            snapshot_reading::current_snapshot_reading(conn, job_id, file.id, file.track_id)?;
         match commit_guarded_tag_changes(conn, file.track_id, &file.path, &file.changes, true) {
             Ok(outcome) => terminal_success(
                 conn,
                 job_id,
                 file,
                 SuccessfulFileWrite {
-                    snapshot_was_current,
+                    // An Undo must not adopt a file edited behind the
+                    // library's back, which the `tracks` row cannot show.
+                    snapshot_was_current: current_reading.is_some_and(|reading| {
+                        source_job_id.is_none()
+                            || (outcome.stamp_before_write == Some(reading.stamp)
+                                && outcome.tags_before_write.as_ref() == Some(&reading.tags))
+                    }),
                     applied: outcome.applied,
                     conflicts: outcome.conflicts,
                     post_write_failure: outcome.post_write_failure,

@@ -153,6 +153,7 @@ impl DoctorResultPages {
         self.post_conflicts.set_visible(model.conflicts > 0);
         self.post_quiet
             .set_label(&strings::doctor_includes_quiet_fixes(model.quiet_changes));
+        self.post_quiet.set_visible(model.quiet_changes > 0);
         self.root.set_visible_child_name("post-apply");
     }
 
@@ -266,6 +267,18 @@ mod tests {
         let model = PostApplyModel::from_report(&report(2, 3), 1, 2, 4);
         assert_eq!(model.quiet_changes, 2);
         assert_eq!(model.conflicts, 4);
+    }
+
+    #[test]
+    #[ignore = "requires a display; run via xvfb-run"]
+    fn doc_9c_post_apply_leaves_out_the_quiet_line_without_quiet_fixes() {
+        gtk4::init().unwrap();
+        let pages = DoctorResultPages::new();
+
+        pages.show_post_apply(&report(1, 1), 1, 2, 0);
+        assert!(pages.post_quiet.get_visible());
+        pages.show_post_apply(&report(1, 1), 1, 0, 0);
+        assert!(!pages.post_quiet.get_visible());
     }
 
     #[test]

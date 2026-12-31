@@ -16,18 +16,16 @@ fn track(track_id: i64) -> DoctorTrackSnapshot {
 }
 
 fn proposal(track_id: i64, field: DoctorField, source: ProposalSource) -> DoctorProposal {
+    let local = source == ProposalSource::Local;
     DoctorProposal {
         track_id,
         field,
         current: DoctorValue::Text(format!("old-{track_id}-{field:?}")),
         proposed: DoctorValue::Text(format!("new-{track_id}-{field:?}")),
         source,
-        confidence: if source == ProposalSource::Local {
-            100
-        } else {
-            91
-        },
-        preselected: source == ProposalSource::Local,
+        confidence: if local { 100 } else { 91 },
+        preselected: local,
+        reverted: false,
         never_preselect: false,
         problem_class: ProblemClass::CasingWhitespace,
         resolved_release_mbid: None,
@@ -381,6 +379,7 @@ fn doc_7c_review_remote_toggle_removes_selection_and_restores_local_result() {
         proposed: DoctorValue::Text("local-title".into()),
         confidence: 100,
         problem_class: ProblemClass::CasingWhitespace,
+        reverted: false,
     });
     let mut source = scan(vec![remote]);
     source.options.remote_enabled = true;

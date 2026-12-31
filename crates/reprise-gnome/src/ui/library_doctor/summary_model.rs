@@ -38,6 +38,9 @@ pub(super) enum QuietOutcome {
     /// It ran and was then undone. The fixes are off disk again, so the block
     /// that reported them has nothing left to say.
     Reverted,
+    /// An undo took back only part of them: it was cancelled, or a file
+    /// refused. The block reports what is still on disk.
+    PartlyReverted(AppliedBlock),
 }
 
 /// Which of the Doctor's screens is showing. One value, one screen — the
@@ -126,6 +129,31 @@ pub(super) struct AppliedBlock {
     pub(super) recording_mbids: usize,
 }
 
+impl AppliedBlock {
+    /// One change per written field. `None` when nothing was written.
+    pub(super) fn from_fields(fields: &[DoctorField]) -> Option<Self> {
+        let changes = fields.len();
+        let recording_mbids = fields
+            .iter()
+            .filter(|field| **field == DoctorField::RecordingMbid)
+            .count();
+        (changes > 0).then_some(Self {
+            changes,
+            spacing_casing: changes.saturating_sub(recording_mbids),
+            recording_mbids,
+        })
+    }
+
+    /// What a partial Undo leaves. The journal does not say which of these were
+    /// spacing or casing corrections, so no line claims it.
+    pub(super) fn left_after_undo(fields: &[DoctorField]) -> Option<Self> {
+        Self::from_fields(fields).map(|block| Self {
+            spacing_casing: 0,
+            ..block
+        })
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(super) struct ReviewLine {
     pub(super) class: ProblemClass,
@@ -198,6 +226,7 @@ impl SummaryBlocks {
 fn applied_block(summary: &DoctorScanSummary, quiet: &QuietOutcome) -> Option<AppliedBlock> {
     let report = match quiet {
         QuietOutcome::Failed | QuietOutcome::Reverted => return None,
+        QuietOutcome::PartlyReverted(remaining) => return Some(remaining.clone()),
         QuietOutcome::Applied(report) => report.as_ref(),
     };
     let Some(report) = report else {
@@ -212,21 +241,13 @@ fn applied_block(summary: &DoctorScanSummary, quiet: &QuietOutcome) -> Option<Ap
             recording_mbids: mbids,
         });
     };
-    let applied_rows = report
+    let applied_fields = report
         .rows
         .iter()
         .filter(|row| row.state == DoctorWriteRowState::Applied)
+        .map(|row| row.field)
         .collect::<Vec<_>>();
-    let changes = applied_rows.len();
-    let recording_mbids = applied_rows
-        .iter()
-        .filter(|row| row.field == DoctorField::RecordingMbid)
-        .count();
-    (changes > 0).then_some(AppliedBlock {
-        changes,
-        spacing_casing: changes.saturating_sub(recording_mbids),
-        recording_mbids,
-    })
+    AppliedBlock::from_fields(&applied_fields)
 }
 
 pub(super) fn problem_title(class: ProblemClass) -> String {
@@ -260,6 +281,7 @@ mod tests {
             source,
             confidence: 91,
             preselected: source == ProposalSource::Local,
+            reverted: false,
             never_preselect: false,
             problem_class: class,
             resolved_release_mbid: None,

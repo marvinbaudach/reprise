@@ -138,7 +138,14 @@ impl LibraryDoctorCoordinator {
                 Ok(Ok(None)) => coordinator.page.end_job(),
                 Ok(Err(failure)) => {
                     tracing::error!(error = %failure.detail, "Library Doctor write failed");
-                    coordinator.page.end_job();
+                    // A busy slot refused the Undo before it touched a file.
+                    // Any other failure may come after files were already
+                    // taken back, so only the journal knows what is left.
+                    if kind == DoctorJobKind::Revert && !failure.busy {
+                        coordinator.show_failed_revert();
+                    } else {
+                        coordinator.page.end_job();
+                    }
                     if failure.busy {
                         coordinator.refresh_tag_write_slot();
                     }
@@ -146,7 +153,11 @@ impl LibraryDoctorCoordinator {
                 }
                 Err(error) => {
                     tracing::error!(%error, "Library Doctor write worker disappeared");
-                    coordinator.page.end_job();
+                    if kind == DoctorJobKind::Revert {
+                        coordinator.show_failed_revert();
+                    } else {
+                        coordinator.page.end_job();
+                    }
                     crate::ui::toasts::show(
                         &coordinator.toast_overlay,
                         &crate::ui::strings::text(crate::ui::strings::DOCTOR_JOB_FAILED),
@@ -197,18 +208,42 @@ impl LibraryDoctorCoordinator {
             self.page.show_post_apply(report, albums, conflicts);
             self.open_root_page();
         } else {
-            // A finished revert put the tags back, so the applied block has
-            // nothing left to report and `Undo` nothing left to undo…
-            self.page.mark_reverted();
-            // …and the findings it reverted are open again. The page is holding
-            // the projection from before the revert, in which those proposals
-            // were finished and therefore filtered out of the stored scan; only
-            // a reload sees them come back. Without this the page claims
-            // "Nothing to fix" while the tags on disk are unfixed, and says so
-            // until the next restart.
-            self.load_last_scan();
+            self.show_reverted_result();
         }
         self.show_write_toasts(kind, report);
+    }
+
+    /// What the Doctor shows once an Undo has taken fixes off disk, whether it
+    /// ran to the end, was cancelled or failed half way.
+    fn show_reverted_result(&self) {
+        // A review page built before the Undo lists the rows as they were then.
+        // Taken in its own statement: tearing the page down can re-enter GTK.
+        let outdated_review = self.review.borrow_mut().take();
+        drop(outdated_review);
+        // The findings the revert reopened are not in the scan the page holds:
+        // it was loaded while those proposals were finished and therefore
+        // filtered out. Only a reload sees them come back. Without this the
+        // page claims "Nothing to fix" while the tags on disk are unfixed, and
+        // says so until the next restart.
+        self.load_last_scan();
+        let still_applied = self.page.scan().map_or_else(Vec::new, |scan| {
+            LibraryDoctor::new(&self.conn)
+                .fields_still_applied(scan.id)
+                .unwrap_or_else(|error| {
+                    tracing::warn!(%error, "could not read what the revert left applied");
+                    Vec::new()
+                })
+        });
+        // …and the applied block and `Undo` speak only for what is left on disk.
+        self.page.mark_reverted_keeping(&still_applied);
+    }
+
+    fn show_failed_revert(self: &Rc<Self>) {
+        // The job that failed is still marked as running. Recovering it first
+        // brings the journal in line with what is on disk.
+        self.refresh_tag_write_slot();
+        self.show_reverted_result();
+        self.sidebar.refresh("Library Doctor revert failed");
     }
 
     pub(super) fn refresh_written_paths(&self, report: &DoctorWriteReport) {
@@ -255,15 +290,18 @@ impl LibraryDoctorCoordinator {
                 failed,
             ));
             toast.set_priority(adw::ToastPriority::High);
-            toast.set_button_label(Some(&crate::ui::strings::text(
-                crate::ui::strings::DOCTOR_DETAILS,
-            )));
-            let weak = Rc::downgrade(self);
-            toast.connect_button_clicked(move |_| {
-                if let Some(coordinator) = weak.upgrade() {
-                    coordinator.open_review_page();
-                }
-            });
+            // An Undo has no review page that could list its failures.
+            if kind != DoctorJobKind::Revert {
+                toast.set_button_label(Some(&crate::ui::strings::text(
+                    crate::ui::strings::DOCTOR_DETAILS,
+                )));
+                let weak = Rc::downgrade(self);
+                toast.connect_button_clicked(move |_| {
+                    if let Some(coordinator) = weak.upgrade() {
+                        coordinator.open_review_page();
+                    }
+                });
+            }
             self.toast_overlay.add_toast(toast);
         }
     }

@@ -26,6 +26,8 @@ pub(super) fn reuse_remote_results(
             .cloned()
             .map(|mut proposal| {
                 proposal.local_fallback = None;
+                // The undo belongs to the previous scan's journal, not to this scan.
+                proposal.reverted = false;
                 proposal
             })
             .collect();
@@ -128,6 +130,7 @@ fn take_local_fallback(
             proposed: proposal.proposed,
             confidence: proposal.confidence,
             problem_class: proposal.problem_class,
+            reverted: false,
         }
     });
     let mut manual_fallback = None;

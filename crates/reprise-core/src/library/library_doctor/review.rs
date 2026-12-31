@@ -65,9 +65,15 @@ pub fn finding_kind(
     source: ProposalSource,
     preselected: bool,
     written: bool,
+    reverted: bool,
 ) -> DoctorFindingKind {
     if written {
         return DoctorFindingKind::Written;
+    }
+    // The user took this fix back off disk. Only they may put it on again, so
+    // no tier that writes without asking may hold it.
+    if reverted {
+        return DoctorFindingKind::NeedsReview;
     }
     if field == DoctorField::RecordingMbid || (source == ProposalSource::Local && preselected) {
         return DoctorFindingKind::Quiet;
@@ -76,17 +82,24 @@ pub fn finding_kind(
 }
 
 pub fn is_auto_applied(proposal: &DoctorProposal, stale: bool) -> bool {
-    is_auto_applied_parts(proposal.field, proposal.source, proposal.preselected, stale)
+    is_auto_applied_parts(
+        proposal.field,
+        proposal.source,
+        proposal.preselected,
+        proposal.reverted,
+        stale,
+    )
 }
 
 pub(crate) fn is_auto_applied_parts(
     field: DoctorField,
     source: ProposalSource,
     preselected: bool,
+    reverted: bool,
     stale: bool,
 ) -> bool {
     fingerprint_allows_review(stale)
-        && finding_kind(field, source, preselected, false) == DoctorFindingKind::Quiet
+        && finding_kind(field, source, preselected, false, reverted) == DoctorFindingKind::Quiet
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
