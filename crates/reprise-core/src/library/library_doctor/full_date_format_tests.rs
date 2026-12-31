@@ -150,6 +150,12 @@ fn doc_5b_undo_with_an_empty_vorbis_date_keeps_other_fields() {
         .apply_review_plan(&session.freeze_plan(), |_| DoctorWriteControl::Continue)
         .unwrap();
     assert_eq!(applied.updated_tracks, 1);
+    assert_eq!(
+        crate::library::tag_edit::read_editable_tags(&path)
+            .unwrap()
+            .title,
+        "Changed"
+    );
     let reverted = LibraryDoctor::new(&db)
         .revert_last_cleanup(|_| DoctorWriteControl::Continue)
         .unwrap();

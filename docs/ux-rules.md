@@ -6501,7 +6501,10 @@ means deterministic and high-confidence, never „without review".
   `doc_5b_recovery_accepts_the_exact_full_date_after_value`,
   `doc_5b_recovery_accepts_the_tag_editor_year_after_value`,
   `doc_5b_recovery_rejects_a_date_matching_only_the_after_year`,
-  `doc_5b_undo_snapshot_parses_the_restored_vorbis_date`.
+  `doc_5b_undo_snapshot_parses_the_restored_vorbis_date`,
+  `doc_5b_undo_of_a_released_short_year_keeps_it_readable_in_an_mp3`,
+  `doc_5b_undo_keeps_a_short_year_in_an_id3v1_only_mp3`,
+  `doc_5b_undo_accepts_a_released_unpadded_after_value`.
 
 - **DOC-5c** [active] [gtk] — **Write jobs don't freeze the UI.** Apply and
   Revert run in the shared sidebar progress card with visible Cancel and the

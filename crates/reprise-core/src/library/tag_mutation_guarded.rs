@@ -3,7 +3,7 @@ use std::path::Path;
 use lofty::file::TaggedFile;
 use lofty::prelude::*;
 use lofty::tag::items::Timestamp;
-use lofty::tag::{ItemKey, Tag};
+use lofty::tag::{ItemKey, Tag, TagType};
 use rusqlite::Connection;
 
 use super::tag_edit::TagEditError;
@@ -178,7 +178,14 @@ fn apply_guarded_value(tag: &mut Tag, change: &GuardedTagChange) {
         GuardedTagField::Year => {
             tag.remove_date();
             if let Some(value) = change.after.as_deref() {
-                tag.insert_text(ItemKey::RecordingDate, value.to_owned());
+                // Lofty cannot read an ID3 year of fewer than four digits, and released
+                // journals hold such years unpadded: written raw, Undo would lose them.
+                let id3 = matches!(tag.tag_type(), TagType::Id3v2 | TagType::Id3v1);
+                let text = match short_year(value) {
+                    Some(year) if id3 => format!("{year:04}"),
+                    _ => value.to_owned(),
+                };
+                tag.insert_text(ItemKey::RecordingDate, text);
             }
         }
         GuardedTagField::TrackNo => {
