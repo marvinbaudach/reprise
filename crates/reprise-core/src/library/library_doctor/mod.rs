@@ -37,6 +37,10 @@ mod cleanup_tests;
 #[cfg(test)]
 mod completion_tests;
 #[cfg(test)]
+mod full_date_test_support;
+#[cfg(test)]
+mod full_date_undo_tests;
+#[cfg(test)]
 mod full_date_unit_tests;
 #[cfg(test)]
 mod grouping_tests;
