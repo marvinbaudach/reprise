@@ -2,7 +2,7 @@
 slug: full-date-undo
 worktree: /home/marvin/Projects/reprise-full-date-undo
 branch: feature/full-date-undo
-phase: reviewed
+phase: refactored
 codex_session:
 created: 2026-12-31
 ---
