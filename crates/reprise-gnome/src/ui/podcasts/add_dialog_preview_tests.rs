@@ -1,7 +1,7 @@
-use std::os::unix::fs::PermissionsExt;
 use std::time::{Duration, Instant};
 
 use super::*;
+use crate::ui::podcasts::add_dialog_followers::tests::write_executable;
 
 const CHANNEL_URL: &str = "https://www.youtube.com/@synthetic";
 
@@ -21,12 +21,10 @@ fn label_texts(widget: &gtk4::Widget, texts: &mut Vec<String>) {
 fn preview_labels(listing: &str) -> Vec<String> {
     let dir = tempfile::tempdir().unwrap();
     let script = dir.path().join("yt-dlp");
-    std::fs::write(
+    write_executable(
         &script,
-        format!("#!/bin/sh\ncat <<'JSON'\n{listing}\nJSON\n"),
-    )
-    .unwrap();
-    std::fs::set_permissions(&script, std::fs::Permissions::from_mode(0o755)).unwrap();
+        &format!("#!/bin/sh\ncat <<'JSON'\n{listing}\nJSON\n"),
+    );
     let conn = Rc::new(crate::test_db::open().unwrap());
     reprise_core::library::settings::set_setting(
         &conn,

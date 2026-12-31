@@ -247,7 +247,7 @@ pub(super) fn start(
 }
 
 #[cfg(test)]
-mod tests {
+pub(super) mod tests {
     use std::time::Duration;
 
     use reprise_core::podcasts::ytdlp::{YtDlp, YtDlpTimeouts};
@@ -258,7 +258,7 @@ mod tests {
     /// so this test process never holds a write descriptor a sibling test's
     /// `fork` could inherit — that keeps the file busy (`ETXTBSY`) when it is
     /// executed. The text travels as an argument, not through a pipe.
-    fn write_executable(path: &std::path::Path, contents: &str) {
+    pub(in crate::ui::podcasts) fn write_executable(path: &std::path::Path, contents: &str) {
         let status = std::process::Command::new("sh")
             .args(["-c", r#"printf '%s\n' "$1" > "$2" && chmod 755 "$2""#, "_"])
             .arg(contents)
