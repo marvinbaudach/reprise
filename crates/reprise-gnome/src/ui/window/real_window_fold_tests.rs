@@ -152,8 +152,21 @@ fn style_6_the_fold_returns_after_the_restored_window_was_wide_again() {
         gtk4::prelude::WidgetExt::activate_action(&handles.window, "win.show-folded-columns", None)
             .expect("the window offers Show columns");
     };
+    // Wider than any window here, so the width policy must collapse it unless
+    // a restored layout is still in force.
+    let columns = handles.column_view.columns();
+    let album = (0..columns.n_items())
+        .filter_map(|index| columns.item(index).and_downcast::<gtk4::ColumnViewColumn>())
+        .find(|column| column.id().as_deref() == Some("album"))
+        .expect("the album column exists");
+    album.set_fixed_width(WIDE);
 
     show_columns();
+    resize(&handles, WIDE - 100, 700);
+    assert!(
+        !album.is_visible(),
+        "the action leaves a wide window to the width policy"
+    );
     resize(&handles, NARROW, 700);
     assert_eq!(
         visible_columns(&handles),
@@ -161,7 +174,9 @@ fn style_6_the_fold_returns_after_the_restored_window_was_wide_again() {
         "the action has nothing to restore in a wide window"
     );
     show_columns();
+    assert!(album.is_visible(), "the narrow window shows every column");
     resize(&handles, WIDE, 700);
+    assert!(!album.is_visible(), "widening ends the restored layout");
     resize(&handles, NARROW, 700);
     assert_eq!(visible_columns(&handles), PRIMARY, "a new fold");
     handles.window.close();
