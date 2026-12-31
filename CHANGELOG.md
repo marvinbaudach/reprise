@@ -4,6 +4,58 @@ Reprise release notes are curated from the changes that reached the stable
 branch. They describe user-visible changes rather than reproducing commit
 messages.
 
+## [0.1.438] - 2026-12-31
+
+### Library Doctor
+
+- Undoing a cleanup puts the fixes that were taken back on the list of open
+  findings again at once, also after a restart. Until now they were gone
+  until the next scan. Nothing writes them again unless you apply them in the
+  review.
+- A cancelled or partly failed Undo says so and keeps offering Undo for what
+  is still changed in the files.
+- Undoing a filled-in year leaves the year empty again.
+
+### Track list and player bar
+
+- After a tag edit, the title, cover and rating in the track list show the new
+  values at once, and the player bar follows an edit of a restored track that
+  has not been played yet.
+- In a narrow window the track list keeps to cover, title and artist, and
+  keeps its sort order. "Show columns" brings back every column you chose.
+- Double-clicking the cover of a track without an album plays the track.
+- A small library window offers Compact Mode again.
+
+### Podcasts and YouTube
+
+- A notice about a failed refresh stays until that failure is gone, and each
+  page reports only failures of its own kind.
+- The preview in Add Channel shows the name the new source will get instead of
+  its address.
+
+### Keyboard and screen readers
+
+- Each sidebar list is one Tab stop, and the arrow keys move inside it and
+  reach the add buttons.
+- The ListenBrainz row keeps the keyboard focus while the account is checked.
+- Buttons that show only a symbol are announced by what they do.
+
+### Translations
+
+- Much more of the app speaks French: the main window, the queue, smart
+  playlists, the tag editor, the Rhythmbox import and the lyrics view.
+- Counts such as "5 fields" follow the plural rules of each language, and
+  several messages about device sync, missing files, concerts and scanning can
+  now be translated.
+
+### Android
+
+- The playback library is updated to Media3 1.11.2.
+
+### Security
+
+- The D-Bus library is updated to close RUSTSEC-2026-0740.
+
 ## [0.1.428] - 2026-12-27
 
 ### Android
