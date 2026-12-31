@@ -102,9 +102,7 @@ pub(in crate::ui) fn build_chip(
     remove.set_valign(gtk4::Align::Center);
     // a11y-semantics: role=button name=explicit-label state=focusable action=activate
     remove.set_focusable(true);
-    remove.update_property(&[gtk4::accessible::Property::Label(
-        accessible_remove_label.as_str(),
-    )]);
+    crate::ui::accessible_name::override_visible_text(&remove, &accessible_remove_label);
     remove.connect_clicked(move |_| on_remove());
     chip.append(&remove);
 

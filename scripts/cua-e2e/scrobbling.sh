@@ -156,42 +156,41 @@ wait_for_snapshot_fragment() {
 
 cua_click_scrobbling_switch() {
   local pid=$1 window_id=$2 label=$3 stem=$4
-  local before_path index snapshot_id action_path payload
+  local before_path token
 
   before_path=$(cua_snapshot "$pid" "$window_id" "$stem-before")
-  index=$(jq -r --arg label "$label" '
+  token=$(jq -r --arg label "$label" '
     [(.structuredContent.elements // .elements // [])[]
       | select(.label == $label and .role == "switch")
-      | .element_index][0] // empty
+      | .element_token][0] // empty
   ' "$before_path")
-  if [[ -z "$index" ]]; then
+  if [[ -z "$token" ]]; then
     echo "snapshot does not expose a switch labelled '$label'" >&2
     return 1
   fi
-  snapshot_id=$(snapshot_id_of "$before_path") || return 1
-  action_path="$CUA_E2E_OUT_DIR/$stem-action.json"
-  payload=$(jq -nc \
-    --argjson pid "$pid" \
-    --argjson window_id "$window_id" \
-    --argjson element_index "$index" \
-    --arg snapshot_id "$snapshot_id" \
-    --arg session "$CUA_E2E_SESSION" \
-    '{pid: $pid, window_id: $window_id, element_index: $element_index,
-      snapshot_id: $snapshot_id, session: $session}')
-  cua_driver click "$payload" >"$action_path"
-  assert_action_landed "$action_path"
-  cua_snapshot "$pid" "$window_id" "$stem-after" >/dev/null
+  cua_click_token "$pid" "$window_id" "$token" "$stem"
 }
 
 open_scrobbling_page() {
-  local stem=$1
+  local stem=$1 ready_path
 
   cua_hotkey_focused "$APP_PID" "$WINDOW_ID" "$stem-preferences" ctrl comma
   wait_for_label "$APP_PID" "$WINDOW_ID" "Plugins" "$stem-preferences-ready" >/dev/null
   cua_focus_label_via_key "$APP_PID" "$WINDOW_ID" "Plugins" down "$stem-plugins-focus" \
     >/dev/null
   cua_press_key_window "$APP_PID" "$WINDOW_ID" enter "$stem-plugins-enter"
-  wait_for_label "$APP_PID" "$WINDOW_ID" "Connected Services" "$stem-plugins-ready" \
+  ready_path=$(wait_for_label \
+    "$APP_PID" "$WINDOW_ID" "Online content" "$stem-plugins-ready")
+  # Only the first run has the gate off; a second click would close it again.
+  if jq -e 'any((.structuredContent.elements // .elements // [])[];
+      .label == "Online content" and .role == "switch" and .checked == false)' \
+    "$ready_path" >/dev/null; then
+    cua_click_scrobbling_switch \
+      "$APP_PID" "$WINDOW_ID" "Online content" "$stem-online-enable"
+  fi
+  # The "Connected services" heading shows even with the gate off; the row does
+  # not. The row's title names its button.
+  wait_for_label "$APP_PID" "$WINDOW_ID" "Scrobbling" "$stem-services-ready" \
     >/dev/null
   cua_click_label \
     "$APP_PID" "$WINDOW_ID" "Scrobbling" "$stem-scrobbling-open"

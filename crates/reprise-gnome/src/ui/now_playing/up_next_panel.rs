@@ -578,7 +578,7 @@ fn build_row_widgets() -> (gtk4::Box, gtk4::Button, gtk4::Button, RowWidgets) {
         .css_classes(["flat", "circular", "reprise-up-next-remove"])
         .valign(gtk4::Align::Center)
         .build();
-    remove_button.update_property(&[gtk4::accessible::Property::Label(&remove_label)]);
+    crate::ui::accessible_name::override_visible_text(&remove_button, &remove_label);
     let row = gtk4::Box::new(gtk4::Orientation::Horizontal, 2);
     row.add_css_class("reprise-up-next-row-container");
     row.append(&jump_button);

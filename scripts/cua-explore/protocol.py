@@ -10,7 +10,7 @@ import re
 import sys
 import time
 from dataclasses import dataclass
-from typing import Any, Mapping
+from typing import Any, Mapping, Sequence
 
 from actions import (
     AcceptedAction,
@@ -154,6 +154,12 @@ def _integer(value: Any, name: str, minimum: int, maximum: int) -> int:
     return value
 
 
+def _require_one_chord_key(keys: Sequence[str]) -> None:
+    """press_key holds the modifiers around exactly one key."""
+    if sum(key not in ALLOWED_MODIFIERS for key in keys) != 1:
+        raise ContractError("hotkey must include exactly one key besides its modifiers")
+
+
 def _reject_unknown(value: Mapping[str, Any], allowed: set[str], name: str) -> None:
     unknown = sorted(set(value) - allowed)
     if unknown:
@@ -266,7 +272,6 @@ def _validate_workloads(
             "restart": {
                 "kind",
                 "preserve",
-                "clear",
                 "connectivity",
                 "reason",
                 "section",
@@ -344,10 +349,9 @@ def _validate_workloads(
                     raise ContractError(f"unknown offline source token: {token_name}")
         elif kind == "restart":
             preserve = workload.get("preserve", [])
-            clear = workload.get("clear", [])
             if "section" in preserve:
                 _string(workload.get("section"), "restart section")
-            if "transient-search" in clear:
+            if "search" in preserve:
                 search_token = _string(
                     workload.get("search_token"), "restart search_token"
                 )
@@ -592,6 +596,7 @@ class ActionGateway:
             raise ContractError("hotkey contains an unsupported key")
         if not any(key in ALLOWED_MODIFIERS for key in normalized):
             raise ContractError("hotkey must include a modifier")
+        _require_one_chord_key(normalized)
         if "delete" in normalized and "delete" in self.mission.forbidden:
             raise ContractError("delete hotkey is forbidden by this mission")
         label = self._target(value, observation) if "target" in value else None

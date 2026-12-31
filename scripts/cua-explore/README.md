@@ -94,7 +94,7 @@ names the reason. The report renders generations separately, so a clean restart
 cannot overwrite an earlier untrusted measurement.
 
 The two driver tools take pixels in different spaces, measured from their own
-schemas: `move_cursor` with `scope=desktop` takes desktop coordinates, while
+schemas: `hover` with `scope=desktop` takes desktop coordinates, while
 `click` takes x/y together with `window_id` in window-local pixels of the screenshot
 the driver returned. On cua-driver 0.33 that screenshot is shrunk when the window
 exceeds about 1.15 megapixels (`frame_scale` 0.8475 for the 1600x1000 mission
@@ -194,9 +194,9 @@ target below 8 px carries a warning rather than a silent coin toss. Retained as
 `click-probe.json` with two screenshots per route.
 
 Every element-addressed action carries the `element_token` from the exact
-`get_window_state` response that exposed its target. If a driver snapshot lacks
-that preferred handle, the harness sends `element_index` together with the same
-snapshot's `snapshot_id`; it never sends a bare index. This contract also covers
+`get_window_state` response that exposed its target. A target without a token
+fails before dispatch: cua-driver 0.88 refuses `element_index`, even next to the
+`snapshot_id` it came from. This contract also covers
 targeted `type_text`, `press_key`, and `scroll` calls. A token whose embedded
 snapshot disagrees with the response's `snapshot_id` fails before dispatch, so
 a stale handle cannot be rewritten to look current - and so does a token from a
@@ -207,7 +207,7 @@ so in its note and carries no verdict about the product.
 
 Before trusting any hover verdict, settle whether a pointer move reaches the
 app at all. The probe places the pointer on one named control twice - once
-through cua-driver's `move_cursor`, once through a real X11 warp - and prints
+through cua-driver's `hover`, once through a real X11 warp - and prints
 the changed-pixel ratio inside the element's rectangle plus where X actually
 reports the pointer:
 
@@ -219,9 +219,9 @@ scripts/cua-explore/run.sh --hover-probe "Add filter" \
 
 The table puts `driver_frame` next to `measured_frame`: if two differently
 sized controls share a `driver_frame`, that column is a placeholder rather than
-a position. `x11_cursor` is the ground truth. If `move_cursor` leaves it at the park point,
+a position. `x11_cursor` is the ground truth. If `hover` leaves it at the park point,
 the driver never moved the real pointer. If both routes land on the target but
-only the X11 row changes pixels, `move_cursor` draws an overlay and the hover
+only the X11 row changes pixels, `hover` draws an overlay and the hover
 path needs `xdotool`. The table is printed and retained as `hover-probe.json`
 next to the two screenshots per route.
 
@@ -469,8 +469,8 @@ other five declare `1600x1000`.
 ## Input delivery on Xvfb
 
 Raw input is delivered with `delivery_mode: "foreground"` from the first attempt:
-a pixel click, a scroll or `type_text` without an element, and every `press_key` and
-`hotkey`. Calls that carry an `element_token` or `element_index` stay on the AT-SPI
+a pixel click, a scroll or `type_text` without an element, and every `press_key`,
+chords included. Calls that carry an `element_token` stay on the AT-SPI
 route, which is focus-free and needs nothing else. The constant is
 `RAW_INPUT_DELIVERY_MODE` in `driver_transport.py`.
 
@@ -508,7 +508,8 @@ A click addressed to an element with no AT-SPI click action - a list row, whose 
 action is `listitem.scroll-to` - falls to the pointer inside the driver. The executor
 asks for foreground delivery for such targets straight away. cua-driver 0.33.3 then
 refuses to aim at a row whose centre another element owns (exit 1,
-`element_bounds_unavailable`, `point_owned_by_another_element`, `effect: none`). That
+`element_bounds_unavailable`, `point_owned_by_another_element`, `effect: none`); 0.88.2
+names it `element_not_visible` with `effect: refused`. That
 answer proves the input never arrived, so it is booked like the other undelivered
 shell: retained in `driver-faults.jsonl`, reported as `driver-action-undelivered`, and
 no product verdict is drawn. The same holds for the accessibility re-click that
@@ -639,7 +640,7 @@ rather than replaying an unknown failure.
 
 A response counts as a success only when it carries the payload
 `SUCCESS_CONTRACT` names for that tool - `effect` for an input action,
-`elements` for `get_window_state`, `x`/`y` for `get_cursor_position`, and so
+`elements` for `get_window_state`, `x`/`y` for `get_desktop_state`, and so
 on. Listing the known failures was tried first and does not hold: cua-driver
 0.19.3 answers exit 0 with at least four shells that are not proven successes:
 `{"status":"refused","refusal":{...}}`, a bare code object with neither of

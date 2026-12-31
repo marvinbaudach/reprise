@@ -140,7 +140,7 @@ def run(transport, label=STAR_LABEL):
 
 class StarCountTests(unittest.TestCase):
     def test_the_recorded_snapshot_counts_its_star_buttons(self) -> None:
-        counts = star_counts(recorded_elements())
+        counts = star_counts({"elements": recorded_elements()})
 
         self.assertEqual(counts["filled"], 27)
         self.assertEqual(counts["empty"], 23)
@@ -152,16 +152,28 @@ class StarCountTests(unittest.TestCase):
                 item["label"] = "★"
                 break
 
-        counts = star_counts(elements)
+        counts = star_counts({"elements": elements})
 
         self.assertEqual(counts["filled"], 28)
         self.assertEqual(counts["empty"], 22)
+
+    def test_a_glyph_inside_a_named_rating_button_is_counted(self) -> None:
+        tree = (
+            '- [7] button "Rate Song: 1 star" [actions=[click]]\n'
+            '  - label = "★" @(1280,238) 14x20\n'
+            '- [8] button "Rate Song: 2 stars" [actions=[click]]\n'
+            '  - label = "☆" @(1296,238) 14x20\n'
+        )
+
+        self.assertEqual(
+            star_counts({"elements": [], "tree_markdown": tree}), {"filled": 1, "empty": 1}
+        )
 
 
 class WindowPointerPointTests(unittest.TestCase):
     """cua-driver takes click x/y with window_id in full-window space.
 
-    move_cursor with scope=desktop takes desktop coordinates instead - two
+    hover with scope=desktop takes desktop coordinates instead - two
     tools, two spaces. Using the desktop point for a click put every pixel
     click exactly one window origin off target.
     """

@@ -65,3 +65,17 @@ fn gp_10_browse_chooser_rows_are_named_by_their_text() {
     bar.rebuild_value_rows();
     assert_row_names(&bar.value_list, &["Rock (1,704)", "Jazz (3)"], "value");
 }
+
+#[test]
+#[ignore = "requires a display; run via xvfb-run"]
+fn gp_10_the_place_pill_is_announced_by_its_action() {
+    let _main_context = crate::ui::test_main_context::lock_main_context();
+    gtk4::init().unwrap();
+    let pill = crate::ui::browse::browse_bar_chips::build_place_pill("Falling");
+    let name = crate::ui::filter_bar_strings::leave_place_label("Falling");
+    assert_eq!(accessible_label_mismatch(&pill, &name), None);
+    assert!(
+        !has_labelled_by_relation(&pill),
+        "the pill must not be announced by its chevron text"
+    );
+}

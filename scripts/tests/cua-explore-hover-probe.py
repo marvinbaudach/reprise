@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Tests for the standalone hover measuring rig (move_cursor vs a real warp)."""
+"""Tests for the standalone hover measuring rig (hover vs a real warp)."""
 
 from __future__ import annotations
 
@@ -41,10 +41,10 @@ class ProbeTransport:
 
     def call(self, tool, payload):
         self.calls.append((tool, dict(payload)))
-        # The x11 route is faked as its own tool name: move_cursor declares
+        # The x11 route is faked as its own tool name: hover declares
         # additionalProperties:false, so the route cannot ride along inside the
         # payload the harness really sends.
-        if tool in ("move_cursor", "x11-warp"):
+        if tool in ("hover", "x11-warp"):
             # Only a pointer actually inside the button counts as hovering.
             inside = (
                 TARGET_FRAME["x"] <= payload.get("x", -1) <= TARGET_FRAME["x"] + TARGET_FRAME["w"]
@@ -52,7 +52,7 @@ class ProbeTransport:
             )
             self.hovered = tool if inside else None
             return {"ok": True}
-        if tool == "get_cursor_position":
+        if tool == "get_desktop_state":
             return {"x": 290, "y": 170}
         if tool == "get_window_state":
             output = payload.get("screenshot_out_file")
@@ -243,22 +243,18 @@ class ConditionalExclusionTests(unittest.TestCase):
 
 
 class HoverProbeTests(unittest.TestCase):
-    def test_move_cursor_is_sent_only_what_its_schema_or_the_driver_reads(
+    def test_hover_is_sent_only_the_desktop_target(
         self,
     ) -> None:
-        # move_cursor declares additionalProperties:false. `pid`/`window_id`
-        # are undeclared but load-bearing - measured on cua-driver 0.19.3, a
-        # session-scoped call without them answers desktop_escalation_required
-        # instead of moving the pointer. Anything beyond them is the harness
-        # inventing a field the driver never reads, and a schema that starts
-        # being enforced would end the run over it.
-        allowed = {"pid", "window_id", "session", "scope", "x", "y"}
+        # hover declares additionalProperties:false, and a pid or window_id would
+        # turn the call into a window target, which leaves the real pointer alone.
+        allowed = {"scope", "x", "y"}
         transport = ProbeTransport()
 
         run(transport)
 
         payloads = [
-            payload for tool, payload in transport.calls if tool == "move_cursor"
+            payload for tool, payload in transport.calls if tool == "hover"
         ]
         self.assertTrue(payloads)
         for payload in payloads:
@@ -267,7 +263,7 @@ class HoverProbeTests(unittest.TestCase):
     def test_both_dispatch_routes_are_measured(self) -> None:
         results = run(ProbeTransport())
 
-        self.assertEqual([item.method for item in results], ["move_cursor", "x11-warp"])
+        self.assertEqual([item.method for item in results], ["hover", "x11-warp"])
 
     def test_the_requested_point_is_the_element_centre_in_screen_coordinates(
         self,
@@ -281,16 +277,16 @@ class HoverProbeTests(unittest.TestCase):
         # Only the x11 warp changes pixels here, and only inside the element.
         results = {item.method: item for item in run(ProbeTransport())}
 
-        self.assertEqual(results["move_cursor"].changed_ratio, 0.0)
+        self.assertEqual(results["hover"].changed_ratio, 0.0)
         self.assertGreater(results["x11-warp"].changed_ratio, 0.9)
 
     def test_a_driver_that_does_move_the_pointer_is_visible_too(self) -> None:
         results = {
             item.method: item
-            for item in run(ProbeTransport(changes_for=("move_cursor", "x11-warp")))
+            for item in run(ProbeTransport(changes_for=("hover", "x11-warp")))
         }
 
-        self.assertGreater(results["move_cursor"].changed_ratio, 0.9)
+        self.assertGreater(results["hover"].changed_ratio, 0.9)
 
     def test_both_cursor_readbacks_are_retained(self) -> None:
         results = run(ProbeTransport())
@@ -332,7 +328,7 @@ class HoverProbeTests(unittest.TestCase):
     def test_the_table_names_the_verdict_inputs(self) -> None:
         text = render_probe_table(run(ProbeTransport()))
 
-        for phrase in ("move_cursor", "x11-warp", "changed_ratio", "x11_cursor"):
+        for phrase in ("hover", "x11-warp", "changed_ratio", "x11_cursor"):
             self.assertIn(phrase, text)
 
 

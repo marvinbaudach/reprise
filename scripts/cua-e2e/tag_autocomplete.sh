@@ -53,6 +53,10 @@ run_tag_autocomplete_surface_scenario() {
   fi
 
   cua_click_label "$APP_PID" "$WINDOW_ID" "Cancel" tag-autocomplete-cancel
+  # The typed artist is an unsaved change, so Cancel asks before it closes.
+  wait_for_label \
+    "$APP_PID" "$WINDOW_ID" "Discard" tag-autocomplete-discard-prompt >/dev/null
+  cua_click_label "$APP_PID" "$WINDOW_ID" "Discard" tag-autocomplete-discard
   finish_scenario tag-autocomplete-surface \
     "dev scan complete" \
     "tag editor presented"

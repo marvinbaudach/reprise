@@ -69,6 +69,18 @@ class MissionContractTests(unittest.TestCase):
             with self.assertRaisesRegex(ContractError, "unknown mission field"):
                 load_mission(path)
 
+    def test_a_restart_that_keeps_the_search_needs_a_known_search_token(self) -> None:
+        source = EXPLORE_ROOT / "missions" / "first-time-exploration.json"
+        for token in (None, "NO_SUCH_TOKEN"):
+            raw = json.loads(source.read_text(encoding="utf-8"))
+            restart = next(item for item in raw["workloads"] if item["kind"] == "restart")
+            restart["search_token"] = token
+            with self.subTest(token=token), tempfile.TemporaryDirectory() as directory:
+                path = pathlib.Path(directory) / "mission.json"
+                path.write_text(json.dumps(raw), encoding="utf-8")
+                with self.assertRaisesRegex(ContractError, "restart search"):
+                    load_mission(path)
+
     def test_every_supplied_mission_has_a_valid_persona_contract(self) -> None:
         missions = [load_mission(path) for path in sorted((EXPLORE_ROOT / "missions").glob("*.json"))]
 

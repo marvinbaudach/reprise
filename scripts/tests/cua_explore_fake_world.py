@@ -111,6 +111,10 @@ class FakeWorld:
         else:
             elements.extend(self._surface_elements())
             tree_labels.extend(self._chip_labels())
+            if self.search and not self.search_popover:
+                elements.append(
+                    self._element(f"Remove search: {self.search}", "button", y=60)
+                )
         if self.selected_count and "no-selection-count" not in self.quirks and not self.dialog:
             elements.append(
                 self._element(
@@ -189,8 +193,10 @@ class FakeWorld:
         self.version += 1
 
     def restart(self) -> None:
-        if "search-survives-restart" not in self.quirks:
+        # START-4: the query comes back, with the search closed.
+        if "restart-drops-search" in self.quirks:
             self.search = ""
+        self.search_popover = False
         self.context_menu = False
         self.dialog = False
 

@@ -56,8 +56,6 @@ class PersistentCaptureFailureTransport(CliTransport):
             return completed(
                 CAPTURE_ERROR if "screenshot_out_file" in payload else self.snapshot
             )
-        if tool == "set_agent_cursor_enabled":
-            return completed('{"enabled": false}')
         return completed('{"effect": "unverifiable"}')
 
 

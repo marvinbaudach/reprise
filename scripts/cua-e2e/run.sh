@@ -154,6 +154,9 @@ cua_activate_main_menu_item() {
 APP_PID=""
 APP_LOG=""
 WINDOW_ID=""
+APP_QUIT_DEADLINE=0
+# Time an app gets to exit after its smoke-quit timer is due.
+APP_QUIT_GRACE_SECS=60
 
 stop_app_on_failure() {
   if [[ -n "$APP_PID" ]] && kill -0 "$APP_PID" 2>/dev/null; then
@@ -194,6 +197,7 @@ start_scenario_app() {
     REPRISE_LOG=debug \
     "$CUA_E2E_BIN_PATH" >"$APP_LOG" 2>&1 &
   APP_PID=$!
+  APP_QUIT_DEADLINE=$((SECONDS + quit_delay_secs + APP_QUIT_GRACE_SECS))
   # Lets cua_driver fail fast instead of waiting out a 120s timeout per call
   # once the app is gone (see lib.sh).
   export CUA_E2E_APP_PID="$APP_PID"
@@ -208,6 +212,15 @@ finish_scenario() {
   local scenario=$1
   shift
 
+  # An open dialog can keep the window from closing. Without this limit the
+  # wait below would then never return.
+  while kill -0 "$APP_PID" 2>/dev/null; do
+    if ((SECONDS >= APP_QUIT_DEADLINE)); then
+      echo "$scenario was still running ${APP_QUIT_GRACE_SECS}s after its smoke-quit timer was due" >&2
+      return 1
+    fi
+    sleep 0.25
+  done
   if ! wait "$APP_PID"; then
     echo "$scenario did not shut down cleanly through the smoke timer" >&2
     return 1
@@ -244,7 +257,7 @@ run_fresh_install_scenario() {
 
 run_populated_library_scenario() {
   local fixture_dir="$CUA_E2E_SCRATCH_ROOT/fixture-music"
-  local initial_path missing_path results_path
+  local initial_path missing_path results_path activation_line
 
   echo "[cua-e2e] populated library: fixture scan -> semantic search"
   mkdir -p "$fixture_dir"
@@ -252,8 +265,9 @@ run_populated_library_scenario() {
     -f lavfi -i sine=frequency=440:duration=120 \
     -c:a flac "$fixture_dir/sine_01.flac"
   cp "$repo_root/crates/reprise-core/tests/fixtures/sine.flac" "$fixture_dir/sine_02.flac"
+  # The primary sweep took 35s on a quiet machine and over 150s on a busy one.
   start_scenario_app \
-    populated-library "$fixture_dir" "" "$CUA_E2E_KEYBOARD_QUIT_DELAY_SECS"
+    populated-library "$fixture_dir" "" "$((CUA_E2E_KEYBOARD_QUIT_DELAY_SECS * 2))"
   initial_path=$(wait_for_label \
     "$APP_PID" "$WINDOW_ID" "Show search" populated-initial)
   assert_snapshot_contains "$initial_path" "sine_01"
@@ -282,12 +296,20 @@ run_populated_library_scenario() {
   # UX PLAY-2 [e2e] wiring: double-clicking a row builds the queue from the
   # visible list (log marker from play_from_view) and starts playback.
   echo "[cua-e2e] play-2-doubleclick-row: activation builds queue from view"
-  cua_double_click_label "$APP_PID" "$WINDOW_ID" "sine_01" "play-2-doubleclick-row"
-  assert_app_log_contains \
-    "$APP_LOG" "queue set from view" "play-2-doubleclick-row"
+  # The keyboard sweep already built queues, so only new log lines count.
+  activation_line=$(wc -l <"$APP_LOG")
+  cua_double_click_row_title \
+    "$APP_PID" "$WINDOW_ID" "sine_01" "play-2-doubleclick-row"
+  if ! tail -n "+$((activation_line + 1))" "$APP_LOG" \
+    | rg --quiet --fixed-strings "queue set from view"; then
+    echo "play-2-doubleclick-row did not build a queue from the view" >&2
+    return 1
+  fi
 
   cua_click_label \
     "$APP_PID" "$WINDOW_ID" "Show search" populated-search-toggle
+  wait_for_label \
+    "$APP_PID" "$WINDOW_ID" "Search all fields" populated-search-ready >/dev/null
   cua_type_text_label \
     "$APP_PID" "$WINDOW_ID" "Search all fields" "nomatch" populated-search
   results_path=$(wait_for_label "$APP_PID" "$WINDOW_ID" "No results" populated-no-results)
@@ -299,17 +321,22 @@ run_populated_library_scenario() {
 
 run_populated_library_secondary_scenario() {
   local fixture_dir="$CUA_E2E_SCRATCH_ROOT/fixture-music-secondary"
+  local device_root="$CUA_E2E_SCRATCH_ROOT/keyboard-device"
 
   # cua-driver 0.8 loses its persistent AT-SPI listener during longer sweeps.
   # The outer runner therefore executes this half of the same manifest in a
   # fresh D-Bus, AT-SPI, app, and daemon lifecycle instead of allowing one
   # infrastructure failure to masquerade as four product regressions.
-  mkdir -p "$fixture_dir"
+  mkdir -p "$fixture_dir" "$device_root"
   cp "$repo_root/crates/reprise-core/tests/fixtures/sine.flac" \
     "$fixture_dir/sine_01.flac"
   restart_private_cua_daemon
-  start_scenario_app \
-    populated-library-secondary "$fixture_dir" "" "$CUA_E2E_KEYBOARD_QUIT_DELAY_SECS"
+  # The device-sync surface starts at a device card, so one has to be connected.
+  REPRISE_SMOKE_DEVICE_ROOT="$device_root" \
+  REPRISE_SMOKE_DEVICE_PLAYLIST="Recently Added" \
+  REPRISE_SMOKE_DEVICE_UI_ONLY=1 \
+    start_scenario_app \
+      populated-library-secondary "$fixture_dir" "" "$((CUA_E2E_KEYBOARD_QUIT_DELAY_SECS * 2))"
   wait_for_label \
     "$APP_PID" "$WINDOW_ID" "Show search" populated-secondary-initial \
     >/dev/null
@@ -341,25 +368,20 @@ run_android_sync_page_scenario() {
   REPRISE_SMOKE_DEVICE_PLAYLIST="Recently Added" \
   REPRISE_SMOKE_DEVICE_UI_ONLY=1 \
     start_scenario_app \
-      android-sync-page "$fixture_dir" "" 25
+      android-sync-page "$fixture_dir" "" 60
 
-  wait_for_label \
-    "$APP_PID" "$WINDOW_ID" "Toggle sidebar" android-sync-sidebar-toggle-visible \
-    >/dev/null
-  cua_click_label \
-    "$APP_PID" "$WINDOW_ID" "Toggle sidebar" android-sync-sidebar-open
   card_path=$(wait_for_label \
     "$APP_PID" "$WINDOW_ID" "Simulated MTP Phone" android-sync-device-card)
   assert_snapshot_contains "$card_path" "Simulated MTP Phone"
   cua_click_label \
     "$APP_PID" "$WINDOW_ID" "Open Simulated MTP Phone" android-sync-open-page
   page_path=$(wait_for_label \
-    "$APP_PID" "$WINDOW_ID" "Transfer profile" android-sync-page)
+    "$APP_PID" "$WINDOW_ID" "Music transfer profile" android-sync-page)
   for label in \
     "Playlists" \
     "Recently Added" \
-    "Sync overview" \
-    "Next synchronization" \
+    "Playlist changes" \
+    "On this device" \
     "Never synchronized"; do
     assert_snapshot_contains "$page_path" "$label"
   done
@@ -428,24 +450,23 @@ run_song_visuals_scenario() {
   cua_press_key_window \
     "$APP_PID" "$WINDOW_ID" enter song-visuals-plugins-enter
   wait_for_label "$APP_PID" "$WINDOW_ID" "Song Visuals" song-visuals-plugin >/dev/null
-  cua_click_label "$APP_PID" "$WINDOW_ID" "Song Visuals" song-visuals-enable
   cua_hotkey "$APP_PID" "$WINDOW_ID" song-visuals-preferences-close ctrl w
   wait_for_label_absent \
     "$APP_PID" "$WINDOW_ID" "Preferences" song-visuals-preferences-closed >/dev/null
 
   panel_path=$(cua_snapshot "$APP_PID" "$WINDOW_ID" song-visuals-panel-state)
-  if ! snapshot_exposes_label "$panel_path" "Visual"; then
+  if ! snapshot_exposes_label "$panel_path" "Visuals"; then
     cua_click_label \
-      "$APP_PID" "$WINDOW_ID" "Toggle Now Playing panel" song-visuals-panel-open
+      "$APP_PID" "$WINDOW_ID" "Toggle info panel" song-visuals-panel-open
   fi
-  wait_for_label "$APP_PID" "$WINDOW_ID" "Visual" song-visuals-visual-tab >/dev/null
-  cua_click_label "$APP_PID" "$WINDOW_ID" "Visual" song-visuals-select-visual
+  wait_for_label "$APP_PID" "$WINDOW_ID" "Visuals" song-visuals-visual-tab >/dev/null
+  cua_click_label "$APP_PID" "$WINDOW_ID" "Visuals" song-visuals-select-visual
   visual_path=$(wait_for_label \
     "$APP_PID" "$WINDOW_ID" "Audio-reactive song visual" song-visuals-visible)
-  assert_snapshot_contains "$visual_path" "Visual"
+  assert_snapshot_contains "$visual_path" "Visuals"
   assert_snapshot_absent "$visual_path" "Audio Character"
   cua_focus_label_via_tab \
-    "$APP_PID" "$WINDOW_ID" "Visual" song-visuals-visual-focus >/dev/null
+    "$APP_PID" "$WINDOW_ID" "Visuals" song-visuals-visual-focus >/dev/null
   cua_press_key_window \
     "$APP_PID" "$WINDOW_ID" space song-visuals-space-pause
   wait_for_label \

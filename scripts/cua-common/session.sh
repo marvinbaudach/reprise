@@ -87,7 +87,10 @@ cua_common_start_daemon() {
   local output_dir=$1 session_id=$2
 
   rm -f -- "$CUA_DRIVER_SOCKET"
-  env CUA_DRIVER_RS_UPDATE_CHECK=0 \
+  # Unset, not empty: cua-driver 0.88 reads an empty WAYLAND_DISPLAY as a Wayland
+  # session and refuses foreground input with `foreground_unavailable`. libwayland then falls
+  # back to wayland-0 in XDG_RUNTIME_DIR, which cua_common_exec_private made private.
+  env -u WAYLAND_DISPLAY CUA_DRIVER_RS_UPDATE_CHECK=0 \
     "$CUA_DRIVER_BIN" serve --no-overlay --socket "$CUA_DRIVER_SOCKET" \
     >>"$output_dir/cua-driver.log" 2>&1 &
   CUA_COMMON_DAEMON_PID=$!

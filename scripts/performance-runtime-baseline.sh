@@ -25,6 +25,12 @@ required_command() {
   fi
 }
 
+# The driver takes its socket only from `--socket`. Without it every call,
+# `stop` included, reaches the daemon of the desktop session.
+runtime_driver() {
+  cua-driver "$@" --socket "$RUNTIME_CUA_SOCKET"
+}
+
 window_id_from_response() {
   jq -r '
     [.. | objects
@@ -42,7 +48,7 @@ wait_for_window() {
     if ! kill -0 "$pid" 2>/dev/null; then
       return 1
     fi
-    response=$(cua-driver list_windows "$(jq -nc --argjson pid "$pid" '{pid: $pid}')")
+    response=$(runtime_driver list_windows "$(jq -nc --argjson pid "$pid" '{pid: $pid}')")
     window_id=$(window_id_from_response <<<"$response")
     if [[ -n $window_id ]]; then
       printf '%s\n' "$window_id"
@@ -78,6 +84,7 @@ summarize_samples() {
   '
 }
 
+# Without `full_output` the driver answers with Markdown only and no `elements`.
 runtime_snapshot() {
   local pid=$1 window_id=$2 stem=$3
   local json_path="$RUNTIME_OUTPUT_DIR/$stem.json"
@@ -89,10 +96,17 @@ runtime_snapshot() {
     --arg session "$RUNTIME_CUA_SESSION" \
     --arg screenshot_out_file "$screenshot_path" \
     '{pid: $pid, window_id: $window_id, session: $session,
+      full_output: true, timeout_ms: 10000,
       screenshot_out_file: $screenshot_out_file}')
-  cua-driver get_window_state "$payload" >"$json_path"
-  if jq -e '.degraded == true' "$json_path" >/dev/null; then
-    echo "runtime snapshot has a degraded accessibility tree: $stem" >&2
+  # A retry reuses the stem, so the files of an earlier attempt must not count.
+  rm -f -- "$json_path" "$screenshot_path"
+  # Explicit, because errexit is off while a caller tests this function.
+  if ! runtime_driver get_window_state "$payload" >"$json_path"; then
+    echo "runtime snapshot failed in the driver: $stem" >&2
+    return 1
+  fi
+  if ! jq -e '.degraded != true' "$json_path" >/dev/null; then
+    echo "runtime snapshot is unreadable or has a degraded accessibility tree: $stem" >&2
     return 1
   fi
   if [[ ! -s $screenshot_path ]]; then
@@ -112,12 +126,53 @@ visible_track_labels() {
   ' "$1"
 }
 
-first_track_element_index() {
+shows_tracks() {
+  [[ -n $1 && $1 != "[]" ]]
+}
+
+# The driver scrolls at the centre of the cell. The first and the last cell can
+# lie mostly under the column header or the player bar, so take the middle one.
+middle_track_element_token() {
   jq -r '
     [(.structuredContent.elements // .elements // [])[]
+      | select(.role == "grid cell")
       | select((.label // "") | test("^(Needle|Track) [0-9]{6}$"))
-      | .element_index][0] // empty
+      | .element_token]
+    | .[length / 2 | floor] // empty
   ' "$1"
+}
+
+# The X11 window exists before GTK has registered with AT-SPI, and until then
+# every snapshot comes back degraded. Wait for one that shows the seeded tracks.
+wait_for_accessible_tracks() {
+  local pid=$1 window_id=$2 stem=$3 snapshot_path
+
+  while kill -0 "$pid" 2>/dev/null; do
+    if snapshot_path=$(runtime_snapshot "$pid" "$window_id" "$stem" 2>/dev/null) \
+      && shows_tracks "$(visible_track_labels "$snapshot_path")"; then
+      printf '%s\n' "$snapshot_path"
+      return 0
+    fi
+    sleep 0.01
+  done
+  echo "app quit before its tracks were accessible: $stem" >&2
+  return 1
+}
+
+# A list that is blank between two states has not finished scrolling.
+wait_for_scrolled_tracks() {
+  local pid=$1 window_id=$2 stem=$3 before_labels=$4 attempt after_path after_labels
+
+  for attempt in $(seq 1 20); do
+    after_path=$(runtime_snapshot "$pid" "$window_id" "$stem-$attempt") || return 1
+    after_labels=$(visible_track_labels "$after_path")
+    if shows_tracks "$after_labels" && [[ $after_labels != "$before_labels" ]]; then
+      return 0
+    fi
+    sleep 0.01
+  done
+  echo "visible track labels did not change after CUA scroll" >&2
+  return 1
 }
 
 run_startup_scenario() {
@@ -127,22 +182,21 @@ run_startup_scenario() {
 
   for iteration in $(seq 1 5); do
     local log_path="$RUNTIME_OUTPUT_DIR/startup-$track_count-$iteration.log"
-    local snapshot_path="$RUNTIME_OUTPUT_DIR/startup-$track_count-$iteration.json"
-    local screenshot_path="$RUNTIME_OUTPUT_DIR/startup-$track_count-$iteration.png"
     local runtime_report_path="$RUNTIME_OUTPUT_DIR/runtime-$track_count-$iteration.json"
-    local started_ns ready_ns app_pid window_id payload
+    local started_ns ready_ns app_pid window_id
     started_ns=$(date +%s%N)
     env \
       XDG_DATA_HOME="$profile_root/data" \
       XDG_CACHE_HOME="$profile_root/cache" \
       XDG_CONFIG_HOME="$profile_root/config" \
+      XDG_STATE_HOME="$profile_root/state" \
       GDK_BACKEND=x11 \
       WAYLAND_DISPLAY= \
       GTK_A11Y=atspi \
       NO_AT_BRIDGE=0 \
       REPRISE_AUDIO_SINK=fakesink \
       REPRISE_SMOKE_QUIT=1 \
-      REPRISE_SMOKE_QUIT_DELAY_SECS=1 \
+      REPRISE_SMOKE_QUIT_DELAY_SECS=6 \
       REPRISE_PERF_RUNTIME_REPORT="$runtime_report_path" \
       REPRISE_LOG=debug \
       "$RUNTIME_INSTALLED_BIN" >"$log_path" 2>&1 &
@@ -153,25 +207,13 @@ run_startup_scenario() {
       tail -n 80 "$log_path" >&2 || true
       return 1
     fi
+    if ! wait_for_accessible_tracks \
+      "$app_pid" "$window_id" "startup-$track_count-$iteration" >/dev/null; then
+      return 1
+    fi
     ready_ns=$(date +%s%N)
     printf '%s\n' "$(((ready_ns - started_ns) / 1000))" >>"$samples_path"
 
-    payload=$(jq -nc \
-      --argjson pid "$app_pid" \
-      --argjson window_id "$window_id" \
-      --arg session "$RUNTIME_CUA_SESSION" \
-      --arg screenshot_out_file "$screenshot_path" \
-      '{pid: $pid, window_id: $window_id, session: $session,
-        screenshot_out_file: $screenshot_out_file}')
-    cua-driver get_window_state "$payload" >"$snapshot_path"
-    if jq -e '.degraded == true' "$snapshot_path" >/dev/null; then
-      echo "startup snapshot has a degraded accessibility tree" >&2
-      return 1
-    fi
-    if [[ ! -s $screenshot_path ]]; then
-      echo "startup snapshot did not retain screenshot evidence" >&2
-      return 1
-    fi
     wait "$app_pid"
     RUNTIME_APP_PID=""
     assert_clean_app_log "$log_path"
@@ -179,14 +221,17 @@ run_startup_scenario() {
       echo "installed app did not write runtime GTK metrics: $runtime_report_path" >&2
       return 1
     fi
+    # GTK keeps 205 rows around the list's anchor whatever the model size (200
+    # plus 2 on each side and the anchor), one each for selection and focus, and
+    # the header row: 208. A row holds 34 widgets with the default columns.
     if ! jq -e --argjson tracks "$track_count" '
       .model_items == $tracks
       and .column_factories >= 1 and .column_factories <= 16
       and .visible_columns >= 1 and .visible_columns <= .column_factories
       and .cached_windows <= 8 and .cached_tracks <= 1600
       and .total_window_widgets <= 10000
-      and .column_view_widgets <= 4096
-      and .row_widgets >= 1 and .row_widgets <= 128
+      and .column_view_widgets <= 8192
+      and .row_widgets >= 1 and .row_widgets <= 208
       and .cell_widgets >= 1 and .cell_widgets <= 2048
     ' "$runtime_report_path" >/dev/null; then
       echo "runtime GTK metrics exceeded a deterministic bound" >&2
@@ -216,13 +261,14 @@ run_scroll_scenario() {
     XDG_DATA_HOME="$profile_root/data" \
     XDG_CACHE_HOME="$profile_root/cache" \
     XDG_CONFIG_HOME="$profile_root/config" \
+    XDG_STATE_HOME="$profile_root/state" \
     GDK_BACKEND=x11 \
     WAYLAND_DISPLAY= \
     GTK_A11Y=atspi \
     NO_AT_BRIDGE=0 \
     REPRISE_AUDIO_SINK=fakesink \
     REPRISE_SMOKE_QUIT=1 \
-    REPRISE_SMOKE_QUIT_DELAY_SECS=6 \
+    REPRISE_SMOKE_QUIT_DELAY_SECS=15 \
     REPRISE_PERF_RUNTIME_REPORT="$runtime_report_path" \
     REPRISE_LOG=debug \
     "$RUNTIME_INSTALLED_BIN" >"$log_path" 2>&1 &
@@ -232,50 +278,44 @@ run_scroll_scenario() {
     echo "installed app did not expose a scroll window for $track_count tracks" >&2
     return 1
   fi
+  wait_for_accessible_tracks \
+    "$app_pid" "$window_id" "scroll-$track_count-ready" >/dev/null
 
   for iteration in $(seq 1 5); do
-    local before_path before_labels element_index action_path action_payload
-    local started_ns changed_ns after_path after_labels=""
+    local before_path before_labels element_token action_path action_payload
+    local started_ns changed_ns
     before_path=$(runtime_snapshot \
       "$app_pid" "$window_id" "scroll-$track_count-$iteration-before")
     before_labels=$(visible_track_labels "$before_path")
-    element_index=$(first_track_element_index "$before_path")
-    if [[ -z $element_index || $before_labels == "[]" ]]; then
+    element_token=$(middle_track_element_token "$before_path")
+    if [[ -z $element_token ]] || ! shows_tracks "$before_labels"; then
       echo "scroll snapshot exposes no generated track labels" >&2
       return 1
     fi
 
     action_path="$RUNTIME_OUTPUT_DIR/scroll-$track_count-$iteration-action.json"
+    # In the background GTK drops the driver's synthetic pointer events. The
+    # private display has no other user, so the foreground disturbs nobody.
     action_payload=$(jq -nc \
       --argjson pid "$app_pid" \
       --argjson window_id "$window_id" \
-      --argjson element_index "$element_index" \
+      --arg element_token "$element_token" \
       --arg session "$RUNTIME_CUA_SESSION" \
-      '{pid: $pid, window_id: $window_id, element_index: $element_index,
-        session: $session, direction: "down", amount: 1, by: "page"}')
+      '{pid: $pid, window_id: $window_id, element_token: $element_token,
+        session: $session, direction: "down", amount: 1, by: "page",
+        delivery_mode: "foreground"}')
     started_ns=$(date +%s%N)
-    cua-driver scroll "$action_payload" >"$action_path"
+    runtime_driver scroll "$action_payload" >"$action_path"
     if jq -e '
       .effect == "suspected_noop"
-      or ((.escalation.recommended? // null) != null)
+      or (.escalation? != null)
     ' "$action_path" >/dev/null; then
       echo "CUA scroll did not land cleanly: $action_path" >&2
       return 1
     fi
 
-    for attempt in $(seq 1 20); do
-      after_path=$(runtime_snapshot \
-        "$app_pid" "$window_id" "scroll-$track_count-$iteration-after-$attempt")
-      after_labels=$(visible_track_labels "$after_path")
-      if [[ $after_labels != "$before_labels" ]]; then
-        break
-      fi
-      sleep 0.01
-    done
-    if [[ $after_labels == "$before_labels" ]]; then
-      echo "visible track labels did not change after CUA scroll" >&2
-      return 1
-    fi
+    wait_for_scrolled_tracks \
+      "$app_pid" "$window_id" "scroll-$track_count-$iteration-after" "$before_labels"
     changed_ns=$(date +%s%N)
     printf '%s\n' "$(((changed_ns - started_ns) / 1000))" >>"$samples_path"
   done
@@ -302,10 +342,12 @@ private_session_cleanup() {
     kill -TERM "$RUNTIME_APP_PID" 2>/dev/null || true
     wait "$RUNTIME_APP_PID" 2>/dev/null || true
   fi
-  cua-driver end_session \
-    "$(jq -nc --arg session "$RUNTIME_CUA_SESSION" '{session: $session}')" \
-    >/dev/null 2>&1 || true
-  cua-driver stop >/dev/null 2>&1 || true
+  if [[ -S $RUNTIME_CUA_SOCKET ]]; then
+    runtime_driver end_session \
+      "$(jq -nc --arg session "$RUNTIME_CUA_SESSION" '{session: $session}')" \
+      >/dev/null 2>&1 || true
+    runtime_driver stop >/dev/null 2>&1 || true
+  fi
   [[ -z ${CUA_DAEMON_PID:-} ]] || kill -TERM "$CUA_DAEMON_PID" 2>/dev/null || true
   [[ -z ${ATSPI_REGISTRYD_PID:-} ]] || kill -TERM "$ATSPI_REGISTRYD_PID" 2>/dev/null || true
   [[ -z ${ATSPI_PID:-} ]] || kill -TERM "$ATSPI_PID" 2>/dev/null || true
@@ -313,6 +355,7 @@ private_session_cleanup() {
 }
 
 run_private_session() {
+  RUNTIME_CUA_SOCKET="$RUNTIME_SCRATCH_ROOT/cua-driver.sock"
   trap private_session_cleanup EXIT
   RUNTIME_APP_PID=""
 
@@ -330,15 +373,17 @@ run_private_session() {
   ATSPI_REGISTRYD_PID=$!
   sleep 0.3
 
-  export CUA_DRIVER_SOCKET="$RUNTIME_SCRATCH_ROOT/cua-driver.sock"
-  cua-driver serve --no-overlay >"$RUNTIME_OUTPUT_DIR/cua-driver.log" 2>&1 &
+  # Unset, not empty: cua-driver 0.88 takes an empty value for a Wayland session.
+  env -u WAYLAND_DISPLAY CUA_DRIVER_RS_UPDATE_CHECK=0 \
+    cua-driver serve --no-overlay --socket "$RUNTIME_CUA_SOCKET" \
+    >"$RUNTIME_OUTPUT_DIR/cua-driver.log" 2>&1 &
   CUA_DAEMON_PID=$!
   for _ in $(seq 1 40); do
-    cua-driver status >/dev/null 2>&1 && break
+    runtime_driver status >/dev/null 2>&1 && break
     sleep 0.25
   done
-  cua-driver status >/dev/null
-  cua-driver start_session \
+  runtime_driver status >/dev/null
+  runtime_driver start_session \
     "$(jq -nc --arg session "$RUNTIME_CUA_SESSION" '{session: $session}')" >/dev/null
 
   for track_count in $RUNTIME_TRACK_COUNTS; do
@@ -441,7 +486,7 @@ for track_count in $track_counts; do
       --tracks "$track_count" >>"$queue_samples"
   done
   if ! jq -e --argjson tracks "$track_count" '
-    all(.; .generated_tracks == $tracks
+    all(.[]; .generated_tracks == $tracks
       and .logical_payload_bytes == ($tracks * 16)
       and .rss_delta_bytes <= (8388608 + ($tracks * 64)))
   ' --slurp "$queue_samples" >/dev/null; then
@@ -514,6 +559,7 @@ dbus-run-session -- env \
   XDG_DATA_HOME="$runtime_scratch_root/root-data" \
   XDG_CACHE_HOME="$runtime_scratch_root/root-cache" \
   XDG_CONFIG_HOME="$runtime_scratch_root/root-config" \
+  XDG_STATE_HOME="$runtime_scratch_root/root-state" \
   GDK_BACKEND=x11 \
   WAYLAND_DISPLAY= \
   REPRISE_AUDIO_SINK=fakesink \

@@ -25,6 +25,7 @@ mod invariant;
 mod about;
 #[cfg(test)]
 mod accessibility_semantics;
+pub(crate) mod accessible_name;
 mod adjustment_hold;
 mod artist_news;
 mod artist_portrait_credit;

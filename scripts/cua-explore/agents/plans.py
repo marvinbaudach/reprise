@@ -17,6 +17,7 @@ from ui_vocabulary import (
     RETRY_WORDS,
     SEARCH_ENTRY_LABEL,
     SEARCH_TOGGLE_LABEL,
+    SIDEBAR_TOGGLE_LABEL,
     column_header_label,
 )
 
@@ -118,7 +119,7 @@ def _search_type(name: str, token: str) -> tuple[Step, Step]:
 
 
 def _section_activate(name: str, label: str, **kwargs: Any) -> Step:
-    toggle = _activate(f"toggle-sidebar-for-{name}", "Toggle sidebar")
+    toggle = _activate(f"toggle-sidebar-for-{name}", SIDEBAR_TOGGLE_LABEL)
     step = _activate(name, label, **kwargs)
     return Step(
         step.name,

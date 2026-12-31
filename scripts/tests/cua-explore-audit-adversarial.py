@@ -275,8 +275,7 @@ class WorkloadEvidenceAdversarialTests(unittest.TestCase):
     def test_restart_rejects_search_that_was_never_set_and_then_disappeared(self) -> None:
         workload = {
             "kind": "restart",
-            "preserve": ["section"],
-            "clear": ["transient-search"],
+            "preserve": ["section", "search"],
             "section": "Music",
             "search_token": "SEARCH_NEEDLE",
         }

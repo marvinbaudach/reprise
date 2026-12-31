@@ -411,13 +411,16 @@ class CliTransportRetryTests(unittest.TestCase):
 
     def test_read_timeout_retries_and_is_retained(self) -> None:
         timeout = subprocess.TimeoutExpired(["cua-driver"], 30, output="partial")
-        screen = '{"width": 1440, "height": 900, "scale_factor": 1.0}'
+        pointer = '{"source": "x11", "x": 400, "y": 300}'
         transport = ScriptedCliTransport(
-            [timeout, completed(screen)],
+            [timeout, completed(pointer)],
             evidence_dir=self.evidence_dir,
         )
 
-        self.assertEqual(transport.call("get_screen_size", {}), json.loads(screen))
+        self.assertEqual(
+            transport.call("get_desktop_state", {"metadata_only": "pointer"}),
+            json.loads(pointer),
+        )
         self.assertEqual(self.fault_records()[0]["stdout_head"], "partial")
 
     def test_fault_log_stops_at_the_line_cap_and_says_so(self) -> None:
