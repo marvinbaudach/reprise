@@ -459,6 +459,7 @@ crates/reprise-gnome/src/ui/library_doctor/slot_monitor.rs	could not inspect the
 crates/reprise-gnome/src/ui/library_doctor/write_jobs.rs	Library Doctor write completed
 crates/reprise-gnome/src/ui/library_doctor/write_jobs.rs	Library Doctor write failed
 crates/reprise-gnome/src/ui/library_doctor/write_jobs.rs	Library Doctor write worker disappeared
+crates/reprise-gnome/src/ui/library_doctor/write_jobs.rs	could not read what the revert left applied
 crates/reprise-gnome/src/ui/library_doctor/write_jobs.rs	could not start Library Doctor apply worker
 crates/reprise-gnome/src/ui/library_doctor/write_jobs.rs	could not start Library Doctor revert worker
 crates/reprise-gnome/src/ui/list_geometry.rs	could not load persisted row height
@@ -695,6 +696,7 @@ crates/reprise-gnome/src/ui/podcasts/podcasts_view_downloads.rs	could not trash 
 crates/reprise-gnome/src/ui/podcasts/podcasts_view_downloads.rs	podcast download failed
 crates/reprise-gnome/src/ui/podcasts/podcasts_view_marker.rs	invariant broken: reveal_outcome accepted a target that is not present
 crates/reprise-gnome/src/ui/podcasts/podcasts_view_requests.rs	could not inspect podcast network permission for a tab-open refresh
+crates/reprise-gnome/src/ui/podcasts/podcasts_view_requests.rs	could not inspect podcast subscriptions after a refresh
 crates/reprise-gnome/src/ui/podcasts/podcasts_view_requests.rs	could not inspect podcast subscriptions for a tab-open refresh
 crates/reprise-gnome/src/ui/podcasts/podcasts_view_requests.rs	podcast download fill-up failed
 crates/reprise-gnome/src/ui/podcasts/podcasts_view_requests.rs	podcast download fill-up finished

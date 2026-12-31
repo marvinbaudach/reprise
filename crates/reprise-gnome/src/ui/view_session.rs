@@ -288,7 +288,9 @@ fn prepare_track_view(
 fn visible_restored_sort(registry: &ColumnRegistry, field: &str, dir: &str) -> SortState {
     let sort = restored_sort(field, dir);
     let id = ColumnId::from_sort_field(&sort.field).unwrap_or(ColumnId::Title);
-    if registry.is_visible(id) {
+    // The user's choice, not the live column: a narrow window folds columns
+    // without touching the sort (STYLE-6).
+    if registry.layout().visible.contains(&id) {
         sort
     } else {
         restored_sort("title", "asc")

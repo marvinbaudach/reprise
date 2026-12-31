@@ -23,11 +23,13 @@
 //! next re-applied, and a stale applier on a pooled-but-unbound (hence
 //! invisible) cell only ever toggles a class no one can see.
 
+use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 use gtk4::prelude::*;
 
 use crate::ui::track_list::Shared;
+use reprise_core::queries::QueueItemMetadata;
 
 /// Registers `apply` as the now-playing re-applier for `item`'s cell. Call at
 /// the end of each column's `connect_bind`, capturing that cell's own widgets
@@ -38,7 +40,7 @@ use crate::ui::track_list::Shared;
 pub(in crate::ui) fn register_cell(
     shared: &Rc<Shared>,
     item: &gtk4::ListItem,
-    apply: impl Fn(&Shared) + 'static,
+    apply: impl Fn(&Rc<Shared>) + 'static,
 ) {
     let weak = Rc::downgrade(shared);
     shared.register_now_playing_marker(
@@ -49,6 +51,42 @@ pub(in crate::ui) fn register_cell(
             }
         }),
     );
+}
+
+/// Registers a marker that also re-renders its cell when the model metadata
+/// generation changes, without emitting a model signal.
+pub(in crate::ui) fn register_metadata_cell(
+    shared: &Rc<Shared>,
+    item: &gtk4::ListItem,
+    initial_metadata: QueueItemMetadata,
+    render: impl Fn(&Rc<Shared>, &QueueItemMetadata) + 'static,
+    apply: impl Fn(&Rc<Shared>, &QueueItemMetadata) + 'static,
+) {
+    let rendered_generation = Rc::new(Cell::new(shared.model.metadata_generation()));
+    let rendered_metadata = Rc::new(RefCell::new(Rc::new(initial_metadata)));
+    let weak_item = item.downgrade();
+    register_cell(shared, item, move |shared| {
+        let metadata_generation = shared.model.metadata_generation();
+        if metadata_generation == rendered_generation.get() {
+            let metadata = rendered_metadata.borrow().clone();
+            apply(shared, &metadata);
+            return;
+        }
+        let Some(item) = weak_item.upgrade() else {
+            return;
+        };
+        let position = item.position();
+        if position == gtk4::INVALID_LIST_POSITION {
+            return;
+        }
+        let Some(metadata) = shared.model.queue_item_at(position) else {
+            return;
+        };
+        render(shared, &metadata);
+        apply(shared, &metadata);
+        *rendered_metadata.borrow_mut() = Rc::new(metadata);
+        rendered_generation.set(metadata_generation);
+    });
 }
 
 /// Drops the marker entry for `item`'s cell. Call from each column's

@@ -356,7 +356,7 @@ fn style_6_the_viewport_page_size_drives_responsive_fitting() {
     for (column, width) in columns.iter().zip([41, 161, 201, 221, 65, 73, 89]) {
         column.column.set_fixed_width(width);
     }
-    super::super::track_list_column_widths::install(&view);
+    super::super::track_list_column_widths::install(&view, &Rc::default());
     let scrolled = gtk4::ScrolledWindow::builder()
         .width_request(1_000)
         .height_request(120)
@@ -391,7 +391,7 @@ fn style_6_an_unmapped_table_disconnects_viewport_fitting() {
     gtk4::init().unwrap();
     let view = gtk4::ColumnView::new(None::<gtk4::SelectionModel>);
     let columns = super::super::track_list_column_widths::test_columns(&view);
-    super::super::track_list_column_widths::install(&view);
+    super::super::track_list_column_widths::install(&view, &Rc::default());
     let scrolled = gtk4::ScrolledWindow::builder()
         .width_request(1_600)
         .height_request(120)
@@ -565,7 +565,7 @@ fn style_6_remapping_does_not_freeze_a_responsive_collapse() {
     gtk4::init().unwrap();
     let view = gtk4::ColumnView::new(None::<gtk4::SelectionModel>);
     let columns = super::super::track_list_column_widths::test_columns(&view);
-    super::super::track_list_column_widths::install(&view);
+    super::super::track_list_column_widths::install(&view, &Rc::default());
     let scrolled = gtk4::ScrolledWindow::builder()
         .width_request(700)
         .height_request(120)

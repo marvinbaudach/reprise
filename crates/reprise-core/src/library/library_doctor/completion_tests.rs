@@ -283,3 +283,159 @@ fn doc_9a_an_undone_fix_is_a_finding_again() {
         "the revert put the tags back, so the proposals are open again"
     );
 }
+
+/// The two counts the result page announces, next to the rows a review session
+/// can actually show for the same scan.
+#[derive(Debug, PartialEq, Eq)]
+struct AnnouncedCounts {
+    review: usize,
+    auto_applied: usize,
+}
+
+fn announced(scan: &DoctorScan) -> AnnouncedCounts {
+    let summary = scan_summary(scan, scan.options.remote_enabled);
+    AnnouncedCounts {
+        review: summary.review_changes,
+        auto_applied: summary.auto_applied_changes,
+    }
+}
+
+fn listed(scan: &DoctorScan) -> AnnouncedCounts {
+    let rows = |filter| {
+        DoctorReviewSession::from_scan(scan.clone(), filter)
+            .rows()
+            .len()
+    };
+    AnnouncedCounts {
+        review: rows(DoctorReviewFilter::NeedsReview),
+        auto_applied: rows(DoctorReviewFilter::AutoApply),
+    }
+}
+
+/// Control for the undo case below: the same reload without a write or an undo.
+#[test]
+fn doc_9b_a_reloaded_scan_announces_exactly_the_rows_the_review_lists() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = fixture(dir.path(), "untouched.flac", " Artist ");
+    let db = crate::db::Db::open_in_memory().unwrap();
+    let scan = scan_file(&db, &path);
+
+    let reloaded = LibraryDoctor::new(&db)
+        .last_complete_scan()
+        .unwrap()
+        .unwrap();
+
+    assert_eq!(announced(&reloaded).auto_applied, scan.proposals.len());
+    assert_ne!(scan.proposals.len(), 0, "the fixture has spaces to fix");
+    assert_eq!(announced(&reloaded), listed(&reloaded));
+}
+
+/// `DOC-9b`: a fingerprint-stale track has no row and no badge count. The undo
+/// moves the file away from the stored snapshot, so whatever the page announces
+/// afterwards has to be what the review can list.
+#[test]
+fn doc_9b_after_an_undo_the_summary_announces_exactly_the_rows_the_review_lists() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = fixture(dir.path(), "undone.flac", " Artist ");
+    let db = crate::db::Db::open_in_memory().unwrap();
+    let scan = scan_file(&db, &path);
+    LibraryDoctor::new(&db)
+        .apply_auto_tier(&scan, |_| DoctorWriteControl::Continue)
+        .unwrap()
+        .unwrap();
+    LibraryDoctor::new(&db)
+        .revert_last_cleanup(|_| DoctorWriteControl::Continue)
+        .unwrap()
+        .expect("there is a cleanup to revert");
+
+    let reloaded = LibraryDoctor::new(&db)
+        .last_complete_scan()
+        .unwrap()
+        .unwrap();
+
+    assert_eq!(
+        announced(&reloaded),
+        listed(&reloaded),
+        "summary (left) and review session (right) disagree; stale tracks {:?}, \
+         sidebar count {:?}",
+        reloaded.stale_track_ids(),
+        crate::queries::count_pending_doctor_findings(&db)
+    );
+}
+
+/// `DOC-8a` and `DOC-9b`: Undo reopens a quiet finding for review, where it
+/// can be applied again explicitly. The sidebar, summary and both review tiers
+/// stay in agreement across the second write.
+#[test]
+fn doc_8a_an_undone_quiet_finding_is_reviewable_and_can_be_applied_again() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = fixture(dir.path(), "undone-again.flac", " Artist ");
+    let db = crate::db::Db::open_in_memory().unwrap();
+    let scan = scan_file(&db, &path);
+    let finding_count = scan.proposals.len();
+    assert_eq!(finding_count, 1, "one padded artist on one track");
+    LibraryDoctor::new(&db)
+        .apply_auto_tier(&scan, |_| DoctorWriteControl::Continue)
+        .unwrap()
+        .unwrap();
+    LibraryDoctor::new(&db)
+        .revert_last_cleanup(|_| DoctorWriteControl::Continue)
+        .unwrap()
+        .expect("there is a cleanup to revert");
+
+    let reopened = LibraryDoctor::new(&db)
+        .last_complete_scan()
+        .unwrap()
+        .unwrap();
+    let review = DoctorReviewSession::from_scan(reopened.clone(), DoctorReviewFilter::NeedsReview);
+    let auto_apply =
+        DoctorReviewSession::from_scan(reopened.clone(), DoctorReviewFilter::AutoApply);
+    assert_eq!(scan_summary(&reopened, false).review_changes, finding_count);
+    assert_eq!(review.rows().len(), finding_count);
+    assert!(
+        auto_apply.rows().is_empty(),
+        "Undo must not apply the fix again"
+    );
+    assert_eq!(
+        crate::queries::count_pending_doctor_findings(&db).unwrap(),
+        u32::try_from(finding_count).unwrap()
+    );
+
+    let report = LibraryDoctor::new(&db)
+        .apply_review_plan(&review.freeze_plan(), |_| DoctorWriteControl::Continue)
+        .unwrap();
+    assert_eq!(report.updated_tracks, 1);
+    let applied = LibraryDoctor::new(&db)
+        .last_complete_scan()
+        .unwrap()
+        .unwrap();
+    assert_eq!(
+        scan_summary(&applied, false).auto_applied_changes,
+        0,
+        "what is on disk again is no finding"
+    );
+    assert!(
+        DoctorReviewSession::from_scan(applied, DoctorReviewFilter::NeedsReview)
+            .rows()
+            .is_empty()
+    );
+    assert_eq!(
+        crate::queries::count_pending_doctor_findings(&db).unwrap(),
+        0
+    );
+
+    LibraryDoctor::new(&db)
+        .revert_last_cleanup(|_| DoctorWriteControl::Continue)
+        .unwrap()
+        .expect("the reviewed write can be undone too");
+    let open_again = LibraryDoctor::new(&db)
+        .last_complete_scan()
+        .unwrap()
+        .unwrap();
+    assert_eq!(announced(&open_again).review, finding_count);
+    assert_eq!(announced(&open_again), listed(&open_again));
+    assert_eq!(
+        crate::queries::count_pending_doctor_findings(&db).unwrap(),
+        1
+    );
+}

@@ -7,9 +7,9 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Reprise 0.1.0\n"
 "Report-Msgid-Bugs-To: Marvin Baudach\n"
-"POT-Creation-Date: 2026-12-30 14:47+0100\n"
-"PO-Revision-Date: 2026-07-20 11:38+0200\n"
-"Last-Translator: Reprise contributors\n"
+"POT-Creation-Date: 2026-12-30 14:48+0100\n"
+"PO-Revision-Date: 2026-12-29 20:00+0100\n"
+"Last-Translator: wailos8686\n"
 "Language-Team: French\n"
 "Language: fr\n"
 "MIME-Version: 1.0\n"
@@ -896,7 +896,9 @@ msgstr "À propos de Reprise"
 
 #: crates/reprise-gnome/src/ui/strings_app_shell.rs:12
 msgid "translator-credits"
-msgstr "Reprise contributors"
+msgstr ""
+"Reprise contributors\n"
+"wailos8686"
 
 #: crates/reprise-gnome/src/ui/strings_app_shell.rs:15
 msgid "Help"
@@ -4401,69 +4403,74 @@ msgstr ""
 
 #: crates/reprise-gnome/src/ui/strings_rhythmbox.rs:11
 msgid "Ratings"
-msgstr ""
+msgstr "Notes"
 
 #: crates/reprise-gnome/src/ui/strings_rhythmbox.rs:12
 msgid "Date added"
-msgstr ""
+msgstr "Date d’ajout"
 
 #: crates/reprise-gnome/src/ui/strings_rhythmbox.rs:13
 msgid "Play counts & last played"
-msgstr ""
+msgstr "Nombre d’écoutes et dernière écoute"
 
 #: crates/reprise-gnome/src/ui/strings_rhythmbox.rs:18
 msgid "Could not read the Rhythmbox library — import stays disabled"
 msgstr ""
+"Impossible de lire la bibliothèque Rhythmbox — l’importation reste désactivée"
 
 #: crates/reprise-gnome/src/ui/strings_rhythmbox.rs:19
 msgid "Rhythmbox library found"
-msgstr ""
+msgstr "Bibliothèque Rhythmbox trouvée"
 
 #: crates/reprise-gnome/src/ui/strings_rhythmbox.rs:21
 msgid ""
 "Choose what to copy into Reprise. Rhythmbox and your audio files remain "
 "unchanged — you can undo the whole operation."
 msgstr ""
+"Choisissez ce qu’il faut copier dans Reprise. Rhythmbox et vos fichiers "
+"audio restent inchangés — vous pouvez annuler toute l’opération."
 
 #: crates/reprise-gnome/src/ui/strings_rhythmbox.rs:23
 msgid "Import complete"
-msgstr ""
+msgstr "Importation terminée"
 
 #: crates/reprise-gnome/src/ui/strings_rhythmbox.rs:24
 msgid "Importing from Rhythmbox…"
-msgstr ""
+msgstr "Importation depuis Rhythmbox…"
 
 #: crates/reprise-gnome/src/ui/strings_rhythmbox.rs:25
 msgid "Undo import"
-msgstr ""
+msgstr "Annuler l’importation"
 
 #: crates/reprise-gnome/src/ui/strings_rhythmbox.rs:26
 msgid "Files outside your library folder"
-msgstr ""
+msgstr "Fichiers hors du dossier de votre bibliothèque"
 
 #: crates/reprise-gnome/src/ui/strings_rhythmbox.rs:27
 msgid "Files no longer on disk"
-msgstr ""
+msgstr "Fichiers absents du disque"
 
 #: crates/reprise-gnome/src/ui/strings_rhythmbox.rs:28
 msgid "Files not in your library yet"
-msgstr ""
+msgstr "Fichiers pas encore dans votre bibliothèque"
 
 #: crates/reprise-gnome/src/ui/strings_rhythmbox.rs:29
 msgid "Podcasts & radio streams"
-msgstr ""
+msgstr "Podcasts et flux radio"
 
 #: crates/reprise-gnome/src/ui/strings_rhythmbox.rs:31
 msgid "Import from Rhythmbox…"
-msgstr ""
+msgstr "Importer depuis Rhythmbox…"
 
 #: crates/reprise-gnome/src/ui/strings_rhythmbox.rs:33
 msgid "Copy ratings, play counts, dates and playlists from Rhythmbox"
 msgstr ""
+"Copier les notes, les nombres d’écoutes, les dates et les listes de lecture "
+"depuis Rhythmbox"
 
 #: crates/reprise-gnome/src/ui/strings_rhythmbox.rs:35
 msgid "No Rhythmbox library found on this computer"
-msgstr ""
+msgstr "Aucune bibliothèque Rhythmbox trouvée sur cet ordinateur"
 
 #: crates/reprise-gnome/src/ui/strings_rhythmbox.rs:48
 #, rust-format
@@ -4497,7 +4504,7 @@ msgstr[1] ""
 #: crates/reprise-gnome/src/ui/strings_rhythmbox.rs:88
 #, rust-format
 msgid "{entries} · {last_used}"
-msgstr ""
+msgstr "{entries} · {last_used}"
 
 #: crates/reprise-gnome/src/ui/strings_rhythmbox.rs:96
 #, rust-format
@@ -4522,7 +4529,7 @@ msgstr[1] ""
 
 #: crates/reprise-gnome/src/ui/strings_rhythmbox.rs:124
 msgid "Original “added to library” timeline"
-msgstr ""
+msgstr "Chronologie d’origine des ajouts à la bibliothèque"
 
 #: crates/reprise-gnome/src/ui/strings_rhythmbox.rs:130
 #, rust-format
@@ -4534,7 +4541,7 @@ msgstr[1] ""
 #: crates/reprise-gnome/src/ui/strings_rhythmbox.rs:149
 #, rust-format
 msgid "{playlists} · {tracks}"
-msgstr ""
+msgstr "{playlists} · {tracks}"
 
 #: crates/reprise-gnome/src/ui/strings_rhythmbox.rs:161
 #, rust-format
@@ -4567,7 +4574,7 @@ msgstr[1] ""
 #: crates/reprise-gnome/src/ui/strings_rhythmbox.rs:196
 #, rust-format
 msgid "{raised} · {last_played}"
-msgstr ""
+msgstr "{raised} · {last_played}"
 
 #: crates/reprise-gnome/src/ui/strings_rhythmbox.rs:208
 #, rust-format
@@ -4621,7 +4628,7 @@ msgstr[1] ""
 #: crates/reprise-gnome/src/ui/strings_rhythmbox.rs:290
 #, rust-format
 msgid "{first} · {second}"
-msgstr ""
+msgstr "{first} · {second}"
 
 #: crates/reprise-gnome/src/ui/strings_scan.rs:14
 msgid "Scanning"
@@ -5362,7 +5369,7 @@ msgstr "Une seule couleur"
 
 #: crates/reprise-gnome/src/ui/strings_tag_edit.rs:16
 msgid "Review changes"
-msgstr ""
+msgstr "Examiner les modifications"
 
 #: crates/reprise-gnome/src/ui/strings_tag_edit.rs:25
 #, rust-format
@@ -5380,11 +5387,11 @@ msgstr[1] ""
 
 #: crates/reprise-gnome/src/ui/strings_tag_edit.rs:42
 msgid "No effective changes"
-msgstr ""
+msgstr "Aucune modification effective"
 
 #: crates/reprise-gnome/src/ui/strings_tag_edit.rs:47
 msgid "No changes yet"
-msgstr ""
+msgstr "Aucune modification pour l’instant"
 
 #: crates/reprise-gnome/src/ui/strings_tag_edit.rs:54
 #, rust-format
@@ -5396,7 +5403,7 @@ msgstr[1] ""
 #: crates/reprise-gnome/src/ui/strings_tag_edit.rs:66
 #, rust-format
 msgid "was: {value}"
-msgstr ""
+msgstr "avant : {value}"
 
 #: crates/reprise-gnome/src/ui/strings_tag_edit.rs:83
 #, rust-format
@@ -5408,7 +5415,7 @@ msgstr[1] ""
 #: crates/reprise-gnome/src/ui/strings_tag_edit.rs:98
 #, rust-format
 msgid "Saving… {done}/{total}"
-msgstr ""
+msgstr "Enregistrement… {done}/{total}"
 
 #: crates/reprise-gnome/src/ui/strings_tag_edit.rs:117
 #, rust-format
@@ -5426,67 +5433,71 @@ msgstr[1] ""
 
 #: crates/reprise-gnome/src/ui/strings_tag_edit.rs:139
 msgid "Some tracks could not be updated"
-msgstr ""
+msgstr "Certaines pistes n’ont pas pu être mises à jour"
 
 #: crates/reprise-gnome/src/ui/strings_tag_edit.rs:140
 msgid "Edit failed tracks…"
-msgstr ""
+msgstr "Modifier les pistes en échec…"
 
 #: crates/reprise-gnome/src/ui/strings_tag_edit.rs:148
 msgid "(multiple values)"
-msgstr ""
+msgstr "(valeurs multiples)"
 
 #: crates/reprise-gnome/src/ui/strings_tag_edit.rs:152
 msgid "Album artist"
-msgstr ""
+msgstr "Artiste de l’album"
 
 #: crates/reprise-gnome/src/ui/strings_tag_edit.rs:154
 msgid "Track number"
-msgstr ""
+msgstr "Numéro de piste"
 
 #: crates/reprise-gnome/src/ui/strings_tag_edit.rs:156
 msgid "Year and track number must be positive whole numbers"
 msgstr ""
+"L’année et le numéro de piste doivent être des nombres entiers supérieurs à "
+"zéro"
 
 #: crates/reprise-gnome/src/ui/strings_tag_edit.rs:158
 msgid "Could not open the library database for tag editing"
 msgstr ""
+"Impossible d’ouvrir la base de données de la bibliothèque pour modifier les "
+"étiquettes"
 
 #: crates/reprise-gnome/src/ui/strings_tag_edit.rs:159
 msgid "Could not start the tag-edit worker"
-msgstr ""
+msgstr "Impossible de démarrer le processus de modification des étiquettes"
 
 #: crates/reprise-gnome/src/ui/strings_tag_edit.rs:160
 msgid "same on all"
-msgstr ""
+msgstr "identique partout"
 
 #: crates/reprise-gnome/src/ui/strings_tag_edit.rs:164
 msgid "Edit Tags"
-msgstr ""
+msgstr "Modifier les étiquettes"
 
 #: crates/reprise-gnome/src/ui/strings_tag_edit.rs:165
 #, rust-format
 msgid "Edit {count} Tracks"
-msgstr ""
+msgstr "Modifier {count} pistes"
 
 #: crates/reprise-gnome/src/ui/strings_tag_edit.rs:166
 msgid "per track"
-msgstr ""
+msgstr "par piste"
 
 #: crates/reprise-gnome/src/ui/strings_tag_edit.rs:167
 #, rust-format
 msgid "will be applied to all {count}"
-msgstr ""
+msgstr "s’appliquera aux {count} pistes"
 
 #: crates/reprise-gnome/src/ui/strings_tag_edit.rs:168
 #: crates/reprise-gnome/src/ui/device_sync/device_sync_strings.rs:107
 msgid "Save"
-msgstr ""
+msgstr "Enregistrer"
 
 #: crates/reprise-gnome/src/ui/strings_tag_edit.rs:169
 #, rust-format
 msgid "Save {count}"
-msgstr ""
+msgstr "Enregistrer ({count})"
 
 #: crates/reprise-gnome/src/ui/strings_tag_edit.rs:170
 msgid "Revert"
@@ -5494,7 +5505,7 @@ msgstr "Inverser"
 
 #: crates/reprise-gnome/src/ui/strings_tag_edit.rs:171
 msgid "Discard"
-msgstr ""
+msgstr "Abandonner"
 
 #: crates/reprise-gnome/src/ui/strings_tag_edit.rs:179
 #, rust-format
@@ -5505,15 +5516,15 @@ msgstr[1] ""
 
 #: crates/reprise-gnome/src/ui/strings_tag_edit.rs:187
 msgid "Keep editing"
-msgstr ""
+msgstr "Continuer la modification"
 
 #: crates/reprise-gnome/src/ui/strings_tag_edit.rs:192
 msgid "Only changed fields will be written to all selected tracks"
-msgstr ""
+msgstr "Seuls les champs modifiés seront enregistrés"
 
 #: crates/reprise-gnome/src/ui/strings_tag_edit.rs:193
 msgid "Per-track field — edit tracks individually"
-msgstr ""
+msgstr "Champ propre à chaque piste — modifiez les pistes individuellement"
 
 #: crates/reprise-gnome/src/ui/strings_tag_edit.rs:224
 #, rust-format
@@ -5525,7 +5536,7 @@ msgstr[1] ""
 #: crates/reprise-gnome/src/ui/strings_tag_edit.rs:233
 #, rust-format
 msgid "Track {position} of {total}"
-msgstr ""
+msgstr "Piste {position} sur {total}"
 
 #: crates/reprise-gnome/src/ui/strings_tag_edit.rs:253
 #, rust-format
@@ -6400,15 +6411,15 @@ msgstr "Paroles"
 
 #: crates/reprise-view/src/strings/lyrics.rs:14
 msgid "Play a track to see its lyrics"
-msgstr ""
+msgstr "Lancez la lecture d’une piste pour voir ses paroles"
 
 #: crates/reprise-view/src/strings/lyrics.rs:15
 msgid "Loading lyrics…"
-msgstr ""
+msgstr "Chargement des paroles…"
 
 #: crates/reprise-view/src/strings/lyrics.rs:16
 msgid "Instrumental"
-msgstr ""
+msgstr "Instrumental"
 
 #: crates/reprise-view/src/strings/lyrics.rs:17
 msgid "No lyrics found"
@@ -6416,51 +6427,51 @@ msgstr "Aucune parole trouvée"
 
 #: crates/reprise-view/src/strings/lyrics.rs:18
 msgid "Could not load lyrics"
-msgstr ""
+msgstr "Impossible de charger les paroles"
 
 #: crates/reprise-view/src/strings/lyrics.rs:19
 msgid "synced · tags"
-msgstr ""
+msgstr "synchronisées · étiquettes"
 
 #: crates/reprise-view/src/strings/lyrics.rs:20
 msgid "synced · .lrc"
-msgstr ""
+msgstr "synchronisées · .lrc"
 
 #: crates/reprise-view/src/strings/lyrics.rs:21
 msgid "lyrics · .lrc"
-msgstr ""
+msgstr "paroles · .lrc"
 
 #: crates/reprise-view/src/strings/lyrics.rs:22
 msgid "synced · LRCLIB"
-msgstr ""
+msgstr "synchronisées · LRCLIB"
 
 #: crates/reprise-view/src/strings/lyrics.rs:23
 msgid "lyrics · LRCLIB"
-msgstr ""
+msgstr "paroles · LRCLIB"
 
 #: crates/reprise-view/src/strings/lyrics.rs:24
 msgid "synced · NetEase"
-msgstr ""
+msgstr "synchronisées · NetEase"
 
 #: crates/reprise-view/src/strings/lyrics.rs:25
 msgid "lyrics · NetEase"
-msgstr ""
+msgstr "paroles · NetEase"
 
 #: crates/reprise-view/src/strings/lyrics.rs:26
 msgid "lyrics · tags"
-msgstr ""
+msgstr "paroles · étiquettes"
 
 #: crates/reprise-view/src/strings/lyrics.rs:27
 msgid "Online lyrics are disabled"
-msgstr ""
+msgstr "Les paroles en ligne sont désactivées"
 
 #: crates/reprise-view/src/strings/lyrics.rs:28
 msgid "Enable them to load missing lyrics automatically"
-msgstr ""
+msgstr "Activez-les pour charger automatiquement les paroles manquantes"
 
 #: crates/reprise-view/src/strings/lyrics.rs:29
 msgid "Enable in Settings"
-msgstr ""
+msgstr "Activer dans les Préférences"
 
 #: crates/reprise-view/src/device_sync.rs:32
 msgid "Opus · 160 kbit/s (Recommended)"

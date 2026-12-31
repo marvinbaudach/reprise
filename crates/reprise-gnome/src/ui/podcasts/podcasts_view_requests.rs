@@ -144,6 +144,10 @@ impl PodcastsView {
                 return;
             }
             view.refresh();
+            // POD-19: the source has just been reached.
+            if view.runtime.failures.forget_subscription(subscription_id) {
+                view.show_recorded_failures();
+            }
             (view.callbacks.on_sidebar_refresh)();
             view.request_fill_downloads();
         };
@@ -231,7 +235,17 @@ impl PodcastsView {
                     return;
                 };
                 if view.generation.get() != response.generation {
-                    return;
+                    // POD-19: a superseded refresh still fetched its sources.
+                    // What it learned about their failures counts; nothing
+                    // else of it does.
+                    match response.result {
+                        Ok(PodcastsWorkerResult::Refreshed(summary)) => {
+                            view.record_refresh(&summary);
+                            break;
+                        }
+                        Ok(_) => continue,
+                        Err(_) => break,
+                    }
                 }
                 match response.result {
                     Ok(PodcastsWorkerResult::DownloadState { episode_id, state }) => {
@@ -262,11 +276,7 @@ impl PodcastsView {
                             &still_failing,
                         );
                         view.refresh();
-                        if summary.failures.is_empty() {
-                            view.clear_fetch_failure();
-                        } else {
-                            view.show_refresh_failures(&summary.failures);
-                        }
+                        view.record_refresh(&summary);
                         (view.callbacks.on_sidebar_refresh)();
                         view.request_fill_downloads();
                         break;
@@ -298,6 +308,53 @@ impl PodcastsView {
             }
         });
         true
+    }
+
+    /// Feeds a finished refresh into the store both source pages read.
+    fn record_refresh(&self, summary: &podcasts::pipeline::RefreshSummary) {
+        let active = match podcasts::store::active_subscriptions(&self.conn) {
+            Ok(subscriptions) => Some(subscriptions.iter().map(|source| source.id).collect()),
+            Err(error) => {
+                tracing::warn!(%error, "could not inspect podcast subscriptions after a refresh");
+                None
+            }
+        };
+        self.runtime.failures.record(
+            summary,
+            self.connectivity.get() == Connectivity::Offline,
+            active.as_ref(),
+            |kind| self.source_announces(kind),
+        );
+    }
+
+    /// A switched-off source has no failure to announce.
+    fn source_announces(&self, kind: PodcastKind) -> bool {
+        podcasts::config::source_network_allowed(&self.conn, kind).unwrap_or(true)
+    }
+
+    /// Announces the failures of this page's own kind, also those another
+    /// page's refresh found, before or after this page was built (SRC-5).
+    pub(super) fn follow_refresh_failures(self: &Rc<Self>) {
+        let weak = Rc::downgrade(self);
+        self.runtime.failures.listen(move |touched| {
+            if let Some(view) = weak.upgrade() {
+                if touched.contains(&view.kind) {
+                    view.show_recorded_failures();
+                }
+            }
+        });
+        if !self.runtime.failures.of_kind(self.kind).is_empty() {
+            self.show_recorded_failures();
+        }
+    }
+
+    /// Without any failure left this removes the notice.
+    pub(super) fn show_recorded_failures(self: &Rc<Self>) {
+        if !self.source_announces(self.kind) {
+            self.runtime.failures.forget_kind(self.kind);
+        }
+        let failures = self.runtime.failures.of_kind(self.kind);
+        self.show_refresh_failures(&failures);
     }
 
     fn request_fill_downloads(self: &Rc<Self>) -> bool {

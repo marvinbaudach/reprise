@@ -16,11 +16,11 @@ mod real_window_sidebar_report;
 static NEXT_APPLICATION_ID: AtomicU64 = AtomicU64::new(0);
 
 #[derive(Clone, Copy, Debug, Default)]
-struct SidebarSeed {
-    issue_rows: usize,
-    running_cards: usize,
-    device: bool,
-    track_rows: usize,
+pub(super) struct SidebarSeed {
+    pub(super) issue_rows: usize,
+    pub(super) running_cards: usize,
+    pub(super) device: bool,
+    pub(super) track_rows: usize,
 }
 
 fn diagnostic_job_card(index: usize) -> gtk4::Revealer {
@@ -106,7 +106,7 @@ fn build_real_window(width: i32, height: i32, seed: SidebarSeed) -> WindowLayout
 
 /// Same as [`build_real_window`], but also returns the `Db` handle backing
 /// the composed window so a caller can seed rows into it after the map.
-fn build_real_window_with_db(
+pub(super) fn build_real_window_with_db(
     width: i32,
     height: i32,
     seed: SidebarSeed,
@@ -198,7 +198,7 @@ fn build_real_window_with_db(
     (handles, db)
 }
 
-fn pump_until(deadline: Instant, condition: impl Fn() -> bool) -> bool {
+pub(super) fn pump_until(deadline: Instant, condition: impl Fn() -> bool) -> bool {
     let context = gtk4::glib::MainContext::default();
     while !condition() && Instant::now() < deadline {
         context.iteration(false);
@@ -283,7 +283,7 @@ fn descendants(root: &impl IsA<gtk4::Widget>) -> Vec<gtk4::Widget> {
     found
 }
 
-fn table_report(handles: &WindowLayoutTestHandles) -> String {
+pub(super) fn table_report(handles: &WindowLayoutTestHandles) -> String {
     let mut report = chain_report(handles);
     let adjustment = handles.track_scrolled.hadjustment();
     report.push_str(&format!(

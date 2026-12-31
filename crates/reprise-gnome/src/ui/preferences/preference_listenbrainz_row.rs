@@ -148,6 +148,8 @@ struct RowState {
     /// The set-aside count of the last status that reported one. "Connecting…"
     /// reports none, and the row must not blink away while a worker revalidates.
     set_aside: Cell<usize>,
+    /// The button held the focus when going insensitive took it.
+    focus_owed: Cell<bool>,
 }
 
 /// The token entry, the status row with its one button, and the hint.
@@ -225,6 +227,7 @@ impl StatusRow {
                 kind: Cell::new(ButtonKind::Connect),
                 connect_pressed: Cell::new(false),
                 set_aside: Cell::new(0),
+                focus_owed: Cell::new(false),
             }),
         };
         let weak = row.downgrade();
@@ -301,6 +304,12 @@ impl StatusRow {
                 .map(strings::listenbrainz_set_aside);
         }
 
+        let button_focused = self
+            .button
+            .root()
+            .and_then(|root| root.focus())
+            .is_some_and(|focus| focus == *self.button.upcast_ref::<gtk4::Widget>());
+
         self.token.set_visible(model.token_visible);
         self.token.set_sensitive(enabled && model.token_sensitive);
         self.hint.set_sensitive(enabled);
@@ -324,6 +333,25 @@ impl StatusRow {
             self.button.add_css_class("destructive-action");
         } else {
             self.button.remove_css_class("destructive-action");
+        }
+
+        if button_focused && !self.button.is_sensitive() {
+            self.state.focus_owed.set(true);
+        }
+        if status != ConnectionStatus::Connecting && self.state.focus_owed.replace(false) {
+            self.restore_button_focus();
+        }
+    }
+
+    /// `ACC-6`: the answer gives the button its focus back, unless the user has
+    /// moved it meanwhile. A button that stays insensitive hands it to its row.
+    fn restore_button_focus(&self) {
+        let unfocused = self
+            .button
+            .root()
+            .is_some_and(|root| root.focus().is_none());
+        if unfocused && !self.button.grab_focus() {
+            self.status_row.grab_focus();
         }
     }
 }
