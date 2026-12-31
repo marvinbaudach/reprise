@@ -4477,29 +4477,31 @@ msgstr "Aucune bibliothèque Rhythmbox trouvée sur cet ordinateur"
 msgid "{matched} of {total} Rhythmbox entry matched your library"
 msgid_plural "{matched} of {total} Rhythmbox entries matched your library"
 msgstr[0] ""
+"Entrées Rhythmbox correspondant à votre bibliothèque : {matched} sur {total}"
 msgstr[1] ""
+"Entrées Rhythmbox correspondant à votre bibliothèque : {matched} sur {total}"
 
 #: crates/reprise-gnome/src/ui/strings_rhythmbox.rs:58
 #, rust-format
 msgid "{count} entry skipped"
 msgid_plural "{count} entries skipped"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "{count} entrée ignorée"
+msgstr[1] "{count} entrées ignorées"
 
 #: crates/reprise-gnome/src/ui/strings_rhythmbox.rs:68
 #: crates/reprise-view/src/device_sync.rs:37
 #, rust-format
 msgid "{count} entry"
 msgid_plural "{count} entries"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "{count} entrée"
+msgstr[1] "{count} entrées"
 
 #: crates/reprise-gnome/src/ui/strings_rhythmbox.rs:82
 #, rust-format
 msgid "last used {count} day ago"
 msgid_plural "last used {count} days ago"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "dernière utilisation il y a {count} jour"
+msgstr[1] "dernière utilisation il y a {count} jours"
 
 #: crates/reprise-gnome/src/ui/strings_rhythmbox.rs:88
 #, rust-format
@@ -4510,22 +4512,22 @@ msgstr "{entries} · {last_used}"
 #, rust-format
 msgid "{matched} matches your library"
 msgid_plural "{matched} match your library"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "{matched} correspond à votre bibliothèque"
+msgstr[1] "{matched} correspondent à votre bibliothèque"
 
 #: crates/reprise-gnome/src/ui/strings_rhythmbox.rs:106
 #, rust-format
 msgid "{count} rated track found"
 msgid_plural "{count} rated tracks found"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "{count} piste notée trouvée"
+msgstr[1] "{count} pistes notées trouvées"
 
 #: crates/reprise-gnome/src/ui/strings_rhythmbox.rs:116
 #, rust-format
 msgid "{count} track with history"
 msgid_plural "{count} tracks with history"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "{count} piste avec historique"
+msgstr[1] "{count} pistes avec historique"
 
 #: crates/reprise-gnome/src/ui/strings_rhythmbox.rs:124
 msgid "Original “added to library” timeline"
@@ -4535,8 +4537,8 @@ msgstr "Chronologie d’origine des ajouts à la bibliothèque"
 #, rust-format
 msgid "{count} playlist"
 msgid_plural "{count} playlists"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "{count} liste de lecture"
+msgstr[1] "{count} listes de lecture"
 
 #: crates/reprise-gnome/src/ui/strings_rhythmbox.rs:149
 #, rust-format
@@ -4547,29 +4549,29 @@ msgstr "{playlists} · {tracks}"
 #, rust-format
 msgid "{done} of {total} track"
 msgid_plural "{done} of {total} tracks"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "Pistes : {done} sur {total}"
+msgstr[1] "Pistes : {done} sur {total}"
 
 #: crates/reprise-gnome/src/ui/strings_rhythmbox.rs:171
 #, rust-format
 msgid "{count} rating imported"
 msgid_plural "{count} ratings imported"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "{count} note importée"
+msgstr[1] "{count} notes importées"
 
 #: crates/reprise-gnome/src/ui/strings_rhythmbox.rs:183
 #, rust-format
 msgid "{count} play count raised"
 msgid_plural "{count} play counts raised"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "{count} compteur d’écoutes augmenté"
+msgstr[1] "{count} compteurs d’écoutes augmentés"
 
 #: crates/reprise-gnome/src/ui/strings_rhythmbox.rs:190
 #, rust-format
 msgid "{count} last played date restored"
 msgid_plural "{count} last played dates restored"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "{count} date de dernière écoute restaurée"
+msgstr[1] "{count} dates de dernière écoute restaurées"
 
 #: crates/reprise-gnome/src/ui/strings_rhythmbox.rs:196
 #, rust-format
@@ -4580,50 +4582,50 @@ msgstr "{raised} · {last_played}"
 #, rust-format
 msgid "{count} date restored"
 msgid_plural "{count} dates restored"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "{count} date restaurée"
+msgstr[1] "{count} dates restaurées"
 
 #: crates/reprise-gnome/src/ui/strings_rhythmbox.rs:218
 #, rust-format
 msgid "{count} playlist created"
 msgid_plural "{count} playlists created"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "{count} liste de lecture créée"
+msgstr[1] "{count} listes de lecture créées"
 
 #: crates/reprise-gnome/src/ui/strings_rhythmbox.rs:241
 #, rust-format
 msgid "{count} Rhythmbox entry will be skipped"
 msgid_plural "{count} Rhythmbox entries will be skipped"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "{count} entrée Rhythmbox sera ignorée"
+msgstr[1] "{count} entrées Rhythmbox seront ignorées"
 
 #: crates/reprise-gnome/src/ui/strings_rhythmbox.rs:249
 #, rust-format
 msgid "{count} file outside your library folder"
 msgid_plural "{count} files outside your library folder"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "{count} fichier hors du dossier de votre bibliothèque"
+msgstr[1] "{count} fichiers hors du dossier de votre bibliothèque"
 
 #: crates/reprise-gnome/src/ui/strings_rhythmbox.rs:257
 #, rust-format
 msgid "{count} file no longer on disk"
 msgid_plural "{count} files no longer on disk"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "{count} fichier absent du disque"
+msgstr[1] "{count} fichiers absents du disque"
 
 #: crates/reprise-gnome/src/ui/strings_rhythmbox.rs:265
 #, rust-format
 msgid "{count} file not in your library yet"
 msgid_plural "{count} files not in your library yet"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "{count} fichier pas encore dans votre bibliothèque"
+msgstr[1] "{count} fichiers pas encore dans votre bibliothèque"
 
 #: crates/reprise-gnome/src/ui/strings_rhythmbox.rs:273
 #, rust-format
 msgid "{count} podcast or radio stream"
 msgid_plural "{count} podcasts or radio streams"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "{count} podcast ou flux radio"
+msgstr[1] "{count} podcasts ou flux radio"
 
 #: crates/reprise-gnome/src/ui/strings_rhythmbox.rs:290
 #, rust-format
@@ -5375,15 +5377,15 @@ msgstr "Examiner les modifications"
 #, rust-format
 msgid "{fields} field"
 msgid_plural "{fields} fields"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "{fields} champ"
+msgstr[1] "{fields} champs"
 
 #: crates/reprise-gnome/src/ui/strings_tag_edit.rs:31
 #, rust-format
 msgid "{tracks} track affected"
 msgid_plural "{tracks} tracks affected"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "{tracks} piste concernée"
+msgstr[1] "{tracks} pistes concernées"
 
 #: crates/reprise-gnome/src/ui/strings_tag_edit.rs:42
 msgid "No effective changes"
@@ -5397,8 +5399,8 @@ msgstr "Aucune modification pour l’instant"
 #, rust-format
 msgid "{field}: {old} → {new} · {count} track"
 msgid_plural "{field}: {old} → {new} · {count} tracks"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "{field} : {old} → {new} · {count} piste"
+msgstr[1] "{field} : {old} → {new} · {count} pistes"
 
 #: crates/reprise-gnome/src/ui/strings_tag_edit.rs:66
 #, rust-format
@@ -5409,8 +5411,8 @@ msgstr "avant : {value}"
 #, rust-format
 msgid "Save · {count} track"
 msgid_plural "Save · {count} tracks"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "Enregistrer · {count} piste"
+msgstr[1] "Enregistrer · {count} pistes"
 
 #: crates/reprise-gnome/src/ui/strings_tag_edit.rs:98
 #, rust-format
@@ -5421,15 +5423,15 @@ msgstr "Enregistrement… {done}/{total}"
 #, rust-format
 msgid "Tags updated · {count} track"
 msgid_plural "Tags updated · {count} tracks"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "Étiquettes mises à jour · {count} piste"
+msgstr[1] "Étiquettes mises à jour · {count} pistes"
 
 #: crates/reprise-gnome/src/ui/strings_tag_edit.rs:131
 #, rust-format
 msgid "Tags updated · {updated} track · {failed} failed"
 msgid_plural "Tags updated · {updated} tracks · {failed} failed"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "Étiquettes mises à jour · {updated} piste · {failed} en échec"
+msgstr[1] "Étiquettes mises à jour · {updated} pistes · {failed} en échec"
 
 #: crates/reprise-gnome/src/ui/strings_tag_edit.rs:139
 msgid "Some tracks could not be updated"
@@ -5511,8 +5513,8 @@ msgstr "Abandonner"
 #, rust-format
 msgid "Discard changes to {count} track?"
 msgid_plural "Discard changes to {count} tracks?"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "Abandonner les modifications apportées à {count} piste ?"
+msgstr[1] "Abandonner les modifications apportées à {count} pistes ?"
 
 #: crates/reprise-gnome/src/ui/strings_tag_edit.rs:187
 msgid "Keep editing"
@@ -5530,8 +5532,8 @@ msgstr "Champ propre à chaque piste — modifiez les pistes individuellement"
 #, rust-format
 msgid "{count} cover"
 msgid_plural "{count} covers"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "{count} pochette"
+msgstr[1] "{count} pochettes"
 
 #: crates/reprise-gnome/src/ui/strings_tag_edit.rs:233
 #, rust-format
@@ -5542,8 +5544,8 @@ msgstr "Piste {position} sur {total}"
 #, rust-format
 msgid "{count} value"
 msgid_plural "{count} values"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "{count} valeur"
+msgstr[1] "{count} valeurs"
 
 #: crates/reprise-gnome/src/ui/strings_tag_edit.rs:267
 #, rust-format
@@ -5554,14 +5556,22 @@ msgid_plural ""
 "These {count} CUE tracks have no tags of their own to edit: their titles and "
 "artists come from their sheets"
 msgstr[0] ""
+"Cette piste CUE n’a pas d’étiquettes propres à modifier : son titre et son "
+"artiste proviennent de sa feuille CUE"
 msgstr[1] ""
+"Ces {count} pistes CUE n’ont pas d’étiquettes propres à modifier : leurs "
+"titres et leurs artistes proviennent de leurs feuilles CUE"
 
 #: crates/reprise-gnome/src/ui/strings_tag_edit.rs:278
 #, rust-format
 msgid "{count} CUE track left out: its tags come from its sheet"
 msgid_plural "{count} CUE tracks left out: their tags come from their sheets"
 msgstr[0] ""
+"{count} piste CUE laissée de côté : ses étiquettes proviennent de sa feuille "
+"CUE"
 msgstr[1] ""
+"{count} pistes CUE laissées de côté : leurs étiquettes proviennent de leurs "
+"feuilles CUE"
 
 #: crates/reprise-gnome/src/ui/strings_track_menu.rs:5
 msgid "Add to queue"
