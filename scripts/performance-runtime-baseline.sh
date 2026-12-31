@@ -128,6 +128,23 @@ first_track_element_token() {
   ' "$1"
 }
 
+# The X11 window exists before GTK has registered with AT-SPI, and until then
+# every snapshot comes back degraded. Wait for one that shows the seeded tracks.
+wait_for_accessible_tracks() {
+  local pid=$1 window_id=$2 stem=$3 snapshot_path
+
+  while kill -0 "$pid" 2>/dev/null; do
+    if snapshot_path=$(runtime_snapshot "$pid" "$window_id" "$stem" 2>/dev/null) \
+      && [[ $(visible_track_labels "$snapshot_path") != "[]" ]]; then
+      printf '%s\n' "$snapshot_path"
+      return 0
+    fi
+    sleep 0.01
+  done
+  echo "app quit before its tracks were accessible: $stem" >&2
+  return 1
+}
+
 run_startup_scenario() {
   local track_count=$1 profile_root="$RUNTIME_SCRATCH_ROOT/profile-$1"
   local samples_path="$RUNTIME_SCRATCH_ROOT/startup-$1.samples"
@@ -135,10 +152,8 @@ run_startup_scenario() {
 
   for iteration in $(seq 1 5); do
     local log_path="$RUNTIME_OUTPUT_DIR/startup-$track_count-$iteration.log"
-    local snapshot_path="$RUNTIME_OUTPUT_DIR/startup-$track_count-$iteration.json"
-    local screenshot_path="$RUNTIME_OUTPUT_DIR/startup-$track_count-$iteration.png"
     local runtime_report_path="$RUNTIME_OUTPUT_DIR/runtime-$track_count-$iteration.json"
-    local started_ns ready_ns app_pid window_id payload
+    local started_ns ready_ns app_pid window_id
     started_ns=$(date +%s%N)
     env \
       XDG_DATA_HOME="$profile_root/data" \
@@ -150,7 +165,7 @@ run_startup_scenario() {
       NO_AT_BRIDGE=0 \
       REPRISE_AUDIO_SINK=fakesink \
       REPRISE_SMOKE_QUIT=1 \
-      REPRISE_SMOKE_QUIT_DELAY_SECS=1 \
+      REPRISE_SMOKE_QUIT_DELAY_SECS=6 \
       REPRISE_PERF_RUNTIME_REPORT="$runtime_report_path" \
       REPRISE_LOG=debug \
       "$RUNTIME_INSTALLED_BIN" >"$log_path" 2>&1 &
@@ -161,26 +176,13 @@ run_startup_scenario() {
       tail -n 80 "$log_path" >&2 || true
       return 1
     fi
+    if ! wait_for_accessible_tracks \
+      "$app_pid" "$window_id" "startup-$track_count-$iteration" >/dev/null; then
+      return 1
+    fi
     ready_ns=$(date +%s%N)
     printf '%s\n' "$(((ready_ns - started_ns) / 1000))" >>"$samples_path"
 
-    payload=$(jq -nc \
-      --argjson pid "$app_pid" \
-      --argjson window_id "$window_id" \
-      --arg session "$RUNTIME_CUA_SESSION" \
-      --arg screenshot_out_file "$screenshot_path" \
-      '{pid: $pid, window_id: $window_id, session: $session,
-        full_output: true, timeout_ms: 10000,
-        screenshot_out_file: $screenshot_out_file}')
-    runtime_driver get_window_state "$payload" >"$snapshot_path"
-    if jq -e '.degraded == true' "$snapshot_path" >/dev/null; then
-      echo "startup snapshot has a degraded accessibility tree" >&2
-      return 1
-    fi
-    if [[ ! -s $screenshot_path ]]; then
-      echo "startup snapshot did not retain screenshot evidence" >&2
-      return 1
-    fi
     wait "$app_pid"
     RUNTIME_APP_PID=""
     assert_clean_app_log "$log_path"
@@ -188,14 +190,17 @@ run_startup_scenario() {
       echo "installed app did not write runtime GTK metrics: $runtime_report_path" >&2
       return 1
     fi
+    # GTK keeps 205 rows around the list's anchor whatever the model size (200
+    # plus 2 on each side and the anchor), one each for selection and focus, and
+    # the header row: 208. A row holds 34 widgets with the default columns.
     if ! jq -e --argjson tracks "$track_count" '
       .model_items == $tracks
       and .column_factories >= 1 and .column_factories <= 16
       and .visible_columns >= 1 and .visible_columns <= .column_factories
       and .cached_windows <= 8 and .cached_tracks <= 1600
       and .total_window_widgets <= 10000
-      and .column_view_widgets <= 4096
-      and .row_widgets >= 1 and .row_widgets <= 128
+      and .column_view_widgets <= 8192
+      and .row_widgets >= 1 and .row_widgets <= 208
       and .cell_widgets >= 1 and .cell_widgets <= 2048
     ' "$runtime_report_path" >/dev/null; then
       echo "runtime GTK metrics exceeded a deterministic bound" >&2
@@ -231,7 +236,7 @@ run_scroll_scenario() {
     NO_AT_BRIDGE=0 \
     REPRISE_AUDIO_SINK=fakesink \
     REPRISE_SMOKE_QUIT=1 \
-    REPRISE_SMOKE_QUIT_DELAY_SECS=6 \
+    REPRISE_SMOKE_QUIT_DELAY_SECS=15 \
     REPRISE_PERF_RUNTIME_REPORT="$runtime_report_path" \
     REPRISE_LOG=debug \
     "$RUNTIME_INSTALLED_BIN" >"$log_path" 2>&1 &
@@ -241,6 +246,8 @@ run_scroll_scenario() {
     echo "installed app did not expose a scroll window for $track_count tracks" >&2
     return 1
   fi
+  wait_for_accessible_tracks \
+    "$app_pid" "$window_id" "scroll-$track_count-ready" >/dev/null
 
   for iteration in $(seq 1 5); do
     local before_path before_labels element_token action_path action_payload
@@ -255,13 +262,16 @@ run_scroll_scenario() {
     fi
 
     action_path="$RUNTIME_OUTPUT_DIR/scroll-$track_count-$iteration-action.json"
+    # In the background GTK drops the driver's synthetic pointer events. The
+    # private display has no other user, so the foreground disturbs nobody.
     action_payload=$(jq -nc \
       --argjson pid "$app_pid" \
       --argjson window_id "$window_id" \
       --arg element_token "$element_token" \
       --arg session "$RUNTIME_CUA_SESSION" \
       '{pid: $pid, window_id: $window_id, element_token: $element_token,
-        session: $session, direction: "down", amount: 1, by: "page"}')
+        session: $session, direction: "down", amount: 1, by: "page",
+        delivery_mode: "foreground"}')
     started_ns=$(date +%s%N)
     runtime_driver scroll "$action_payload" >"$action_path"
     if jq -e '

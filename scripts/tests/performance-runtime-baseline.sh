@@ -37,6 +37,7 @@ for required_pattern in \
   'runtime_driver scroll' \
   'full_output: true' \
   'element_token: $element_token' \
+  'delivery_mode: "foreground"' \
   'suspected_noop' \
   'visible track labels did not change'; do
   if ! rg --quiet --fixed-strings "$required_pattern" scripts/performance-runtime-baseline.sh; then
