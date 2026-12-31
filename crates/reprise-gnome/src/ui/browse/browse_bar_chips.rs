@@ -137,7 +137,7 @@ pub(super) fn build_place_pill(place: &str) -> gtk4::Button {
     button.set_size_request(20, 20);
     let leave_label = filter_strings::leave_place_label(place);
     button.set_tooltip_text(Some(&leave_label));
-    button.update_property(&[gtk4::accessible::Property::Label(&leave_label)]);
+    crate::ui::accessible_name::override_visible_text(&button, &leave_label);
     button
 }
 

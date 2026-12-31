@@ -149,9 +149,12 @@ fn que_15_remove_control_is_a_named_revealed_cross() {
     assert_eq!(remove.label().as_deref(), Some("×"));
     assert_eq!(remove.icon_name(), None);
     assert_eq!(remove.tooltip_text().as_deref(), Some("Remove from queue"));
-    assert!(gtk4::test_accessible_has_property(
-        &remove,
-        gtk4::AccessibleProperty::Label
+    assert_eq!(
+        crate::ui::test_accessible_label::accessible_label_mismatch(&remove, "Remove from queue"),
+        None
+    );
+    assert!(!crate::ui::test_accessible_label::has_labelled_by_relation(
+        &remove
     ));
     let css = css();
     assert!(css.contains(".reprise-up-next-remove { opacity: 0;"));

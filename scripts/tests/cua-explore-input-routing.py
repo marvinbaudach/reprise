@@ -507,6 +507,39 @@ class InputRoutingTests(unittest.TestCase):
         )
         self.assertEqual(transport.transport_faults, 1)
 
+    def test_the_ax_probe_of_an_actionless_target_asks_for_foreground(self) -> None:
+        # Without it the driver tries its background pointer first, which creates
+        # a uinput device on the host and times out on Xvfb.
+        for item in self.raw["elements"]:
+            if item.get("label") == "☆":
+                item["actions"] = ["listitem.scroll-to"]
+        clicked = '{"effect":"unverifiable","route":"global_input"}'
+        transport = self.transport(
+            [
+                completed(json.dumps(self.raw)),
+                completed(clicked),
+                completed(json.dumps(self.raw)),
+                completed(clicked),
+                completed(json.dumps(self.raw)),
+            ]
+        )
+        executor = CuaExecutor(
+            transport,
+            pid=44,
+            window_id=77,
+            session="contract",
+            window_origin=WindowGeometry(0, 0, 1600, 1000),
+            settle_delays=(),
+        )
+
+        executor.execute_evidence(
+            ActionEvidence.activate("☆", dispatch="px", expect_effect="required")
+        )
+
+        probe = self.click_payloads(transport)[1]
+        self.assertNotIn("x", probe)
+        self.assertEqual(probe["delivery_mode"], "foreground")
+
     def test_a_targeted_key_press_focuses_by_click_and_never_asks_for_grab_focus(
         self,
     ) -> None:

@@ -16,7 +16,7 @@
   "oracles": ["clean-runtime", "feedback", "waiting-state", "layout-shift", "pointer-reachability", "scroll-direction", "main-loop-stall", "accessibility"],
   "workloads": [
     {"kind": "scroll-sweep", "directions": ["down", "up"]},
-    {"kind": "restart", "preserve": ["section"], "clear": ["transient-search"], "section": "Music", "search_token": "SEARCH_NEEDLE"}
+    {"kind": "restart", "preserve": ["section", "search"], "section": "Music", "search_token": "SEARCH_NEEDLE"}
   ],
   "success": [
     {"kind": "task", "description": "A local track starts playing"},

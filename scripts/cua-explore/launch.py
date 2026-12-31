@@ -104,7 +104,7 @@ def measure_cursor_visibility(
         return path
 
     def move(x: float, y: float) -> None:
-        transport.call("move_cursor", desktop_pointer_payload(x, y))
+        transport.call("hover", desktop_pointer_payload(x, y))
 
     return measure_cursor_in_screenshot(snapshot=snapshot, move=move, origin=origin)
 

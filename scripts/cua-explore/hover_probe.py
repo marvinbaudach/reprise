@@ -3,7 +3,7 @@
 
 This answers one question and nothing else: when the pointer is placed on a
 known control, do the pixels of that control change? It measures the same move
-twice - once through cua-driver's move_cursor, once through a real X11 warp -
+twice - once through cua-driver's hover, once through a real X11 warp -
 so the two can be compared directly instead of argued about.
 """
 
@@ -29,7 +29,7 @@ from hover_geometry import (
 from atspi_geometry import GeometryError, resolve_driver_geometry
 from hover_oracle import HOVER_CURSOR_EXCLUSION_PX, HOVER_MIN_CHANNEL_DELTA
 from pngdiff import UnmeasurableImage, UnsupportedImage, read_rgb, rect_change_ratio
-from pointer_dispatch import desktop_pointer_payload
+from pointer_dispatch import desktop_pointer_payload, desktop_pointer_position_payload
 
 
 @dataclass(frozen=True)
@@ -232,10 +232,10 @@ def probe_hover(
         return raw, path
 
     def driver_move(x: float, y: float) -> None:
-        transport.call("move_cursor", desktop_pointer_payload(x, y))
+        transport.call("hover", desktop_pointer_payload(x, y))
 
     routes: list[tuple[str, Callable[[float, float], None] | None]] = [
-        ("move_cursor", driver_move),
+        ("hover", driver_move),
         ("x11-warp", x11_move),
     ]
     results = []
@@ -301,8 +301,8 @@ def probe_hover(
                 requested=target,
                 driver_cursor=_point(
                     transport.call(
-                        "get_cursor_position",
-                        {},
+                        "get_desktop_state",
+                        desktop_pointer_position_payload(),
                     )
                 ),
                 x11_cursor=x11_cursor() if x11_cursor is not None else None,
@@ -356,11 +356,11 @@ def render_probe_table(results: Sequence[ProbeResult]) -> str:
             "driver_frame, that column is the placeholder, not a position.",
             "",
             "Read it like this: x11_cursor is the ground truth for where the",
-            "pointer actually is. If move_cursor leaves x11_cursor at the park",
+            "pointer actually is. If hover leaves x11_cursor at the park",
             "point, the driver never moved the real pointer. If both routes land",
-            "on the target and only the x11 row changes pixels, move_cursor",
+            "on the target and only the x11 row changes pixels, hover",
             "draws an overlay instead of hovering, and the hover path needs",
-            "xdotool. If both rows change pixels, move_cursor is fine.",
+            "xdotool. If both rows change pixels, hover is fine.",
         ]
     )
     return "\n".join(lines) + "\n"

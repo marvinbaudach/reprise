@@ -112,9 +112,16 @@ five times per size. It records process-spawn-to-accessible-window timings,
 realized GTK row/cell and provider/model counts, five fresh-process queue RSS
 samples, and CUA page-scroll-to-changed-snapshot timings with before/after
 screenshots. Deterministic limits reject more than eight cached SQL windows,
-1,600 cached tracks, 128 realized rows, 2,048 realized cells, or queue RSS
-growth above the documented fixed-plus-linear budget. `--quick` uses 10,000
-tracks only.
+1,600 cached tracks, 208 realized rows, 2,048 realized cells, 8,192 widgets in
+the track list, or queue RSS growth above the documented fixed-plus-linear
+budget. The row limit is GTK's own: its list view keeps 205 rows around its
+anchor for any model size, plus one each for the selection, the focus and the
+header, so more rows than that come from the app. `--quick` uses 10,000 tracks
+only.
+
+The startup time ends with the first snapshot that shows seeded tracks in the
+accessibility tree, not with the X11 window, which exists earlier. Like the
+scroll time, it includes the snapshot itself.
 
 The CUA portion requires a host that permits a private D-Bus, AT-SPI, and Xvfb
 socket. A managed sandbox that rejects those sockets is an environment

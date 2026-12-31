@@ -268,11 +268,7 @@ fn name_model_button(button: &gtk4::Widget) {
     let Some(text) = visible_text(button) else {
         return;
     };
-    let Some(accessible) = button.dynamic_cast_ref::<gtk4::Accessible>() else {
-        return;
-    };
-    accessible.reset_relation(gtk4::AccessibleRelation::LabelledBy);
-    accessible.update_property(&[gtk4::accessible::Property::Label(&text)]);
+    crate::ui::accessible_name::override_visible_text(button, &text);
 }
 
 /// The text the item draws. It is read from the button's own label child

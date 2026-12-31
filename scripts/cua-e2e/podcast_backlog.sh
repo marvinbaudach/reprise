@@ -30,6 +30,8 @@ podcast_backlog_seed() {
   fi
 
   sqlite3 "$database" <<'SQL'
+INSERT INTO settings (key, value) VALUES ('online-sources-enabled', '1')
+  ON CONFLICT(key) DO UPDATE SET value = '1';
 INSERT INTO settings (key, value) VALUES ('module.podcasts.enabled', '1')
   ON CONFLICT(key) DO UPDATE SET value = '1';
 INSERT INTO settings (key, value) VALUES ('module.youtube.enabled', '1')
@@ -43,6 +45,9 @@ VALUES
   (3, 'rss', 'https://example.test/quiet', 'The Quiet Hour', 'Quiet Media', NULL, 2000),
   (4, 'youtube', 'https://www.youtube.com/channel/UClofi',
    'Lo-Fi Cave', 'Lo-Fi Cave', NULL, 2000);
+-- Fetched just now: this scenario only fails the three RSS shows.
+UPDATE podcast_subscriptions SET last_fetch_at = CAST(strftime('%s', 'now') AS INTEGER)
+  WHERE id = 4;
 SQL
 
   python3 - "$database" "$PODCAST_BACKLOG_EPISODES_PER_SOURCE" <<'PY'
@@ -98,12 +103,13 @@ PY
 # an episode title cannot satisfy: it is assembled from date, duration and
 # status, and its date half moves with the calendar. This matches the part that
 # is under test — the trailing duration — without pinning today's date into the
-# expectation.
+# expectation. The line is static text, which the driver lists under
+# `observations` and not under `elements`.
 podcast_backlog_assert_meta_ends_with() {
   local snapshot=$1 suffix=$2
 
   if ! jq -e --arg suffix " · $suffix" \
-    '[.elements[]? | select((.label // "") | endswith($suffix))] | length > 0' \
+    '[(.structuredContent // .).observations[]? | select((.label // "") | endswith($suffix))] | length > 0' \
     "$snapshot" >/dev/null; then
     echo "no meta line ending in '· $suffix': $snapshot" >&2
     return 1
@@ -116,6 +122,7 @@ run_podcast_backlog_scenario() {
   local shows=3
   local podcast_total=$((PODCAST_BACKLOG_EPISODES_PER_SOURCE * shows))
   local failure_heading="Couldn't refresh 3 sources"
+  local ytdlp="$CUA_E2E_SCRATCH_ROOT/podcast-backlog-ytdlp"
   local snapshot
 
   echo "[cua-e2e] podcast-backlog: shows with a real backlog stay scannable"
@@ -125,10 +132,15 @@ run_podcast_backlog_scenario() {
     -metadata title="Podcast Backlog Track" -metadata artist="Reprise E2E" \
     -c:a flac "$music/podcast_backlog.flac"
 
+  # A due YouTube source must never reach a real yt-dlp from PATH.
+  printf '#!/bin/sh\nexit 1\n' >"$ytdlp"
+  chmod +x "$ytdlp"
+
   # Phase 1 exists to create the profile database; the module is still off, so
   # nothing podcast-shaped is reachable yet.
   REPRISE_PODCASTS_FIXTURE_DIR="$fixtures" \
   REPRISE_RADIO_FIXTURE_DIR="$fixtures" \
+  REPRISE_YTDLP_BIN="$ytdlp" \
   REPRISE_SMOKE_SOURCE=podcasts \
     start_scenario_app podcast-backlog "$music" "" 25
   wait_for_label "$APP_PID" "$WINDOW_ID" "Toggle sidebar" pb-off-ready >/dev/null
@@ -139,6 +151,7 @@ run_podcast_backlog_scenario() {
   # Phase 2: the list with everything in it.
   REPRISE_PODCASTS_FIXTURE_DIR="$fixtures" \
   REPRISE_RADIO_FIXTURE_DIR="$fixtures" \
+  REPRISE_YTDLP_BIN="$ytdlp" \
   REPRISE_SMOKE_SOURCE=podcasts \
     start_scenario_app podcast-backlog "$music" "" 60
   wait_for_label "$APP_PID" "$WINDOW_ID" "Toggle sidebar" pb-on-ready >/dev/null
@@ -190,6 +203,7 @@ run_podcast_backlog_scenario() {
   # Phase 3: the YouTube page is its own surface and counts channels.
   REPRISE_PODCASTS_FIXTURE_DIR="$fixtures" \
   REPRISE_RADIO_FIXTURE_DIR="$fixtures" \
+  REPRISE_YTDLP_BIN="$ytdlp" \
   REPRISE_SMOKE_SOURCE=youtube \
     start_scenario_app podcast-backlog "$music" "" 45
   snapshot=$(wait_for_label "$APP_PID" "$WINDOW_ID" "Lo-Fi Cave" pb-youtube)

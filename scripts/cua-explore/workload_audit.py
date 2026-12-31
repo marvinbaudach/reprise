@@ -18,7 +18,12 @@ from batch_audit import (  # noqa: F401 - the names other modules import from he
     selection_marker_pattern,
 )
 from section_handles import section_handle
-from ui_vocabulary import RETRY_WORDS, SEARCH_ENTRY_LABEL, SEARCH_TOGGLE_LABEL
+from ui_vocabulary import (
+    RETRY_WORDS,
+    SEARCH_CHIP_REMOVE_PREFIX,
+    SEARCH_ENTRY_LABEL,
+    SEARCH_TOGGLE_LABEL,
+)
 
 
 def _actions(traces: Sequence[ActionTrace], kind: str) -> list[Mapping[str, Any]]:
@@ -456,7 +461,6 @@ def _audit_restart(
     connectivity = "online"
     matched = False
     preserve_results: dict[str, bool] = {}
-    clear_results: dict[str, bool] = {}
     required_connectivity = workload.get("connectivity")
     expected_status = _folded(workload.get("status_label"))
     for trace in traces:
@@ -467,30 +471,23 @@ def _audit_restart(
             required_connectivity is None or connectivity == required_connectivity
         ):
             preserve = workload.get("preserve", [])
-            clear = workload.get("clear", [])
             expected_section = str(workload.get("section", ""))
-            preserve_results = {
-                str(item): (
-                    item == "section"
-                    and bool(expected_section)
-                    and expected_section in trace.before_selected_labels
-                    and expected_section in trace.after_selected_labels
-                )
-                for item in preserve
-            }
             search_token = str(workload.get("search_token", ""))
             expected_search = fixture_tokens.get(search_token, "")
-            before_values = dict(trace.before_values)
-            after_values = dict(trace.after_values)
-            clear_results = {
-                str(item): (
-                    item == "transient-search"
-                    and bool(expected_search)
-                    and before_values.get("Search all fields") == expected_search
-                    and "Search all fields" in after_values
-                    and after_values["Search all fields"] == ""
-                )
-                for item in clear
+            kept = {
+                "section": bool(expected_section)
+                and expected_section in trace.before_selected_labels
+                and expected_section in trace.after_selected_labels,
+                # The search is closed after a start, so its chip states the
+                # restored query (START-4).
+                "search": bool(expected_search)
+                and dict(trace.before_values).get(SEARCH_ENTRY_LABEL)
+                == expected_search
+                and f"{SEARCH_CHIP_REMOVE_PREFIX}{expected_search}"
+                in trace.after_actionable_labels,
+            }
+            preserve_results = {
+                str(item): kept.get(str(item), False) for item in preserve
             }
             connectivity_preserved = (
                 required_connectivity is None
@@ -508,14 +505,12 @@ def _audit_restart(
             )
             matched = (
                 all(preserve_results.values())
-                and all(clear_results.values())
                 and connectivity_preserved
             )
     return {
         "complete": matched,
         "restart_observed": matched,
         "preserve_results": preserve_results,
-        "clear_results": clear_results,
         "connectivity_preserved": matched if required_connectivity else None,
     }
 
