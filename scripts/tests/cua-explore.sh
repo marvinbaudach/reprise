@@ -206,7 +206,7 @@ fi
 EOF
 chmod +x "$daemon_probe/driver"
 (
-  export WAYLAND_DISPLAY= DAEMON_PROBE_FILE="$daemon_probe/seen"
+  export WAYLAND_DISPLAY="" DAEMON_PROBE_FILE="$daemon_probe/seen"
   export CUA_DRIVER_BIN="$daemon_probe/driver" CUA_DRIVER_SOCKET="$daemon_probe/socket"
   source scripts/cua-common/session.sh
   cua_driver() { "$CUA_DRIVER_BIN" "$@"; }
