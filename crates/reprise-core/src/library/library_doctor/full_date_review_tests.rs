@@ -1,7 +1,7 @@
 use super::*;
 
 #[test]
-fn full_date_group_member_already_at_chosen_year_is_skipped() {
+fn doc_5a_group_member_already_at_chosen_year_is_skipped() {
     let track = DoctorTrackRef {
         track_id: 1,
         path: "/fixture/1.flac".into(),

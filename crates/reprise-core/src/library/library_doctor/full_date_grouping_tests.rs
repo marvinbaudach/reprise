@@ -1,7 +1,7 @@
 use super::*;
 
 #[test]
-fn full_date_rows_collapse_only_when_current_dates_match() {
+fn doc_5a_different_full_dates_have_separate_rows() {
     let mut first = proposal(1, DoctorField::Year);
     first.current = DoctorValue::Text("1999-05-06".into());
     first.proposed = DoctorValue::Year(1997);
@@ -24,7 +24,7 @@ fn full_date_rows_collapse_only_when_current_dates_match() {
 }
 
 #[test]
-fn equal_full_date_rows_collapse_into_one_album_row() {
+fn doc_5a_equal_full_dates_share_one_album_row() {
     let mut first = proposal(1, DoctorField::Year);
     first.current = DoctorValue::Text("1999-05-06".into());
     first.proposed = DoctorValue::Year(1997);

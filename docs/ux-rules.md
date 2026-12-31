@@ -6456,7 +6456,20 @@ means deterministic and high-confidence, never „without review".
   the same file. Vanished or moved tracks drop out of the run as
   unavailable/skipped, not as a write error. Library Doctor, Tag Editor,
   and Revert use the same Lofty write primitive and the same error
-  classification.
+  classification. Before a Year proposal is shown, the current date is read
+  from the same tag the write guard will use. The full date stays visible, a
+  proposal already matching its parsed year is omitted, and album tracks with
+  different dates remain separate review rows. *Tests:*
+  `doc_5a_review_shows_the_fresh_raw_date`,
+  `doc_5a_reused_proposal_with_matching_date_is_dropped`,
+  `doc_5a_reused_proposal_with_matching_plain_year_is_dropped`,
+  `doc_5a_second_scan_shows_a_new_plain_year`,
+  `doc_5a_different_full_dates_have_separate_rows`,
+  `doc_5a_equal_full_dates_share_one_album_row`,
+  `doc_5a_group_member_already_at_chosen_year_is_skipped`,
+  `doc_5a_cancel_during_year_date_pass_stops_the_scan`,
+  `doc_5a_apply_from_a_stored_year_scan_accepts_the_same_full_date`,
+  `doc_5a_tag_editor_year_edit_drops_the_old_month_and_day`.
 
 - **DOC-5b** [active] [core] — **Apply and Revert are journaled file
   jobs.** Before every write, a persistent journal stores the immediate
@@ -6473,7 +6486,15 @@ means deterministic and high-confidence, never „without review".
   the journaled after value, itself runs cancellable between files, and
   reports partial successes, errors, and conflicts. A full revert
   consumes the cleanup; Tag Editor jobs never replace its visible
-  pointer.
+  pointer. A Doctor year revert journals and restores the exact date text that
+  was present before Apply where the tag format preserves it. *Tests:*
+  `doc_5b_apply_then_undo_restores_the_full_date_for_each_audio_format`,
+  `doc_5b_undo_restores_an_unparsable_vorbis_date`,
+  `doc_5b_undo_with_an_empty_vorbis_date_keeps_other_fields`,
+  `doc_5b_undo_of_a_released_plain_year_before_value_writes_that_year`,
+  `doc_5b_undo_conflicts_when_only_the_applied_dates_month_changes`,
+  `doc_5b_recovery_accepts_the_exact_full_date_after_value`,
+  `doc_5b_undo_snapshot_parses_the_restored_vorbis_date`.
 
 - **DOC-5c** [active] [gtk] — **Write jobs don't freeze the UI.** Apply and
   Revert run in the shared sidebar progress card with visible Cancel and the

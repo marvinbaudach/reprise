@@ -36,6 +36,8 @@ pub use write_types::*;
 mod cleanup_tests;
 #[cfg(test)]
 mod completion_tests;
+#[cfg(test)]
+mod full_date_format_tests;
 mod full_date_review;
 #[cfg(test)]
 mod full_date_review_tests;
