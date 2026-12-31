@@ -25,6 +25,12 @@ required_command() {
   fi
 }
 
+# The driver takes its socket only from `--socket`. Without it every call,
+# `stop` included, reaches the daemon of the desktop session.
+runtime_driver() {
+  cua-driver "$@" --socket "$RUNTIME_CUA_SOCKET"
+}
+
 window_id_from_response() {
   jq -r '
     [.. | objects
@@ -42,7 +48,7 @@ wait_for_window() {
     if ! kill -0 "$pid" 2>/dev/null; then
       return 1
     fi
-    response=$(cua-driver list_windows "$(jq -nc --argjson pid "$pid" '{pid: $pid}')")
+    response=$(runtime_driver list_windows "$(jq -nc --argjson pid "$pid" '{pid: $pid}')")
     window_id=$(window_id_from_response <<<"$response")
     if [[ -n $window_id ]]; then
       printf '%s\n' "$window_id"
@@ -92,7 +98,7 @@ runtime_snapshot() {
     '{pid: $pid, window_id: $window_id, session: $session,
       full_output: true, timeout_ms: 10000,
       screenshot_out_file: $screenshot_out_file}')
-  cua-driver get_window_state "$payload" >"$json_path"
+  runtime_driver get_window_state "$payload" >"$json_path"
   if jq -e '.degraded == true' "$json_path" >/dev/null; then
     echo "runtime snapshot has a degraded accessibility tree: $stem" >&2
     return 1
@@ -166,7 +172,7 @@ run_startup_scenario() {
       '{pid: $pid, window_id: $window_id, session: $session,
         full_output: true, timeout_ms: 10000,
         screenshot_out_file: $screenshot_out_file}')
-    cua-driver get_window_state "$payload" >"$snapshot_path"
+    runtime_driver get_window_state "$payload" >"$snapshot_path"
     if jq -e '.degraded == true' "$snapshot_path" >/dev/null; then
       echo "startup snapshot has a degraded accessibility tree" >&2
       return 1
@@ -257,7 +263,7 @@ run_scroll_scenario() {
       '{pid: $pid, window_id: $window_id, element_token: $element_token,
         session: $session, direction: "down", amount: 1, by: "page"}')
     started_ns=$(date +%s%N)
-    cua-driver scroll "$action_payload" >"$action_path"
+    runtime_driver scroll "$action_payload" >"$action_path"
     if jq -e '
       .effect == "suspected_noop"
       or (.escalation? != null)
@@ -305,10 +311,10 @@ private_session_cleanup() {
     kill -TERM "$RUNTIME_APP_PID" 2>/dev/null || true
     wait "$RUNTIME_APP_PID" 2>/dev/null || true
   fi
-  cua-driver end_session \
+  runtime_driver end_session \
     "$(jq -nc --arg session "$RUNTIME_CUA_SESSION" '{session: $session}')" \
     >/dev/null 2>&1 || true
-  cua-driver stop >/dev/null 2>&1 || true
+  runtime_driver stop >/dev/null 2>&1 || true
   [[ -z ${CUA_DAEMON_PID:-} ]] || kill -TERM "$CUA_DAEMON_PID" 2>/dev/null || true
   [[ -z ${ATSPI_REGISTRYD_PID:-} ]] || kill -TERM "$ATSPI_REGISTRYD_PID" 2>/dev/null || true
   [[ -z ${ATSPI_PID:-} ]] || kill -TERM "$ATSPI_PID" 2>/dev/null || true
@@ -316,6 +322,7 @@ private_session_cleanup() {
 }
 
 run_private_session() {
+  RUNTIME_CUA_SOCKET="$RUNTIME_SCRATCH_ROOT/cua-driver.sock"
   trap private_session_cleanup EXIT
   RUNTIME_APP_PID=""
 
@@ -333,15 +340,17 @@ run_private_session() {
   ATSPI_REGISTRYD_PID=$!
   sleep 0.3
 
-  export CUA_DRIVER_SOCKET="$RUNTIME_SCRATCH_ROOT/cua-driver.sock"
-  env -u WAYLAND_DISPLAY cua-driver serve --no-overlay >"$RUNTIME_OUTPUT_DIR/cua-driver.log" 2>&1 &
+  # Unset, not empty: cua-driver 0.88 takes an empty value for a Wayland session.
+  env -u WAYLAND_DISPLAY CUA_DRIVER_RS_UPDATE_CHECK=0 \
+    cua-driver serve --no-overlay --socket "$RUNTIME_CUA_SOCKET" \
+    >"$RUNTIME_OUTPUT_DIR/cua-driver.log" 2>&1 &
   CUA_DAEMON_PID=$!
   for _ in $(seq 1 40); do
-    cua-driver status >/dev/null 2>&1 && break
+    runtime_driver status >/dev/null 2>&1 && break
     sleep 0.25
   done
-  cua-driver status >/dev/null
-  cua-driver start_session \
+  runtime_driver status >/dev/null
+  runtime_driver start_session \
     "$(jq -nc --arg session "$RUNTIME_CUA_SESSION" '{session: $session}')" >/dev/null
 
   for track_count in $RUNTIME_TRACK_COUNTS; do

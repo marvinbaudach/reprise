@@ -33,8 +33,8 @@ if [[ $output != *"output directory already exists"* ]]; then
 fi
 
 for required_pattern in \
-  'cua-driver get_window_state' \
-  'cua-driver scroll' \
+  'runtime_driver get_window_state' \
+  'runtime_driver scroll' \
   'full_output: true' \
   'element_token: $element_token' \
   'suspected_noop' \
@@ -44,6 +44,18 @@ for required_pattern in \
     exit 1
   fi
 done
+
+# A driver call without the private socket reaches the desktop's own daemon.
+if rg '\bcua-driver (call|stop|status|scroll|list_windows|get_window_state|start_session|end_session)\b' \
+  scripts/performance-runtime-baseline.sh; then
+  echo "runtime performance runner must call the driver through runtime_driver" >&2
+  exit 1
+fi
+if ! rg --quiet --fixed-strings 'cua-driver serve --no-overlay --socket "$RUNTIME_CUA_SOCKET"' \
+  scripts/performance-runtime-baseline.sh; then
+  echo "runtime performance runner must serve on its private socket" >&2
+  exit 1
+fi
 
 # The queue budget filter runs only after the release build, so exercise it here.
 queue_filter=$(sed -n '/^    all(/,/--slurp/p' \
