@@ -600,7 +600,12 @@ impl DoctorReviewSession {
             |row| !matches!(row.origin, DoctorReviewRowOrigin::ManualGroup(id) if id == group_id),
         );
         for template in templates {
-            if &template.current == candidate {
+            let already_at_candidate = if template.field == DoctorField::Year {
+                super::full_date_review::year_values_equal(&template.current, candidate)
+            } else {
+                &template.current == candidate
+            };
+            if already_at_candidate {
                 continue;
             }
             let state = template.state;

@@ -199,3 +199,6 @@ fn doc_9b_group_counts_report_written_changes_not_display_rows() {
     assert_eq!(albums[0].change_count, 14);
     assert_eq!(albums[0].rows.len(), 4);
 }
+
+#[path = "full_date_grouping_tests.rs"]
+mod full_date_grouping_tests;

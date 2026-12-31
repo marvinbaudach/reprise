@@ -397,6 +397,23 @@ impl<'connection> LibraryDoctor<'connection> {
                     return Ok(DoctorScanOutcome::Cancelled { previous_scan_id });
                 }
             }
+            if !super::full_date_review::refresh_year_values(
+                &read_tracks
+                    .iter()
+                    .map(|track| track.reference.clone())
+                    .collect::<Vec<_>>(),
+                &mut proposals,
+                &mut unresolved_groups,
+                |_| {
+                    publish_phase_progress(
+                        DoctorScanPhase::CheckingRemote,
+                        remote_completed_tracks,
+                        preview_summary,
+                    ) != ScanControl::Cancel
+                },
+            ) {
+                return Ok(DoctorScanOutcome::Cancelled { previous_scan_id });
+            }
             preview_summary = super::presentation::partial_scan_summary(
                 &proposals,
                 unresolved_groups.len(),

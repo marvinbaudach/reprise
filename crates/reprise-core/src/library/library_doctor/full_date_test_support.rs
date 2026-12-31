@@ -58,3 +58,12 @@ impl RemoteResolver for YearResolver {
         })
     }
 }
+
+pub(super) fn set_raw_date(path: &Path, date: &str) {
+    let mut tagged = lofty::read_from_path(path).unwrap();
+    let tag = tagged.primary_tag_mut().unwrap();
+    tag.remove_date();
+    tag.insert_text(lofty::tag::ItemKey::RecordingDate, date.to_owned());
+    tag.save_to_path(path, lofty::config::WriteOptions::default())
+        .unwrap();
+}
